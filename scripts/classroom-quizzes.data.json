@@ -537,7 +537,1770 @@
     "q": "Your button only reveals its action on hover. What breaks?",
     "choices": [
      "It fails on controller and touch input",
-     "It fails on the se…16709 tokens truncated…ase password leak",
+     "It fails on the server event handler",
+     "It fails on the fxmanifest file load",
+     "It fails on the database write step"
+    ],
+    "correct": 0,
+    "explanation": "Hover-only affordances fail on controller and touch, so keep a visible state."
+   },
+   {
+    "id": "q2",
+    "q": "Clicking a button gives no feedback at all. What do users do?",
+    "choices": [
+     "They relax because something confirmed the click",
+     "They double-act because nothing confirmed the click",
+     "They leave because nothing followed the click",
+     "They retry because nothing cached the click"
+    ],
+    "correct": 1,
+    "explanation": "With no feedback, users double-act because nothing confirmed the first click."
+   },
+   {
+    "id": "q3",
+    "q": "Inconsistent patterns across your menus cause what?",
+    "choices": [
+     "Higher frame rate for the player",
+     "Higher memory usage for the player",
+     "Higher cognitive load for the player",
+     "Higher network latency for the player"
+    ],
+    "correct": 2,
+    "explanation": "Inconsistent patterns raise cognitive load for the player."
+   },
+   {
+    "id": "q4",
+    "q": "Which states does this session say to add for good usability?",
+    "choices": [
+     "Hidden and locked states with delayed feedback",
+     "Compiled and cached states with silent feedback",
+     "Random and rotating states with looping feedback",
+     "Loading and empty states with clear feedback"
+    ],
+    "correct": 3,
+    "explanation": "The session says to add loading and empty states with clear feedback."
+   }
+  ]
+ },
+ "User Interface and Asynchronous Operations in Lua": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "After closing your UI the player's cursor is stuck on screen. Cause?",
+    "choices": [
+     "NUI focus was never released on close",
+     "NUI payload was never sent on close",
+     "NUI callback was never awaited on close",
+     "NUI message was never cached on close"
+    ],
+    "correct": 0,
+    "explanation": "A stuck cursor means NUI focus was never released on close."
+   },
+   {
+    "id": "q2",
+    "q": "Which native sends data from Lua into the UI?",
+    "choices": [
+     "RegisterNUICallback pushes the data into the UI",
+     "SendNUIMessage pushes the data into the UI",
+     "SetNuiFocus pushes the data into the UI",
+     "TriggerServerEvent pushes the data into the UI"
+    ],
+    "correct": 1,
+    "explanation": "SendNUIMessage pushes data from Lua into the UI; the others do not."
+   },
+   {
+    "id": "q3",
+    "q": "Your UI lags because Lua sends updates constantly. Fix?",
+    "choices": [
+     "Send the payload once on every frame",
+     "Send the payload twice per game tick",
+     "Send the payload only when it changes",
+     "Send the payload inside a render loop"
+    ],
+    "correct": 2,
+    "explanation": "Send the payload only when it changes to stop the UI lagging."
+   },
+   {
+    "id": "q4",
+    "q": "UI state and game state drift apart during use. Likely cause?",
+    "choices": [
+     "Callbacks were not registered before opening up",
+     "Callbacks were not styled before rendering out",
+     "Callbacks were not cached before loading in",
+     "Callbacks were not awaited before continuing on"
+    ],
+    "correct": 3,
+    "explanation": "Un-awaited callbacks let UI and game state drift apart."
+   }
+  ]
+ },
+ "RED UI UX - Patterns and usability / Quasar University": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You polish spacing before the structure is right. Result?",
+    "choices": [
+     "The problems just move around the menu",
+     "The problems fully disappear from the menu",
+     "The problems get logged inside the menu",
+     "The problems become cached within the menu"
+    ],
+    "correct": 0,
+    "explanation": "Polishing before the structure is right just moves the problems around."
+   },
+   {
+    "id": "q2",
+    "q": "Why test the menu with someone who has never seen it?",
+    "choices": [
+     "You are faster with your own UI",
+     "You are blind to your own UI",
+     "You are stricter with your own UI",
+     "You are gentler about your own UI"
+    ],
+    "correct": 1,
+    "explanation": "You are blind to your own UI, so a fresh tester catches what you miss."
+   },
+   {
+    "id": "q3",
+    "q": "The first audit step on an existing menu checks it against what?",
+    "choices": [
+     "The server performance from earlier sessions",
+     "The database schema from earlier sessions",
+     "The usability heuristics from earlier sessions",
+     "The payment packages from earlier sessions"
+    ],
+    "correct": 2,
+    "explanation": "The audit starts by checking the menu against the usability heuristics."
+   },
+   {
+    "id": "q4",
+    "q": "What is the goal of this hands-on session?",
+    "choices": [
+     "Rebuild a rough menu until it loads faster",
+     "Translate a rough menu until it supports languages",
+     "Secure a rough menu until it blocks exploits",
+     "Harden a rough menu until it feels finished"
+    ],
+    "correct": 3,
+    "explanation": "The goal is to harden a rough menu until it feels finished."
+   }
+  ]
+ },
+ "RED - Structure Organization and Website analysis / Quasar University": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "One giant CSS file becomes what over time?",
+    "choices": [
+     "Unmaintainable and hard to change safely",
+     "Faster and easier to load quickly",
+     "Smaller and cheaper to host cheaply",
+     "Safer and simpler to secure fully"
+    ],
+    "correct": 0,
+    "explanation": "One giant CSS file becomes unmaintainable, so organize early."
+   },
+   {
+    "id": "q2",
+    "q": "You copy a pro site's look but skip its structure. Result?",
+    "choices": [
+     "Identical results that always hold up perfectly",
+     "Inconsistent results that do not hold together",
+     "Faster results that clearly load right away",
+     "Secure results that fully block every exploit"
+    ],
+    "correct": 1,
+    "explanation": "Copying a look without its structure gives inconsistent results."
+   },
+   {
+    "id": "q3",
+    "q": "Why separate your NUI HTML, CSS and JS concerns?",
+    "choices": [
+     "So styling and logic both run faster",
+     "So styling and logic share one file",
+     "So styling and logic do not tangle",
+     "So styling and logic load on server"
+    ],
+    "correct": 2,
+    "explanation": "Separating concerns keeps styling and logic from tangling."
+   },
+   {
+    "id": "q4",
+    "q": "You document your file structure so that what becomes easy?",
+    "choices": [
+     "Loading the page instantly stays easy",
+     "Blocking every exploit forever stays easy",
+     "Selling more packages monthly stays easy",
+     "Adding a feature later stays easy"
+    ],
+    "correct": 3,
+    "explanation": "Documenting the structure keeps adding a feature later easy."
+   }
+  ]
+ },
+ "Basics of Script Optimization": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A script polls a distance check every single frame. What is the fix?",
+    "choices": [
+     "Move the distance check into a longer timed wait",
+     "Run the distance check inside a tight render loop",
+     "Delete the distance check and trust the client entirely",
+     "Cache the distance check result on the connecting player"
+    ],
+    "correct": 0,
+    "explanation": "Increasing the wait between checks cuts per-frame cost; a tight render loop is exactly the every-frame killer you are trying to remove."
+   },
+   {
+    "id": "q2",
+    "q": "resmon shows a resource costing 0.8ms while idle. What does that indicate?",
+    "choices": [
+     "The resource only costs time during active use",
+     "The resource has stopped running on the server",
+     "The resource wastes CPU while nothing is happening",
+     "The resource cannot be measured by resmon accurately"
+    ],
+    "correct": 2,
+    "explanation": "Idle cost means it burns CPU doing nothing, usually a loop that never sleeps; a healthy script only costs time during active use."
+   },
+   {
+    "id": "q3",
+    "q": "You want to optimize a slow script. What should you do first?",
+    "choices": [
+     "Rewrite every loop you can find immediately",
+     "Measure its current cost using resmon first",
+     "Increase all the waits to large numbers",
+     "Cache each native call the script makes"
+    ],
+    "correct": 1,
+    "explanation": "Measure before optimizing so effort lands on the real hot spot; blindly rewriting loops wastes time on code that was already cheap."
+   },
+   {
+    "id": "q4",
+    "q": "Which change most reduces a hot loop's cost without breaking it?",
+    "choices": [
+     "Remove the loop and hope the feature still works",
+     "Lower every wait value so it reacts much faster",
+     "Duplicate the loop across several separate small resource files",
+     "Convert the constant polling to an event driven trigger"
+    ],
+    "correct": 3,
+    "explanation": "Event-driven code runs only when needed instead of every frame; lowering waits makes it react faster but burns more CPU, the opposite of the goal."
+   },
+   {
+    "id": "q5",
+    "q": "A distance check must react quickly but stay cheap. Best approach?",
+    "choices": [
+     "Loop at zero wait to always stay responsive",
+     "Loop only on the client and skip validation",
+     "Loop far apart when distant, tighter when near",
+     "Loop inside a callback returning the player coords"
+    ],
+    "correct": 2,
+    "explanation": "A dynamic wait that tightens near the target stays responsive yet cheap when far away; a zero wait is always responsive but always expensive."
+   }
+  ]
+ },
+ "FiveM Development Class: Interactive Lockpicking System": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A player's lockpick always succeeds instantly with no risk. Root cause?",
+    "choices": [
+     "Success is decided on the client not server",
+     "Success is decided on the server not client",
+     "The lockpick item was never added to inventory",
+     "The skill check timer was set too long"
+    ],
+    "correct": 0,
+    "explanation": "Client-resolved skill checks let an exploiter auto-pass; moving the pass/fail decision to the server closes that hole."
+   },
+   {
+    "id": "q2",
+    "q": "Why gate the lockpick behind holding an actual lockpick item?",
+    "choices": [
+     "So the door opens without any check",
+     "So the client can skip the check",
+     "So the action carries a real cost",
+     "So the server never validates the player"
+    ],
+    "correct": 2,
+    "explanation": "Requiring and consuming an item gives the attempt risk and cost; without it, lockpicking is free and meaningless."
+   },
+   {
+    "id": "q3",
+    "q": "You want other resources to reuse your lockpick. What do you build?",
+    "choices": [
+     "A copy pasted into every resource",
+     "An export other resources can call",
+     "A client event trusting all input",
+     "A hidden value stored client side"
+    ],
+    "correct": 1,
+    "explanation": "Exposing it as an export lets any resource call one trusted implementation; copy-pasting duplicates bugs and drifts out of sync."
+   },
+   {
+    "id": "q4",
+    "q": "On a failed pick, what keeps the mechanic fair and risky?",
+    "choices": [
+     "Refund the lockpick so failure costs nothing",
+     "Open the door anyway to avoid frustration",
+     "Decide the result inside the client script",
+     "Consume the lockpick so failure costs something"
+    ],
+    "correct": 3,
+    "explanation": "Consuming the pick on failure preserves risk; refunding it removes any downside and invites endless retries."
+   }
+  ]
+ },
+ "Small Class: Master Events & Callbacks in FiveM": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You need a value back from the server. Which do you use?",
+    "choices": [
+     "A callback that returns a value",
+     "An event that fires and forgets",
+     "A print statement in the console",
+     "A client variable read directly locally"
+    ],
+    "correct": 0,
+    "explanation": "Callbacks are the tool for getting a value back; a plain event fires and forgets with no return path."
+   },
+   {
+    "id": "q2",
+    "q": "A net event trusts the amount the client sends. What breaks?",
+    "choices": [
+     "Players wait longer for the server to respond",
+     "Players send any amount and exploit the economy",
+     "Players lose their connection to the game server",
+     "Players see the callback return the wrong value"
+    ],
+    "correct": 1,
+    "explanation": "Trusting client-supplied values is the classic exploit; the server must validate the amount rather than accept it."
+   },
+   {
+    "id": "q3",
+    "q": "A callback chain has grown into a deep nested pyramid. Fix?",
+    "choices": [
+     "Nest even more callbacks inside each other",
+     "Move the whole chain onto the client",
+     "Flatten the chain into clear sequential steps",
+     "Delete the callbacks and trust client input"
+    ],
+    "correct": 2,
+    "explanation": "Flattening keeps the flow readable; nesting deeper makes the pyramid worse and harder to follow."
+   },
+   {
+    "id": "q4",
+    "q": "When is a fire-and-forget event the right choice?",
+    "choices": [
+     "When you must read a value it returns",
+     "When the client alone must decide the outcome",
+     "When you want to skip all server validation",
+     "When you need no value returned from it"
+    ],
+    "correct": 3,
+    "explanation": "Events fit fire-and-forget notifications where no return is needed; if you need a value back, reach for a callback instead."
+   }
+  ]
+ },
+ "Building a Blackmarket with ox_lib :shopping_cart::briefcase:": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "The shop removes money on the client before giving items. Problem?",
+    "choices": [
+     "Players cannot open the context shop menu anymore",
+     "Players fake the payment and get free items",
+     "Players are charged twice for one single purchase",
+     "Players see items appear in the wrong slot"
+    ],
+    "correct": 1,
+    "explanation": "Client-side money removal can be spoofed so items are taken for free; charging must happen server-side after validating funds."
+   },
+   {
+    "id": "q2",
+    "q": "Where must the purchase's money check actually happen?",
+    "choices": [
+     "On the server every time",
+     "On the client each time",
+     "Inside the menu definition only",
+     "Nowhere if items are cheap"
+    ],
+    "correct": 0,
+    "explanation": "The server is the only trusted place to confirm and deduct funds; a client check is visible and bypassable."
+   },
+   {
+    "id": "q3",
+    "q": "Your black market has unlimited stock. What happens to the economy?",
+    "choices": [
+     "Players simply cannot buy anything from the vendor",
+     "The vendor location stays hidden from every player",
+     "Prices and money lose meaning through endless supply",
+     "The ox_lib context menu fails to open properly"
+    ],
+    "correct": 2,
+    "explanation": "Infinite supply floods the economy and devalues money; stock limits or restock timers keep it scarce and meaningful."
+   },
+   {
+    "id": "q4",
+    "q": "A dev hardcodes the vendor coords in a client file. Risk?",
+    "choices": [
+     "The vendor spawns twice at that same spot",
+     "The whole server refuses to load the resource",
+     "The menu renders with no items inside it",
+     "Anyone reading client code finds and abuses it"
+    ],
+    "correct": 3,
+    "explanation": "Client code is readable by anyone, so a hidden location is not hidden; keep sensitive logic and checks server-side."
+   },
+   {
+    "id": "q5",
+    "q": "How do you keep the black market's stock scarce over time?",
+    "choices": [
+     "Let the client refill stock instantly always",
+     "Add a restock timer on the server",
+     "Give unlimited quantities to every single player",
+     "Remove the purchase check to speed sales"
+    ],
+    "correct": 1,
+    "explanation": "A server-side restock timer paces supply; letting the client refill or going unlimited defeats scarcity entirely."
+   }
+  ]
+ },
+ "Learn FiveM Drug System Development": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Players duplicate drug money by replaying a sale. Root cause?",
+    "choices": [
+     "The sale reward timer runs slightly too fast",
+     "The growth zone was placed too far away",
+     "The sale grants money without server side validation",
+     "The processing step converts into the wrong item"
+    ],
+    "correct": 2,
+    "explanation": "Money granted without a server-side check can be replayed for duplication; the server must validate and record each sale."
+   },
+   {
+    "id": "q2",
+    "q": "Growth timers run on the client. What can a player do?",
+    "choices": [
+     "Skip the wait and harvest early",
+     "Wait longer than intended each time",
+     "Lose all their planted drug crops",
+     "See police alerts before selling anything"
+    ],
+    "correct": 0,
+    "explanation": "Client-side timers can be fast-forwarded, so keep growth timing on the server; otherwise players harvest instantly."
+   },
+   {
+    "id": "q3",
+    "q": "A drug loop has no police risk at all. What is the design flaw?",
+    "choices": [
+     "Too much risk makes selling impossible entirely",
+     "No risk means no real gameplay tension",
+     "The server validates every single sale twice",
+     "Growth timers persist correctly across a restart"
+    ],
+    "correct": 1,
+    "explanation": "Risk-free money is boring and unbalanced; police alerts or loss chances give the loop stakes."
+   },
+   {
+    "id": "q4",
+    "q": "A restart wipes every active grow on the map. What was missed?",
+    "choices": [
+     "Validating the sale on the client",
+     "Adding unlimited stock to the market",
+     "Removing all police risk from selling",
+     "Persisting grows to the database somewhere"
+    ],
+    "correct": 3,
+    "explanation": "Grows must be saved to the database to survive a restart; keeping them only in memory loses them."
+   },
+   {
+    "id": "q5",
+    "q": "Where should the selling price and payout be decided?",
+    "choices": [
+     "On the server authoritatively always",
+     "On the client for speed",
+     "Inside a hidden client value",
+     "Nowhere because pricing is fixed"
+    ],
+    "correct": 0,
+    "explanation": "The server must own pricing and payout so players cannot tamper; client-side values are trivially edited."
+   }
+  ]
+ },
+ "Basics on UI in FiveM": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "After closing your NUI the player's cursor is stuck. Cause?",
+    "choices": [
+     "The NUI focus was never released",
+     "The HTML file failed to load",
+     "The manifest declared no ui_page entry",
+     "The CSS styling was applied wrong"
+    ],
+    "correct": 0,
+    "explanation": "A stuck cursor means SetNuiFocus was never set back to false; releasing focus on close frees the player."
+   },
+   {
+    "id": "q2",
+    "q": "What is NUI actually, under the hood?",
+    "choices": [
+     "A native Lua only drawing loop",
+     "An embedded browser layer rendering pages",
+     "A server side rendering engine only",
+     "A framework specific inventory menu system"
+    ],
+    "correct": 1,
+    "explanation": "NUI is an embedded browser, so normal web rules apply; it is not a Lua draw loop or a server renderer."
+   },
+   {
+    "id": "q3",
+    "q": "Your NUI page shows a blank screen with no assets. Likely cause?",
+    "choices": [
+     "The player simply never released the NUI focus",
+     "The server validated the menu purchase too slowly",
+     "Asset paths do not match the manifest files",
+     "The whole growth timer ran on the client"
+    ],
+    "correct": 2,
+    "explanation": "Blank NUI usually means the file paths in ui_page/files do not match the actual assets; fix the manifest paths."
+   },
+   {
+    "id": "q4",
+    "q": "How do you pass a value from the UI back to Lua?",
+    "choices": [
+     "Through a plain server console print",
+     "Through the fxmanifest client script entry",
+     "Through a hidden shared global variable",
+     "Through a properly registered NUI callback"
+    ],
+    "correct": 3,
+    "explanation": "RegisterNUICallback receives UI actions in Lua; the manifest and globals do not carry UI events."
+   }
+  ]
+ },
+ "Debugging in FiveM Lua - Real Fixes for Real Problems": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You get 'attempt to index a nil value'. What does it mean?",
+    "choices": [
+     "A number was accidentally divided by exactly zero",
+     "The whole server ran out of available memory",
+     "A string was joined with another long string",
+     "Something you expected to exist was actually nil"
+    ],
+    "correct": 3,
+    "explanation": "Indexing nil means the table or value you reached for was never set; trace upstream to where it should have been created."
+   },
+   {
+    "id": "q2",
+    "q": "A dev wraps the error in pcall and moves on. Why is this wrong?",
+    "choices": [
+     "It hides the real bug still there",
+     "It fixes the root cause completely now",
+     "It speeds the server up considerably somehow",
+     "It validates the client input for you"
+    ],
+    "correct": 0,
+    "explanation": "pcall swallows the error but the underlying bug remains; fix the cause instead of silencing the symptom."
+   },
+   {
+    "id": "q3",
+    "q": "Your client error never shows in the server console. Why?",
+    "choices": [
+     "Client errors are never logged at all",
+     "Client and server errors log separately elsewhere",
+     "The server console shows every single error",
+     "Errors only appear inside the database logs"
+    ],
+    "correct": 1,
+    "explanation": "Client errors surface in the F8/client console, not the server console; check the right console for the layer."
+   },
+   {
+    "id": "q4",
+    "q": "What is the fastest way to confirm you fixed the bug?",
+    "choices": [
+     "Assume the change worked and ship immediately",
+     "Delete the failing script and move on",
+     "Reproduce it on purpose then retest it",
+     "Wrap everything in pcall and forget it"
+    ],
+    "correct": 2,
+    "explanation": "Reliably reproducing the bug lets you prove the fix; assuming it worked without retesting risks shipping it broken."
+   },
+   {
+    "id": "q5",
+    "q": "After fixing a bug, how do you stop it returning?",
+    "choices": [
+     "Remove the log lines you added",
+     "Trust the client to behave now",
+     "Ship it without any further testing",
+     "Add a guard against that case"
+    ],
+    "correct": 3,
+    "explanation": "A guard or check stops the same condition regressing; removing your logging or trusting the client does nothing to prevent it."
+   }
+  ]
+ },
+ "Apple Picking Script Tutorial - Secure Coding / Scripting": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Your apple script gives money on the client. What is the exploit?",
+    "choices": [
+     "Players wait too long between each pick",
+     "Players trigger the reward for free money",
+     "Players cannot see the apple tree anymore",
+     "Players lose their inventory on every pick"
+    ],
+    "correct": 1,
+    "explanation": "Client-decided rewards let anyone fire the money grant directly; the reward decision must live on the server."
+   },
+   {
+    "id": "q2",
+    "q": "A player macros the pick action hundreds of times. What stops it?",
+    "choices": [
+     "A strict server side rate limit",
+     "A much faster client side loop",
+     "A far larger reward per pick",
+     "A hidden value stored on client"
+    ],
+    "correct": 0,
+    "explanation": "A server-side rate limit caps how fast the action pays out, defeating macros; a bigger reward only makes abuse worse."
+   },
+   {
+    "id": "q3",
+    "q": "The script trusts the coords the client sends for the tree. Risk?",
+    "choices": [
+     "Players cannot reach the tree ever",
+     "Players see the wrong apple model",
+     "Players teleport-farm from anywhere on map",
+     "Players get logged out on pick"
+    ],
+    "correct": 2,
+    "explanation": "Trusting client coordinates lets a player claim to be at the tree from anywhere; validate their real position server-side."
+   },
+   {
+    "id": "q4",
+    "q": "What is the best final test of your supposedly secure script?",
+    "choices": [
+     "Ship it without any real testing",
+     "Trust the client to always behave",
+     "Remove every single server side check",
+     "Try to exploit it yourself first"
+    ],
+    "correct": 3,
+    "explanation": "Attacking your own script surfaces the holes before players do; shipping untested or trusting the client leaves them open."
+   },
+   {
+    "id": "q5",
+    "q": "Where must the reward decision live to be safe?",
+    "choices": [
+     "On the server side only",
+     "On the client side only",
+     "Inside a shared config file",
+     "Nowhere since apples are cheap"
+    ],
+    "correct": 0,
+    "explanation": "Only the server can be trusted to grant rewards; a client-side decision is editable and exploitable."
+   }
+  ]
+ },
+ "Secure Coding - LUA FiveM": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "What is the golden rule of secure FiveM scripting?",
+    "choices": [
+     "Never trust the game client",
+     "Always trust the game client",
+     "Only trust the client values",
+     "Sometimes trust the client data"
+    ],
+    "correct": 0,
+    "explanation": "The core rule is never trust the client; every other secure-coding habit follows from validating on the server."
+   },
+   {
+    "id": "q2",
+    "q": "A single net event goes completely unvalidated. Worst-case outcome?",
+    "choices": [
+     "The server runs a little slower",
+     "The client sees a small delay",
+     "An attacker drains the whole economy",
+     "The menu loads with fewer items"
+    ],
+    "correct": 2,
+    "explanation": "One unvalidated event can be spammed to mint money or items and wreck the economy; it is far more than a slowdown."
+   },
+   {
+    "id": "q3",
+    "q": "A dev hides a value in client code, assuming it's safe. Reality?",
+    "choices": [
+     "Nobody can ever possibly see it",
+     "Attackers can still read it easily",
+     "The server hides it completely too",
+     "It becomes fully encrypted at runtime"
+    ],
+    "correct": 1,
+    "explanation": "Anything in client code is visible to a determined attacker; hiding is not securing, so keep authority server-side."
+   },
+   {
+    "id": "q4",
+    "q": "You inherit a copy-pasted script. What should you do first?",
+    "choices": [
+     "Deploy it straight to live players",
+     "Trust the original author did everything",
+     "Delete every server side validation check",
+     "Audit it for known exploit holes"
+    ],
+    "correct": 3,
+    "explanation": "Copy-pasted scripts often carry known exploits, so audit before shipping; trusting the source blindly inherits its holes."
+   },
+   {
+    "id": "q5",
+    "q": "Which action belongs strictly on the server?",
+    "choices": [
+     "Granting money, items, and player state",
+     "Playing a purely local sound effect",
+     "Rendering a purely cosmetic ground marker",
+     "Animating a simple client side menu"
+    ],
+    "correct": 0,
+    "explanation": "Authority over money, items, and state must be server-side; purely cosmetic or local effects can safely stay on the client."
+   }
+  ]
+ },
+ "Stop Cheaters Launching Cars With This Script": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "How does the vehicle-launch cheat work in practice?",
+    "choices": [
+     "It applies impossible velocity to the vehicle",
+     "It slowly lowers the vehicle top speed",
+     "It hides the vehicle from other players",
+     "It changes the paint color mid drive"
+    ],
+    "correct": 0,
+    "explanation": "The exploit forces an impossible velocity to fling cars; detecting abnormal velocity deltas is how you catch it."
+   },
+   {
+    "id": "q2",
+    "q": "Where must launch detection run to be reliable?",
+    "choices": [
+     "On the client quietly watching itself",
+     "On the server watching player movement",
+     "Inside a shared config file value",
+     "Nowhere because lag alone causes it"
+    ],
+    "correct": 1,
+    "explanation": "Client-side detection is trivially bypassed by the cheater; the server must watch movement to be trustworthy."
+   },
+   {
+    "id": "q3",
+    "q": "Your detection thresholds are very tight. What is the downside?",
+    "choices": [
+     "Real cheaters slip past every time",
+     "The server stops logging any events",
+     "Laggy but legit players get flagged",
+     "Vehicles refuse to spawn at all"
+    ],
+    "correct": 2,
+    "explanation": "Over-tight thresholds punish laggy but honest players with false positives; tune them to allow normal network jitter."
+   },
+   {
+    "id": "q4",
+    "q": "Why log a detection before auto-kicking the player?",
+    "choices": [
+     "So the cheat runs a bit",
+     "So the client decides the punishment",
+     "So nobody ever gets kicked out",
+     "So you can audit false positives"
+    ],
+    "correct": 3,
+    "explanation": "Logging first lets you review and catch false positives before punishing; auto-kicking blind risks banning legit players."
+   }
+  ]
+ },
+ "Making a FiveM Job Center Script from 0 - Cruze": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A player sets their own job client-side. What did you build wrong?",
+    "choices": [
+     "The job is set on the client side",
+     "The job is set on the server side",
+     "The whole job menu loaded far too slowly",
+     "The job center marker was simply placed wrong"
+    ],
+    "correct": 0,
+    "explanation": "Client-set jobs are a free promotion exploit; the framework job change must happen server-side after a permission check."
+   },
+   {
+    "id": "q2",
+    "q": "A whitelisted job must be protected how?",
+    "choices": [
+     "Trust the client to check permission first",
+     "Check the permission on the server side",
+     "Show the whitelisted job to everyone equally",
+     "Skip the whole check for faster menus"
+    ],
+    "correct": 1,
+    "explanation": "Whitelist enforcement must be a server-side permission check; trusting the client lets anyone grant themselves the job."
+   },
+   {
+    "id": "q3",
+    "q": "How does a player reach the job center in-game?",
+    "choices": [
+     "Through a hidden console command only",
+     "Through editing the server config file",
+     "Through a target or map marker",
+     "Through a direct database query alone"
+    ],
+    "correct": 2,
+    "explanation": "A target or marker at the location gives players a clear in-world entry point; the others are not player-facing."
+   },
+   {
+    "id": "q4",
+    "q": "After a successful server-side job change, what should happen?",
+    "choices": [
+     "Set the job on the client",
+     "Skip all of the permission checks",
+     "Grant every whitelisted job for free",
+     "Notify the player of the change"
+    ],
+    "correct": 3,
+    "explanation": "Confirming the new job with a notification closes the loop for the player; the other options reintroduce exploits."
+   }
+  ]
+ },
+ "FiveM Job Center Scripting / PART 2": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Re-selecting the job a player already has should do what?",
+    "choices": [
+     "Throw a loud error every time",
+     "Simply act as a harmless no-op",
+     "Grant the player double pay instantly",
+     "Remove the player from all jobs"
+    ],
+    "correct": 1,
+    "explanation": "Picking the current job again should quietly do nothing; throwing an error is poor, avoidable edge-case handling."
+   },
+   {
+    "id": "q2",
+    "q": "While polishing part 2, what must you not break?",
+    "choices": [
+     "The whitelist checks from part one",
+     "The menu colors from part one",
+     "The marker model from part one",
+     "The notification text from part one"
+    ],
+    "correct": 0,
+    "explanation": "The part-one server-side whitelist checks are security-critical and must survive the polish pass; cosmetics are not."
+   },
+   {
+    "id": "q3",
+    "q": "What kind of detail makes the job center feel complete?",
+    "choices": [
+     "Client set jobs purely for speed",
+     "Skipped checks for much faster menus",
+     "Salary and description shown in menu",
+     "Removed whitelist for far easier access"
+    ],
+    "correct": 2,
+    "explanation": "Showing salary and description helps players choose and feels finished; the other options trade away security for polish."
+   },
+   {
+    "id": "q4",
+    "q": "How should leaving and returning to a job be handled?",
+    "choices": [
+     "By crashing the whole player session",
+     "By granting them double the salary",
+     "By skipping all the server checks",
+     "Cleanly, without any errors either way"
+    ],
+    "correct": 3,
+    "explanation": "Leaving and rejoining should be handled gracefully as normal edge cases; the alternatives crash or reintroduce exploits."
+   }
+  ]
+ },
+ "Business & Marketing Class - Monetize your passion (Tebex/Business)": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You underprice your scripts to seem attractive. What actually happens?",
+    "choices": [
+     "A low price wins every single buyer",
+     "A low price builds long term loyalty",
+     "A low price signals low perceived quality",
+     "A low price funds your future growth"
+    ],
+    "correct": 2,
+    "explanation": "Underpricing signals low quality and starves your income; price for the value delivered, not to look cheap."
+   },
+   {
+    "id": "q2",
+    "q": "You try to sell to 'everyone' to widen the market. Result?",
+    "choices": [
+     "Selling to everyone reaches almost nobody effectively",
+     "Selling to everyone doubles your total sales",
+     "Selling to everyone sharpens your core message",
+     "Selling to everyone lowers your support burden"
+    ],
+    "correct": 0,
+    "explanation": "A message for everyone resonates with no one; pick a specific buyer so your offer actually lands."
+   },
+   {
+    "id": "q3",
+    "q": "What is the simple sales funnel this class teaches?",
+    "choices": [
+     "Sale first, then offer, then attention",
+     "Attention first, then offer, then sale",
+     "Offer first, then sale, then attention",
+     "Attention only, skipping offer and sale"
+    ],
+    "correct": 1,
+    "explanation": "The flow is attention to offer to sale in that order; the reversed versions skip the step that earns the sale."
+   },
+   {
+    "id": "q4",
+    "q": "After delivering the work, what drives the next sale?",
+    "choices": [
+     "Dropping your price for everyone else",
+     "Ignoring the buyer entirely after delivery",
+     "Widening out to every possible buyer",
+     "Getting a genuine review from them"
+    ],
+    "correct": 3,
+    "explanation": "A review builds proof that pulls in the next buyer; ignoring the customer leaves that momentum on the table."
+   },
+   {
+    "id": "q5",
+    "q": "What is the first decision before setting up payments?",
+    "choices": [
+     "Choose what you sell and who buys",
+     "Set up Tebex before anything else happens",
+     "Drop your prices below every competitor around",
+     "Try to reach every possible buyer everywhere"
+    ],
+    "correct": 0,
+    "explanation": "Deciding what you sell and to whom comes first; the payment setup and pricing follow that choice."
+   }
+  ]
+ },
+ "Mastering Tebex - Monetization Strategies & Best Practices for Server Owners": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A server sells a package granting extra weapons and cash. Problem?",
+    "choices": [
+     "This pay-to-win offer breaks Cfx rules and trust",
+     "This cosmetic offer follows every Cfx rule perfectly",
+     "This offer simply prices a little too high",
+     "This offer loads a bit slowly for buyers"
+    ],
+    "correct": 0,
+    "explanation": "Selling weapons and cash is pay-to-win, which violates Cfx monetization rules and burns player trust; sell convenience or cosmetics instead."
+   },
+   {
+    "id": "q2",
+    "q": "What should Tebex packages actually sell?",
+    "choices": [
+     "Raw power and combat advantage",
+     "Convenience and cosmetic perks only",
+     "Direct cash and rare weapons",
+     "Guaranteed wins in every fight"
+    ],
+    "correct": 1,
+    "explanation": "Compliant stores sell convenience and cosmetics; power, cash, and guaranteed advantage cross into banned pay-to-win."
+   },
+   {
+    "id": "q3",
+    "q": "You offer one flat package only. What are you leaving behind?",
+    "choices": [
+     "Trust from your most loyal players",
+     "Compliance with the Cfx server rules",
+     "Revenue from a clear best-value tier",
+     "Speed on your busy store page"
+    ],
+    "correct": 2,
+    "explanation": "A single package leaves money on the table; tiering with a clear best-value option lifts average spend."
+   },
+   {
+    "id": "q4",
+    "q": "How do you decide what to sell more of?",
+    "choices": [
+     "Guess from your own personal taste alone",
+     "Copy a rival store package by package",
+     "Add pay-to-win perks for quick easy money",
+     "Track the sales data and double down"
+    ],
+    "correct": 3,
+    "explanation": "Tracking what sells and doubling down beats guessing; ignoring the data means gambling on what players want."
+   },
+   {
+    "id": "q5",
+    "q": "How should you use pricing tiers to guide buyers?",
+    "choices": [
+     "Anchor with a clear best option",
+     "Hide the price until final checkout",
+     "Make every single tier identical priced",
+     "Sell power in the top tier"
+    ],
+    "correct": 0,
+    "explanation": "Anchoring with an obvious best-value tier steers buyers toward it; identical or power-selling tiers waste the structure or break rules."
+   }
+  ]
+ },
+ "Coding Cookbook - Become a qualified Developer": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You copy-pasted a large script and it breaks in-game. What is the real underlying problem?",
+    "choices": [
+     "You cannot fix code you never actually understood",
+     "The script author simply wrote it too quickly",
+     "Your server needs a full restart to recover",
+     "The file was placed in the wrong folder"
+    ],
+    "correct": 0,
+    "explanation": "You own code only when you understand it; blaming the author or restarting the server ignores that you still cannot fix what you never read."
+   },
+   {
+    "id": "q2",
+    "q": "A variable is leaking across resources and causing a bug. What is the correct fix?",
+    "choices": [
+     "Rename the variable to something a bit longer",
+     "Restart every resource until the bug goes away",
+     "Declare it local so it stays inside scope",
+     "Move the whole script into one giant file"
+    ],
+    "correct": 2,
+    "explanation": "A leaking variable is global, so declaring it local scopes it to the file; renaming or restarting does not change its scope."
+   },
+   {
+    "id": "q3",
+    "q": "A teammate cannot find anything in your code. Why does inconsistent naming cause this?",
+    "choices": [
+     "The game engine rejects any oddly named variable",
+     "A codebase becomes unmaintainable when names keep shifting",
+     "Inconsistent names make the server boot much slower",
+     "Long names always run faster than short ones"
+    ],
+    "correct": 1,
+    "explanation": "Shifting names is the top reason a codebase rots for the next reader; naming does not affect engine boot or runtime speed."
+   },
+   {
+    "id": "q4",
+    "q": "You are adding a comment above a function. What is the best use of that comment?",
+    "choices": [
+     "Repeat what each single line already clearly says",
+     "Describe how the whole engine renders each frame",
+     "List every author who ever touched this file",
+     "Explain why the code does this, not what"
+    ],
+    "correct": 3,
+    "explanation": "Comments should capture intent the code cannot show; restating what each line does just adds noise."
+   }
+  ]
+ },
+ "Alphis COOKBOOK Session 2 / Quasar University": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You build a query by concatenating raw user input into the SQL string. What is the risk?",
+    "choices": [
+     "An attacker can inject SQL through that input",
+     "The query will simply run a bit slower",
+     "Your database will simply refuse the query entirely",
+     "The server logs will grow far too large"
+    ],
+    "correct": 0,
+    "explanation": "Concatenating raw input lets an attacker inject SQL; it is a security hole, not a speed or logging issue."
+   },
+   {
+    "id": "q2",
+    "q": "How do you write that same database query safely instead?",
+    "choices": [
+     "Escape every single quote character by hand yourself",
+     "Use ? placeholders and pass values as parameters",
+     "Wrap the whole query inside a try block",
+     "Rename the table so attackers cannot find it"
+    ],
+    "correct": 1,
+    "explanation": "Parameterised ? placeholders keep data separate from the query; hand-escaping quotes is error-prone and still risky."
+   },
+   {
+    "id": "q3",
+    "q": "You are about to commit your resource to Git. Which of these should never be committed?",
+    "choices": [
+     "Your Lua source files for the whole resource",
+     "The README describing how the resource actually works",
+     "Your server.cfg and keys that leak real secrets",
+     "The fxmanifest listing your scripts and dependencies clearly"
+    ],
+    "correct": 2,
+    "explanation": "Config and keys are secrets that must be gitignored; your source, README, and manifest are meant to be committed."
+   },
+   {
+    "id": "q4",
+    "q": "A teammate force-pushes over shared branch history. What actually happens?",
+    "choices": [
+     "It makes every future clone download much faster",
+     "It automatically merges everyone's branches into one branch",
+     "It encrypts the repository so outsiders cannot read",
+     "It destroys teammates' commits that lived on there"
+    ],
+    "correct": 3,
+    "explanation": "Force-pushing rewrites shared history and wipes teammates' work; it does not speed up, merge, or encrypt anything."
+   }
+  ]
+ },
+ "FiveM Dev Fundamentals: SQL, JS/LUA, Git Masterclass | Quasar University": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Your feature writes to the database on every single frame. What happens to your server?",
+    "choices": [
+     "The server load spikes and performance quickly tanks",
+     "The database keeps a cleaner, more accurate history",
+     "Players see their data update far more smoothly",
+     "The queries run once and then cache forever"
+    ],
+    "correct": 0,
+    "explanation": "Per-frame DB writes overwhelm the server; you should batch and cache, not write constantly."
+   },
+   {
+    "id": "q2",
+    "q": "You are deciding which language handles what. Which split is correct for FiveM?",
+    "choices": [
+     "JS for all logic, Lua only for menus",
+     "Lua for game logic, JS for NUI work",
+     "Lua for everything, JS is never really needed",
+     "Either language works identically for every single task"
+    ],
+    "correct": 1,
+    "explanation": "Lua suits game logic while JS suits NUI and heavier processing; they are not interchangeable for every task."
+   },
+   {
+    "id": "q3",
+    "q": "You keep a feature branch open for weeks without merging. What is the consequence?",
+    "choices": [
+     "It keeps your history perfectly clean and linear",
+     "It automatically stays in sync with main branch",
+     "It drifts far and becomes painful to merge",
+     "It prevents any merge conflicts from ever happening"
+    ],
+    "correct": 2,
+    "explanation": "A long-lived branch drifts from main and gets painful to merge; it does not stay magically in sync."
+   },
+   {
+    "id": "q4",
+    "q": "You mix Lua and JS in one feature with no clear boundary. What goes wrong?",
+    "choices": [
+     "The two languages automatically share all their variables",
+     "The server compiles both into one fast binary",
+     "Performance always doubles when you combine two languages",
+     "Bugs get hard to trace across the boundary"
+    ],
+    "correct": 3,
+    "explanation": "Without a clear boundary, cross-language bugs are hard to trace; the languages do not share state or compile together."
+   }
+  ]
+ },
+ "Alphi Dev Masterclass #1": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You build an entire feature before testing any of it. Why is that a bad approach?",
+    "choices": [
+     "Bugs stay hidden since nothing was tested early",
+     "The feature always ships faster this exact way",
+     "Your code ends up much cleaner by default",
+     "Testing later catches every possible bug at once"
+    ],
+    "correct": 0,
+    "explanation": "Building everything before testing hides where bugs originate; incremental testing surfaces them early."
+   },
+   {
+    "id": "q2",
+    "q": "You skip planning the client and server split before coding. What is the likely result?",
+    "choices": [
+     "Your script simply runs on the client only",
+     "You risk insecure or laggy scripts every time",
+     "The server handles all the work for you",
+     "Nothing changes because the split rarely matters much"
+    ],
+    "correct": 1,
+    "explanation": "Without a client/server plan you tend to write insecure or laggy scripts; the server does not silently cover for you."
+   },
+   {
+    "id": "q3",
+    "q": "You are handed a vague feature request. What is the professional first move?",
+    "choices": [
+     "Start coding the hardest part right away first",
+     "Copy a similar full script and tweak it",
+     "Break it into small, ordered, testable build steps",
+     "Write the entire feature before any in-game test"
+    ],
+    "correct": 2,
+    "explanation": "Turn a vague request into small ordered steps; copying a whole script or coding the hardest part first invites trouble."
+   },
+   {
+    "id": "q4",
+    "q": "You build a little and test a little, over and over. What does that buy you?",
+    "choices": [
+     "The whole feature ships in one giant commit",
+     "You avoid ever restarting the resource at all",
+     "The client and server never need to communicate",
+     "You always know exactly which change broke things"
+    ],
+    "correct": 3,
+    "explanation": "Small build-test cycles pinpoint exactly what broke; one giant commit hides the cause."
+   }
+  ]
+ },
+ "Scripting Class – Admin Script | LUA + UI": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "An admin action arrives from your NUI panel. What must you do before acting on it?",
+    "choices": [
+     "Verify server-side that the caller is truly admin",
+     "Trust the panel since only admins opened it",
+     "Check the button color matches the admin theme",
+     "Assume the NUI already blocked every non-admin user"
+    ],
+    "correct": 0,
+    "explanation": "Every admin action must be re-verified server-side; the NUI can be spoofed, so trusting it is unsafe."
+   },
+   {
+    "id": "q2",
+    "q": "You expose the raw admin commands directly to the client. What is the danger?",
+    "choices": [
+     "The commands run noticeably faster on the client",
+     "Cheaters can call those very same commands too",
+     "Admins get a cleaner interface for the menu",
+     "The server no longer needs to check anything"
+    ],
+    "correct": 1,
+    "explanation": "Exposing raw commands lets cheaters invoke them; it is a security hole, not a performance or UI benefit."
+   },
+   {
+    "id": "q3",
+    "q": "After an admin closes the panel their mouse stays trapped. What is the fix?",
+    "choices": [
+     "Restart the whole resource to free the mouse",
+     "Tell the admin to just reconnect each time",
+     "Release NUI focus when the panel is done",
+     "Move every button to the screen's far edge"
+    ],
+    "correct": 2,
+    "explanation": "A trapped mouse means NUI focus was never released; restarting or reconnecting only masks the bug."
+   },
+   {
+    "id": "q4",
+    "q": "Where should the admin permission check actually live?",
+    "choices": [
+     "Inside the NUI JavaScript so it loads fast",
+     "In a client script everyone can freely read",
+     "Hard-coded in the HTML file for each button",
+     "On the server, using ace perms or DB"
+    ],
+    "correct": 3,
+    "explanation": "Permissions belong on the server via ace perms or a DB flag; anything client-side can be read and bypassed."
+   }
+  ]
+ },
+ "Alphi – Admin Menu (Part 2)": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Your kick action runs with no confirmation step. What does that cost you?",
+    "choices": [
+     "A single misclick can kick the wrong player",
+     "The kick simply runs a little bit faster",
+     "The server logs it twice for safety reasons",
+     "Players get warned before the action ever happens"
+    ],
+    "correct": 0,
+    "explanation": "No confirmation on a kick means one misclick removes the wrong player; it has nothing to do with speed or logging."
+   },
+   {
+    "id": "q2",
+    "q": "Why log every admin action on the server side?",
+    "choices": [
+     "Logging makes the admin menu load much faster",
+     "Otherwise any abuse becomes impossible to trace later",
+     "Logs let the client skip permission checks entirely",
+     "The server needs logs to render the UI"
+    ],
+    "correct": 1,
+    "explanation": "Logging exists so admin abuse can be traced; it does not speed up the menu or replace permission checks."
+   },
+   {
+    "id": "q3",
+    "q": "Every player-targeted action in the menu still needs what on each call?",
+    "choices": [
+     "A faster client loop to find the target",
+     "A bigger NUI window listing all online players",
+     "A fresh server-side permission re-check every single time",
+     "A confirmation popup styled to match the theme"
+    ],
+    "correct": 2,
+    "explanation": "Each targeted action needs its own server-side permission re-check; a client loop or popup does not enforce access."
+   },
+   {
+    "id": "q4",
+    "q": "Where should the live player list in the menu come from?",
+    "choices": [
+     "A hard-coded list edited by hand each restart",
+     "The client cache from the last play session",
+     "A static config file shipped with the resource",
+     "The server, which truly knows who is online"
+    ],
+    "correct": 3,
+    "explanation": "The live player list must come from the authoritative server; hard-coded or cached lists go stale instantly."
+   }
+  ]
+ },
+ "Alphi coding a speed cam LIVE / Session 2": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A player drove fast but their client reports a low speed. What is the correct fix?",
+    "choices": [
+     "Confirm the speed server-side before applying any fine",
+     "Trust the client number since it feels accurate",
+     "Raise the speed threshold so nobody gets fined",
+     "Read the speed once when the server boots"
+    ],
+    "correct": 0,
+    "explanation": "Client-reported speed can be faked, so the server must confirm it before fining; trusting the client enables cheating."
+   },
+   {
+    "id": "q2",
+    "q": "You read every player's speed every frame. What is true about that approach?",
+    "choices": [
+     "It is cheap and never affects your performance",
+     "It is expensive, so gate it by proximity",
+     "It makes the camera detect players much sooner",
+     "It automatically debounces each pass for you already"
+    ],
+    "correct": 1,
+    "explanation": "Reading speed every frame is costly, so gate it by proximity; it is not free and does not debounce itself."
+   },
+   {
+    "id": "q3",
+    "q": "One car passing the camera fires dozens of events. What is the cause?",
+    "choices": [
+     "The camera position was placed slightly too high",
+     "The fine amount was configured far too low",
+     "There is no debounce on the detection trigger",
+     "The server console printed the wrong speed value"
+    ],
+    "correct": 2,
+    "explanation": "Repeated firing means the trigger has no debounce; camera height or fine size would not cause repeats."
+   },
+   {
+    "id": "q4",
+    "q": "Which native correctly reads a vehicle's speed for the check?",
+    "choices": [
+     "GetPlayerName, which just returns the driver's display name",
+     "SetEntityCoords, which just teleports the car somewhere else",
+     "GetGameTimer, which only reports the current millisecond count",
+     "GetEntitySpeed, then compare it against your set threshold"
+    ],
+    "correct": 3,
+    "explanation": "GetEntitySpeed returns velocity to compare against the threshold; the other natives read names, teleport, or read time."
+   }
+  ]
+ },
+ "Quasar University / Alphi Speed Cam Script / FiveM University": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You leave the threshold, fine, and positions hard-coded in the script. What is the downside?",
+    "choices": [
+     "Every small change forces a full resource redeploy",
+     "The camera detects speeding players much more accurately",
+     "The server boots noticeably faster on every restart",
+     "Players can no longer see the camera locations"
+    ],
+    "correct": 0,
+    "explanation": "Config in code means every tweak needs a redeploy; it does not improve accuracy or boot speed."
+   },
+   {
+    "id": "q2",
+    "q": "You use one global cooldown for all drivers. What breaks with many players?",
+    "choices": [
+     "Fines apply more fairly across all the drivers",
+     "Fines break because one driver blocks everyone else",
+     "The cooldown resets itself for each new player",
+     "The server tracks every driver in one table"
+    ],
+    "correct": 1,
+    "explanation": "A single global cooldown lets one driver block fines for all; per-player cooldowns are needed at scale."
+   },
+   {
+    "id": "q3",
+    "q": "Your detection loop runs tight with no Wait call. What is the effect?",
+    "choices": [
+     "The loop runs slower but stays perfectly smooth",
+     "The server absorbs all the extra loop cost",
+     "The client hitches because the loop never yields",
+     "The camera detects speeders from much farther away"
+    ],
+    "correct": 2,
+    "explanation": "A loop without Wait starves the client thread and hitches; yielding keeps it smooth."
+   },
+   {
+    "id": "q4",
+    "q": "How should you support many camera locations cleanly?",
+    "choices": [
+     "Copy the whole script once per new camera",
+     "Hard-code each position inside the detection loop directly",
+     "Store positions in a client variable per session",
+     "Read them from a config table, not code"
+    ],
+    "correct": 3,
+    "explanation": "Drive many cameras from a config table so new ones need no code; copying or hard-coding does not scale."
+   }
+  ]
+ },
+ "Professor Alphi / Making a ring system LIVE / Mastering LUA": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You apply the ring's effect purely on the client with no server check. What is the risk?",
+    "choices": [
+     "Cheaters can fake the effect without the ring",
+     "The effect just looks slightly smoother on screen",
+     "The ring then saves automatically to the database",
+     "Other players see the ring load much faster"
+    ],
+    "correct": 0,
+    "explanation": "A client-only effect can be spoofed without owning the ring; server validation is what stops that."
+   },
+   {
+    "id": "q2",
+    "q": "A player relogs and their equipped ring is gone. What is the cause?",
+    "choices": [
+     "The ring effect was simply too strong overall",
+     "Equipped state was never persisted across the relog",
+     "The server rejected the ring for being invalid",
+     "The client cache cleared the ring on join"
+    ],
+    "correct": 1,
+    "explanation": "Losing the ring on relog means equipped state was never persisted; the effect's strength is irrelevant."
+   },
+   {
+    "id": "q3",
+    "q": "A player disconnects while wearing the ring and the buff lingers. Why?",
+    "choices": [
+     "The ring metadata was written to the item",
+     "The player equipped two identical rings at once",
+     "The effect was not removed cleanly on disconnect",
+     "The database saved the effect one time too"
+    ],
+    "correct": 2,
+    "explanation": "A lingering buff means the effect was not cleaned up on disconnect; equipping duplicates is a different issue."
+   },
+   {
+    "id": "q4",
+    "q": "Where should the ring's effect ultimately be validated?",
+    "choices": [
+     "On the client, since it feels most responsive",
+     "In the NUI, right beside the inventory grid",
+     "Inside the item metadata, read once at equip",
+     "On the server, which owns the real state"
+    ],
+    "correct": 3,
+    "explanation": "The authoritative server must validate the effect; the client or NUI can be manipulated."
+   }
+  ]
+ },
+ "HOW TO INSTALL & SETUP KALI LINUX": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Your Kali VM is ready and you want to practice. What is the non-negotiable rule?",
+    "choices": [
+     "Only test systems you own or have permission",
+     "Test any public website to sharpen your skills",
+     "Scan your neighbor's network to practice safely first",
+     "Probe random servers since Kali hides your identity"
+    ],
+    "correct": 0,
+    "explanation": "You may only test systems you own or have explicit permission for; probing anyone else is illegal regardless of tooling."
+   },
+   {
+    "id": "q2",
+    "q": "Why install Kali inside an isolated virtual machine?",
+    "choices": [
+     "So the tools run twice as fast overall",
+     "So security tools cannot disrupt your host network",
+     "So your main OS gets the newest features",
+     "So Kali can share files with every device"
+    ],
+    "correct": 1,
+    "explanation": "Isolation keeps security tools from disrupting your real network; it is not about speed or file sharing."
+   },
+   {
+    "id": "q3",
+    "q": "You take a snapshot of the clean Kali install. What does that let you do?",
+    "choices": [
+     "So the VM boots directly into every tool",
+     "So Kali updates itself without any internet connection",
+     "So you can reset the VM after experiments",
+     "So the host machine runs the tools too"
+    ],
+    "correct": 2,
+    "explanation": "A clean snapshot lets you reset the VM after experiments; it does not enable offline updates."
+   },
+   {
+    "id": "q4",
+    "q": "You run Kali without ever updating it. What is the consequence?",
+    "choices": [
+     "Its tools automatically gain new features each boot",
+     "Its host network becomes far safer to use",
+     "Its snapshots restore themselves after every single crash",
+     "Its tools are outdated and less reliable overall"
+    ],
+    "correct": 3,
+    "explanation": "An un-updated Kali has stale, unreliable tools; updates do not happen automatically each boot."
+   }
+  ]
+ },
+ "Master the Essentials of Online Security": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You reuse one password everywhere and one site gets breached. What is the result?",
+    "choices": [
+     "One breach now compromises every other account too",
+     "Only that single breached account is ever affected",
+     "The password manager blocks the breach for you",
+     "Your two-factor codes stop working across all sites"
+    ],
+    "correct": 0,
+    "explanation": "A reused password means one breach unlocks every account; unique passwords contain the damage."
+   },
+   {
+    "id": "q2",
+    "q": "You are choosing between SMS 2FA and an authenticator app. Which is true?",
+    "choices": [
+     "SMS is stronger since carriers verify each code",
+     "SMS is weaker than an authenticator app is",
+     "Both methods offer exactly identical protection every time",
+     "SMS cannot ever be intercepted by any attacker"
+    ],
+    "correct": 1,
+    "explanation": "SMS codes can be SIM-swapped or intercepted, so an authenticator app is stronger; SMS is not the safer option."
+   },
+   {
+    "id": "q3",
+    "q": "You keep server backups but never test restoring them. What is the risk?",
+    "choices": [
+     "They restore instantly no matter what happens later",
+     "They automatically encrypt themselves against every possible attacker",
+     "Untested backups often fail exactly when most needed",
+     "They double your available disk space over time"
+    ],
+    "correct": 2,
+    "explanation": "Backups you never test tend to fail when you finally need them; assuming instant restore is the trap."
+   },
+   {
+    "id": "q4",
+    "q": "A stranger DMs claiming to be staff and asks for your login. What is the right move?",
+    "choices": [
+     "Share the login since real staff clearly asked",
+     "Send only your password but never your username",
+     "Give them your 2FA code to verify identity",
+     "Treat it as phishing and never share credentials"
+    ],
+    "correct": 3,
+    "explanation": "A staff member will never DM for your credentials, so treat it as phishing; sharing anything hands over your account."
+   }
+  ]
+ },
+ "Everything About Malware": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You find a free script whose code is heavily obfuscated. What should you assume?",
+    "choices": [
+     "It may hide a backdoor behind the obfuscation",
+     "It was obfuscated only to protect the author",
+     "It will run faster because the code shrank",
+     "It is safe since many people already downloaded"
+    ],
+    "correct": 0,
+    "explanation": "Obfuscated free scripts often conceal a backdoor, so assume risk; popularity or 'author protection' does not make it safe."
+   },
+   {
+    "id": "q2",
+    "q": "You run an unknown executable directly on your main PC. What is the danger?",
+    "choices": [
+     "Your PC simply gains one harmless new program",
+     "A stealer could grab your tokens and passwords",
+     "The file scans your whole system for viruses",
+     "Windows automatically sandboxes every unknown executable file first"
+    ],
+    "correct": 1,
+    "explanation": "Running an unknown executable can let a stealer grab your tokens; Windows does not auto-sandbox it for you."
+   },
+   {
+    "id": "q3",
+    "q": "A single Discord token of yours leaks. What can an attacker do with it?",
+    "choices": [
+     "Only expose the messages from that one channel",
+     "Simply log you out of Discord one time",
+     "Hand an attacker your whole community at once",
+     "Reset your account password automatically for extra safety"
+    ],
+    "correct": 2,
+    "explanation": "One leaked token can hand over your entire community; it is far worse than a single logout."
+   },
+   {
+    "id": "q4",
+    "q": "You have an unknown file you might need to run. What is the safest handling?",
+    "choices": [
+     "Run it once quickly and watch for problems",
+     "Open it directly since your antivirus catches everything",
+     "Rename the file so any malware cannot activate",
+     "Scan and sandbox it off your main PC"
+    ],
+    "correct": 3,
+    "explanation": "Scan and sandbox unknown files off your main machine first; running or just renaming them does not protect you."
+   }
+  ]
+ },
+ "Zone Management System Class": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You check many zones with manual per-frame distance loops. What is the result?",
+    "choices": [
+     "Performance drops fast, so use the zone module",
+     "The zones detect players with perfect accuracy always",
+     "The server handles the loops without any cost",
+     "The loops automatically clean up their own state"
+    ],
+    "correct": 0,
+    "explanation": "Manual distance loops for many zones wreck performance; the zone module handles detection efficiently."
+   },
+   {
+    "id": "q2",
+    "q": "You forget to run exit cleanup when a player leaves a zone. What is the symptom?",
+    "choices": [
+     "The player cannot ever enter that zone again",
+     "UI and blips stay stuck on after leaving",
+     "The zone shrinks slightly every time somebody leaves",
+     "The server logs one extra line per exit"
+    ],
+    "correct": 1,
+    "explanation": "Skipping exit cleanup leaves UI and blips stuck on; it does not block re-entry or resize the zone."
+   },
+   {
+    "id": "q3",
+    "q": "You hard-code every zone directly in the script. What does that mean going forward?",
+    "choices": [
+     "New areas appear the moment players walk there",
+     "The zones automatically resize to fit each map",
+     "Every new area needs a real code change",
+     "The server shares zones with every other resource"
+    ],
+    "correct": 2,
+    "explanation": "Hard-coded zones mean every new area is a code change; they do not appear or resize on their own."
+   },
+   {
+    "id": "q4",
+    "q": "How do you make the zone system data-driven so new areas are easy?",
+    "choices": [
+     "Write a new function for each single zone",
+     "Store each zone inside a client-only session variable",
+     "Copy the whole resource once per new zone",
+     "Define zones in a config table, not code"
+    ],
+    "correct": 3,
+    "explanation": "A config table makes zones data-driven so new areas need no code; per-zone functions or copies do not scale."
+   }
+  ]
+ },
+ "Creating a FiveM Server - Full Setup (MariaDB + First Script)": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Every database query in your resource returns nothing and throws no error. First check?",
+    "choices": [
+     "The player rejoined before the script loaded",
+     "The vehicle spawned outside the detection zone",
+     "The connection_string in server.cfg points at nothing",
+     "The client console printed a red warning"
+    ],
+    "correct": 2,
+    "explanation": "A blank connection_string means the database is never reached, so queries return nothing with no error; a red client warning would be visible, not silent."
+   },
+   {
+    "id": "q2",
+    "q": "You added a resource folder but it never runs. Likely cause?",
+    "choices": [
+     "You never added an ensure line to server.cfg",
+     "You never opened the F8 client console once",
+     "You never committed the license key to Git",
+     "You never installed the MariaDB database service first"
+    ],
+    "correct": 0,
+    "explanation": "A resource only runs when an ensure line names it in server.cfg; the F8 console being unopened would not stop it from loading."
+   },
+   {
+    "id": "q3",
+    "q": "You are about to push server.cfg to a public repo. What is the risk?",
+    "choices": [
+     "Your resource loads twice and conflicts badly",
+     "Your license key and database password leak",
      "Your first script stops the server booting",
      "Your MariaDB service refuses new client connections"
     ],

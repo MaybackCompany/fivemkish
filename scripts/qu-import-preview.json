@@ -412,7 +412,309 @@
                 "num": "5",
                 "title": "Separate must-have systems from later ideas",
                 "outcome": "the first playable version has a controlled scope.",
-                "body": "<p>Make two lists. The first list contains only what is required for a player to join and complete your server's basic roleplay loop. Everything else waits.</p><p>```md ## Must have for the first playable test</p><ul><li>Framework and character system</li><li>Database connector</li><li>Inventory</li><li>Voice</li><li>One legal job and one emergency job</li><li>One vehicle shop and garage path</li></ul><p>## Add afte…4791 tokens truncated…orientation-48",
+                "body": "<p>Make two lists. The first list contains only what is required for a player to join and complete your server's basic roleplay loop. Everything else waits.</p><p>```md ## Must have for the first playable test</p><ul><li>Framework and character system</li><li>Database connector</li><li>Inventory</li><li>Voice</li><li>One legal job and one emergency job</li><li>One vehicle shop and garage path</li></ul><p>## Add after the first test passes</p><ul><li>Housing</li><li>Custom phone</li><li>Extra jobs</li><li>Paid maps and vehicle packs</li></ul><p>```</p><p>This is scope control, not a permanent restriction. A small server that starts cleanly is useful. A huge resource folder with 200 errors is not.</p>"
+              },
+              {
+                "num": "6",
+                "title": "Build the dependency map",
+                "outcome": "each resource has an owner, source, and prerequisites before installation.",
+                "body": "<p>For each must-have system, record the exact resource, official source, supported framework, database needs, and dependencies.</p><p>``<code>md ## Dependency map | System | Resource | Framework support | Needs | SQL included | Official source checked | | --- | --- | --- | --- | --- | --- | | Database connector | oxmysql | Framework independent | MariaDB | No | Yes | | Shared UI/library | ox_lib | Check each resource | None | No | Yes | | Inventory | To decide | To verify | Framework, ox_lib, oxmysql | To verify | No | | Voice | pma-voice | Standalone | OneSync/audio config | No | No | </code>``</p><p>Never assume a dependency from a folder name. Read the current README, documentation, release notes, and <code>fxmanifest.lua</code> for the exact version you will install.</p>"
+              },
+              {
+                "num": "7",
+                "title": "Turn dependencies into an install order",
+                "outcome": "you have a safe sequence and a test after every layer.",
+                "body": "<p>Install the foundation before gameplay resources. The exact names vary, but the reasoning stays stable:</p><p>``<code>text FXServer + txAdmin -&gt; database and connection string -&gt; database connector -&gt; framework recipe and framework dependencies -&gt; shared libraries -&gt; inventory, target, voice, and other core systems -&gt; one gameplay resource -&gt; test, back up, then add the next resource </code>``</p><p>Do not copy that diagram directly into <code>server.cfg</code>. Official recipes often manage multiple resources and category folders for you. The later <code>server.cfg</code> lesson teaches the real <code>ensure</code> order for the stack you install.</p><p>```md ## Install and test order</p><ol><li>Start the base recipe and confirm txAdmin has no repeating errors.</li><li>Confirm the database connection before installing database-backed scripts.</li><li>Join with one clean test account.</li><li>Install one resource.</li><li>Restart that resource and check txAdmin plus F8.</li><li>Back up the working state before adding another resource.</li></ol><p>```</p>"
+              },
+              {
+                "num": "8",
+                "title": "Define the first proof",
+                "outcome": "you know exactly when planning is finished and setup can begin.",
+                "body": "<p>Finish your file with a pass condition:</p><p>``<code>md ## First proof [ ] Hosting route chosen [ ] Framework shortlist checked against must-have resources [ ] Foundation tools named [ ] Dependencies recorded from official sources [ ] Install order written [ ] First test defined: one player connects and creates a character [ ] Rollback rule: back up before every new resource or update </code>``</p><p><strong>Expected output</strong></p><pre><code>`server-plan.md` explains what you are building, where it will run, which framework candidates fit, what the required systems depend on, and what you will test first.</code></pre>"
+              }
+            ]
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-11",
+          "type": "heading",
+          "data": {
+            "text": "2. What you need before you start",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-12",
+          "type": "text",
+          "data": {
+            "content": "<p>You need a legitimate GTA V installation and FiveM client, a Cfx.re account, a local Windows PC or hosted machine, an editor, archive tool, and a safe place for credentials. Database-backed frameworks also need MariaDB plus a database client such as HeidiSQL.</p><p>Create the server license key through <a href=\"https://portal.cfx.re/\" target=\"_blank\" rel=\"noopener noreferrer\">portal.cfx.re</a>. Keymaster instructions are obsolete. Treat the license key, database password, Tebex secrets, and webhooks as credentials. Do not place them in screenshots or public repositories.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-13",
+          "type": "heading",
+          "data": {
+            "text": "3. Installing server artifacts",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-14",
+          "type": "text",
+          "data": {
+            "content": "<p>An artifact is the FXServer program, not a GTA game build and not your resource folder. Download it only from the official Windows or Linux artifact page used by the current Cfx.re setup documentation.</p><ul><li>For a new test server, select a current supported build.</li><li>For an existing server, record the working build before changing it.</li><li>Keep server binaries separate from <code>server-data</code>, resources, configuration, and database backups.</li><li>Stop the server, replace the binaries, start it, run <code>status</code>, connect once, and roll back if the proof fails.</li></ul><p>Do not blindly teach \"always install latest.\" Current is useful only when you can test and return to the last known-good build.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-15",
+          "type": "heading",
+          "data": {
+            "text": "4. Setting up with txAdmin",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-16",
+          "type": "text",
+          "data": {
+            "content": "<p>txAdmin ships with FXServer. It is the browser panel for profiles, recipes, console output, resources, players, scheduled restarts, and server settings.</p><p>The safe first run is: launch FXServer, open the printed txAdmin URL, link the correct Cfx.re account, create a profile, choose an official recipe or blank template, verify the data path, and let the recipe finish before editing files. Run <code>status</code> in the Live Console and save the recipe name and artifact build in your notes.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-17",
+          "type": "heading",
+          "data": {
+            "text": "5. How it all fits together",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-18",
+          "type": "text",
+          "data": {
+            "content": "<p>The request path is easier to debug when every layer has one name:</p><p>``<code>text FiveM client -&gt; FXServer and txAdmin -&gt; framework resources -&gt; oxmysql -&gt; MariaDB </code>``</p><p>Gameplay resources sit on the framework and shared libraries. MariaDB stores persistent records. HeidiSQL only lets an operator inspect that database; it is not part of the running FiveM request path.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-19",
+          "type": "heading",
+          "data": {
+            "text": "6. server.cfg walkthrough",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-20",
+          "type": "text",
+          "data": {
+            "content": "<p><code>server.cfg</code> is the startup plan. It declares endpoints, server identity, convars, the license key, permissions, and resource order. Use the config generated by the current recipe as the starting point.</p><p>```cfg endpoint_add_tcp \"0.0.0.0:30120\" endpoint_add_udp \"0.0.0.0:30120\" sv_hostname \"My RP Server\" sv_maxclients 32 sv_licenseKey \"YOUR_PRIVATE_KEY\"</p><p>ensure oxmysql # framework recipe resources next # shared libraries and systems next # gameplay resources last ```</p><p>That is a teaching skeleton, not a complete production file. Do not copy old <code>set onesync on</code> syntax or Steam-based admin examples without checking the current command and permission references. The dedicated <code>server.cfg</code> lessons provide the complete version.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-21",
+          "type": "heading",
+          "data": {
+            "text": "7. Keeping files organized",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-22",
+          "type": "text",
+          "data": {
+            "content": "<p>Keep disposable server binaries apart from data you own. Inside <code>resources</code>, bracket folders such as <code>[framework]</code>, <code>[standalone]</code>, <code>[voice]</code>, <code>[maps]</code>, and <code>[vehicles]</code> organize related resources. They are category folders, not resources themselves.</p><p>Do not rename a downloaded resource until you know its exports, dependencies, or documentation do not expect the original name. Keep one backup outside the live server and record every manual edit.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-23",
+          "type": "heading",
+          "data": {
+            "text": "8. Tools you will use",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-24",
+          "type": "text",
+          "data": {
+            "content": "<p>| Tool | Job | | --- | --- | | VS Code | Edit configs, Lua, JavaScript, and documentation. | | 7-Zip or WinRAR | Extract downloaded archives without hiding extensions. | | WinSCP or another SFTP client | Move files to a hosted Linux server. | | MariaDB | Store persistent server data. | | HeidiSQL | Inspect schemas, import SQL, and run controlled queries. | | Git and GitHub Desktop | Record changes and restore known-good files. | | txAdmin | Operate FXServer and read server console output. |</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-25",
+          "type": "heading",
+          "data": {
+            "text": "9. MariaDB, HeidiSQL, and oxmysql",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-26",
+          "type": "text",
+          "data": {
+            "content": "<p>MariaDB is the database engine. HeidiSQL is an operator interface. oxmysql is the server resource that executes parameterized queries from scripts. A framework may use tables named <code>users</code>, <code>players</code>, or something else; never assume one framework's schema applies to another.</p><p>Keep the connection string server-side, verify the database host accepts connections from the server, and never expose credentials with a replicated convar.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-27",
+          "type": "heading",
+          "data": {
+            "text": "10. Running SQL safely",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-28",
+          "type": "text",
+          "data": {
+            "content": "<p>Back up before importing vendor SQL. Select the correct database, open the file, read it, and stop if it contains destructive statements you do not understand. <code>CREATE TABLE</code> is expected during setup. <code>DROP TABLE</code>, broad <code>DELETE</code>, and schema-changing <code>ALTER TABLE</code> statements require a migration and rollback plan.</p><p>After running the file, refresh the schema and confirm the exact tables or columns the resource documentation names. Do not ignore every \"table already exists\" message; compare the expected and installed schema first.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-29",
+          "type": "heading",
+          "data": {
+            "text": "11. ESX vs QBCore vs Qbox",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-30",
+          "type": "text",
+          "data": {
+            "content": "<ul><li><strong>ESX Legacy</strong> has an established ecosystem and many third-party resources.</li><li><strong>QBCore</strong> has its own established conventions, documentation, and package ecosystem.</li><li><strong>Qbox</strong> is QBCore-derived, uses the ox ecosystem heavily, and provides an official recipe and migration guidance.</li></ul><p>Choose based on maintained recipes, the compatibility of your must-have resources, staff knowledge, and migration cost. Do not install two primary frameworks together unless you are executing a documented migration or bridge plan.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-31",
+          "type": "heading",
+          "data": {
+            "text": "12. Adding resources",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-32",
+          "type": "text",
+          "data": {
+            "content": "<p>Read the README first. Confirm framework, dependencies, database changes, config path, and required artifact or game build. Back up, install dependencies, upload one resource, import its reviewed SQL, add it after dependencies, then run <code>refresh</code> and <code>ensure RESOURCE_NAME</code>.</p><p>Check the server console, F8, and the visible feature. Do not install the next resource until this one passes.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-33",
+          "type": "heading",
+          "data": {
+            "text": "13. What is fxmanifest.lua?",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-34",
+          "type": "text",
+          "data": {
+            "content": "<p>Every resource uses <code>fxmanifest.lua</code> to declare its metadata, scripts, files, and dependencies.</p><p>```lua fx_version 'cerulean' game 'gta5'</p><p>shared_script 'config.lua' client_script 'client/main.lua' server_script 'server/main.lua'</p><p>dependencies { 'ox_lib' } ```</p><p>FiveM uses Lua 5.4 by default in 2026. Do not add the retired <code>lua54</code> directive — Lua 5.4 is the default runtime in 2026. A dependency declaration tells FiveM what must be started, but your <code>server.cfg</code> should still make the intended order readable.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-35",
+          "type": "heading",
+          "data": {
+            "text": "14. Vectors and placing things",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-36",
+          "type": "text",
+          "data": {
+            "content": "<p><code>vector3(x, y, z)</code> stores a position. <code>vector4(x, y, z, heading)</code> stores a position plus facing direction. Whether a config needs three or four values depends on the resource. Use a heading when the spawned ped, player, or vehicle must face a direction; do not treat vector4 as universally required for every spawn.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-37",
+          "type": "heading",
+          "data": {
+            "text": "15. Script config patterns",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-38",
+          "type": "text",
+          "data": {
+            "content": "<p>A good config exposes safe choices without forcing buyers to edit core logic. Expect tables for jobs, item names, prices, coordinates, framework adapters, webhooks, and feature toggles. Change one group at a time, preserve data types and commas, then restart only the affected resource and test the changed path.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-39",
+          "type": "heading",
+          "data": {
+            "text": "16. Tracking changes with Git",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-40",
+          "type": "text",
+          "data": {
+            "content": "<p>Track server configuration and editable resources in Git, but exclude secrets, caches, logs, database dumps, and escrowed or licensed files you are not permitted to publish. A private repository does not make a leaked credential safe. If a secret is committed, rotate it.</p><p>Commit before each risky install and after each verified result. That turns \"what changed?\" into a diff instead of a guessing session.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-41",
+          "type": "heading",
+          "data": {
+            "text": "17. Performance",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-42",
+          "type": "text",
+          "data": {
+            "content": "<p>Use <code>resmon</code> and the profiler before calling a resource slow. Avoid per-frame work when the player is far away, do not run database queries inside hot loops, and add timeouts to model or network waits. Measure idle and active behavior with the same test conditions, then change one cause at a time.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-43",
+          "type": "heading",
+          "data": {
+            "text": "18. Security",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-44",
+          "type": "text",
+          "data": {
+            "content": "<p>The client requests; the server decides. Validate permissions, ownership, item counts, money, distance, state, and rate limits on the server before granting a valuable result. Never place database credentials, license keys, Tebex secrets, or webhook URLs in client or shared files.</p><p>ACE uses principals and objects. A valid pattern grants an object to a group, then attaches an identifier to that group. Do not copy the external guide's reversed Steam identifier example.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-45",
+          "type": "heading",
+          "data": {
+            "text": "19. Debugging",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-46",
+          "type": "text",
+          "data": {
+            "content": "<p>Read the first real error, not the last symptom. The server console reports server scripts and startup failures. F8 reports client scripts. Check the named resource, file, line, missing dependency, wrong runtime side, database connection, and config syntax in that order.</p><p>Use <code>ensure</code> for the first start, <code>restart</code> after a running resource changes, and <code>refresh</code> when a new resource folder was added while the server was already running.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-47",
+          "type": "heading",
+          "data": {
+            "text": "20. Common mistakes and next steps",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-48",
           "type": "callout",
           "data": {
             "style": "warning",

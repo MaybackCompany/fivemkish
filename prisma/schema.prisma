@@ -475,7 +475,880 @@ model SubscriptionTier {
   stripeSeatPriceMonthly   String?
   stripeSeatPriceQuarterly String?
   stripeSeatPriceYearly    String?
-  stripeS…9210 tokens truncated…re status can be "published".
+  stripeSeatPriceLifetime  String?
+  permissionLevel       Int      @default(1) // Maps to course access level
+  featuresJson          String   @default("[]") @db.Text // JSON array of feature strings
+  trialDays             Int      @default(0)
+  isActive              Boolean  @default(true)
+  isHighlighted         Boolean  @default(false) // "Most Popular" badge
+  visible               Boolean  @default(true) // Show on public pricing pages
+  position              Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  subscriptions Subscription[]
+  purchases     Purchase[]
+}
+
+model Subscription {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tierId                String
+  tier                  SubscriptionTier @relation(fields: [tierId], references: [id])
+  stripeSubscriptionId  String?  @unique
+  status                String   @default("active") // "active" | "trialing" | "past_due" | "canceled" | "paused"
+  interval              String   @default("monthly") // "monthly" | "quarterly" | "yearly"
+  currency              String   @default("USD") // ISO 4217 currency charged by Stripe (lowercased internally)
+  amountMinor           Int      @default(0) // Amount in minor units (cents; whole units for zero-decimal currencies)
+  seats                 Int      @default(1) // Seat count (1 = solo, >1 = main seat + (seats-1) partner seats at 30% each)
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  cancelAtPeriodEnd     Boolean  @default(false)
+  hasPaused             Boolean  @default(false) // limit: one pause per subscription
+  pausedAt              DateTime?
+  pauseResumeDate       DateTime?
+  canceledAt            DateTime?
+  // Admin user id when this membership was comped (granted free, no Stripe).
+  // Null for real Stripe-backed subscriptions and trials.
+  compedBy              String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  cancelFeedback CancelFeedback[]
+
+  @@index([userId, status])
+  @@index([userId])
+}
+
+model CancelFeedback {
+  id              String   @id @default(cuid())
+  subscriptionId  String
+  subscription    Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  reason          String   // "too_expensive" | "not_using" | "missing_features" | "switching" | "other"
+  comment         String   @default("")
+  offeredDiscount Boolean  @default(false) // Did we show a retention offer?
+  acceptedOffer   Boolean  @default(false) // Did they accept?
+  createdAt       DateTime @default(now())
+
+  @@index([subscriptionId])
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String   @default("") @db.Text
+  titleI18nJson       String   @default("{}") @db.Text // JSON map locale -> translated title
+  descriptionI18nJson String   @default("{}") @db.Text // JSON map locale -> translated description
+  outcomeI18nJson     String   @default("{}") @db.Text // JSON map locale -> translated outcomePromise
+  price           Int      // Price in cents
+  type            String   @default("course") // "course" | "bundle" | "resource" | "certification" | "consultation" | "service" | "lead"
+  stripePriceId   String?
+  accessGrantsJson String  @default("[]") @db.Text // JSON: [{type: "course", id: "..."}, {type: "permissionLevel", value: 3}]
+  deliveryType    String   @default("instant") // "instant" | "email" | "manual"
+  isActive        Boolean  @default(true)
+  coverImage      String?
+  pathTag         String?  // "server_owner" | "developer" | "entrepreneur" — for filtering
+  outcomePromise  String   @default("") @db.Text // One-line result promise (e.g., "Launch your server in 7 days")
+
+  // Service catalog extensions ──────────────────────────────
+  membershipRequired Boolean @default(false) // true = active sub required to buy
+  deliveryChannel    String  @default("instant") // "instant" | "ticket" | "discord" | "email"
+  ticketInstructions String  @default("") @db.Text // Shown on success + email when deliveryChannel = ticket/discord
+  isLeadProduct      Boolean @default(false) // $7 trip-wires surfaced first in catalog
+  sortOrder          Int     @default(0)
+  // Power-up catalog (commerce Phase 2): pain-cluster the product solves.
+  // "stack" | "rescue" | "performance" | "monetization" | "growth" | "tebex" | "infra" | "concept"
+  powerUpCategory    String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  purchases    Purchase[]
+  tickets      ServiceTicket[]
+  cohort       Cohort?
+  accessGrants AccessGrant[]
+}
+
+model Purchase {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Exactly one of productId / tierId is set: store products use productId,
+  // lifetime tier purchases use tierId. (productId used to be required and the
+  // webhook wrote tier ids into it, which violated the FK and silently killed
+  // every lifetime grant - P2003.)
+  productId             String?
+  product               Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  tierId                String?
+  tier                  SubscriptionTier? @relation(fields: [tierId], references: [id], onDelete: SetNull)
+  stripePaymentIntentId String?
+  stripeSessionId       String?
+  amount                Int      // Amount paid in cents (USD equivalent — legacy; prefer amountCharged)
+  currency              String   @default("USD") // ISO 4217 currency actually charged
+  amountCharged         Int      @default(0) // Amount in that currency's minor units (matches Stripe charge exactly)
+  status                String   @default("completed") // "pending" | "completed" | "refunded" | "superseded"
+  // Upgrade lineage: set on the NEW purchase when it was bought with an
+  // upgrade credit; the original row flips to status "superseded". Both links
+  // are checked on charge.refunded / dispute to revoke abused upgrades.
+  upgradeFromPurchaseId String?
+  grantedAccessJson     String   @default("[]") // What was granted
+  email                 String?  // Email used for purchase (for non-logged-in users)
+  createdAt             DateTime @default(now())
+
+  /// T1.11: first-touch channel, copied off Stripe metadata by the webhook.
+  /// The row is where attribution has to land: checkout is the last moment the
+  /// buyer's cookie and the money are in the same request, and a channel not
+  /// captured then cannot be reconstructed afterwards. Null for purchases made
+  /// before this shipped, and for genuinely direct traffic — the two are
+  /// distinguished by createdAt, never backfilled with a guess.
+  utmJson               String?  @db.Text
+
+  ticket ServiceTicket?
+
+  @@index([userId])
+  @@index([stripeSessionId])
+  @@index([stripePaymentIntentId])
+  @@index([tierId])
+}
+
+// ─── Service Tickets (member-only services) ──────────────────
+//
+// When a member buys a product with deliveryChannel=ticket, we auto-create a
+// draft ServiceTicket so the team has a clear queue and the client has a
+// single place to describe what they need. Discord-channel services skip this
+// and link straight to a Discord thread instead.
+
+model ServiceTicket {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  purchaseId    String   @unique
+  purchase      Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  status        String   @default("pending") // "pending" | "in_progress" | "completed" | "cancelled"
+  clientMessage String   @default("") // What the client needs — filled in by client post-purchase
+  teamNotes     String   @default("") // Internal notes from the team
+  discordThread String?  // URL or ID of Discord thread if linked
+  assignedTo    String?  // Team member handling the ticket
+  openedAt      DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  completedAt   DateTime?
+
+  // ── Delivery SLA instrumentation (T1.9) ──
+  // The ticket is auto-created empty at purchase, so openedAt is when money
+  // moved, not when the client asked us anything. clientMessageAt is when they
+  // actually submitted their brief, and it is the only fair start for a
+  // "first response" clock: before it there is nothing to respond to.
+  clientMessageAt DateTime?
+  // First time a human on the team engaged: status moved off "pending", or a
+  // Discord thread was linked. NOT proof the client received a reply — the
+  // reply itself happens in Discord, which this system cannot observe. Read it
+  // as "team picked this up", and do not print it as a response-time promise
+  // without a source that can see the actual message.
+  firstResponseAt DateTime?
+  firstResponseBy String?  // admin User.id that first engaged
+  // Deadline this ticket was sold with, set at creation from the SKU. Null on
+  // SKUs that carry no promised turnaround.
+  slaDueAt        DateTime?
+
+  // T1.11 attribution backstop. Cookies get cleared, blocked and lost across
+  // the OTP round trip, so a share of purchases will always arrive with no
+  // first-touch. Asking the buyer once, at the one moment they are motivated to
+  // talk to us, is the only source that survives all of that. Free text on
+  // purpose: a dropdown of our guesses cannot report a channel we did not
+  // think of, which is exactly what this is for.
+  heardAbout      String?  @db.Text
+
+  @@index([userId])
+  @@index([status])
+  @@index([firstResponseAt])
+  @@index([slaDueAt])
+}
+
+model AccessGrant {
+  id          String    @id @default(cuid())
+  userId      String
+  courseId    String?
+  productId   String?
+  grantedBy   String    @default("manual") // "purchase" | "subscription" | "manual" | "code" | "level"
+  grantedAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+
+  // Optional referential relations: nullable + SetNull so deleting the
+  // referenced Course/Product nulls the grant's link instead of leaving an
+  // orphan id that crashes joins (the Client360 orphan-grant crash pattern).
+  course      Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  product     Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([userId, courseId])
+  @@index([courseId])
+  @@index([productId])
+}
+
+model AccessCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  productId   String?
+  tierId      String?   // Can grant a subscription tier
+  maxUses     Int       @default(1)
+  usedCount   Int       @default(0)
+  expiresAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+}
+
+// ─── Discord Role Mapping ──────────────────────────────────
+
+model DiscordRoleMapping {
+  id              String @id @default(cuid())
+  discordRoleId   String @unique
+  roleName        String
+  permissionLevel Int    // 1-5
+}
+
+// ─── Calendar / Events Models ────────────────────────────────
+
+model Event {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  description     String?   @db.Text
+
+  // Timing
+  startTime       DateTime  // UTC
+  endTime         DateTime? // UTC (computed from startTime + duration)
+  duration        Int       @default(60) // minutes
+  timezone        String    @default("UTC") // IANA timezone name
+
+  // Recurrence (RFC 5545)
+  isRecurring     Boolean   @default(false)
+  rrule           String?   // e.g. "FREQ=WEEKLY;BYDAY=TU;COUNT=12"
+
+  // Location / hosting
+  locationType    String    @default("online") // "online" | "physical" | "hybrid"
+  locationUrl     String?   // Zoom/Meet/Discord link
+  locationAddress String?   // Physical address
+  platform        String?   // "zoom" | "google_meet" | "discord" | "custom"
+
+  // Visual
+  thumbnail       String?   // Image URL
+  coverImage      String?   // Larger cover image
+  color           String?   // Hex color for calendar display
+
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+  ogImage         String?
+
+  // Admin
+  createdById     String
+  createdBy       User      @relation("EventCreator", fields: [createdById], references: [id])
+  published       Boolean   @default(true)
+  sendReminder    Boolean   @default(true) // 24h email reminder
+  communityPostId String?   @unique // linked auto-pinned community Post (event mirror)
+
+  // Relations
+  rsvps           EventRsvp[]
+  exceptions      EventException[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([startTime])
+  @@index([published])
+}
+
+model EventRsvp {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("EventRsvps", fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("going") // "going" | "interested" | "declined"
+
+  // Reminder preferences
+  reminderEmail    Boolean @default(true)
+  reminderDiscord  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eventId, userId])
+}
+
+model EventException {
+  id              String    @id @default(cuid())
+  eventId         String
+  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  originalDate    DateTime  // The date this exception replaces
+  isCancelled     Boolean   @default(false)
+
+  // Override fields (null = use parent event values)
+  title           String?
+  description     String?   @db.Text
+  startTime       DateTime?
+  endTime         DateTime?
+  duration        Int?
+  locationUrl     String?
+  locationAddress String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([eventId, originalDate])
+}
+
+// ─── Path / Onboarding Models ────────────────────────────────
+
+model PathMilestone {
+  id          String @id @default(cuid())
+  path        String // "server_owner" | "developer" | "entrepreneur"
+  position    Int    // Order within path (1-based)
+  title       String
+  description String @default("")
+  actionType  String @default("lesson") // "lesson" | "external" | "checklist"
+  actionUrl   String? // Link to lesson, page, or external resource
+  iconEmoji   String @default("📋")
+
+  userProgress UserMilestoneProgress[]
+
+  @@unique([path, position])
+  @@index([path])
+}
+
+model UserMilestoneProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  milestoneId String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestone PathMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, milestoneId])
+  @@index([userId])
+}
+
+// ─── Activation System (7-Day Onboarding) ───────────────────
+
+model ActivationTask {
+  id          String @id @default(cuid())
+  path        String // "server_owner" | "developer" | "entrepreneur"
+  dayNumber   Int    // 1-7
+  title       String
+  description String @default("")
+  actionUrl   String? // Link to resource, lesson, or page
+  iconEmoji   String @default("📋")
+
+  userProgress UserActivationProgress[]
+
+  @@unique([path, dayNumber])
+  @@index([path])
+}
+
+model UserActivationProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  taskId      String
+  completedAt DateTime  @default(now())
+
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task ActivationTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, taskId])
+  @@index([userId])
+}
+
+// ─── Feedback & Retention Models ────────────────────────────
+
+model UserFeedback {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  triggerPoint String   // "activation_complete" | "milestone_3" | "day_14_checkin" | "product_complete" | "cancel"
+  response     String   // selected option text
+  responseText String?  // optional free-text elaboration
+  dismissed    Boolean  @default(false) // user dismissed without answering
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, triggerPoint])
+  @@index([userId])
+  @@index([triggerPoint])
+}
+
+model Testimonial {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pathType         String   // "server_owner" | "developer" | "entrepreneur"
+  biggestWin       String   // required
+  previousStruggle String?  // optional
+  wouldRecommend   Boolean  @default(true)
+  canFeature       Boolean  @default(false) // user consent to display
+  approved         Boolean  @default(false) // admin approval
+  createdAt        DateTime @default(now())
+
+  @@index([approved, canFeature])
+}
+
+model EmailLog {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template String   // email template identifier
+  sentAt   DateTime @default(now())
+
+  @@unique([userId, template])
+  @@index([userId])
+}
+
+// ─── Lead Capture & Nurture ──────────────────────────────────
+
+model Lead {
+  id              String    @id @default(cuid())
+  email           String
+  name            String?   // when the capture form asked for it
+  phone           String?
+  message         String?   @db.Text // contact/audit form body, when present
+  discordUsername String?
+  source          String    // exit_intent | time_popup | footer_form | blog_newsletter | lead_magnet | contact_form | audit_request | server_checkup | cohort_waitlist | checkout_lead
+  leadMagnet      String    // which resource was offered
+  articleSlug     String?   // blog article that captured the lead, when known
+  metaJson        String    @default("{}") @db.Text // capture context (page, answers, scores)
+  // CRM pipeline state (admin-managed; capture never sets these)
+  stage           String    @default("new") // new | contacted | qualified | won | lost
+  assignedToId    String?
+  convertedToUser Boolean   @default(false)
+  convertedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  emails LeadEmail[]
+  notes  LeadNote[]
+
+  @@index([email])
+  @@index([source])
+  @@index([stage])
+}
+
+// Admin note on a lead (CRM timeline). Author is an admin user id.
+model LeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([leadId])
+}
+
+model LeadEmail {
+  id       String   @id @default(cuid())
+  leadId   String
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  template String   // "lead_magnet" | "value_day1" | "social_proof_day3" | "offer_day5" | "last_chance_day7"
+  sentAt   DateTime @default(now())
+
+  @@index([leadId])
+}
+
+// ─── Abandoned Cart Recovery ─────────────────────────────────
+
+model AbandonedCart {
+  id              String    @id @default(cuid())
+  email           String
+  discordUsername String?
+  tierSlug        String    // "pro" | "elite"  (sentinel "store" for store carts)
+  billing         String    // "monthly" | "quarterly" | "yearly" | "lifetime"  ("store" for store carts)
+  path            String?   // "server_owner" | "developer" | "entrepreneur"
+  kind            String    @default("subscription") // "subscription" | "store"
+  cartJson        String?   @db.Text // store cart items [{productId,qty}] when kind="store"
+  emailsSent      Int       @default(0)
+  recoveredAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([email])
+  @@index([recoveredAt])
+}
+
+// ─── Referral System ────────────────────────────────────────
+
+model Referral {
+  id              String    @id @default(cuid())
+  referrerUserId  String
+  referredUserId  String?   @unique
+  referralCode    String    @unique
+  referredEmail   String?
+  status          String    @default("pending")
+  commissionRate  Float     @default(0.20)
+  createdAt       DateTime  @default(now())
+  convertedAt     DateTime?
+  referrer        User      @relation("ReferralsMade", fields: [referrerUserId], references: [id])
+  referred        User?     @relation("ReferredBy", fields: [referredUserId], references: [id])
+  commissions     Commission[]
+  @@index([referrerUserId])
+  @@index([referralCode])
+}
+
+// One row per commissionable payment a referred member makes (20% recurring).
+// Idempotency: stripeInvoiceId for recurring Stripe payments, chargeId for
+// one-time payments (Stripe payment intent / checkout session, or Whop payment).
+// stripePaymentIntentId is kept so charge.refunded events can map back here.
+model Commission {
+  id                    String   @id @default(cuid())
+  referralId            String
+  stripeInvoiceId       String?  @unique
+  chargeId              String?  @unique
+  stripePaymentIntentId String?
+  amountMinor           Int
+  currency              String
+  status                String   @default("pending") // "pending" | "paid" | "refunded"
+  createdAt             DateTime @default(now())
+  referral              Referral @relation(fields: [referralId], references: [id])
+
+  @@index([referralId])
+  @@index([status])
+  @@index([stripePaymentIntentId])
+}
+
+// One row per affiliate payout request. The commission ledger is the source of
+// truth for balances; this only tracks that an affiliate asked to be paid and
+// where the manual monthly review stands (requested -> approved/paid/rejected).
+model AffiliatePayoutRequest {
+  id          String   @id @default(cuid())
+  userId      String
+  amountMinor Int                          // pending USD balance snapshot at request time
+  currency    String   @default("USD")
+  status      String   @default("requested") // requested | approved | paid | rejected
+  payoutEmail String                        // snapshot of destination at request time
+  note        String?                        // optional admin note
+  createdAt   DateTime @default(now())
+  processedAt DateTime?
+  user        User     @relation("AffiliatePayoutRequests", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+// ─── Enterprise Applications ─────────────────────────────────
+
+model EnterpriseApplication {
+  id                 String   @id @default(cuid())
+  name               String
+  email              String
+  discordUsername    String?
+  projectDescription String
+  goals              String?  // What they want to achieve
+  language           String?  // Preferred language
+  timezone           String?  // e.g. "America/New_York"
+  availability       String?  // e.g. "Weekdays 9am-5pm"
+  teamSize           String?  // "solo" | "2-5" | "6-10" | "10+"
+  timeline           String?
+  budgetRange        String?  // "$1k-3k" | "$3k-5k" | "$5k-10k" | "$10k+"
+  status             String   @default("pending") // "pending" | "contacted" | "accepted" | "rejected"
+  notes              String   @default("") // admin internal notes
+  createdAt          DateTime @default(now())
+
+  @@index([status])
+  @@index([email])
+}
+
+// ─── Support flywheel (T1.12) ────────────────────────────────
+//
+// Every answer the team gives in Dev Help is written once, in Discord, and then
+// lost: the next person asking the same thing gets it typed out again from
+// scratch. That is the single most expensive recurring cost in the offer, and
+// it is also the only corpus that could ever make an AI assistant answer like
+// us rather than like a generic model.
+//
+// So answers are logged as they are given. This table IS the flywheel: support
+// feeds the corpus, the corpus reduces support. Fase 4's assistant is gated on
+// it existing (plan T4.1), which is why capture starts now, passively, long
+// before the assistant is built.
+
+model SupportAnswer {
+  id       String @id @default(cuid())
+  question String @db.Text
+  answer   String @db.Text
+
+  /// Where it came from: "dev_help" | "ticket" | "call" | "faq".
+  source   String @default("dev_help")
+  /// Comma-separated, lowercase. Kept as text rather than a join table: this is
+  /// a corpus feed, not a taxonomy, and a schema nobody maintains is worse.
+  tags     String @default("")
+
+  /// Admin User.id who answered, for credit and for spot-checking quality.
+  authorId String?
+  /// Discord message/thread URL, so the original exchange stays reachable.
+  sourceUrl String?
+
+  /// Cleared for the exported corpus. Answers start unreviewed: a wrong answer
+  /// in the corpus trains a wrong assistant, so export is opt-in, not default.
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([source])
+  @@index([approvedAt])
+  @@index([createdAt])
+}
+
+// ─── X-Ray capacity overflow (T1.14) ─────────────────────────
+//
+// One row per person who tried to buy a Server X-Ray while the month was full.
+// This is the demand signal the cap would otherwise destroy: without it, a
+// month that sells out looks identical to a month that barely filled, and there
+// is no evidence for whether 10 is the right number.
+//
+// Kept strictly separate from sales. Overflow is interest, not revenue, and
+// adding the two produces a figure that means nothing.
+
+model XrayOverflow {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  /// Set when the person asked to be told about next month, so intent can be
+  /// acted on rather than merely counted.
+  email     String?
+  /// First-touch channel, so we learn which channel drives demand we cannot serve.
+  firstTouchSource String?
+
+  @@index([createdAt])
+}
+
+// ─── Outbound click attribution (T1.11) ──────────────────────
+//
+// One row per human click on /go/<target>. Bots are filtered at the route and
+// never reach this table: an unfiltered count is worse than no count, because
+// it looks authoritative while crawler traffic quietly inflates whichever
+// channel is most linked.
+//
+// Deliberately not aggregated into a counter column. The 60-90 day test needs
+// to slice clicks by day and by the channel the visitor originally arrived
+// from, and a counter throws exactly that away.
+
+model OutboundClick {
+  id        String   @id @default(cuid())
+  target    String // "tebex" | "discord" | "youtube"
+  createdAt DateTime @default(now())
+
+  /// First-touch channel at click time, so outbound interest can be attributed
+  /// back to the inbound channel that produced it.
+  firstTouchSource String?
+  referer          String?
+  country          String?
+
+  @@index([target, createdAt])
+  @@index([createdAt])
+}
+
+// ─── Cal.com bookings ────────────────────────────────────────
+//
+// Every booking the Cal webhook sees, kept so "book a call" stops being a
+// blind spot. Before this the webhook only DM'd the owner: booked calls left
+// no queryable trace, so show rate, cancel rate and call-to-sale conversion
+// could not be measured at all — only estimated from memory.
+//
+// `uid` is Cal's booking id and the idempotency key: Cal retries a webhook
+// until it gets a 2xx, and a reschedule reuses the uid, so writes upsert on it
+// rather than inserting a duplicate row per delivery attempt.
+
+model CalBooking {
+  id        String @id @default(cuid())
+  uid       String @unique // Cal.com booking uid — idempotency key across retries
+  eventType String? // Cal event type slug, e.g. "fivemaudit"
+  title     String  @default("")
+  status    String  @default("created") // "created" | "cancelled" | "rescheduled"
+
+  startTime DateTime?
+  endTime   DateTime?
+  timeZone  String?
+
+  attendeeEmail String?
+  attendeeName  String?
+
+  // Nullable + SetNull: most bookings are made by people with no account yet,
+  // and deleting a User must not delete the record that they booked a call.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  bookerUrl String?
+  // Cal's `responses` object verbatim. Text: the intake answers on the audit
+  // event type overflow VARCHAR(191).
+  responsesJson String? @db.Text
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  cancelledAt DateTime?
+
+  @@index([userId])
+  @@index([status])
+  @@index([startTime])
+  @@index([attendeeEmail])
+}
+
+// ─── AI Onboarding Models ──────────────────────────────────
+
+model IntakeResponse {
+  id                String    @id @default(cuid())
+  userId            String?   // null for anonymous (pre-signup lead capture)
+  user              User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  leadId            String?   // links to Lead if captured before signup
+  responses         String    @db.Text // JSON: [{questionId, answer, ...}] — full quiz overflows VARCHAR(191)
+  derivedPath       String?   // computed path: "server_owner" | "developer" | "entrepreneur"
+  derivedTier       String?   // computed tier: "pro" | "elite"
+  derivedFramework  String?   // "esx" | "qbcore" | "qbox" | "undecided"
+  derivedExperience String?   // "beginner" | "intermediate" | "advanced"
+  completedAt       DateTime?
+  createdAt         DateTime  @default(now())
+
+  roadmap PersonalizedRoadmap?
+
+  @@index([userId])
+  @@index([leadId])
+}
+
+model PersonalizedRoadmap {
+  id           String   @id @default(cuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  intakeId     String   @unique
+  intake       IntakeResponse @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  title        String   // "Your Server Launch Plan" / "Your Script Career Path"
+  summary      String   @db.Text // 2-3 sentence overview
+  stepsJson    String   @db.Text // JSON: [{phase, title, description, estimatedDays, linkedCourseSlug?, linkedProductSlug?, status}] — multi-phase plan overflows VARCHAR(191)
+  warningsJson String   @db.Text // JSON: ["Based on your budget, avoid X", ...] (always written on create; Text cannot hold a literal default)
+  generatedAt  DateTime @default(now())
+  lastRegenAt  DateTime?
+
+  // ── Kickoff delivery instrumentation (T1.9) ──
+  // generatedAt is when the quiz auto-built a roadmap, which happens instantly
+  // and proves nothing about Elite's "roadmap within 48h of onboarding"
+  // promise. That promise is met by a human on a kickoff call, and until now
+  // that act left no record at all, so SLA compliance was unmeasurable.
+  // Stamped by an admin marking delivery; there is no generator to infer it.
+  deliveredAt  DateTime?
+  deliveredBy  String?   // admin User.id who marked it delivered
+  // When the 48h clock started. Onboarding completion, not purchase: a member
+  // who never onboards has not started the clock.
+  slaStartedAt DateTime?
+
+  @@index([userId])
+  @@index([deliveredAt])
+}
+
+// ─── Admin CRM Models ──────────────────────────────────────
+
+model AdminNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authorId  String   // admin who wrote it
+  content   String   @db.Text
+  noteType  String   @default("general") // "general" | "call_notes" | "escalation" | "win"
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ── AI Chat (Phase 3: Debugging Assistant) ──────────────────
+model ChatSession {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String   @default("New conversation")
+  mode       String   @default("chat") // "chat" | "debug"
+  framework  String?  // last-used framework for debug mode: "esx" | "qbcore" | "qbox" | "other"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  messages   ChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id         String   @id @default(cuid())
+  sessionId  String
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role       String   // "user" | "assistant"
+  content    String   @db.Text
+  kind       String   @default("text") // "text" | "error_report" — signals structured debug input
+  createdAt  DateTime @default(now())
+
+  feedback   ChatFeedback?
+
+  @@index([sessionId, createdAt])
+}
+
+model ChatFeedback {
+  id         String   @id @default(cuid())
+  messageId  String   @unique
+  message    ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     String   // "up" | "down"
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@index([rating, createdAt])
+}
+
+// ─── Resources library ───────────────────────────────────────────────
+// Browsable hub of downloadable resources (links / templates / files).
+// Gating: permissionLevel (tier) OR productId (one-time purchase via AccessGrant).
+// FKs to User/Lesson/Product are loose scalars (no back-relations) to avoid
+// editing those models; resolve names in app code.
+model Resource {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String?  @db.Text
+  kind            String   @default("link") // "link" | "template" | "file"
+  externalUrl     String?  @db.Text         // href for link/template
+  fileKey         String?                   // object-storage key (file; future)
+  fileSize        Int?
+  mimeType        String?
+  thumbnailUrl    String?  @db.Text
+  permissionLevel Int      @default(1)       // tier gate: 0=public,1=free,2-5=paid
+  productId       String?                    // optional: unlock via one-time purchase
+  published       Boolean  @default(false)
+  lessonId        String?                    // optional classroom attachment
+  categoryId      String?
+  position        Int      @default(0)
+  downloadCount   Int      @default(0)
+  createdById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category ResourceCategory? @relation(fields: [categoryId], references: [id])
+
+  @@index([permissionLevel, published])
+  @@index([categoryId])
+  @@index([productId])
+}
+
+model ResourceCategory {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  emoji     String?
+  position  Int        @default(0)
+  createdAt DateTime   @default(now())
+
+  resources Resource[]
+}
+
+// ─── SEO Blog (admin-managed) ────────────────────────────────────────────────
+// Public marketing blog articles, authored in /admin/blog. Distinct from the
+// community `Post` model (Tiptap discussions). Content fields are markdown.
+// QA gates (src/lib/blog-qa.ts) must pass before status can be "published".
 
 // Single-row site banner config (admin-managed launch/discount banner).
 // Rendered by the marketing layout only while enabled AND before expiresAt,

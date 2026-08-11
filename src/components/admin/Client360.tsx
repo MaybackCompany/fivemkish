@@ -566,7 +566,47 @@ export function Client360({ clientId }: Client360Props) {
                       key={event.id}
                       className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground"
                     >
-           …427 tokens truncated…d? The member keeps access until the renewal date.")) {
+                      <span className="font-semibold">{event.type}</span>
+                      <span className="text-muted-foreground">
+                        {" "}· {formatDate(event.createdAt)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No auth events recorded.
+                </p>
+              )}
+            </div>
+          </div>
+        </Section>
+
+        <Section title="Subscription" icon={<CreditCard className="h-4 w-4" />}>
+          {client.subscription ? (
+            <div>
+              <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                <StatBox label="Plan" value={client.subscription.tierName} />
+                <StatBox label="Interval" value={client.subscription.interval} />
+                <StatBox label="Status" value={client.subscription.status} />
+                <StatBox
+                  label="Renews"
+                  value={
+                    client.subscription.cancelAtPeriodEnd
+                      ? "Canceling"
+                      : client.subscription.currentPeriodEnd
+                        ? formatDate(client.subscription.currentPeriodEnd)
+                        : "-"
+                  }
+                />
+              </div>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {!client.subscription.cancelAtPeriodEnd && (
+                  <button
+                    type="button"
+                    disabled={actionLoading === "cancel_subscription"}
+                    onClick={() => {
+                      if (window.confirm("Cancel at period end? The member keeps access until the renewal date.")) {
                         void handleAdminAction("cancel_subscription", { atPeriodEnd: true });
                       }
                     }}

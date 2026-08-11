@@ -413,7 +413,128 @@ function loadModel(t) {
                       d(e.start, e.count, 1 === e.materialIndex);
                     })
                   : d(0, i.index ? i.index.count : l.count, !1),
-                  (s.needsUpdate…1116 tokens truncated….opacity = e.opacity ?? 1),
+                  (s.needsUpdate = !0));
+                const g = new THREE.Mesh(i, e);
+                (g.scale.set(1, -1, 1), n.add(g));
+              }
+            }
+          }
+          return n;
+        })(
+          a,
+          {
+            depth: t.getProp("extrudeDepth") ?? 10,
+            bevelEnabled: t.getProp("bevelEnabled") ?? !1,
+            bevelThickness: t.getProp("bevelThickness") ?? 1,
+            bevelSize: t.getProp("bevelSize") ?? 1,
+            bevelSegments: t.getProp("bevelSegments") ?? 2,
+            curveSegments: 24,
+          },
+          t,
+        );
+      ((n.model = r),
+        (n.model.userData.isSVG = !0),
+        (n.model.userData.svgPaths = a));
+      const o = new THREE.Box3().setFromObject(n.model),
+        i = o.getCenter(new THREE.Vector3());
+      n.model.position.copy(i).multiplyScalar(-1);
+      const l = o.getSize(new THREE.Vector3()),
+        s = Math.max(l.x, l.y, l.z),
+        m = s > 0 ? 1 / s : 1,
+        c = new THREE.Group();
+      (c.add(n.model),
+        (n.model = c),
+        (n.model.userData.baseScale = m),
+        (n.model.userData.isSVGWrapper = !0),
+        (n.model.userData.materials = []),
+        (n.model.userData.textureMaterials = []),
+        (n.model.userData.meshes = []),
+        n.model.traverse((e) => {
+          e.isMesh &&
+            (n.model.userData.meshes.push(e),
+            n.model.userData.materials.push(e.material),
+            n.model.userData.textureMaterials.push(e.material),
+            e.material.userData || (e.material.userData = {}),
+            (e.material.userData.originalMap = null),
+            (e.material.userData.originalNormalMap = null));
+        }),
+        M(n, t));
+    };
+    if (o)
+      try {
+        const n = t.modelUrl.split(",")[1],
+          r = decodeURIComponent(escape(atob(n)));
+        e(a.parse(r));
+      } catch (i) {
+        (console.error("An error occurred while parsing the SVG data URL:", i),
+          (t.local.modelLoading = !1));
+      }
+    else
+      a.load(
+        t.modelUrl,
+        e,
+        (e) => {
+          e.total > 0 && console.log((e.loaded / e.total) * 100 + "% loaded");
+        },
+        (e) => {
+          (console.error("An error occurred while loading the SVG:", e),
+            (t.local.modelLoading = !1));
+        },
+      );
+  } else
+    e.load(
+      t.modelUrl,
+      (e) => {
+        var a, r;
+        ((n.model = e.scene),
+          (null == (a = e.animations) ? void 0 : a.length)
+            ? ((n.animationMixer = new THREE.AnimationMixer(e.scene)),
+              (n.animationClips = e.animations),
+              (t.local.animationClipOptions = e.animations.map((e, a) => {
+                var t;
+                return {
+                  value: String(a),
+                  label:
+                    (null == (t = e.name) ? void 0 : t.trim()) ||
+                    `Animation ${a + 1}`,
+                };
+              })),
+              m(t, n))
+            : (t.local.animationClipOptions = []));
+        const o = new THREE.Box3().setFromObject(n.model),
+          i = o.getCenter(new THREE.Vector3());
+        n.model.position.copy(i).multiplyScalar(-1);
+        const l = o.getSize(new THREE.Vector3()),
+          s = Math.max(l.x, l.y, l.z),
+          u = s > 0 ? 1 / s : 1,
+          p = new THREE.Group();
+        (p.add(n.model),
+          (n.model = p),
+          (n.model.userData.baseScale = u),
+          (n.model.userData.materials = []),
+          (n.model.userData.meshes = []),
+          n.model.traverse((e) => {
+            if (e.isMesh) {
+              n.model.userData.meshes.push(e);
+              const a = Array.isArray(e.material) ? e.material : [e.material],
+                r = t.getProp("materialMetalness"),
+                o = t.getProp("materialRoughness");
+              a.forEach((a, t) => {
+                var i;
+                if (
+                  (a.isMeshPhongMaterial || a.isMeshLambertMaterial) &&
+                  !(null == (i = a.userData) ? void 0 : i.converted)
+                ) {
+                  const n = (function (e) {
+                    const a = new THREE.MeshStandardMaterial();
+                    return (
+                      a.color.copy(e.color),
+                      (a.map = e.map),
+                      (a.normalMap = e.normalMap),
+                      (a.emissiveMap = e.emissiveMap),
+                      (a.aoMap = e.aoMap),
+                      a.emissive.copy(e.emissive || new THREE.Color(0, 0, 0)),
+                      (a.opacity = e.opacity ?? 1),
                       (a.transparent = e.transparent ?? !1),
                       (a.side = e.side ?? THREE.FrontSide),
                       e.userData || (e.userData = {}),

@@ -431,7 +431,168 @@
 .crmx-tag {
   font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 600;
   padding: 2px 8px; border-radius: 6px; color: var(--c-muted); background: var(--c-surface-3);
-  white-space: …2281 tokens truncated…ay: grid; place-items: center; cursor: pointer;
+  white-space: nowrap;
+}
+
+/* avatar / initials tile */
+.crmx-init {
+  width: 28px; height: 28px; border-radius: 8px; flex: none;
+  background: var(--c-surface-3); border: 1px solid var(--c-border);
+  display: grid; place-items: center; font-family: var(--font-mono, monospace);
+  font-size: 10.5px; font-weight: 700; color: var(--c-text-2); overflow: hidden; object-fit: cover;
+}
+
+/* recent activity table */
+.crmx-feed-head,
+.crmx-feed-row {
+  display: grid; grid-template-columns: 1.6fr 2.4fr 1fr 0.9fr; gap: 12px; align-items: center;
+  padding: 12px 20px; border-bottom: 1px solid var(--c-border);
+}
+.crmx-feed-head {
+  font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--c-faint); padding: 10px 20px;
+}
+.crmx-feed-row:last-child { border-bottom: 0; }
+.crmx-feed-row .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.crmx-feed-row .name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crmx-feed-row .ev { font-size: 12.5px; color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crmx-feed-row .when { font-size: 11px; color: var(--c-faint); font-family: var(--font-mono, monospace); text-align: right; }
+
+/* right-rail stat block */
+.crmx-rail { display: flex; flex-direction: column; gap: 16px; }
+.crmx-stat-big { font: 700 30px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: -0.03em; margin-top: 8px; }
+.crmx-stat-mid { font: 700 24px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: -0.025em; margin-top: 8px; }
+
+/* manage launcher grid */
+.crmx-manage-label {
+  font-size: 11px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-faint);
+  font-weight: 600; margin: 26px 2px 12px;
+}
+.crmx-manage {
+  text-align: left; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 14px;
+  box-shadow: var(--c-shadow); padding: 16px; cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit;
+  transition: border-color 0.12s ease;
+}
+.crmx-manage:hover { border-color: var(--c-border-2); }
+.crmx-manage .ic {
+  width: 36px; height: 36px; border-radius: 10px; flex: none;
+  background: var(--c-surface-2); border: 1px solid var(--c-border);
+  display: grid; place-items: center; color: var(--c-accent);
+}
+.crmx-manage .ttl { font-size: 13.5px; font-weight: 600; color: var(--c-text); }
+.crmx-manage .desc { font-size: 11.5px; color: var(--c-muted); line-height: 1.45; }
+.crmx-manage .badge {
+  align-self: flex-start; font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 700;
+  padding: 1px 7px; border-radius: 999px; background: var(--c-accent); color: #fff;
+}
+
+.crmx-dash-split { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-top: 16px; }
+.crmx-dash-split.wide { grid-template-columns: 1.5fr 1fr; }
+@media (max-width: 1000px) { .crmx-dash-split, .crmx-dash-split.wide { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   6. CRM engine components — pixel-faithful to the design's
+   list / cards / analytics / inbox / board templates. Used by
+   src/app/[locale]/admin/_ui/*. All color via --c-* tokens.
+   ============================================================ */
+
+/* ---- stat-cards row (list engine header stats) ---- */
+.crmx-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 1100px) { .crmx-stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .crmx-stats { grid-template-columns: 1fr; } }
+.crmx-stat {
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 14px;
+  padding: 15px 17px; box-shadow: var(--c-shadow); min-width: 0;
+}
+.crmx-stat-label { font-size: 12px; color: var(--c-muted); font-weight: 500; }
+.crmx-stat-row { display: flex; align-items: baseline; gap: 9px; margin-top: 9px; }
+.crmx-stat-val { font: 700 23px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+
+/* ---- toolbar (filter chips left + actions right) ---- */
+.crmx-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.crmx-toolbar .spacer { flex: 1; }
+.crmx-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px;
+  border-radius: 9px; background: var(--c-surface); border: 1px dashed var(--c-border-2);
+  color: var(--c-text-2); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.crmx-chip:hover { border-color: var(--c-muted); color: var(--c-text); }
+.crmx-chip.selected { border-style: solid; background: var(--c-accent-soft); border-color: var(--c-accent-line); color: var(--c-accent); }
+
+/* ---- the panel ---- */
+.crmx-panel {
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 16px;
+  box-shadow: var(--c-shadow); overflow: hidden; min-width: 0;
+}
+.crmx-panel-head {
+  display: flex; align-items: center; gap: 12px; padding: 13px 16px;
+  border-bottom: 1px solid var(--c-border); flex-wrap: wrap;
+}
+
+/* segmented tabs */
+.crmx-tabs { display: flex; gap: 4px; background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: 10px; padding: 3px; }
+.crmx-tab {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px;
+  border-radius: 8px; border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 500;
+  background: transparent; color: var(--c-muted);
+}
+.crmx-tab.active { background: var(--c-surface); color: var(--c-text); font-weight: 600; box-shadow: var(--c-shadow); }
+.crmx-tab-count {
+  font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 600; padding: 0 5px;
+  border-radius: 999px; background: var(--c-surface-3); color: var(--c-faint);
+}
+.crmx-tab.active .crmx-tab-count { background: var(--c-accent-soft); color: var(--c-accent); }
+
+/* inline search inside the panel head */
+.crmx-isearch {
+  display: flex; align-items: center; gap: 8px; height: 34px; width: 240px; max-width: 100%;
+  padding: 0 12px; border-radius: 9px; background: var(--c-surface-2); border: 1px solid var(--c-border); color: var(--c-muted);
+}
+.crmx-isearch input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; font: inherit; font-size: 12.5px; color: var(--c-text); }
+.crmx-isearch input::placeholder { color: var(--c-faint); }
+
+/* table grid (gridTemplateColumns set inline) */
+.crmx-ltable { overflow-x: auto; }
+.crmx-ltable .inner { min-width: 680px; }
+.crmx-lhead {
+  display: grid; align-items: center; gap: 12px; padding: 11px 18px; border-bottom: 1px solid var(--c-border);
+}
+.crmx-lhead .th {
+  font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--c-faint); white-space: nowrap;
+}
+.crmx-lrow {
+  display: grid; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 14px 18px; border: 0; border-bottom: 1px solid var(--c-border);
+  background: transparent; cursor: pointer; font: inherit; color: inherit; text-decoration: none;
+  transition: background-color 0.12s ease;
+}
+.crmx-lrow:hover { background: var(--c-rowhover); }
+.crmx-lrow.static { cursor: default; }
+.crmx-lrow.static:hover { background: transparent; }
+.crmx-lrow > * { min-width: 0; }
+
+/* cells */
+.crmx-cell-entity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.crmx-cell-name { display: block; font-size: 13px; font-weight: 600; color: var(--c-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crmx-cell-sub { display: block; font-size: 11px; color: var(--c-muted); font-family: var(--font-mono, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crmx-cell-text { display: block; font-size: 13px; color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crmx-cell-text.strong { color: var(--c-text); font-weight: 600; }
+.crmx-cell-mono { display: block; font-size: 12.5px; font-family: var(--font-mono, monospace); color: var(--c-text-2); white-space: nowrap; }
+.crmx-cell-val { font-size: 12.5px; font-family: var(--font-mono, monospace); font-weight: 600; color: var(--c-text); white-space: nowrap; }
+.crmx-cell-val.right { text-align: right; display: block; }
+.crmx-chev { color: var(--c-faint); display: grid; place-items: center; }
+
+/* empty + footer */
+.crmx-lempty { padding: 54px; text-align: center; color: var(--c-muted); font-size: 13px; }
+.crmx-lfoot { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-top: 1px solid var(--c-border); }
+.crmx-lfoot .count { font-size: 12px; color: var(--c-muted); font-family: var(--font-mono, monospace); }
+.crmx-pager { display: flex; gap: 6px; }
+.crmx-pager-btn {
+  width: 30px; height: 30px; border-radius: 8px; background: var(--c-surface-2); border: 1px solid var(--c-border);
+  color: var(--c-text-2); display: grid; place-items: center; cursor: pointer;
 }
 .crmx-pager-btn:disabled { color: var(--c-faint); cursor: not-allowed; opacity: 0.6; }
 .crmx-pager-btn:not(:disabled):hover { border-color: var(--c-border-2); color: var(--c-text); }

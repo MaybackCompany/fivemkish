@@ -500,7 +500,1295 @@ async function provisionSubscription(args: {
         where: { id: intakeId },
         data: { userId },
       });
- …12028 tokens truncated…e via the
+      // Also link the roadmap if it exists
+      await db.personalizedRoadmap.updateMany({
+        where: { intakeId, userId: null },
+        data: { userId },
+      });
+    } catch {
+      // Non-critical — intake linking is best-effort
+    }
+  }
+
+  // Mark referral converted (first subscription = conversion moment)
+  await markReferralConverted(userId);
+
+  // Process order bumps.
+  // - Checkout Session path: bumps live on session.metadata.
+  // - Elements funnel (no Checkout Session): bumps live on the SUBSCRIPTION
+  //   metadata and are charged via add_invoice_items on the first invoice. They
+  //   were being CHARGED but NEVER FULFILLED. Fulfill them here with the full
+  //   product fulfillment (purchase row + access grants + service ticket +
+  //   delivery email), idempotent on the subscription id.
+  if (session) {
+    await handleOrderBumps(session);
+  } else {
+    const rawBumps = stripeSub.metadata?.orderBumpProductIds;
+    if (rawBumps) {
+      let bumpIds: string[] = [];
+      try {
+        bumpIds = JSON.parse(rawBumps);
+      } catch {
+        bumpIds = rawBumps.split(",").filter(Boolean);
+      }
+      for (const productId of bumpIds) {
+        // Record the PPP-localized amount the invoice actually charged (the
+        // intent route billed localizedAddonMinor via add_invoice_items), not
+        // the USD list price mislabeled with the sub currency.
+        const bumpProduct = await db.product.findUnique({
+          where: { id: productId },
+          select: { price: true },
+        });
+        await fulfillProductPurchaseCore({
+          userId,
+          productId,
+          paymentIntentId: stripeSub.id,
+          sessionId: null,
+          amountCharged: bumpProduct
+            ? localizedAddonMinor(bumpProduct.price, subCurrency ?? "USD")
+            : null,
+          currency: subCurrency ?? "USD",
+          email: subscriptionBuyer?.email ?? null,
+          utmJson: utmJsonFrom(stripeSub.metadata),
+        });
+      }
+    }
+  }
+
+  // Create welcome notification (in-app only — email is MEDVi-voice, path-aware,
+  // sent via EmailSender "welcome.sendWelcome_Day0" below with EmailLog dedup).
+  // subscriptionTier was already fetched above for the purchase log.
+  const tier = subscriptionTier;
+
+  await notify(userId, {
+    type: "admin",
+    title: "Welcome to your subscription!",
+    body: `You're now subscribed to the ${tier?.name ?? "subscription"} plan. Enjoy your access!`,
+    actionUrl: "/dashboard",
+  });
+
+  // Day 0 welcome email — path-aware, MEDVi voice. Dedup via EmailLog.
+  const newMember = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      email: true,
+      displayName: true,
+      emailOptOut: true,
+      selectedPath: true,
+    },
+  });
+  if (newMember?.email && !newMember.emailOptOut) {
+    const already = await db.emailLog.findUnique({
+      where: { userId_template: { userId, template: "welcome_day0" } },
+    });
+    if (!already) {
+      const result = await EmailSender.send(
+        "welcome.sendWelcome_Day0",
+        { userId, email: newMember.email },
+        {
+          displayName: newMember.displayName,
+          tierName: tier?.name ?? "Quasar",
+          path: newMember.selectedPath
+            ? normalizePath(newMember.selectedPath)
+            : null,
+          trialEndsAt: stripeSub.trial_end
+            ? new Date(stripeSub.trial_end * 1000)
+            : null,
+        },
+      );
+      if (result.success) {
+        await db.emailLog.create({
+          data: { userId, template: "welcome_day0" },
+        });
+      }
+    }
+  }
+}
+
+/**
+ * customer.subscription.created — the canonical entry point for the embedded
+ * Elements funnel (billing/intent), which never produces a Checkout Session.
+ * Provisions the local row + access via the shared helper. Idempotent: when
+ * billing/intent already wrote the row this upserts it without double-granting.
+ */
+async function handleSubscriptionCreated(
+  subscription: Stripe.Subscription,
+): Promise<void> {
+  const md = subscription.metadata ?? {};
+  const userId = md.userId;
+  const tierId = md.tierId;
+
+  if (!userId || !tierId) {
+    // Subscriptions created outside our checkout (e.g. Stripe dashboard) carry
+    // no userId/tierId — nothing to provision locally.
+    console.error(
+      `customer.subscription.created: missing userId or tierId in metadata (sub ${subscription.id})`,
+    );
+    return;
+  }
+
+  await provisionSubscription({
+    userId,
+    tierId,
+    stripeSub: subscription,
+    interval: md.interval ?? md.billing ?? null,
+    metadataSeats: md.seats ?? null,
+    fallbackCurrency: null,
+    fallbackTotal: null,
+    intakeId: md.intakeId ?? null,
+    // No Checkout Session here — Elements order bumps fulfill via PaymentIntent.
+    session: null,
+  });
+}
+
+/**
+ * Handle lifetime tier purchases (one-time payment granting permanent access).
+ */
+async function handleLifetimePurchase(
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const userId = session.metadata?.userId;
+  const tierId = session.metadata?.tierId;
+
+  if (!userId || !tierId) {
+    console.error("lifetime purchase: missing userId or tierId in metadata");
+    return;
+  }
+
+  // Idempotency check. A non-"pending" row means fulfillment already ran — skip.
+  // A "pending" row is a crash between create and the grants below: RESUME the
+  // (idempotent) side effects and flip it to "completed" at the end, so a paid
+  // customer is never permanently stranded.
+  const existingPurchase = await db.purchase.findFirst({
+    where: { stripeSessionId: session.id },
+  });
+  if (existingPurchase && existingPurchase.status !== "pending") return;
+
+  // Record the purchase as "pending" — flipped to "completed" only after every
+  // grant/role/notify side effect below succeeds (pending rows are not counted
+  // as owned anywhere, which all query on status "completed").
+  const presentedCurrency = (session.currency ?? "usd").toUpperCase();
+  const amountCharged = session.amount_total ?? 0;
+  const purchase =
+    existingPurchase ??
+    (await db.purchase.create({
+      data: {
+        utmJson: utmJsonFrom(session.metadata),
+        userId,
+        tierId,
+        stripePaymentIntentId:
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id ?? null,
+        stripeSessionId: session.id,
+        amount: amountCharged,
+        currency: presentedCurrency,
+        amountCharged,
+        status: "pending",
+        upgradeFromPurchaseId: session.metadata?.fromPurchaseId ?? null,
+        grantedAccessJson: JSON.stringify([{ type: "lifetime", tierId }]),
+        email: session.customer_details?.email ?? null,
+      },
+    }));
+
+  // Upgrade-credit lineage: the original purchase is finalized + superseded.
+  // Both rows stay linked so refund/dispute on EITHER revokes the upgrade.
+  if (session.metadata?.kind === "tier_upgrade" && session.metadata?.fromPurchaseId) {
+    await db.purchase
+      .update({
+        where: { id: session.metadata.fromPurchaseId },
+        data: { status: "superseded" },
+      })
+      .catch((err) => console.error("tier_upgrade: supersede failed:", err));
+  }
+
+  // Grant lifetime access (sets isLifetime=true, cancels existing subscriptions)
+  await grantLifetimeAccess(userId, tierId);
+
+  // Discord roles follow the new access level (lifetime members have no
+  // active subscription row, activeTierFor falls back to isLifetime).
+  const lifetimeSesRoleSync = await syncRolesAlerting(userId, "lifetime-checkout");
+
+  // Fetch buyer info for the Discord purchase log.
+  const lifetimeSesUser = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, displayName: true, discordId: true },
+  });
+
+  // Affiliate accrual: a lifetime purchase is a commissionable payment too.
+  // Idempotent on the payment intent (falls back to the session id).
+  const lifetimePaymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id ?? null;
+  await accrueCommissionForPayment({
+    userId,
+    grossMinor: amountCharged,
+    currency: presentedCurrency,
+    chargeId: lifetimePaymentIntentId ?? session.id,
+    stripePaymentIntentId: lifetimePaymentIntentId,
+  });
+
+  const tier = await db.subscriptionTier.findUnique({
+    where: { id: tierId },
+    select: { name: true },
+  });
+
+  void logPurchaseToDiscord({
+    userId,
+    name: lifetimeSesUser?.displayName ?? null,
+    email: lifetimeSesUser?.email ?? null,
+    discordId: lifetimeSesUser?.discordId ?? null,
+    itemLabel: `${tier?.name ?? tierId} Lifetime`,
+    tierSlug: null,
+    amountMinor: amountCharged,
+    currency: presentedCurrency,
+    billing: "lifetime",
+    provider: "stripe",
+    roleSync: lifetimeSesRoleSync,
+  });
+
+  await notify(userId, {
+    type: "admin",
+    title: "Welcome to lifetime access!",
+    body: `You now have lifetime ${tier?.name ?? ""} access. No more billing, you're in forever.`,
+    actionUrl: "/dashboard",
+  });
+
+  // Tier-upgrade confirmation. The welcome_day0 dedup below means upgraders
+  // (who got it at first purchase) would otherwise hear nothing.
+  if (session.metadata?.kind === "tier_upgrade") {
+    const buyer = await db.user.findUnique({
+      where: { id: userId },
+      select: { email: true, emailOptOut: true },
+    });
+    if (buyer?.email && !buyer.emailOptOut) {
+      const template = `tier_upgrade_${session.metadata?.fromPurchaseId ?? session.id}`;
+      const logged = await db.emailLog.findUnique({
+        where: { userId_template: { userId, template } },
+      });
+      if (!logged) {
+        const sent = await sendEmail(
+          buyer.email,
+          `Your ${tier?.name ?? "plan"} lifetime upgrade is active`,
+          `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
+            <h2 style="font-size:20px;margin:0 0 12px">Upgrade complete: ${tier?.name ?? "your new tier"} lifetime is live</h2>
+            <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 12px">
+              Your earlier lifetime payment was credited against the upgrade, and your
+              account now has ${tier?.name ?? "the upgraded"} access forever. Everything
+              unlocks immediately, no action needed.</p>
+            <a href="${SITE_URL}/dashboard" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">Open your dashboard</a>
+          </div>`,
+        ).catch((err) => {
+          console.error("[tier-upgrade] confirmation email failed:", err);
+          return { success: false as const };
+        });
+        if (sent && "success" in sent && sent.success) {
+          await db.emailLog.create({ data: { userId, template } }).catch(() => {});
+        }
+      }
+    }
+  }
+
+  // Day 0 welcome email — same MEDVi-voice template as subscription members.
+  const newMember = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      email: true,
+      displayName: true,
+      emailOptOut: true,
+      selectedPath: true,
+    },
+  });
+  if (newMember?.email && !newMember.emailOptOut) {
+    const already = await db.emailLog.findUnique({
+      where: { userId_template: { userId, template: "welcome_day0" } },
+    });
+    if (!already) {
+      const result = await EmailSender.send(
+        "welcome.sendWelcome_Day0",
+        { userId, email: newMember.email },
+        {
+          displayName: newMember.displayName,
+          tierName: `${tier?.name ?? "Quasar"} Lifetime`,
+          path: newMember.selectedPath
+            ? normalizePath(newMember.selectedPath)
+            : null,
+          trialEndsAt: null,
+        },
+      );
+      if (result.success) {
+        await db.emailLog.create({
+          data: { userId, template: "welcome_day0" },
+        });
+      }
+    }
+  }
+
+  // All grants + roles + notifications ran — mark the purchase fulfilled.
+  await db.purchase.update({
+    where: { id: purchase.id },
+    data: { status: "completed" },
+  });
+}
+
+/**
+ * Process order bump products from checkout session metadata.
+ */
+async function handleOrderBumps(
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const userId = session.metadata?.userId;
+  const orderBumpProductIds = session.metadata?.orderBumpProductIds;
+
+  if (!userId || !orderBumpProductIds) return;
+
+  let productIds: string[] = [];
+  try {
+    productIds = JSON.parse(orderBumpProductIds);
+  } catch {
+    // Fallback for legacy comma-separated format
+    productIds = orderBumpProductIds.split(",").filter(Boolean);
+  }
+
+  for (const productId of productIds) {
+    // Idempotency. A non-"pending" row means this bump already fulfilled (or was
+    // refunded) — skip. A "pending" row is a crash between create and the grants
+    // below: RESUME the (idempotent) side effects and flip it to "completed" at
+    // the end so a paid bump is never stranded, re-reading status here so a
+    // refund that flipped it aborts instead of granting post-refund.
+    const existing = await db.purchase.findFirst({
+      where: {
+        userId,
+        productId,
+        stripeSessionId: session.id,
+      },
+    });
+    if (existing && existing.status !== "pending") continue;
+
+    const product = await db.product.findUnique({ where: { id: productId } });
+    if (!product) continue;
+
+    // Order bumps ship on the same Checkout Session as the main purchase, so the
+    // presentment currency always matches session.currency. Record the PPP-
+    // localized amount the bump actually charged (mirrors fulfillIntentOrderBumps)
+    // — not the USD list price mislabeled with the session currency. Recorded
+    // "pending" — flipped to "completed" only after every grant below is in place.
+    const bumpCurrency = (session.currency ?? "usd").toUpperCase();
+    const bumpAmount = localizedAddonMinor(product.price, bumpCurrency);
+    const purchase =
+      existing ??
+      (await db.purchase.create({
+        data: {
+          utmJson: utmJsonFrom(session.metadata),
+          userId,
+          productId,
+          stripeSessionId: session.id,
+          amount: bumpAmount,
+          currency: bumpCurrency,
+          amountCharged: bumpAmount,
+          status: "pending",
+          grantedAccessJson: product.accessGrantsJson,
+        },
+      }));
+
+    // Process access grants for the bump product
+    const grants = JSON.parse(product.accessGrantsJson) as Array<{
+      type: string;
+      id?: string;
+      value?: number;
+    }>;
+
+    for (const grant of grants) {
+      if (grant.type === "course" && grant.id) {
+        // Guard so a "pending" resume can't create a duplicate grant row
+        // (mirrors fulfillProductPurchaseCore).
+        const existingGrant = await db.accessGrant.findFirst({
+          where: { userId, courseId: grant.id, productId, grantedBy: "purchase" },
+          select: { id: true },
+        });
+        if (!existingGrant) {
+          await db.accessGrant.create({
+            data: {
+              userId,
+              courseId: grant.id,
+              productId,
+              grantedBy: "purchase",
+            },
+          });
+        }
+      } else if (grant.type === "permissionLevel" && grant.value) {
+        // Was previously dropped: a bump product that grants a tier level took
+        // the money but never wrote the level. Mirror fulfillProductPurchaseCore.
+        const u = await db.user.findUnique({ where: { id: userId }, select: { permissionLevel: true } });
+        if (u && grant.value > u.permissionLevel) {
+          await db.user.update({ where: { id: userId }, data: { permissionLevel: grant.value } });
+        }
+      }
+    }
+
+    // 1:1 coaching bump products grant the matching class role too (no-op otherwise).
+    await grantOneToOneForProduct(userId, product.slug);
+
+    // Grants in place — mark the bump fulfilled.
+    await db.purchase.update({
+      where: { id: purchase.id },
+      data: { status: "completed" },
+    });
+  }
+
+  // Push whatever the bumps granted to Discord (member/class roles). The main
+  // purchase already synced; this also covers bump-only role grants. No-throw.
+  await syncUserRolesWithResult(userId).catch(() => undefined);
+}
+
+/**
+ * Handle payment_intent.succeeded for one-click upsells.
+ */
+async function handlePaymentIntentSucceeded(
+  paymentIntent: Stripe.PaymentIntent,
+): Promise<void> {
+  const md = paymentIntent.metadata ?? {};
+
+  await markAbandonedCartsRecovered(paymentIntent.receipt_email);
+
+  // ── One-click upsells (post-purchase page) ──
+  if (md.upsellType) {
+    const userId = md.userId;
+    const tierId = md.tierId;
+    if (!userId) return;
+
+    if (md.upsellType === "lifetime_switch" && tierId) {
+      await grantLifetimeAccess(userId, tierId);
+
+      // Record a Purchase row so a refund/dispute can revoke this entitlement
+      // (revokeAbusedUpgrade keys off Purchase). Idempotent on the intent+tier.
+      const lsExisting = await db.purchase.findFirst({
+        where: { stripePaymentIntentId: paymentIntent.id, tierId },
+      });
+      if (!lsExisting) {
+        const lsAmount = paymentIntent.amount_received || paymentIntent.amount;
+        await db.purchase.create({
+          data: {
+            utmJson: utmJsonFrom(paymentIntent.metadata),
+            userId,
+            tierId,
+            stripePaymentIntentId: paymentIntent.id,
+            stripeSessionId: null,
+            amount: lsAmount,
+            currency: (paymentIntent.currency ?? "usd").toUpperCase(),
+            amountCharged: lsAmount,
+            status: "completed",
+            grantedAccessJson: JSON.stringify([{ type: "lifetime", tierId }]),
+            email: paymentIntent.receipt_email ?? null,
+          },
+        });
+      }
+
+      const upsellRoleSync = await syncRolesAlerting(userId, "upsell");
+
+      const tier = await db.subscriptionTier.findUnique({
+        where: { id: tierId },
+        select: { name: true },
+      });
+
+      const upsellBuyer = await db.user.findUnique({
+        where: { id: userId },
+        select: { email: true, displayName: true, discordId: true },
+      });
+
+      void logPurchaseToDiscord({
+        userId,
+        name: upsellBuyer?.displayName ?? null,
+        email: upsellBuyer?.email ?? null,
+        discordId: upsellBuyer?.discordId ?? null,
+        itemLabel: `${tier?.name ?? tierId} Lifetime (upsell)`,
+        tierSlug: null,
+        amountMinor: paymentIntent.amount_received || paymentIntent.amount,
+        currency: (paymentIntent.currency ?? "usd").toUpperCase(),
+        billing: "lifetime",
+        provider: "stripe",
+        roleSync: upsellRoleSync,
+      });
+
+      await notify(userId, {
+        type: "admin",
+        title: "Upgraded to lifetime!",
+        body: `You now have lifetime ${tier?.name ?? ""} access. Your subscription has been canceled.`,
+        actionUrl: "/dashboard",
+      });
+
+      const buyer = await db.user.findUnique({
+        where: { id: userId },
+        select: { email: true, emailOptOut: true },
+      });
+      if (buyer?.email && !buyer.emailOptOut) {
+        const template = `lifetime_switch_${paymentIntent.id}`;
+        const logged = await db.emailLog.findUnique({
+          where: { userId_template: { userId, template } },
+        });
+        if (!logged) {
+          const result = await sendEmail(
+            buyer.email,
+            `Lifetime ${tier?.name ?? ""} access is active`,
+            `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
+              <h2 style="font-size:20px;margin:0 0 12px">You're in forever</h2>
+              <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 12px">
+                Your one-click lifetime switch went through. Your subscription is
+                canceled and your ${tier?.name ?? ""} access never expires.</p>
+              <a href="${SITE_URL}/dashboard" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">Open your dashboard</a>
+            </div>`,
+          );
+          if (result.success) {
+            await db.emailLog.create({ data: { userId, template } });
+          }
+        }
+      }
+    }
+    return;
+  }
+
+  // ── Embedded Elements one-off purchases ──
+  // The on-page checkout (Payment Element) creates raw PaymentIntents, never
+  // Checkout Sessions, so checkout.session.completed NEVER fires for these.
+  // Until this branch existed, lifetime tiers, products, and enterprise hours
+  // bought through the main checkout charged the card and fulfilled nothing.
+  if (md.kind === "enterprise_hours" && md.userId) {
+    await fulfillEnterpriseHoursIntent(paymentIntent);
+    return;
+  }
+  if (md.source === "checkout_elements" && md.billing === "lifetime" && md.userId && md.tierId) {
+    await fulfillLifetimeFromIntent(paymentIntent);
+    return;
+  }
+  if (md.source === "checkout_elements" && md.kind === "cart" && md.userId) {
+    await fulfillCartFromIntent(paymentIntent);
+    return;
+  }
+  if (md.source === "checkout_elements" && md.userId && md.productId) {
+    await fulfillProductPurchaseCore({
+      userId: md.userId,
+      productId: md.productId,
+      paymentIntentId: paymentIntent.id,
+      sessionId: null,
+      amountCharged: paymentIntent.amount_received || paymentIntent.amount,
+      currency: (paymentIntent.currency ?? "usd").toUpperCase(),
+      email: paymentIntent.receipt_email ?? null,
+      utmJson: utmJsonFrom(paymentIntent.metadata),
+    });
+    return;
+  }
+}
+
+/**
+ * Fulfill a multi-item one-time cart (POST /api/billing/cart-checkout) bought
+ * through the embedded Elements checkout. Loops the per-product grant for each
+ * distinct product, then accrues affiliate commission once on the paid total.
+ *
+ * ponytail: grants once per product regardless of qty — digital access isn't
+ * multiplied, and a qty>1 service grants the same entitlement. Each Purchase row
+ * records its REAL discounted share of the charge (the actual paid total split
+ * across lines by each line's pre-discount localized value), in the charge
+ * currency. fulfillProductPurchaseCore dedups on (productId, stripePaymentIntentId)
+ * so webhook retries are safe; commission accrues once on the paid total.
+ */
+async function fulfillCartFromIntent(
+  paymentIntent: Stripe.PaymentIntent,
+): Promise<void> {
+  const md = paymentIntent.metadata ?? {};
+  const userId = md.userId;
+  if (!userId) return;
+
+  // Metadata is a compact "id:qty,id:qty" string (cart-checkout). Parse distinct
+  // {id, qty}; fulfillProductPurchaseCore handles a missing product itself.
+  const items: { id: string; qty: number }[] = [];
+  const seen = new Set<string>();
+  for (const seg of (md.cartItems ?? "").split(",")) {
+    const i = seg.indexOf(":");
+    const id = (i === -1 ? seg : seg.slice(0, i)).trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const qty = i === -1 ? 1 : Math.max(1, Math.floor(Number(seg.slice(i + 1)) || 1));
+    items.push({ id, qty });
+  }
+  if (items.length === 0) return;
+
+  const presentedCurrency = (paymentIntent.currency ?? "usd").toUpperCase();
+  const charged = paymentIntent.amount_received || paymentIntent.amount;
+
+  // Split the actual paid total across lines by each line's pre-discount
+  // localized value, so every Purchase row records a charge-currency share that
+  // sums to what Stripe took (not the inflated USD list price).
+  const prods = await db.product.findMany({
+    where: { id: { in: items.map((it) => it.id) } },
+    select: { id: true, price: true },
+  });
+  const priceById = new Map(prods.map((p) => [p.id, p.price]));
+  const weights = items.map(
+    (it) => localizedAddonMinor(priceById.get(it.id) ?? 0, presentedCurrency) * it.qty,
+  );
+  const shares = allocateProportional(charged, weights);
+
+  for (let k = 0; k < items.length; k++) {
+    await fulfillProductPurchaseCore({
+      userId,
+      productId: items[k].id,
+      paymentIntentId: paymentIntent.id,
+      sessionId: null,
+      amountCharged: shares[k],
+      currency: presentedCurrency,
+      email: paymentIntent.receipt_email ?? null,
+      utmJson: utmJsonFrom(paymentIntent.metadata),
+    });
+  }
+
+  await accrueCommissionForPayment({
+    userId,
+    grossMinor: charged,
+    currency: presentedCurrency,
+    chargeId: paymentIntent.id,
+    stripePaymentIntentId: paymentIntent.id,
+  });
+}
+
+/**
+ * Fulfill the order bumps riding a one-off PaymentIntent (lifetime tiers,
+ * enterprise dev-hours). The intent route folded each bump's PPP-localized
+ * amount into the charged total and listed the ids in metadata
+ * `orderBumpProductIds` (JSON array, legacy comma list tolerated), so every id
+ * here WAS charged. Idempotent per (productId, paymentIntentId) via
+ * fulfillProductPurchaseCore — safe to call again on webhook retries.
+ */
+async function fulfillIntentOrderBumps(
+  paymentIntent: Stripe.PaymentIntent,
+): Promise<void> {
+  const md = paymentIntent.metadata ?? {};
+  const raw = md.orderBumpProductIds;
+  const userId = md.userId;
+  if (!raw || !userId) return;
+
+  let bumpIds: string[] = [];
+  try {
+    bumpIds = JSON.parse(raw);
+  } catch {
+    bumpIds = raw.split(",").filter(Boolean);
+  }
+
+  const presentedCurrency = (paymentIntent.currency ?? "usd").toUpperCase();
+  for (const bumpId of bumpIds) {
+    const bump = await db.product.findUnique({
+      where: { id: bumpId },
+      select: { price: true },
+    });
+    if (!bump) continue;
+    await fulfillProductPurchaseCore({
+      userId,
+      productId: bumpId,
+      paymentIntentId: paymentIntent.id,
+      sessionId: null,
+      // The intent route charged localizedAddonMinor(price, chargeCurrency) —
+      // record that same amount, not the USD list price under a foreign symbol.
+      amountCharged: localizedAddonMinor(bump.price, presentedCurrency),
+      currency: presentedCurrency,
+      email: paymentIntent.receipt_email ?? null,
+      utmJson: utmJsonFrom(paymentIntent.metadata),
+    });
+  }
+}
+
+/**
+ * Fulfill a lifetime tier bought through the embedded Elements checkout.
+ * Mirrors handleLifetimePurchase but keyed on the PaymentIntent.
+ */
+async function fulfillLifetimeFromIntent(
+  paymentIntent: Stripe.PaymentIntent,
+): Promise<void> {
+  const md = paymentIntent.metadata ?? {};
+  const userId = md.userId;
+  const tierId = md.tierId;
+  if (!userId || !tierId) return;
+
+  // Idempotency on the payment intent (tierId filter: bump Purchase rows share
+  // the intent id but carry productId, not tierId). A non-"pending" row means
+  // fulfillment already ran (or the row was refunded) — do NOT re-grant. For a
+  // completed row still re-run the idempotent bumps so a crash can't leave a
+  // charged bump unfulfilled; a refunded row aborts fully. A "pending" row is a
+  // crash between create and the grants below: RESUME the (idempotent) side
+  // effects and flip it to "completed" at the end, so the paid buyer is never
+  // permanently stranded. (Re-reading status here at resume time makes a refund
+  // that landed mid-window abort instead of granting access post-refund.)
+  const existing = await db.purchase.findFirst({
+    where: { stripePaymentIntentId: paymentIntent.id, tierId },
+  });
+  if (existing && existing.status !== "pending") {
+    if (existing.status === "completed") await fulfillIntentOrderBumps(paymentIntent);
+    return;
+  }
+
+  const presentedCurrency = (paymentIntent.currency ?? "usd").toUpperCase();
+  const amountCharged = paymentIntent.amount_received || paymentIntent.amount;
+
+  const purchase =
+    existing ??
+    (await db.purchase.create({
+      data: {
+        utmJson: utmJsonFrom(paymentIntent.metadata),
+        userId,
+        tierId,
+        stripePaymentIntentId: paymentIntent.id,
+        stripeSessionId: null,
+        amount: amountCharged,
+        currency: presentedCurrency,
+        amountCharged,
+        status: "pending",
+        grantedAccessJson: JSON.stringify([{ type: "lifetime", tierId }]),
+        email: paymentIntent.receipt_email ?? null,
+      },
+    }));
+
+  await grantLifetimeAccess(userId, tierId);
+  const lifetimeIntentRoleSync = await syncRolesAlerting(userId, "lifetime-intent");
+
+  await accrueCommissionForPayment({
+    userId,
+    grossMinor: amountCharged,
+    currency: presentedCurrency,
+    chargeId: paymentIntent.id,
+    stripePaymentIntentId: paymentIntent.id,
+  });
+
+  // Order bumps ride in the same PaymentIntent total; metadata carries the ids.
+  await fulfillIntentOrderBumps(paymentIntent);
+
+  const tier = await db.subscriptionTier.findUnique({
+    where: { id: tierId },
+    select: { name: true },
+  });
+
+  const newMember = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, displayName: true, emailOptOut: true, selectedPath: true, discordId: true },
+  });
+
+  void logPurchaseToDiscord({
+    userId,
+    name: newMember?.displayName ?? null,
+    email: newMember?.email ?? null,
+    discordId: newMember?.discordId ?? null,
+    itemLabel: `${tier?.name ?? tierId} Lifetime`,
+    tierSlug: null,
+    amountMinor: amountCharged,
+    currency: presentedCurrency,
+    billing: "lifetime",
+    provider: "stripe",
+    roleSync: lifetimeIntentRoleSync,
+  });
+
+  await notify(userId, {
+    type: "admin",
+    title: "Welcome to lifetime access!",
+    body: `You now have lifetime ${tier?.name ?? ""} access. No more billing, you're in forever.`,
+    actionUrl: "/dashboard",
+  });
+
+  if (newMember?.email && !newMember.emailOptOut) {
+    const already = await db.emailLog.findUnique({
+      where: { userId_template: { userId, template: "welcome_day0" } },
+    });
+    if (!already) {
+      const result = await EmailSender.send(
+        "welcome.sendWelcome_Day0",
+        { userId, email: newMember.email },
+        {
+          displayName: newMember.displayName,
+          tierName: `${tier?.name ?? "Quasar"} Lifetime`,
+          path: newMember.selectedPath ? normalizePath(newMember.selectedPath) : null,
+          trialEndsAt: null,
+        },
+      );
+      if (result.success) {
+        await db.emailLog.create({ data: { userId, template: "welcome_day0" } });
+      }
+    }
+  }
+
+  // All grants + roles + notifications ran — mark the purchase fulfilled.
+  await db.purchase.update({
+    where: { id: purchase.id },
+    data: { status: "completed" },
+  });
+}
+
+/**
+ * Fulfill an enterprise dev-hours pack bought through the embedded checkout.
+ * Delivery is hands-on (owner scopes the build), so fulfillment = record the
+ * purchase + alert both sides, mirroring the Whop hours flow.
+ */
+async function fulfillEnterpriseHoursIntent(
+  paymentIntent: Stripe.PaymentIntent,
+): Promise<void> {
+  const md = paymentIntent.metadata ?? {};
+  const userId = md.userId;
+  const hours = Number(md.hours);
+  if (!userId || !Number.isFinite(hours) || hours <= 0) return;
+
+  // Idempotency on the PACKAGE row only (productId: null distinguishes it from
+  // order-bump Purchase rows sharing this intent id). A COMPLETED package row
+  // means fulfillment ran — just re-attempt the bumps (idempotent per product)
+  // and stop. A "pending" row is a crash between create and the grants below:
+  // RESUME the (idempotent) side effects and flip to "completed" at the end so
+  // the paid buyer is never permanently stranded without access.
+  const existing = await db.purchase.findFirst({
+    where: { stripePaymentIntentId: paymentIntent.id, productId: null },
+  });
+  if (existing && existing.status !== "pending") {
+    await fulfillIntentOrderBumps(paymentIntent);
+    return;
+  }
+
+  const presentedCurrency = (paymentIntent.currency ?? "usd").toUpperCase();
+  const amountCharged = paymentIntent.amount_received || paymentIntent.amount;
+
+  const purchase =
+    existing ??
+    (await db.purchase.create({
+      data: {
+        utmJson: utmJsonFrom(paymentIntent.metadata),
+        userId,
+        stripePaymentIntentId: paymentIntent.id,
+        amount: amountCharged,
+        currency: presentedCurrency,
+        amountCharged,
+        status: "pending",
+        grantedAccessJson: JSON.stringify([{ type: "enterprise_hours", hours }]),
+        email: paymentIntent.receipt_email ?? null,
+      },
+    }));
+
+  await accrueCommissionForPayment({
+    userId,
+    grossMinor: amountCharged,
+    currency: presentedCurrency,
+    chargeId: paymentIntent.id,
+    stripePaymentIntentId: paymentIntent.id,
+  });
+
+  // Order bumps ride the same PaymentIntent (metadata carries the charged ids);
+  // each becomes its own Purchase row + ServiceTicket via the shared core.
+  await fulfillIntentOrderBumps(paymentIntent);
+
+  // R12: enterprise dev-hours is the top offer — grant the buyer the highest
+  // access (enterprise level) and their Discord roles, not just an email.
+  // tierRoleIdsFor maps the enterprise tier to BOTH the Enterprise and Elite
+  // roles, so the buyer reaches every build/elite channel. Floor-only: this
+  // never lowers an already-higher level.
+  const levelRow = await db.user.findUnique({
+    where: { id: userId },
+    select: { permissionLevel: true },
+  });
+  if ((levelRow?.permissionLevel ?? 0) < ENTERPRISE_HOURS_LEVEL) {
+    await db.user.update({
+      where: { id: userId },
+      data: { permissionLevel: ENTERPRISE_HOURS_LEVEL },
+    });
+  }
+  const hoursRoleSync = await syncUserRolesWithResult(userId);
+
+  const buyer = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, displayName: true, emailOptOut: true },
+  });
+
+  const notifyEmail = process.env.ENTERPRISE_NOTIFY_EMAIL ?? "hello@quasaruniversity.com";
+  await sendEmail(
+    notifyEmail,
+    `New Enterprise purchase — ${hours} dev hours`,
+    `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
+      <h2 style="font-size:18px;margin:0 0 10px">${hours} dev hours purchased</h2>
+      <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 6px">
+        Buyer: <strong>${buyer?.email ?? userId}</strong>
+      </p>
+      <p style="font-size:13px;color:#9aa1ab;margin:0">Stripe payment ${paymentIntent.id}. Reach out to scope the build.</p>
+    </div>`,
+  ).catch((err) => console.error("[enterprise-hours] owner alert failed:", err));
+
+  if (buyer?.email && !buyer.emailOptOut) {
+    await sendEmail(
+      buyer.email,
+      `Your ${hours} dev hours are booked`,
+      `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
+        <h2 style="font-size:20px;margin:0 0 12px">Thanks, your ${hours} dev hours are booked</h2>
+        <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 12px">
+          Our team builds your server with these hours. Book your kickoff call now,
+          or wait for our email within one business day. Reply here any time.</p>
+        <a href="https://cal.com/kishi/fivemaudit" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;margin-bottom:10px">Book the kickoff call</a>
+        <p style="font-size:13px;line-height:1.6;color:#9aa1ab;margin:10px 0 0">
+          30 minutes. We scope the build, agree the order of work, and start.</p>
+      </div>`,
+    ).catch((err) => console.error("[enterprise-hours] buyer receipt failed:", err));
+  }
+
+  await notify(userId, {
+    type: "admin",
+    title: `${hours} dev hours booked`,
+    body: "We'll reach out within one business day to scope the work and schedule kickoff.",
+    actionUrl: "/dashboard",
+  });
+
+  const enterpriseBuyer = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, displayName: true, discordId: true },
+  });
+
+  void logPurchaseToDiscord({
+    userId,
+    name: enterpriseBuyer?.displayName ?? null,
+    email: enterpriseBuyer?.email ?? null,
+    discordId: enterpriseBuyer?.discordId ?? null,
+    itemLabel: `${hours} Enterprise Dev Hours`,
+    tierSlug: "enterprise",
+    amountMinor: amountCharged,
+    currency: presentedCurrency,
+    billing: "one-time",
+    provider: "stripe",
+    roleSync: hoursRoleSync,
+  });
+
+  console.log(`[stripe-webhook] enterprise hours: ${hours}h by user=${userId} (pi ${paymentIntent.id})`);
+
+  // Grants + level + roles + alerts ran — mark the package fulfilled.
+  await db.purchase.update({
+    where: { id: purchase.id },
+    data: { status: "completed" },
+  });
+}
+
+async function handleProductPurchase(
+  session: Stripe.Checkout.Session,
+): Promise<void> {
+  const userId = session.metadata?.userId;
+  const productId = session.metadata?.productId;
+
+  if (!userId || !productId) {
+    console.error("checkout.session.completed (payment): missing userId or productId");
+    return;
+  }
+
+  await fulfillProductPurchaseCore({
+    userId,
+    productId,
+    paymentIntentId:
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id ?? null,
+    sessionId: session.id,
+    amountCharged: session.amount_total ?? null,
+    currency: (session.currency ?? "usd").toUpperCase(),
+    email: session.customer_details?.email ?? null,
+    utmJson: utmJsonFrom(session.metadata),
+  });
+}
+
+interface ProductFulfillArgs {
+  userId: string;
+  productId: string;
+  paymentIntentId: string | null;
+  sessionId: string | null;
+  /** Minor units actually charged; null falls back to the product price. */
+  amountCharged: number | null;
+  currency: string;
+  email: string | null;
+  /**
+   * T1.11 first-touch JSON. Passed in rather than read here: this helper is
+   * shared by the Checkout Session and Elements PaymentIntent paths and only
+   * receives ids, so the metadata lives with the callers that actually hold the
+   * Stripe object.
+   */
+  utmJson?: string | null;
+}
+
+/**
+ * Shared one-time-product fulfillment: purchase row, access grants, service
+ * ticket + delivery email (ticket/discord products) or purchase confirmation
+ * (digital/course products). Used by both the Checkout Session path and the
+ * embedded Elements PaymentIntent path.
+ */
+async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<void> {
+  const { userId, productId, paymentIntentId, sessionId, utmJson } = args;
+
+  // Idempotency per product per payment (bumps share the same intent/session).
+  // A non-"pending" row means fulfillment already ran — skip. A "pending" row is
+  // a crash between create and the grants/ticket below: RESUME the (idempotent)
+  // side effects and flip it to "completed" at the end, so a paid buyer is never
+  // permanently stranded without their access or service ticket.
+  const existing = await db.purchase.findFirst({
+    where: {
+      productId,
+      ...(sessionId ? { stripeSessionId: sessionId } : { stripePaymentIntentId: paymentIntentId }),
+    },
+  });
+  if (existing && existing.status !== "pending") return;
+
+  const product = await db.product.findUnique({
+    where: { id: productId },
+  });
+
+  if (!product) {
+    console.error(`Product ${productId} not found during purchase completion`);
+    return;
+  }
+
+  const amountCharged = args.amountCharged ?? product.price;
+  // Record as "pending" — flipped to "completed" only after grants + ticket are
+  // in place (all ownership queries filter status "completed").
+  const purchase =
+    existing ??
+    (await db.purchase.create({
+      data: {
+        utmJson: utmJson ?? null,
+        userId,
+        productId,
+        stripePaymentIntentId: paymentIntentId,
+        stripeSessionId: sessionId,
+        amount: amountCharged,
+        currency: args.currency,
+        amountCharged,
+        status: "pending",
+        grantedAccessJson: product.accessGrantsJson,
+        email: args.email,
+      },
+    }));
+
+  // Defense-in-depth: checkout entry points now refuse to charge a product that
+  // grants nothing, but if a charge still reaches fulfillment with no access
+  // grants AND no ticket/discord delivery, the buyer paid for nothing. Never let
+  // that pass silently — alarm loudly so it can be reconciled/refunded.
+  if (!productHasFulfillment(product)) {
+    console.error(
+      `[FULFILLMENT ALARM] purchase ${purchase.id}: product '${product.slug}' was CHARGED (${amountCharged} ${args.currency}) but has NO fulfillment (empty grants + channel '${product.deliveryChannel}'). Manual review/refund required.`,
+    );
+  }
+
+  // Process access grants
+  const grants = JSON.parse(product.accessGrantsJson) as Array<{
+    type: string;
+    id?: string;
+    value?: number;
+  }>;
+
+  for (const grant of grants) {
+    if (grant.type === "course" && grant.id) {
+      // Guard so a "pending" resume can't create a duplicate grant row.
+      const existingGrant = await db.accessGrant.findFirst({
+        where: { userId, courseId: grant.id, productId, grantedBy: "purchase" },
+        select: { id: true },
+      });
+      if (!existingGrant) {
+        await db.accessGrant.create({
+          data: {
+            userId,
+            courseId: grant.id,
+            productId,
+            grantedBy: "purchase",
+          },
+        });
+      }
+    } else if (grant.type === "permissionLevel" && grant.value) {
+      const user = await db.user.findUnique({
+        where: { id: userId },
+        select: { permissionLevel: true },
+      });
+      if (user && grant.value > user.permissionLevel) {
+        await db.user.update({
+          where: { id: userId },
+          data: { permissionLevel: grant.value },
+        });
+      }
+    }
+  }
+
+  // Product buyers get Discord roles too (member role for the channel their
+  // delivery happens in); subscriptions/lifetime sync elsewhere, this path
+  // never did. Awaited so we can capture the result for the purchase log.
+  const productRoleSync = await syncRolesAlerting(userId, "product");
+
+  // 1:1 coaching products grant the matching class role (+ Academy) so the
+  // buyer's "book a call" gate unlocks. No-op for non-1:1 products.
+  await grantOneToOneForProduct(userId, product.slug);
+
+  // Fetch buyer details for the Discord purchase log.
+  const productBuyer = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, displayName: true, discordId: true },
+  });
+
+  void logPurchaseToDiscord({
+    userId,
+    name: productBuyer?.displayName ?? null,
+    email: productBuyer?.email ?? args.email,
+    discordId: productBuyer?.discordId ?? null,
+    itemLabel: product.title,
+    tierSlug: null,
+    amountMinor: amountCharged,
+    currency: args.currency,
+    billing: "one-time",
+    provider: "stripe",
+    roleSync: productRoleSync,
+  });
+
+  // Auto-create a ServiceTicket for services delivered via ticket or discord.
+  // NOT gated on membershipRequired — power-ups sell to non-members and were
+  // silently skipping both the ticket and the email here.
+  if (product.deliveryChannel === "ticket" || product.deliveryChannel === "discord") {
+    const already = await db.serviceTicket.findUnique({
+      where: { purchaseId: purchase.id },
+    });
+    if (!already) {
+      await db.serviceTicket.create({
+        data: {
+          userId,
+          productId: product.id,
+          purchaseId: purchase.id,
+          status: "pending",
+          clientMessage: "",
+          // T1.14: stamp the turnaround the X-Ray was SOLD with, at the moment
+          // of sale. Deriving it later from a constant would silently re-date
+          // every historical ticket the next time the promise changes, which is
+          // how an SLA report ends up proving whatever the current config says.
+          slaDueAt: product.slug === XRAY_SLUG ? slaDueFrom(new Date()) : null,
+        },
+      });
+    }
+
+    // Fire-and-forget service-delivery email — dedup with EmailLog.
+    void (async () => {
+      try {
+        const user = await db.user.findUnique({
+          where: { id: userId },
+          select: { email: true, displayName: true, emailOptOut: true },
+        });
+        if (!user?.email || user.emailOptOut) return;
+
+        const template = `service_delivery_${product.slug}_${purchase.id}`;
+        const already = await db.emailLog.findUnique({
+          where: { userId_template: { userId, template } },
+        });
+        if (already) return;
+
+        const result = await EmailSender.send(
+          "service.sendServiceDelivery",
+          { userId, email: user.email },
+          {
+            displayName: user.displayName,
+            purchaseId: purchase.id,
+            productTitle: product.title,
+            deliveryChannel: product.deliveryChannel,
+            ticketInstructions: product.ticketInstructions,
+          },
+        );
+        if (result.success) {
+          await db.emailLog.create({ data: { userId, template } });
+        }
+      } catch (err) {
+        console.error("[service delivery email] failed:", err);
+      }
+    })();
+  } else {
+    // Digital/course products: plain purchase confirmation with the access
+    // link. Service products are covered by the delivery email above.
+    void (async () => {
+      try {
+        const user = await db.user.findUnique({
+          where: { id: userId },
+          select: { email: true, emailOptOut: true },
+        });
+        if (!user?.email || user.emailOptOut) return;
+        const template = `purchase_confirm_${purchase.id}`;
+        const logged = await db.emailLog.findUnique({
+          where: { userId_template: { userId, template } },
+        });
+        if (logged) return;
+        const result = await EmailSender.send(
+          "email.sendPurchaseConfirmation",
+          { userId, email: user.email },
+          { productTitle: product.title, accessUrl: "/dashboard" },
+        );
+        if (result.success) {
+          await db.emailLog.create({ data: { userId, template } });
+        }
+      } catch (err) {
+        console.error("[purchase confirmation email] failed:", err);
+      }
+    })();
+  }
+
+  // Grants + role sync + service ticket are in place — mark fulfilled. (Delivery
+  // emails above are fire-and-forget with EmailLog dedup, so they stay safe to
+  // re-run.)
+  await db.purchase.update({
+    where: { id: purchase.id },
+    data: { status: "completed" },
+  });
+}
+
+/**
+ * Extract the subscription ID from an invoice.
+ * In Stripe v20+, subscription info lives under parent.subscription_details.
+ */
+function getSubscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {
+  const subDetails = invoice.parent?.subscription_details;
+  if (!subDetails?.subscription) return null;
+  return typeof subDetails.subscription === "string"
+    ? subDetails.subscription
+    : subDetails.subscription.id;
+}
+
+async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<void> {
+  const stripeSubscriptionId = getSubscriptionIdFromInvoice(invoice);
+
+  const localSub = stripeSubscriptionId
+    ? await db.subscription.findUnique({ where: { stripeSubscriptionId } })
+    : null;
+
+  // First paid invoice is how an Elements subscription checkout completes, so
+  // this is where the abandoned-cart sequence must stop for subscription
+  // buyers. customer_email can be null on some invoices; fall back to the
+  // local subscriber's stored email.
+  let paidEmail: string | null | undefined = invoice.customer_email;
+  if (!paidEmail && localSub) {
+    const u = await db.user.findUnique({
+      where: { id: localSub.userId },
+      select: { email: true },
+    });
+    paidEmail = u?.email;
+  }
+  await markAbandonedCartsRecovered(paidEmail);
+
+  if (localSub && stripeSubscriptionId) {
+    const wasPastDue = localSub.status === "past_due";
+
+    // Sync to get the latest period dates
+    await syncSubscriptionStatus(stripeSubscriptionId);
+
+    // Clear dunning dedupe so a future failure can re-trigger the sequence
+    if (wasPastDue) {
+      await db.emailLog.deleteMany({
+        where: {
+          userId: localSub.userId,
+          template: { in: ["dunning_day0", "dunning_day3", "dunning_day7"] },
+        },
+      });
+    }
+  }
+
+  // Affiliate accrual: 20% recurring commission on every paid invoice of a
+  // referred member. Idempotent on the invoice id; never blocks fulfillment.
+  await accrueInvoiceCommission(invoice, localSub?.userId ?? null);
+}
+
+/**
+ * Accrue the recurring affiliate commission for a paid invoice. Resolves the
+ * paying user via the local subscription when available, otherwise via the
  * Stripe customer id (covers the first invoice racing checkout.session.completed).
  */
 async function accrueInvoiceCommission(

@@ -333,7 +333,215 @@ const PT_BR: HireDevCopy = {
   whatWeBuild: {
     heading: "O que construímos",
     items: [
-      "Scripts Lua e reso…3971 tokens truncated…ion serveur, mise en place de Tebex et travail d'optimisation. La différence entre un amateur et un professionnel, c'est de savoir si le code tient la charge d'un serveur plein, si le stack est installé dans le bon ordre de dépendances, et si les resources restent optimisées. C'est précisément pour ça que vous recrutez.",
+      "Scripts Lua e resources personalizados",
+      "Integração com ESX, QBCore e Qbox",
+      "Configuração de servidor e setup de lançamento",
+      "Configuração de loja Tebex e monetização",
+      "Correções de performance e limpeza de resources",
+      "Criação completa de servidores feita para você",
+    ],
+  },
+  cta: "Conte o que você precisa construir",
+  related: {
+    lead: "Sabe exatamente qual script você precisa? Veja",
+    customLink: "projetos de scripts FiveM personalizados",
+    mid: "com preços fixos. Quer o servidor inteiro, não só um script? Veja",
+    buildLink: "servidores FiveM feitos para você",
+    comma: ", a",
+    stackLink: "stack de scripts recomendada",
+    orBrowse: ", ou explore a",
+    storeLink: "Quasar Store",
+    tail: "em busca de resources prontos.",
+  },
+  compareRoutes: {
+    lead: "Ainda em dúvida entre um freelancer de marketplace e uma equipe verificada?",
+    link: "Compare as opções de contratação",
+  },
+  faq: {
+    heading: "Perguntas frequentes",
+    items: [
+      {
+        q: "Quanto custa contratar um desenvolvedor FiveM?",
+        a: "Gigs de marketplace costumam anunciar valores que vão de menos de 10 a algumas centenas de dólares para setups e pequenos trabalhos de script, e as taxas por hora de freelancers para trabalho de FiveM geralmente ficam na casa das dezenas de dólares por hora. A variação é grande porque a habilidade não é verificada: dois gigs com o mesmo título podem entregar um resource personalizado e estável ou um leak reempacotado. Trabalho com escopo de uma equipe sênior verificada custa mais por hora e elimina essa variação: você sabe o entregável, o preço e quem dá suporte antes de pagar.",
+      },
+      {
+        q: "O Fiverr é bom para contratar desenvolvedores FiveM?",
+        a: "Para trabalhos pontuais pequenos e bem definidos, pode ser: as avaliações servem de referência e os preços são baixos. Para a criação de um servidor inteiro ou qualquer coisa da qual você dependa comercialmente, o perfil de risco muda: aumento de escopo, abandono depois do pagamento e scripts vazados e reempacotados são os modos de falha recorrentes que os donos relatam. Se você contratar lá, use o checklist de avaliação desta página.",
+      },
+      {
+        q: "Por que não aprender sozinho pelo YouTube?",
+        a: "Você pode, e para um servidor de hobby você deveria. Mas se o seu tempo vale mais do que as horas, ou se você precisa de scripts personalizados e um lançamento estável dentro de um prazo, o desenvolvimento feito para você pela equipe por trás de mais de 60.000 vendas de scripts é mais rápido e tem menos risco do que tentativa e erro.",
+      },
+      {
+        q: "O que vocês conseguem construir?",
+        a: "Scripts personalizados, integração de framework (ESX, QBCore, Qbox), configuração de servidor, setup de Tebex, performance e limpeza de resources, e criação completa de servidores. Se roda no FiveM, a equipe Quasar já entregou.",
+      },
+      {
+        q: "Como encontro um desenvolvedor FiveM confiável?",
+        a: "Peça portfólio de trabalhos no seu framework exato, um entregável com escopo fechado e preço fixo por escrito, e quem é responsável por corrigir bugs depois da entrega. As taxas de freelancers para trabalho de FiveM variam muito, e a confiabilidade, não o preço, é o risco real: dois gigs com o mesmo título podem entregar um resource estável e personalizado ou um leak reempacotado.",
+      },
+    ],
+  },
+  deliveryNote: "Coaching, tickets e suporte são conduzidos em inglês.",
+};
+
+// Opus translation 2026-07-12, review-gated before LOCALIZED_PATHS goes live.
+const ES: HireDevCopy = {
+  meta: {
+    title: "Contratar desarrollador FiveM: guía y precios | FiveM Coach",
+    description:
+      "Cómo contratar a un desarrollador FiveM sin sorpresas: precios de mercado, checklist de verificación de 6 puntos y señales de estafa.",
+  },
+  h1: "Contrata a un desarrollador FiveM del equipo detrás de más de 60.000 ventas de scripts",
+  shortAnswerLabel: "Respuesta corta:",
+  shortAnswer:
+    "Contratar a un desarrollador FiveM en el mercado abierto significa tarifas por hora o por proyecto en las que la habilidad y la fiabilidad varían mucho. FiveM Coach by Quasar vende horas de desarrollo con alcance cerrado de desarrolladores senior del equipo detrás de más de 60.000 ventas de scripts en Quasar Store, así que conoces el entregable y el precio antes de empezar. Desarrollamos scripts personalizados, integración de frameworks, configuración de servidor, Tebex y arreglos de rendimiento, y luego te lo entregamos.",
+  valueCards: [
+    { t: "Scripts personalizados", s: "Creados para tu stack y tu framework, no una plantilla genérica." },
+    { t: "Entrega con alcance definido", s: "Horas fijas, entregable claro y un plazo real." },
+    { t: "Equipo senior", s: "La gente a la que ya compran otros negocios de FiveM." },
+  ],
+  whatIs: {
+    heading: "¿Qué es un desarrollador FiveM?",
+    body: "Un desarrollador FiveM crea y configura los recursos que hacen funcionar un servidor FiveM: scripts Lua personalizados, integración de frameworks (ESX, QBCore, Qbox), configuración del servidor, montaje de Tebex y trabajo de rendimiento. La diferencia entre un aficionado y un profesional está en si el código aguanta con el servidor a plena carga, si el stack se instala en el orden de dependencias correcto y si los recursos se mantienen optimizados. Eso es lo que de verdad estás contratando.",
+  },
+  venues: {
+    heading: "Dónde encontrar un desarrollador FiveM para contratar (pros y contras honestos)",
+    intro:
+      "Hay cuatro sitios donde los dueños de servidor contratan de verdad. Cada uno es la respuesta correcta para un trabajo distinto, incluidos los que nosotros no vendemos.",
+    colVenue: "Sitio",
+    colGood: "Dónde gana",
+    colBad: "Dónde falla",
+    goodLabel: "Dónde gana: ",
+    badLabel: "Dónde falla: ",
+    rows: [
+      {
+        venue: "Marketplaces de freelancers (Fiverr, Upwork, Guru)",
+        good: "Lo más barato para trabajos puntuales, pequeños y bien definidos: un ajuste de configuración, instalar un car pack, arreglar un bug. Las reseñas dan algo de señal. Si ese es tu caso, contrata ahí; para eso, un freelancer es la opción más barata.",
+        bad: "La habilidad varía muchísimo bajo títulos de trabajo idénticos. La ampliación descontrolada del alcance y el abandono tras el pago son las quejas que los dueños plantean con más frecuencia en los hilos de la comunidad, y ningún proceso de revisión del marketplace comprueba la originalidad del código FiveM, así que puede colarse código filtrado y reempaquetado.",
+      },
+      {
+        venue: "Server Bazaar del foro de Cfx.re",
+        good: "El grupo de talento más nativo de FiveM. Los desarrolladores publican portfolios reales y especialidades por framework; el historial en la comunidad está a la vista.",
+        bad: "Sin depósito en garantía, sin protección de la plataforma. Estás transfiriendo dinero a un nombre de usuario del foro basándote solo en la confianza.",
+      },
+      {
+        venue: "Servidores de Discord para contratar desarrolladores",
+        good: "Respuestas rápidas y, a veces, gente realmente competente entre proyectos.",
+        bad: "Considerado por muchos el sitio más arriesgado: sin reseñas, sin forma de reclamar, con identidades desechables.",
+      },
+      {
+        venue: "Un equipo verificado (lo que nosotros vendemos)",
+        good: "Entregable y precio con alcance cerrado antes de pagar, desarrolladores senior con un historial público, y un equipo que sigue ahí después de la entrega.",
+        bad: "Cuesta más que un encargo de marketplace. Si tu trabajo es un pequeño ajuste, un freelancer es la opción más barata.",
+      },
+    ],
+  },
+  checklist: {
+    heading: "La checklist de verificación de 6 puntos (úsala también con nosotros)",
+    intro:
+      "Los desastres de contratación que se repiten en FiveM siguen siempre el mismo guion: pagas por adelantado y recibes silencio, o recibes un zip de código filtrado y reempaquetado que se rompe en la siguiente actualización del framework. Todos se pueden evitar con seis preguntas hechas antes de mover dinero.",
+    items: [
+      {
+        t: "Pregunta con qué versiones de framework trabajan cada semana",
+        s: "ESX, QBCore y Qbox evolucionan rápido. Un desarrollador que no sepa nombrar qué ha cambiado hace poco en tu framework te entregará código escrito para la versión del año pasado.",
+      },
+      {
+        t: "Pide conectarte a un servidor en vivo que use su trabajo",
+        s: "Las capturas y los vídeos no prueban nada; los scripts filtrados se ven bien en una demo. Un servidor al que puedas entrar, ejecutando sus recursos bajo carga real de jugadores, es el portfolio más sólido que existe en FiveM. Cualquier desarrollador serio, nosotros incluidos, debería poder señalarte servidores en vivo que usen su trabajo.",
+      },
+      {
+        t: "Consigue el entregable por escrito antes de pagar",
+        s: "Recursos exactos, framework, formato de entrega y qué soporte se incluye. La mayoría de las disputas empiezan con un alcance que solo existió en el chat.",
+      },
+      {
+        t: "Nunca pagues el 100% por adelantado a un desconocido sin verificar",
+        s: "Hitos de pago o depósito en garantía para contrataciones en marketplaces. El patrón de fallo recurrente es simple: pago completo y luego silencio, o un enlace de descarga a una versión desactualizada del framework. Un alcance por escrito de un equipo público cambia las cuentas: sabes exactamente qué te deben y quién te lo debe, que es lo que obtienes al pagar más.",
+      },
+      {
+        t: "Pregunta si el código es original y si pasa a ser tuyo",
+        s: "Los scripts filtrados y reempaquetados son un problema real en este mercado: se ven bien en la demo, luego se rompen con cada actualización y no tienen soporte posible. Quieres trabajo original y condiciones claras de propiedad o de licencia en la entrega.",
+      },
+      {
+        t: "Pregunta qué pasa después de la entrega",
+        s: "Tarde o temprano, una actualización del framework romperá algo. Ten claro de antemano si los arreglos están incluidos, se cobran aparte o directamente no existen porque el desarrollador ha desaparecido.",
+      },
+    ],
+  },
+  whatWeBuild: {
+    heading: "Lo que desarrollamos",
+    items: [
+      "Scripts y recursos Lua personalizados",
+      "Integración con ESX, QBCore y Qbox",
+      "Configuración de servidor y preparación del lanzamiento",
+      "Montaje de tienda Tebex y monetización",
+      "Arreglos de rendimiento y limpieza de recursos",
+      "Servidores completos hechos para ti",
+    ],
+  },
+  cta: "Cuéntanos qué necesitas construir",
+  related: {
+    lead: "¿Sabes exactamente qué script necesitas? Mira",
+    customLink: "desarrollos de scripts FiveM personalizados",
+    mid: "con precios fijos. ¿Quieres el servidor completo, no solo un script? Mira",
+    buildLink: "servidores FiveM completos hechos para ti",
+    comma: ", el",
+    stackLink: "stack de scripts recomendado",
+    orBrowse: ", o explora la",
+    storeLink: "Quasar Store",
+    tail: "en busca de recursos ya hechos.",
+  },
+  compareRoutes: {
+    lead: "¿Aún dudas entre un freelancer de marketplace y un equipo verificado?",
+    link: "Compara las vías de contratación",
+  },
+  faq: {
+    heading: "Preguntas frecuentes",
+    items: [
+      {
+        q: "¿Cuánto cuesta contratar a un desarrollador FiveM?",
+        a: "Los encargos en marketplaces suelen listarse desde menos de 10 hasta unos cientos de dólares para configuraciones y trabajos pequeños de scripts, y las tarifas por hora de freelance para trabajo de FiveM suelen situarse en decenas de dólares por hora. La horquilla es amplia porque no se verifica la habilidad: dos encargos con el mismo título pueden entregar un recurso personalizado estable o un leak reempaquetado. El trabajo con alcance cerrado de un equipo senior verificado cuesta más por hora y elimina esa variabilidad: conoces el entregable, el precio y quién le da soporte antes de pagar.",
+      },
+      {
+        q: "¿Es Fiverr bueno para contratar desarrolladores FiveM?",
+        a: "Para trabajos puntuales, pequeños y bien definidos, puede serlo: las reseñas dan algo de señal y los precios son bajos. Para el montaje de un servidor completo o cualquier cosa de la que dependas comercialmente, el perfil de riesgo cambia: la ampliación descontrolada del alcance, el abandono tras el pago y los scripts filtrados y reempaquetados son los fallos recurrentes que señalan los dueños. Si contratas ahí, usa la checklist de verificación de esta página.",
+      },
+      {
+        q: "¿Por qué no aprenderlo yo mismo en YouTube?",
+        a: "Puedes, y para un servidor de hobby deberías. Pero si tu tiempo vale más que esas horas, o necesitas scripts personalizados y un lanzamiento estable con una fecha límite, el desarrollo hecho para ti del equipo detrás de más de 60.000 ventas de scripts es más rápido y con menos riesgo que el ensayo y error.",
+      },
+      {
+        q: "¿Qué pueden construir?",
+        a: "Scripts personalizados, integración de frameworks (ESX, QBCore, Qbox), configuración de servidor, montaje de Tebex, rendimiento y limpieza de recursos, y servidores completos. Si funciona en FiveM, el equipo de Quasar ya lo ha desarrollado.",
+      },
+      {
+        q: "¿Cómo encuentro a un desarrollador FiveM de confianza?",
+        a: "Pide portafolio de trabajo en tu framework exacto, un entregable con alcance cerrado y precio fijo por escrito, y quién se responsabiliza de arreglar errores después de la entrega. Las tarifas de freelancers para trabajo de FiveM varían mucho, y la fiabilidad, no el precio, es el riesgo real: dos encargos con el mismo título pueden entregar un recurso estable y personalizado o un leak reempaquetado.",
+      },
+    ],
+  },
+  deliveryNote: "El coaching, los tickets de soporte y la asistencia se ofrecen en inglés.",
+};
+
+// Opus translation 2026-07-12, review-gated before LOCALIZED_PATHS goes live.
+const FR: HireDevCopy = {
+  meta: {
+    title: "Recruter un développeur FiveM : prix, pièges | FiveM Coach",
+    description:
+      "Comment recruter un développeur FiveM sans vous faire avoir : repères de prix, checklist de vérification en 6 points et signaux d'arnaque.",
+  },
+  h1: "Recrutez un développeur FiveM de l'équipe derrière plus de 60 000 ventes de scripts",
+  shortAnswerLabel: "Réponse courte :",
+  shortAnswer:
+    "Recruter un développeur FiveM sur le marché libre, ce sont des tarifs horaires ou au projet où les compétences et la fiabilité varient beaucoup. FiveM Coach by Quasar vend des heures de développement cadrées assurées par des développeurs seniors de l'équipe derrière plus de 60 000 ventes de scripts sur le Quasar Store, pour que vous connaissiez le livrable et le prix avant de commencer. Nous développons des scripts sur mesure, l'intégration de framework, la configuration serveur, Tebex et des correctifs de performance, puis nous vous les remettons.",
+  valueCards: [
+    { t: "Scripts sur mesure", s: "Conçus pour votre stack et votre framework, pas un modèle générique." },
+    { t: "Livraison cadrée", s: "Des heures fixes, un livrable clair, un vrai calendrier." },
+    { t: "Équipe senior", s: "Les personnes chez qui d'autres entreprises FiveM achètent déjà." },
+  ],
+  whatIs: {
+    heading: "Qu'est-ce qu'un développeur FiveM ?",
+    body: "Un développeur FiveM développe et configure les resources qui font tourner un serveur FiveM : scripts Lua sur mesure, intégration de framework (ESX, QBCore, Qbox), configuration serveur, mise en place de Tebex et travail d'optimisation. La différence entre un amateur et un professionnel, c'est de savoir si le code tient la charge d'un serveur plein, si le stack est installé dans le bon ordre de dépendances, et si les resources restent optimisées. C'est précisément pour ça que vous recrutez.",
   },
   venues: {
     heading: "Où trouver un développeur FiveM à recruter (compromis honnêtes)",

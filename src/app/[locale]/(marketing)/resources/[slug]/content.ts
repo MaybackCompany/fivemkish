@@ -398,7 +398,327 @@ git clone https://github.com/qbcore-framework/qb-core [qb]
           { type: "list", items: [
             "qb-banking / renewed-banking \u2014 bank accounts, ATMs, transfers",
             "qb-houses / esx_property \u2014 purchase and furnish properties",
-            "qb-vehicleshop \u2014 buy vehicl…3046 tokens truncated…aypoint' to your server.cfg",
+            "qb-vehicleshop \u2014 buy vehicles (dealer NPC or menu)",
+            "qb-garages \u2014 store and retrieve owned vehicles",
+            "qb-vehiclekeys \u2014 lock/unlock your vehicles",
+          ]},
+        ],
+      },
+      {
+        heading: "Tier 4: Jobs & Activities",
+        blocks: [
+          { type: "list", items: [
+            "qb-policejob / esx_policejob \u2014 law enforcement (cuffs, evidence, MDT)",
+            "qb-ambulancejob / esx_ambulancejob \u2014 medical (revive, hospital, stretcher)",
+            "qb-mechanicjob \u2014 vehicle repairs and upgrades",
+            "At least 2-3 civilian jobs (trucker, garbage, fishing, mining) for new players",
+          ]},
+          { type: "tip", content: "Don't install 50 jobs on day one. Start with 5-7 and add more as your player base grows and requests them." },
+        ],
+      },
+      {
+        heading: "Performance Monitoring",
+        blocks: [
+          { type: "text", content: "After installing each script, check performance immediately:" },
+          { type: "code", label: "FiveM Console (F8)", content: `resmon 1
+-- Look at the resource monitor
+-- Green = good (under 0.5ms)
+-- Yellow = watch (0.5-1ms)
+-- Red = problem (over 1ms)
+-- Any single script over 2ms should be replaced or optimized
+resmon 0  -- disable when done` },
+          { type: "warning", content: "Total server-side resource usage should stay under 8ms. Total client-side under 12ms. If you exceed this, your server will lag at 32+ players." },
+        ],
+      },
+    ],
+    completion: {
+      title: "Essential Scripts Installed",
+      summary: "Your server now has all core systems. Players can create characters, work jobs, earn money, buy vehicles and houses, and interact with the world.",
+    },
+    nextAction: { label: "Back to Dashboard", href: "/dashboard" },
+    related: [
+      { title: "FiveM Server Setup Checklist: VPS to First Boot", slug: "server-launch-checklist" },
+      { title: "Framework Setup Guide", slug: "framework-setup-guide" },
+    ],
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // DEVELOPER PATH
+  // ═══════════════════════════════════════════════════════════════
+
+  "lua-starter-template": {
+    title: "Lua Starter Template",
+    emoji: "\u{1F4DD}",
+    path: "developer",
+    pathLabel: "Developer",
+    duration: "20 minutes",
+    difficulty: "Beginner",
+    intro: "The standard FiveM resource structure explained with a complete working template. Start every script with this foundation.",
+    prerequisites: [
+      "VS Code installed with Lua extension",
+      "A local or remote FiveM server running",
+      "Basic understanding of any programming language",
+    ],
+    sections: [
+      {
+        heading: "Resource Folder Structure",
+        blocks: [
+          { type: "text", content: "Every FiveM resource follows the same structure. The manifest file tells FiveM what to load and how." },
+          { type: "code", label: "Directory Structure", content: `my-script/
+\u251C\u2500\u2500 fxmanifest.lua       # Resource manifest (required)
+\u251C\u2500\u2500 client/
+\u2502   \u2514\u2500\u2500 main.lua         # Client-side code (runs on player's PC)
+\u251C\u2500\u2500 server/
+\u2502   \u2514\u2500\u2500 main.lua         # Server-side code (runs on server)
+\u251C\u2500\u2500 shared/
+\u2502   \u2514\u2500\u2500 config.lua       # Shared configuration
+\u2514\u2500\u2500 html/                    # NUI files (optional, for UI)
+    \u251C\u2500\u2500 index.html
+    \u251C\u2500\u2500 style.css
+    \u2514\u2500\u2500 script.js` },
+        ],
+      },
+      {
+        heading: "fxmanifest.lua",
+        blocks: [
+          { type: "text", content: "The manifest is the first file FiveM reads. It tells the server what files to load, in what order, and what features your resource uses." },
+          { type: "code", label: "fxmanifest.lua", content: `fx_version 'cerulean'
+game 'gta5'
+
+name 'my-script'
+description 'A template FiveM resource'
+author 'Your Name'
+version '1.0.0'
+
+shared_scripts {
+    'shared/*.lua',
+}
+
+client_scripts {
+    'client/*.lua',
+}
+
+server_scripts {
+    'server/*.lua',
+}
+
+-- Uncomment if using NUI:
+-- ui_page 'html/index.html'
+-- files { 'html/index.html', 'html/style.css', 'html/script.js' }` },
+          { type: "tip", content: "The lua54 'yes' flag is deprecated as of June 2025 — all FiveM scripts now run Lua 5.4 by default, so you no longer need to set it." },
+        ],
+      },
+      {
+        heading: "Client Script Template",
+        blocks: [
+          { type: "code", label: "client/main.lua", content: `-- Client-side code runs on each player's machine
+-- Use for: rendering UI, handling input, visual effects, animations
+
+local Config = Config or {}
+
+-- Example: Register a command
+RegisterCommand('hello', function()
+    -- Show notification to player
+    SetNotificationTextEntry('STRING')
+    AddTextComponentString('Hello from my first script!')
+    DrawNotification(false, false)
+end, false)
+
+-- Example: Listen for a server event
+RegisterNetEvent('my-script:client:notify', function(message)
+    SetNotificationTextEntry('STRING')
+    AddTextComponentString(message)
+    DrawNotification(false, false)
+end)
+
+print('[my-script] Client loaded successfully')` },
+        ],
+      },
+      {
+        heading: "Server Script Template",
+        blocks: [
+          { type: "code", label: "server/main.lua", content: `-- Server-side code runs once on the server
+-- Use for: database operations, validation, cross-player logic
+
+local Config = Config or {}
+
+-- Example: Server command with player validation
+RegisterCommand('announce', function(source, args)
+    -- source = 0 means console, otherwise it's a player ID
+    if source > 0 then
+        -- Check if player has permission
+        if not IsPlayerAceAllowed(source, 'command.announce') then
+            TriggerClientEvent('my-script:client:notify', source, 'No permission')
+            return
+        end
+    end
+
+    local message = table.concat(args, ' ')
+    -- Send to ALL players
+    TriggerClientEvent('my-script:client:notify', -1, message)
+    print(('[my-script] Announcement: %s'):format(message))
+end, false)
+
+print('[my-script] Server loaded successfully')` },
+        ],
+      },
+      {
+        heading: "Shared Config Template",
+        blocks: [
+          { type: "code", label: "shared/config.lua", content: `Config = {}
+
+Config.Debug = false          -- Enable debug prints
+Config.CommandPrefix = 'my'   -- Prefix for commands
+
+-- Add your configurable values here
+-- These are accessible from both client and server scripts` },
+          { type: "tip", content: "Put ALL configurable values in shared/config.lua. Users of your script should never need to edit client or server files." },
+        ],
+      },
+      {
+        heading: "Event System",
+        blocks: [
+          { type: "text", content: "FiveM uses events for client-server communication. Understanding events is the most important concept in FiveM development." },
+          { type: "list", items: [
+            "TriggerEvent(name, ...) \u2014 trigger a local event (same side only)",
+            "TriggerServerEvent(name, ...) \u2014 client sends to server",
+            "TriggerClientEvent(name, playerId, ...) \u2014 server sends to specific client",
+            "TriggerClientEvent(name, -1, ...) \u2014 server sends to ALL clients",
+            "RegisterNetEvent(name, handler) \u2014 listen for network events",
+          ]},
+          { type: "warning", content: "Always use RegisterNetEvent for events that cross the network. Never trust client-sent data on the server \u2014 validate everything." },
+        ],
+      },
+    ],
+    completion: {
+      title: "Template Ready",
+      summary: "You now have a working FiveM resource template. Copy this structure for every new script you build. Next, follow the First Script Walkthrough to build something useful.",
+    },
+    nextAction: { label: "Next: Build Your First Script", href: "/resources/first-script-walkthrough" },
+    related: [
+      { title: "First Script Walkthrough", slug: "first-script-walkthrough" },
+      { title: "Dev Environment Setup", slug: "dev-environment-setup" },
+    ],
+  },
+
+  "first-script-walkthrough": {
+    title: "First Script Walkthrough",
+    emoji: "\u{1F4BB}",
+    path: "developer",
+    pathLabel: "Developer",
+    duration: "45 minutes",
+    difficulty: "Beginner",
+    intro: "Build a complete, useful FiveM script from scratch: a teleport waypoint command. Every line explained.",
+    prerequisites: [
+      "Lua Starter Template completed (or understood)",
+      "A running FiveM server with your test resource",
+      "VS Code with Lua extension",
+    ],
+    sections: [
+      {
+        heading: "What We're Building",
+        blocks: [
+          { type: "text", content: "A /tp command that teleports you to your map waypoint. Simple, useful, and teaches core FiveM concepts: commands, natives, player ped, coordinates, and validation." },
+          { type: "expected", content: "Player sets a waypoint on the map, types /tp, and instantly teleports to that location." },
+        ],
+      },
+      {
+        heading: "Step 1: Create the Resource",
+        blocks: [
+          { type: "code", label: "Terminal", content: `mkdir -p resources/[local]/tp-waypoint/client
+mkdir -p resources/[local]/tp-waypoint/shared` },
+          { type: "code", label: "fxmanifest.lua", content: `fx_version 'cerulean'
+game 'gta5'
+
+name 'tp-waypoint'
+description 'Teleport to map waypoint'
+author 'Your Name'
+version '1.0.0'
+
+shared_scripts { 'shared/*.lua' }
+client_scripts { 'client/*.lua' }` },
+        ],
+      },
+      {
+        heading: "Step 2: Configuration",
+        blocks: [
+          { type: "code", label: "shared/config.lua", content: `Config = {}
+Config.Command = 'tp'
+Config.RequirePermission = true    -- Require admin ACE?
+Config.AcePermission = 'command.tp'
+Config.CooldownSeconds = 5
+Config.FadeEffect = true           -- Fade screen during teleport?` },
+        ],
+      },
+      {
+        heading: "Step 3: Client Script",
+        blocks: [
+          { type: "code", label: "client/main.lua", content: `local lastTeleport = 0
+
+RegisterCommand(Config.Command, function()
+    -- Cooldown check
+    local now = GetGameTimer()
+    if now - lastTeleport < Config.CooldownSeconds * 1000 then
+        local remaining = math.ceil((Config.CooldownSeconds * 1000 - (now - lastTeleport)) / 1000)
+        ShowNotification(('Wait %d seconds'):format(remaining))
+        return
+    end
+
+    -- Check if waypoint is set
+    if not IsWaypointActive() then
+        ShowNotification('Set a waypoint on the map first!')
+        return
+    end
+
+    -- Get waypoint coordinates
+    local waypointBlip = GetFirstBlipInfoId(8) -- 8 = waypoint blip
+    local coords = GetBlipInfoIdCoord(waypointBlip)
+
+    -- Get ground Z coordinate (height)
+    local ped = PlayerPedId()
+    local found, groundZ = false, coords.z
+
+    -- Try to find ground level
+    for z = 1000.0, 0.0, -25.0 do
+        SetEntityCoordsNoOffset(ped, coords.x, coords.y, z, false, false, false)
+        Wait(50)
+        found, groundZ = GetGroundZFor_3dCoord(coords.x, coords.y, z, false)
+        if found then break end
+    end
+
+    -- Fade effect
+    if Config.FadeEffect then
+        DoScreenFadeOut(250)
+        Wait(300)
+    end
+
+    -- Teleport
+    SetEntityCoords(ped, coords.x, coords.y, groundZ + 1.0, false, false, false, true)
+    lastTeleport = now
+
+    if Config.FadeEffect then
+        Wait(200)
+        DoScreenFadeIn(250)
+    end
+
+    ShowNotification('Teleported to waypoint!')
+end, false)
+
+-- Helper function for notifications
+function ShowNotification(text)
+    SetNotificationTextEntry('STRING')
+    AddTextComponentString(text)
+    DrawNotification(false, false)
+end
+
+print('[tp-waypoint] Loaded successfully')` },
+        ],
+      },
+      {
+        heading: "Step 4: Test It",
+        blocks: [
+          { type: "list", items: [
+            "Add 'ensure tp-waypoint' to your server.cfg",
             "Restart the server or type 'refresh' then 'restart tp-waypoint' in console",
             "In-game: open map, set a waypoint, type /tp",
             "You should teleport to the waypoint location with a fade effect",

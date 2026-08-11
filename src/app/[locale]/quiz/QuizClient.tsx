@@ -561,7 +561,194 @@ function ResultStep({
   const enterprisePrice =
     enterpriseResolved?.formatted ?? formatMinorUnits(enterprisePack.usdMinor, "USD");
   // Configured-cart handoff (AOV funnel). CheckoutClient reads exactly these
-  // params: `tier` -> activeTier (pre-selects the plan)…2157 tokens truncated…   : result.tier === "enterprise"
+  // params: `tier` -> activeTier (pre-selects the plan), `path` -> activePath
+  // (drives ADDONS_BY_PATH so the path-matched order bump pre-shows), and
+  // `billing` -> activeBilling. result.path is UserPath ("server_owner" |
+  // "developer"), which is already a valid CheckoutPath, so no mapping needed.
+  // Param names are load-bearing: do not rename without updating CheckoutClient.
+  // The free branch never reaches checkout. `/checkout?tier=free` would be a
+  // purchase flow for a tier with no SubscriptionTier row, and the whole reason
+  // this branch exists is that selling this person anything is how a 45-day
+  // median lifetime gets made. It goes to the free material instead.
+  const checkoutHref =
+    result.tier === "free"
+      ? localizedPath(locale, "/start-here")
+      : result.tier === "enterprise"
+        ? localizedPath(locale, `/checkout?tier=enterprise&hours=${enterpriseHours}&path=${result.path}${intakeId ? `&intakeId=${intakeId}` : ""}`)
+        : localizedPath(locale, `/checkout?tier=${result.tier}&billing=yearly&path=${result.path}${intakeId ? `&intakeId=${intakeId}` : ""}`);
+
+  // Group steps by phase (shared helper, see groupByPhase)
+  const phases = roadmap ? groupByPhase(roadmap.steps) : null;
+
+  return (
+    <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-medium text-muted-foreground">
+          Your personalized plan
+        </p>
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <ArrowLeft className="h-3 w-3" />
+          Retake
+        </button>
+      </div>
+
+      {/* Recommendation card */}
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 rounded-lg bg-accent/10 p-2">
+            <Sparkles className="h-4 w-4 text-accent" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[14px] font-semibold text-foreground">
+              {roadmap?.title ?? `Your ${pathLabel} Plan`}
+            </p>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+              {roadmap?.summary ??
+                `Based on your answers, we recommend ${tierInfo.label} on the ${pathLabel} path.`}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Roadmap phases */}
+      {phases && (
+        <div className="flex flex-col gap-3">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Your roadmap
+          </p>
+          {Object.entries(phases).map(([phaseNum, phase]) => (
+            <div
+              key={phaseNum}
+              className="rounded-xl border border-border bg-card overflow-hidden"
+            >
+              <div className="border-b border-border bg-muted/30 px-4 py-2.5">
+                <p className="text-[12px] font-semibold text-foreground">
+                  Phase {phaseNum}: {phase.title}
+                </p>
+              </div>
+              <div className="divide-y divide-border/50">
+                {phase.steps.map((step, i) => (
+                  <div key={i} className="px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[12px] font-medium text-foreground">
+                          {step.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {step.description}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        ~{step.estimatedDays}d
+                      </span>
+                    </div>
+                    {((step.toolIds && step.toolIds.length > 0) || step.lessonUrl) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {step.lessonUrl &&
+                          (step.lessonUrl.startsWith("/") ? (
+                            <Link
+                              href={localizedPath(locale, step.lessonUrl)}
+                              className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-medium text-accent transition-colors duration-150 hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                              <BookOpen className="h-3 w-3" aria-hidden="true" />
+                              {step.lessonLabel ?? "Open guide"}
+                            </Link>
+                          ) : (
+                            <a
+                              href={step.lessonUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-medium text-accent transition-colors duration-150 hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                              <BookOpen className="h-3 w-3" aria-hidden="true" />
+                              {step.lessonLabel ?? "Open lesson"}
+                            </a>
+                          ))}
+                        {step.toolIds?.map((toolId) => (
+                          <ToolBadge key={toolId} toolId={toolId} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Warnings */}
+      {roadmap?.warnings && roadmap.warnings.length > 0 && (
+        <div className="rounded-xl border border-warning/30 bg-warning/5 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertTriangle className="h-3.5 w-3.5 text-warning" />
+            <p className="text-[11px] font-semibold text-foreground">
+              Heads up
+            </p>
+          </div>
+          <ul className="flex flex-col gap-1">
+            {roadmap.warnings.map((w, i) => (
+              <li key={i} className="text-[11px] text-muted-foreground leading-relaxed">
+                {w}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Tier recommendation */}
+      <div className="rounded-xl border border-border bg-card p-5">
+        <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-3">
+          Recommended plan
+        </p>
+        <div className="flex items-baseline justify-between">
+          <div>
+            <p className="text-lg font-semibold text-foreground font-display">
+              {tierInfo.label}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                for {pathLabel}s
+              </span>
+            </p>
+            <p className="mt-1 text-[12px] text-muted-foreground leading-relaxed">
+              {tierInfo.tagline}
+            </p>
+          </div>
+        </div>
+        {result.tier === "enterprise" ? (
+          <p className="mt-3 text-[13px] font-semibold text-foreground">
+            {enterprisePrice}{" "}
+            <span className="font-normal text-muted-foreground">
+              one-time · {enterprisePack.name}
+            </span>
+          </p>
+        ) : (
+          <p className="mt-3 text-[13px] font-semibold text-foreground">
+            {tierInfo.price}{" "}
+            <span className="font-normal text-muted-foreground">
+              billed yearly ({tierInfo.yearlyPrice})
+            </span>
+          </p>
+        )}
+      </div>
+
+      {/* CTA */}
+      <a
+        href={checkoutHref}
+        onClick={() =>
+          trackEvent("intake_checkout_clicked", {
+            tier: result.tier,
+            path: result.path,
+            // "none" on the free branch: it is not a billing choice, and
+            // recording it as "yearly" would put a paid cadence on a click that
+            // never reaches a price and quietly inflate yearly intent.
+            billing:
+              result.tier === "free"
+                ? "none"
+                : result.tier === "enterprise"
                   ? "one_time"
                   : "yearly",
           })

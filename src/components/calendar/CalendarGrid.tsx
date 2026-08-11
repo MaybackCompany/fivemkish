@@ -557,7 +557,130 @@ function EventDetail({
 // ---------------------------------------------------------------------------
 
 // Six --event-* token slots. We pick one deterministically from the event's
-// platform (falling back to its id) so the s…1042 tokens truncated… const groups = new Map<string, CalendarEventData[]>();
+// platform (falling back to its id) so the same session always reads the same
+// color across renders, and the month grid gains a real visual rhythm.
+const EVENT_COLOR_COUNT = 6;
+
+function getEventColorIndex(event: CalendarEventData): number {
+  const seed = event.platform ?? event.id;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+  }
+  return (Math.abs(hash) % EVENT_COLOR_COUNT) + 1;
+}
+
+function EventPill({
+  event,
+  timezone,
+  onClick,
+}: {
+  event: CalendarEventData;
+  timezone: string;
+  onClick: () => void;
+}) {
+  const start = new Date(event.startTime);
+  const timeStr = start.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: timezone,
+  }).toLowerCase();
+
+  const live = isEventLive(start, event.duration);
+  const going = isGoing(event);
+  const colorIndex = getEventColorIndex(event);
+  // Going stays accent (the member's own commitment). Everything else gets a
+  // per-event --event-* color instead of the old monochrome card chrome.
+  const pillStyle = going
+    ? undefined
+    : {
+        background: `var(--event-${colorIndex}-bg)`,
+        borderColor: `var(--event-${colorIndex}-border)`,
+        color: `var(--event-${colorIndex}-text)`,
+      };
+
+  return (
+    <button
+      onClick={onClick}
+      style={pillStyle}
+      className={`group flex w-full items-center gap-1 truncate rounded-md border px-1.5 py-0.5 text-left text-xs font-medium leading-tight transition-colors duration-150 hover:shadow-sm ${
+        going
+          ? "border-accent bg-accent text-accent-foreground"
+          : "hover:brightness-110"
+      }`}
+      title={`${event.title} at ${timeStr}`}
+    >
+      {live && (
+        <span className="relative flex h-1.5 w-1.5 flex-shrink-0">
+          <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-destructive opacity-75" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-destructive" />
+        </span>
+      )}
+      {!live && !going && (
+        <span
+          className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
+          style={{ background: `var(--event-${colorIndex}-text)` }}
+          aria-hidden="true"
+        />
+      )}
+      {event.isRecurring && (
+        <span className="flex-shrink-0 text-2xs opacity-60" aria-label="Recurring event">&#8635;</span>
+      )}
+      <span className="truncate">
+        {timeStr} {event.title}
+      </span>
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// List view
+// ---------------------------------------------------------------------------
+
+function ListView({
+  events,
+  timezone,
+  onRsvp,
+}: {
+  events: CalendarEventData[];
+  timezone: string;
+  onRsvp?: RsvpHandler;
+}) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [rsvpLoadingId, setRsvpLoadingId] = useState<string | null>(null);
+
+  const sorted = useMemo(
+    () => [...events].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()),
+    [events],
+  );
+
+  const handleInlineRsvp = useCallback(
+    async (eventId: string, status: "going" | "interested") => {
+      if (!onRsvp) return;
+      setRsvpLoadingId(eventId);
+      try {
+        await onRsvp(eventId, status);
+      } finally {
+        setRsvpLoadingId(null);
+      }
+    },
+    [onRsvp],
+  );
+
+  if (sorted.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <svg className="mb-3 h-10 w-10 text-muted-foreground/40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+        </svg>
+        <p className="text-sm font-medium text-muted-foreground">No events this month</p>
+        <p className="mt-0.5 text-xs text-muted-foreground/70">Try navigating to a different month</p>
+      </div>
+    );
+  }
+
+  // Group by date
+  const groups = new Map<string, CalendarEventData[]>();
   for (const ev of sorted) {
     const dateKey = new Date(ev.startTime).toLocaleDateString("en-US", {
       weekday: "long",

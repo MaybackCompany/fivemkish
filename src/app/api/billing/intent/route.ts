@@ -509,7 +509,89 @@ export async function POST(request: NextRequest) {
         where: { id: userId },
         data: {
           preferredLocale: buyerLocale,
-          preferredCurrency: chargeCu…750 tokens truncated…<string, string> = {
+          preferredCurrency: chargeCurrency,
+        },
+      });
+    } catch (err) {
+      console.warn("Failed to persist user locale/currency:", err);
+    }
+
+    // Team seats: 1 = solo (no extra line); each extra seat bills the tier's
+    // seat-extension price on the same cadence. Fail loud if a tier/billing
+    // combo has no seat price rather than silently dropping paid seats.
+    const seats = resolveSeats(body.seats);
+    const extraSeats = Math.max(0, seats - 1);
+    const seatPriceId = extraSeats > 0 ? selectSeatStripePriceId(tier, billing) : null;
+    if (extraSeats > 0 && !seatPriceId) {
+      return NextResponse.json(
+        {
+          error: `Extra seats aren't available for ${tier.slug} ${billing}. Pick 1 seat or contact support.`,
+          detail: "seats_not_configured",
+        },
+        { status: 400 },
+      );
+    }
+
+    const intakeId =
+      typeof body.intakeId === "string" ? body.intakeId : undefined;
+
+    // Resolve promotion code, if any. We only accept codes that Stripe considers
+    // currently active; an invalid code fails loud so the user sees why rather
+    // than silently paying full price. Never trust the client-side validator —
+    // re-resolve the coupon here so a stale or tampered code can't reduce the
+    // charge.
+    stage = "promo_resolve";
+    let resolvedPromo: {
+      promotionCodeId: string;
+      code: string;
+      coupon: Stripe.Coupon;
+    } | null = null;
+    const rawPromo =
+      typeof body.promotionCode === "string" ? body.promotionCode.trim() : "";
+
+    if (rawPromo) {
+      const candidates = Array.from(new Set([rawPromo, rawPromo.toUpperCase()]));
+      for (const code of candidates) {
+        const { data } = await stripe.promotionCodes.list({
+          code,
+          active: true,
+          limit: 1,
+          expand: ["data.promotion.coupon"],
+        });
+        const match = data[0];
+        const coupon =
+          match && typeof match.promotion.coupon === "object"
+            ? (match.promotion.coupon as Stripe.Coupon)
+            : null;
+        if (match && coupon && coupon.valid) {
+          resolvedPromo = {
+            promotionCodeId: match.id,
+            code: match.code,
+            coupon,
+          };
+          break;
+        }
+      }
+      if (!resolvedPromo) {
+        return NextResponse.json(
+          { error: "That promo code isn't valid.", detail: "promo_invalid" },
+          { status: 400 },
+        );
+      }
+    }
+
+    const path =
+      body.path && ["server_owner", "developer", "entrepreneur"].includes(body.path)
+        ? normalizePath(body.path)
+        : null;
+
+    // T1.11: carry the first-touch channel into Stripe so the webhook can write
+    // it onto the Purchase row. This is the only point where the browser's
+    // cookie and the money meet — after checkout the buyer may never return
+    // with that cookie, so a channel not captured here is lost for good.
+    const firstTouch = decodeFirstTouch(request.cookies.get(FIRST_TOUCH_COOKIE)?.value);
+
+    const metadata: Record<string, string> = {
       userId,
       tierId: tier.id,
       tierSlug: tier.slug,

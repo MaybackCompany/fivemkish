@@ -320,7 +320,145 @@ end)`,
     commonPitfalls: [
       {
         title: "Know what the qb-core bridge does and doesn't cover",
-        body: "Qbox ships a built-in qb-core compatibility bridge (enabled by default via the qbx:enablebridge convar), so most QBCore scripts run on Qbox with zero changes …2101 tokens truncated…amentals, server-authoritative event design, and ox_lib patterns apply regardless of framework. Code review on Elite covers standalone projects too.",
+        body: "Qbox ships a built-in qb-core compatibility bridge (enabled by default via the qbx:enablebridge convar), so most QBCore scripts run on Qbox with zero changes — exports['qb-core']:GetCoreObject() returns a QBCore-compatible object. The exceptions are scripts that bypass the documented qb-core API: those that read/write the database tables directly or reach into qb-core internal files. For those, plan a port pass. Natively, Qbox uses exports.qbx_core:GetPlayer.",
+      },
+      {
+        title: "ox_inventory metadata enforcement",
+        body: "ox_inventory enforces a stricter metadata schema than qb-inventory. Items that worked under qb-inventory with loose metadata (random keys, mixed types) will fail validation. Audit your item definitions before launch.",
+      },
+      {
+        title: "ox_lib version drift",
+        body: "QBox, ox_inventory, ox_target, and your scripts may pin different ox_lib minimums. Always run the highest required ox_lib version across the server; downgrading to satisfy an older script silently breaks newer ones.",
+      },
+    ],
+    signatureExamples: [
+      {
+        title: "Get a player and add money",
+        language: "lua",
+        code: `local Player = exports.qbx_core:GetPlayer(source)
+if Player then
+  Player.Functions.AddMoney('cash', 500, 'gift-from-admin')
+  exports.qbx_core:Notify(source, 'You received $500', 'success')
+end`,
+      },
+      {
+        title: "ox_lib context menu (idiomatic QBox UI)",
+        language: "lua",
+        code: `lib.registerContext({
+  id = 'shop_menu',
+  title = 'Buy something',
+  options = {
+    { title = 'Bread', description = '$5', onSelect = function() buy('bread', 5) end },
+    { title = 'Water', description = '$3', onSelect = function() buy('water', 3) end },
+  },
+})
+lib.showContext('shop_menu')`,
+      },
+    ],
+    academyCoverage: "full",
+    academyNote:
+      "FiveM Coach by Quasar supports QBox as a primary framework target. Elite code review covers qbx_core patterns and ox_lib idioms; the Developer path's milestone work can target QBox specifically.",
+    recommendedPath: "developer",
+    relatedBlogSlugs: ["qbcore-vs-qbox-vs-esx-framework-fit", "ox-lib-explained-fivem"],
+    faq: [
+      {
+        q: "Is QBox just QBCore with breaking changes?",
+        a: "Roughly, yes, that's the honest framing. QBox forked QBCore to enforce ox_lib + ox_inventory and drop a set of legacy patterns its maintainers considered debt. Whether the breakage is worth the leanness is the choice you're making.",
+      },
+      {
+        q: "Will my QBCore scripts run on QBox?",
+        a: "Most will, unmodified, thanks to Qbox's default-on qb-core bridge. The ones that need a port are scripts that touch the database directly or reach into qb-core internals instead of using the documented API. Budget port time for those specific scripts, not for the whole catalog.",
+      },
+      {
+        q: "Should new servers pick QBox over QBCore in 2026?",
+        a: "If you have no legacy script catalog and want the most modern base, yes. If you have a working QBCore catalog that meets your needs, the migration cost will outweigh the technical gains. See /compatibility/qbcore-vs-qbox.",
+      },
+      {
+        q: "Does FiveM Coach by Quasar ship QBox-specific code review?",
+        a: "Yes. Elite weekly review covers QBox idioms (qbx_core entry points, ox_lib UI patterns, ox_inventory metadata schema). Tell us in onboarding that QBox is your target.",
+      },
+      {
+        q: "Can QBox and QBCore run on the same server?",
+        a: "No, both register a 'core' role. Pick one core. You can mix per-script library usage (a script can use ox_lib and qb-target side by side) but not two parallel cores.",
+      },
+    ],
+  },
+  {
+    slug: "standalone",
+    name: "Standalone (no framework)",
+    shortName: "Standalone",
+    tagline: "Direct CFX natives + chosen libraries, maximum control, maximum responsibility.",
+    metaDescription:
+      "Standalone FiveM development without ESX, QBCore, or QBox: native CFX patterns, optional ox_lib, when to skip a framework, and FiveM Coach by Quasar's coverage of standalone Lua.",
+    releasedYear: 2014,
+    maintainer: "n/a (CFX natives only)",
+    popularityLabel: "Specialized",
+    coreObjectAccess: "GetPlayerName(source), custom registry as needed",
+    inventoryDefault: "build your own or pull in ox_inventory standalone mode",
+    databaseLayer: "oxmysql or raw MySQL driver, your choice",
+    uiSystem: "raw NUI or ox_lib, fully your call",
+    whatItIs: [
+      "\"Standalone\" in FiveM means you've decided not to depend on ESX, QBCore, or QBox as your player and economy substrate. You're building directly on CFX server-side natives (GetPlayerName, GetPlayerIdentifiers, RegisterNetEvent, TriggerClientEvent) and assembling whatever supporting layer you need yourself.",
+      "Standalone is correct when you have a tightly scoped server (drift server, race-only, RP-light) where the surface area of a full framework is overkill and the maintenance burden of one is real. It's also the right answer for one-off utility scripts that should run anywhere, a standalone admin tool, a custom logging resource, a Discord bot bridge, where forcing a framework dependency narrows your audience for no benefit.",
+      "Standalone is wrong when you actually need a player-economy-inventory substrate and you're rebuilding ESX from scratch under another name. If you find yourself writing your fifth helper to track money per player, you've discovered why frameworks exist.",
+    ],
+    whenToChoose: [
+      "Your server is single-purpose (racing, drifting, deathmatch) and doesn't need a roleplay economy.",
+      "You're shipping a utility resource (admin tool, logging, monitoring) that should run on any server regardless of framework.",
+      "You need maximum performance and the framework overhead is a measurable bottleneck.",
+      "You're educating yourself on FiveM internals and want to feel the bare CFX surface before adopting an abstraction.",
+    ],
+    versionTimeline: [
+      { label: "Pre-framework era", year: 2017, notes: "All FiveM resources were standalone or used essential mode." },
+      { label: "Framework dominance", year: 2020, notes: "ESX and later QBCore became the assumed substrate; standalone became a choice rather than a default." },
+      { label: "Standalone resurgence (2024-2026)", year: 2026, notes: "ox_lib's quality and modular scope made framework-free, library-light architectures viable again for many use cases." },
+    ],
+    commonPitfalls: [
+      {
+        title: "Building \"a small framework\" by accident",
+        body: "Standalone projects routinely grow a money table, an inventory table, a job table, and a UI menu helper, at which point they have rebuilt ESX badly. If you're tracking three or more of those concepts, adopt a real framework.",
+      },
+      {
+        title: "Source vs identifier (still)",
+        body: "Standalone code without ESX/QBCore conveniences makes the source-vs-identifier mistake more visible, not less. source dies on disconnect; identifier persists. Always persist by identifier.",
+      },
+      {
+        title: "Reinventing event security",
+        body: "ESX/QBCore harden some event boundaries by convention. Standalone code must do this work explicitly: validate every TriggerServerEvent payload server-side, never trust client-claimed identity, never rely on client-claimed item counts.",
+      },
+    ],
+    signatureExamples: [
+      {
+        title: "Track player connect/disconnect (standalone)",
+        language: "lua",
+        code: `local players = {}
+
+AddEventHandler('playerJoining', function()
+  local src = source
+  local id = GetPlayerIdentifierByType(src, 'license')
+  players[id] = { source = src, name = GetPlayerName(src), joinedAt = os.time() }
+end)
+
+AddEventHandler('playerDropped', function()
+  local id = GetPlayerIdentifierByType(source, 'license')
+  if players[id] then players[id].source = nil end
+end)`,
+      },
+      {
+        title: "Server-validate a client request (no framework)",
+        language: "lua",
+        code: `RegisterNetEvent('myresource:requestReward', function(claimedAmount)
+  local src = source
+  if type(claimedAmount) ~= 'number' or claimedAmount < 0 or claimedAmount > 1000 then
+    return -- never trust the client
+  end
+  -- proceed with server-authoritative logic
+end)`,
+      },
+    ],
+    academyCoverage: "partial",
+    academyNote:
+      "Standalone Lua and FiveM natives are first-class on FiveM Coach by Quasar's Developer path: NUI fundamentals, server-authoritative event design, and ox_lib patterns apply regardless of framework. Code review on Elite covers standalone projects too.",
     recommendedPath: "developer",
     relatedBlogSlugs: ["ox-lib-explained-fivem", "fivem-server-tps-explained"],
     faq: [

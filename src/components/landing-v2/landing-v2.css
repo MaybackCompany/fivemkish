@@ -409,7 +409,1178 @@ section > .wrap { position: relative; z-index: 1; }
   font-family: var(--font-mono); font-size: 11px; font-weight: 500;
   text-transform: uppercase; letter-spacing: 0;
   border: 1px solid var(--border);
-  colo…14146 tokens truncated… color-mix(in oklab, var(--success) 30%, transparent);
+  color: var(--text-mute);
+  background: var(--surface);
+}
+.chip .dot { width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; }
+.chip--orange  { color: var(--orange-text);  border-color: var(--accent-line); background: var(--orange-soft); }
+.chip--cyan    { color: var(--cyan);    border-color: rgba(91,225,240,0.22); background: var(--cyan-soft); }
+.chip--success { color: var(--success); border-color: color-mix(in oklab, var(--success) 36%, transparent); background: color-mix(in oklab, var(--success) 12%, transparent); }
+.chip--warn    { color: var(--warn);    border-color: rgba(232,176,72,0.24); background: rgba(232,176,72,0.06); }
+.chip--danger  { color: var(--danger);  border-color: rgba(242,100,100,0.24); background: rgba(242,100,100,0.06); }
+[data-theme="light"] .chip--orange  { color: var(--orange-text);  border-color: var(--accent-line); }
+[data-theme="light"] .chip--cyan    { color: var(--cyan);    border-color: rgba(0,114,168,0.28); }
+[data-theme="light"] .chip--success { color: color-mix(in oklab, var(--success) 80%, #000); background: color-mix(in oklab, var(--success) 14%, transparent); border-color: color-mix(in oklab, var(--success) 38%, transparent); }
+[data-theme="light"] .chip--warn    { background: rgba(180,122,4,0.07);  border-color: rgba(180,122,4,0.26); }
+[data-theme="light"] .chip--danger  { background: rgba(201,51,46,0.07);  border-color: rgba(201,51,46,0.26); }
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur-ui) ease, transform var(--dur-ui) cubic-bezier(.2,.7,.2,1), background var(--dur-ui) ease;
+}
+.card:hover { border-color: var(--border-strong); }
+
+/* ---------- Progress ---------- */
+.progress {
+  position: relative; height: 6px; border-radius: var(--r-pill);
+  background: var(--surface-3); overflow: hidden;
+}
+.progress > span {
+  display: block; height: 100%; width: 100%; border-radius: inherit;
+  background: var(--orange);
+  transform-origin: left;
+  transition: transform var(--dur-ui) cubic-bezier(.2,.7,.2,1);
+  will-change: transform;
+}
+.progress--success > span { background: var(--success); }
+.progress--warn > span    { background: var(--warn); }
+.progress--danger > span  { background: var(--danger); }
+
+/* ---------- Utility ---------- */
+.row { display: flex; gap: 12px; align-items: center; }
+.col { display: flex; flex-direction: column; gap: 12px; }
+.between { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.grid { display: grid; gap: 20px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 960px) {
+  .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
+.hr { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+/* ---------- Motion system (shared tokens) ----------
+   One easing + a small duration scale so every section reveals with the same
+   cadence. Entrances are long + slow (premium feel); interactions stay snappy.
+   Consumed by .reveal + variants below and available to component styled-jsx.
+   Motion is played for everyone (see the "Motion for everyone" note below where
+   the old universal reduce-motion reset used to be). */
+.lv2-root {
+  --ease-out:  cubic-bezier(.16, 1, .3, 1);
+  --ease-soft: cubic-bezier(.22, .61, .36, 1);
+  --dur-tap:    160ms;  /* hover / press — keep snappy */
+  --dur-ui:     220ms;  /* small UI state changes */
+  --dur-reveal: 560ms;  /* default section reveal (opacity) */
+  --dur-slow:   760ms;  /* large reveal (transform) */
+  --reveal-shift: 16px;
+  --stagger:    90ms;
+}
+
+/* ---------- Reveal build-in ----------
+   Subtle fade-up only (no blur: a blurred pre-reveal section reads as a
+   broken skeleton). The keyframe is a CSS-only dead-man switch: if the
+   observer never fires (slow load, JS stall, anchor jump), every section
+   self-reveals ~1.5s after the stylesheet applies. data-rin cancels it and
+   hands control to the transition. */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-shift, 16px));
+  transition:
+    opacity var(--dur-reveal, 560ms) var(--ease-out, cubic-bezier(.16, 1, .3, 1)),
+    transform var(--dur-slow, 760ms) var(--ease-out, cubic-bezier(.16, 1, .3, 1));
+  transition-delay: var(--reveal-delay, 0ms);
+  animation: lv2RevealAuto 460ms cubic-bezier(.16, 1, .3, 1) 600ms forwards;
+}
+.reveal[data-rin] { opacity: 1; transform: none; animation: none; }
+@keyframes lv2RevealAuto {
+  to { opacity: 1; transform: none; }
+}
+
+/* Reveal variants — opt-in via an extra class on a .reveal element. */
+.reveal.reveal--fade  { transform: none; }
+.reveal.reveal--scale { transform: translateY(var(--reveal-shift, 16px)) scale(0.985); }
+.reveal.reveal--left  { transform: translateX(calc(var(--reveal-shift, 16px) * -1.4)); }
+.reveal.reveal--right { transform: translateX(calc(var(--reveal-shift, 16px) * 1.4)); }
+.reveal.reveal--scale[data-rin],
+.reveal.reveal--left[data-rin],
+.reveal.reveal--right[data-rin] { transform: none; }
+
+/* Stagger: a parent .reveal-stagger gives its direct .reveal children an
+   incremental delay so a group cascades in instead of popping together. */
+.reveal-stagger > .reveal:nth-child(1) { --reveal-delay: 0ms; }
+.reveal-stagger > .reveal:nth-child(2) { --reveal-delay: calc(var(--stagger, 90ms) * 1); }
+.reveal-stagger > .reveal:nth-child(3) { --reveal-delay: calc(var(--stagger, 90ms) * 2); }
+.reveal-stagger > .reveal:nth-child(4) { --reveal-delay: calc(var(--stagger, 90ms) * 3); }
+.reveal-stagger > .reveal:nth-child(5) { --reveal-delay: calc(var(--stagger, 90ms) * 4); }
+.reveal-stagger > .reveal:nth-child(6) { --reveal-delay: calc(var(--stagger, 90ms) * 5); }
+.reveal-stagger > .reveal:nth-child(7) { --reveal-delay: calc(var(--stagger, 90ms) * 6); }
+.reveal-stagger > .reveal:nth-child(8) { --reveal-delay: calc(var(--stagger, 90ms) * 7); }
+
+/* ---------- Reduced motion ----------
+   Honor the OS "reduce motion" preference: zero reveals, the price crossfade, and
+   the infinite decorative loops for users who asked for it. Scoped to .lv2-root so
+   it never leaks into authenticated app surfaces. (WCAG 2.3.3 / 2.2.2.) */
+/* Motion for everyone (deliberate product decision). The landing animations are
+   brand + proof, so they play regardless of the OS reduce-motion flag. The old
+   universal `.lv2-root *` reset that flattened every animation to 0.001ms under
+   reduce-motion was REMOVED: it silently killed ALL landing motion on machines
+   where reduce-motion is on (e.g. Windows Server, which ships with animation
+   effects off by default). Content is never left hidden without motion — JS adds
+   `.reveal[data-rin]` on view, and the <noscript> block in LandingV2 reveals
+   everything for no-JS clients. Do not re-add a blanket reduce-motion reset here;
+   see the matching "Motion for everyone" note in globals.css. */
+
+/* ---------- Focus visible ---------- */
+.lv2-root :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Pricing cards — flat columns (Cursor/Framer reference) ----------
+   No card surface: three transparent columns on the dark section, split by
+   hairlines, with lots of space. Elite is the recommended column: a faint
+   accent wash + accent top rule + inline label + filled CTA. */
+/* Discrete boxed card (build231): each tier is a contained surface, so leftover
+   space on shorter cards reads as interior padding, not a naked mid-card void
+   (Manus/Resend pattern). The 20px grid gap separates them (dividers removed). */
+/* MONOCHROME CONTAINED CARDS (2026-07-08 owner redesign, supersedes the
+   build224 flat-transparent lock): three quiet surface panels, one radius
+   system, grayscale everything. Color has exactly 3 jobs on this section:
+   blue = featured CTA + selection, green = the save chip, all else neutral. */
+.pp-card {
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 34px 30px 30px;
+  /* HeroUI-finish (owner 2026-07-04): faintly translucent surfaces so the page
+     backdrop whispers through the flanks; softer 22px geometry. */
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  transition: border-color var(--dur-ui) ease, transform var(--dur-ui) ease, box-shadow var(--dur-ui) ease;
+  min-width: 0;
+}
+@media (hover: hover) {
+  .pp-card:hover { border-color: var(--border-strong); }
+}
+/* SUBGRID BAND SYMMETRY RETIRED 2026-07-25.
+   From 2026-07-11 each card was a subgrid over 10 shared row tracks, which put
+   every band on the same Y across all three columns. That required every card to
+   expose the same 10 flow children, so cards without a given band rendered an
+   empty placeholder — and an equal-height track is only ever as short as its
+   TALLEST occupant. After the declutter only Enterprise had a package picker and
+   only Elite had a scarcity line, so Builder paid ~64px of dead vertical space
+   for two bands it does not have. It read as a rendering bug.
+   The cards are plain flex columns again (the .pp-card base rule), each as tall
+   as its own content, with per-element min-height reserves still acting as
+   floors. Consequence accepted: the three CTAs no longer share one baseline.
+   Any future band can be added to one card without a placeholder on the others. */
+
+/* Elevated featured (Elite) — owner 2026-07-04, supersedes the build325
+   monochrome lock; HeroUI-finish pass same day. The recommended column is the
+   focal point: a GRADIENT accent ring (double-background technique: inner
+   panel paints padding-box, ring paints border-box under a transparent
+   border), real glass (translucent panel + the section's ONLY backdrop-blur,
+   per the house no-blur-abuse rule), an accent top wash, soft glow, and a
+   desktop lift. Accent = featured frame + crown + CTA, one tied story. */
+.pp-card.is-feat {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--accent) 10%, color-mix(in oklab, var(--surface) 82%, transparent)) 0%,
+      color-mix(in oklab, var(--surface) 82%, transparent) 45%
+    ) padding-box,
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--accent) 85%, transparent) 0%,
+      color-mix(in oklab, var(--accent) 30%, var(--border)) 55%,
+      var(--border) 100%
+    ) border-box;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-glow-lg);
+  z-index: 2;
+}
+@media (min-width: 1024px) {
+  .pp-card.is-feat { transform: translateY(-10px); }
+  .pp-card.is-feat:hover { transform: translateY(-13px); }
+}
+@media (hover: hover) {
+  .pp-card.is-feat:hover {
+    box-shadow: var(--shadow-glow-lg);
+  }
+}
+/* Glass fallbacks: no backdrop-filter support, or the user asked for reduced
+   transparency -> solid surfaces, ring kept. */
+@supports not (backdrop-filter: blur(1px)) {
+  .pp-card { background: var(--surface); }
+  .pp-card.is-feat {
+    background:
+      linear-gradient(180deg, color-mix(in oklab, var(--accent) 10%, var(--surface)) 0%, var(--surface) 45%) padding-box,
+      linear-gradient(180deg, color-mix(in oklab, var(--accent) 85%, transparent) 0%, color-mix(in oklab, var(--accent) 30%, var(--border)) 55%, var(--border) 100%) border-box;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pp-card { background: var(--surface); }
+  .pp-card.is-feat {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background:
+      linear-gradient(180deg, color-mix(in oklab, var(--accent) 10%, var(--surface)) 0%, var(--surface) 45%) padding-box,
+      linear-gradient(180deg, color-mix(in oklab, var(--accent) 85%, transparent) 0%, color-mix(in oklab, var(--accent) 30%, var(--border)) 55%, var(--border) 100%) border-box;
+  }
+}
+/* Featured crown — monochrome inverted pill riding the Elite frame: the one
+   full-contrast element on the section, so it reads first without adding color. */
+.pp-card__crown {
+  position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+  z-index: 3; white-space: nowrap;
+  display: inline-flex; align-items: center;
+  padding: 5px 13px; border-radius: var(--r-pill);
+  /* was var(--accent-fg) — undefined token → inherited (low-contrast) text on the
+     electric-blue pill. --accent-ink is the defined on-accent foreground (white). */
+  background: var(--accent); color: var(--accent-ink);
+  border: 1px solid color-mix(in oklab, var(--accent) 60%, #000);
+  box-shadow: var(--shadow-glow);
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+/* Featured ribbon: solid AA-safe darker electric blue (same hue, darker L — NOT a
+   4th color). White on #007ACC ~= 4.6:1. */
+.pp-card.is-feat .pp-card__ribbon2 {
+  background: #007ACC; color: #FFFFFF;
+  border-color: color-mix(in oklab, #007ACC 70%, #000);
+}
+/* Elite scarcity keeps its weight; color stays neutral (monochrome skin). */
+.pp-card.is-feat .pp-card__scarce { font-weight: 600; color: var(--text-mute); }
+/* Only the featured card's scarcity dot breathes — kill Enterprise's competing
+   pulse so Elite is the single focal column. */
+.pp-card--premium .pp-card__scarce-dot { animation: none; }
+
+/* ===== Elite coaching, as ONE compact accent-tinted line (was a bordered box
+   with a header + 4 icon rows, which added a whole section and towered the card).
+   Same recurring value, one scannable sentence, one accent. ===== */
+.pp-coach-line {
+  display: flex; gap: 9px; align-items: flex-start;
+  margin: 10px 0 0; padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--surface-2) 70%, transparent);
+  font-size: 12.5px; line-height: 1.45; color: var(--text-mute);
+}
+.pp-coach-line__ic { flex: none; margin-top: 1px; width: 15px; height: 15px; color: var(--text); }
+.pp-coach-line__ic svg { width: 15px; height: 15px; }
+.pp-coach-line__lead { color: var(--text); font-weight: 650; }
+.pp-coach__row { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; line-height: 1.35; color: var(--text); }
+.pp-coach__ic { flex: none; margin-top: 1px; width: 14px; height: 14px; color: var(--accent); }
+.pp-coach__ic svg { width: 14px; height: 14px; }
+/* The locked (monthly) 1:1 row reads as a gated reward: muted, so flipping to
+   yearly visibly "unlocks" it (the annual nudge). */
+.pp-coach__row.is-locked { color: var(--text-dim); }
+.pp-coach__row.is-locked .pp-coach__ic { color: var(--text-dim); }
+
+/* Paid 1:1 add-on micro-link under the CTA — quietest tier in the type ramp;
+   underline (not accent) so it never competes with the CTA. */
+/* Reserved-height slot so the Elite-only add-on line keeps the 3 CTAs Y-aligned
+   (empty on Builder/Enterprise). */
+.pp-card__addon-slot { min-height: 16px; }
+.pp-card__addon {
+  display: block;
+  font-size: 11.5px; line-height: 1.3; color: var(--text-dim);
+  text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, var(--text-dim) 50%, transparent);
+}
+.pp-card__addon:hover { color: var(--text); }
+
+/* Name row + inline "Most popular" label (Cursor-style, keeps names aligned) */
+.pp-card__namerow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* Top ribbon slot — reserved height on every card so the name baselines align;
+   only the featured/recommended card paints a centered pill into it. */
+.pp-card__ribbon-slot {
+  display: flex; justify-content: center; align-items: center;
+  min-height: 22px; margin-bottom: 10px;
+}
+.pp-card__ribbon2 {
+  display: inline-flex; align-items: center;
+  padding: 3px 11px; border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in oklab, var(--accent) 32%, transparent);
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase; white-space: nowrap;
+}
+
+/* Tier ladder rung — eyebrow above the name, reserved-height on every card so the
+   names stay Y-aligned. Step number in accent (the level cue), path descriptor
+   muted. Text only (no progress bar/XP imagery). */
+.pp-card__rung {
+  display: flex; align-items: center; gap: 5px;
+  min-height: 16px; margin: 0 0 8px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase;
+}
+.pp-card__rung-step { color: var(--text-mute); }
+.pp-card__rung-sep,
+.pp-card__rung-path { color: var(--text-dim); }
+
+/* Buy cluster (2026-07-03, Manus/refero pattern): value math + CTA + seal sit
+   DIRECTLY under the price/config band, features flow after. Not pinned — the
+   old margin-top:auto foot stranded ~250px voids on shorter cards. Every slot
+   above this cluster is reserved-height, so the three CTAs stay Y-aligned. */
+.pp-card__foot {
+  margin-top: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+/* The value strip now lives inside the footer cluster — drop its standalone top
+   margin so the footer gap (14px) controls the rhythm. */
+.pp-card__foot .pp-valstrip { margin-top: 0; }
+.pp-card__foot .pp-team { margin-top: 0; }
+
+/* One short "what this is" line under the name. 2-line reserve: Builder's
+   outcome is 1 line, Elite/Enterprise are 2 — without the reserve the price
+   blocks (and the CTAs above the features) drift out of Y-alignment. */
+.pp-card__line {
+  margin: 9px 0 0;
+  min-height: 41px;
+  font-size: 14px; line-height: 1.45; color: var(--text-mute);
+}
+
+/* Live scope line under the Enterprise price (changes with the hour pack) */
+.pp-card__scope {
+  align-self: flex-start; margin-top: 8px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+/* What's included — WHITE icons on every card (2026-07-03 color re-role).
+   Muted-gray glyphs failed the 3:1 glyph-contrast floor on the dark surface and
+   read as gray mush; blue icons on Elite spent the accent on a 9th role. White =
+   content clarity. Blue now has exactly 2 jobs: Elite frame + primary CTA. */
+/* Bold section lead (Grok "Everything in Premium, and"): carries the divider
+   and, on inheriting tiers, the derived item-count pill. */
+.pp-checks__lead {
+  margin: 16px 0 0; padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 13.5px; font-weight: 650; color: var(--text);
+  display: flex; align-items: center;
+}
+.pp-checks {
+  list-style: none; margin: 12px 0 8px; padding: 0;
+  display: flex; flex-direction: column; gap: 12px; /* build224 breathing room */
+}
+.pp-checks li { display: flex; align-items: flex-start; gap: 11px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+/* Filled disc mark (2026-07-25). A 16px hairline check disappeared against
+   13.5px text and made the list read as loose prose. A solid disc with a
+   knocked-out check gives each row a firm left rail the eye can run down.
+   Deliberately NEUTRAL, not accent: the accent has exactly two jobs on this
+   section (primary CTA, selection), and ten accent discs per card would drown
+   both. Inverts correctly in dark, where --text is near-white. */
+.pp-checks__ic {
+  flex: none; margin-top: 1px;
+  width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--text); color: var(--surface);
+}
+.pp-checks__ic svg { width: 10px; height: 10px; }
+/* The featured card's panel is tinted, so the knockout reads against the tint
+   rather than the flat surface. */
+.pp-card.is-feat .pp-checks__ic { color: color-mix(in oklab, var(--surface) 92%, var(--accent)); }
+
+/* Inheritance row ("Everything in Builder/Elite") — tinted accent band + layers
+   glyph + an "Included" pill so the reader sees at a glance that this tier stacks
+   on the one before it, before scanning the new-this-tier rows below. */
+.pp-checks li.pp-checks__row--inherit {
+  align-items: center; font-weight: 650;
+}
+.pp-checks__row--inherit .pp-checks__ic { color: var(--text); margin-top: 0; }
+/* Scarcity line (Elite/Enterprise) — calm amber, not alarm-red. Red on a price
+   card reads as an error; amber signals a genuine limit without shouting (matches
+   how real pricing pages handle capacity). Subtle pulse keeps it live. */
+/* AMBER scarcity line (2026-07-03 color re-role, then de-boxed in the Grok
+   declutter pass): urgency needs a warm trigger, not another bordered pill —
+   amber dot + icon + plain text reads as a live status line, box removed. */
+.pp-card__scarce {
+  display: inline-flex; align-items: center; gap: 7px; align-self: center;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0; border-radius: 0;
+  background: transparent;
+  font-size: 11.5px; font-weight: 600; letter-spacing: -0.005em;
+  color: var(--text-mute);
+}
+.pp-card__scarce-dot {
+  width: 6px; height: 6px; border-radius: var(--r-pill);
+  background: var(--text-mute);
+  animation: scarce-pulse 2s ease-in-out infinite;
+}
+/* Capacity icon (seats / build slots) — neutral; the copy carries the urgency. */
+.pp-card__scarce-ic { width: 13px; height: 13px; flex: none; color: var(--text-mute); }
+@keyframes scarce-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* Value stack — anchors total worth against the price */
+.pp-card__value {
+  margin-top: 10px; padding: 10px 12px;
+  border: 1px dashed var(--border-strong); border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--surface-2) 55%, transparent);
+}
+.pp-card__value-head {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase; color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.pp-card__value-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.pp-card__value-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--text-mute); }
+.pp-card__value-amt { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-card__value-list li.is-bonus { color: var(--text); }
+.pp-card__value-list li.is-bonus > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.pp-card__bonus-tag {
+  display: inline-block; padding: 1px 6px; border-radius: var(--r-pill);
+  font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0;
+  text-transform: uppercase; line-height: 1.5;
+  color: var(--orange-text); background: var(--orange-soft);
+  border: 1px solid var(--accent-line);
+}
+.pp-card__value-total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
+  font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--text);
+}
+.pp-card.is-feat .pp-card__value-total { color: var(--orange-text); }
+.pp-card__from {
+  align-self: flex-end; margin-bottom: 8px; margin-right: -2px;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+  color: var(--text-dim); letter-spacing: 0;
+}
+
+/* Featured ribbon — single floating chip top-center */
+.pp-card__ribbon {
+  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px 5px 10px; border-radius: var(--r-pill);
+  background: var(--orange); color: var(--orange-fg);
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase;
+  z-index: 3;
+  white-space: nowrap;
+}
+.pp-card__ribbon-dot {
+  width: 5px; height: 5px; border-radius: var(--r-pill);
+  background: var(--orange-fg);
+}
+
+/* Spectrum position tag — Do it yourself / Done with you / Done for you.
+   Mobile only: on desktop the spectrum rail above the grid carries this, so the
+   tag is hidden there (and drops out of the subgrid flow entirely). */
+.pp-card__tag {
+  display: inline-block; align-self: flex-start;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 12px;
+}
+.pp-card.is-feat .pp-card__tag { color: var(--orange-text); }
+@media (min-width: 961px) { .pp-card__tag { display: none; } }
+
+/* Plan name — typographic anchor */
+.pp-card__h {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: 33px; margin: 0;
+  letter-spacing: -0.026em; line-height: 1;
+  color: var(--text);
+}
+
+/* Outcome promise line — reserves 2 lines so every card's price aligns */
+.pp-card__outcome {
+  display: block;
+  margin: 10px 0 0;
+  min-height: 40px;
+  font-family: var(--font-display); font-weight: 500;
+  font-size: 15.5px; line-height: 1.3;
+  letter-spacing: -0.012em;
+  color: var(--text);
+}
+
+/* (.pp-card__model removed — the billing model now reads from the pill + price
+   cadence; a separate clarity sentence was redundant and added card density.) */
+
+/* For whom — small honest line; 2-line reserve keeps the price row aligned */
+.pp-card__who {
+  margin: 8px 0 0;
+  min-height: 34px;
+  font-size: 12.5px; line-height: 1.45;
+  color: var(--text-mute);
+}
+
+/* Description */
+.pp-card__desc {
+  margin: 6px 0 0;
+  font-size: 12.5px; line-height: 1.5;
+  color: var(--text-mute);
+}
+/* Mobile: the value stack + "what's included" list already convey this,
+   so drop the redundant paragraph to lift price + value + CTA up the card. */
+@media (max-width: 768px) {
+  .pp-card__desc { display: none; }
+}
+
+/* Price block */
+.pp-card__price {
+  margin-top: 14px;
+  display: flex; flex-direction: column; gap: 6px;
+  /* Grok anatomy: amount + cadence on ONE baseline, one billed line under it.
+     Fixed 2-row reserve keeps the config band at the same Y on all columns. */
+  min-height: 76px;
+}
+/* Desktop columns: Enterprise's billed line ("One-time · <pkg> · paid in full...")
+   wraps to 2 lines and overflowed the 76px reserve, dragging its config band,
+   value line and CTA ~17px below the other two columns. 92px covers the 2-line
+   case, so all three CTAs sit back on one baseline. (Stacked mobile cards don't
+   need the extra reserve.) */
+@media (min-width: 961px) {
+  .pp-card__price { min-height: 92px; }
+}
+/* Inline cadence next to the amount (Grok "/ month" pattern). */
+.pp-card__cad2 { color: var(--text-mute); font-size: 14px; font-weight: 500; }
+/* "Billed annually · Save 34%" — one metadata line, chip carries the green. */
+.pp-card__billed {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  min-height: 20px;
+  font-size: 12.5px; font-weight: 500; color: var(--text-mute);
+}
+.pp-save-chip {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: var(--r-pill); white-space: nowrap;
+  background: color-mix(in oklab, var(--success) 14%, transparent);
+  color: var(--success);
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0.02em; text-transform: uppercase;
+}
+/* Enterprise value anchor, its own labeled line under the billed line (worth,
+   not a former price — so no strike, no green). */
+.pp-card__valueline {
+  margin-top: 2px; min-height: 18px;
+  font-size: 12.5px; font-weight: 500; color: var(--text);
+}
+/* "Best if ..." — who the plan is for, at the decision point, under the CTA.
+   Reserved-height on every card so the seals stay Y-aligned. */
+/* (.pp-card__bestif — the "Best if ..." line under every CTA — was deleted
+   2026-07-25 per owner, along with Plan.bestIf and ENTERPRISE_BEST_IF.) */
+.pp-card__price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pp-card__strike {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: 17px; letter-spacing: -0.015em;
+  color: var(--text-dim);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--text-dim) 70%, transparent);
+  text-decoration-thickness: 2px;
+}
+.pp-card__cad {
+  color: var(--text-mute); font-size: 12.5px;
+  font-weight: 500; margin-top: 6px;
+}
+.pp-card__sub {
+  font-size: 12.5px; font-weight: 600;
+  /* Neutral by default — green is reserved for actual savings only (Q1 strict
+     3-role). "Pause or cancel anytime" / "Pay once" are not savings, so they read
+     neutral; only the yearly "save X%" line (.pp-card__sub--save) goes green. */
+  color: var(--text-mute); letter-spacing: 0;
+  margin-top: 4px;
+}
+
+/* Plain value-math line under the price: stand-alone value vs price paid. */
+.pp-card__valmath {
+  margin-top: 12px;
+  font-size: 12.5px; line-height: 1.45;
+  color: var(--text-mute);
+}
+
+/* Bonus block — ONE "Bonuses included" header + a clean list with a single "+"
+   marker per row (replaced the repeated per-row "BONUS" pill that stacked 5
+   identical badges). One accent "Top bonus" tag marks the hero. Reads as a group. */
+/* Bonuses are a <details> disclosure since 2026-07-25: four named rows per card
+   buried the five feature rows that actually differentiate the tiers. The count
+   still claims the value in the collapsed state. */
+.pp-bonuses { margin: 10px 0 0; }
+.pp-bonuses__more .pp-bonuses__label { color: var(--text-mute); }
+.pp-bonuses__more .pp-bonuses__mark { color: var(--text-mute); }
+.pp-bonuses__head {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase; color: var(--text-dim);
+  margin: 0 0 8px; padding-top: 12px;
+  border-top: 1px solid var(--border);
+  /* summary chrome: our own chevron, and a pointer, since it is now a control */
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+}
+.pp-bonuses__head::-webkit-details-marker { display: none; }
+.pp-bonuses__head:hover { color: var(--text-mute); }
+.pp-bonuses__head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.pp-bonuses__count {
+  display: inline-grid; place-items: center; min-width: 16px; height: 16px;
+  padding: 0 4px; border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--surface-3) 90%, transparent);
+  color: var(--text); font-size: 10px; font-variant-numeric: tabular-nums;
+}
+.pp-bonuses__chev {
+  margin-left: auto; flex: none; width: 7px; height: 7px;
+  border-right: 2px solid var(--text-dim); border-bottom: 2px solid var(--text-dim);
+  transform: rotate(45deg); transition: transform var(--dur-ui) ease;
+}
+.pp-bonuses[open] .pp-bonuses__chev { transform: rotate(225deg); }
+.pp-bonuses__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pp-bonuses__row { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.4; color: var(--text-mute); }
+.pp-bonuses__mark { flex: none; margin-top: 1px; width: 15px; height: 15px; display: grid; place-items: center; color: var(--text); }
+.pp-bonuses__mark svg { width: 14px; height: 14px; }
+.pp-bonuses__label { flex: 1 1 auto; color: var(--text); }
+.pp-bonuses__row.is-hero .pp-bonuses__label { font-weight: 650; }
+/* Monochrome skin: hero mark + tags are neutral; weight and the outline chip
+   carry the emphasis, not a color. */
+.pp-bonuses__row.is-hero .pp-bonuses__mark { color: var(--text); }
+.pp-bonuses__tag {
+  flex: none; align-self: flex-start;
+  padding: 2px 8px; border-radius: var(--r-pill);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap;
+  color: var(--text-mute); background: transparent;
+  border: 1px solid var(--border-strong);
+}
+/* Cadence-gated bonus on a cadence that does not include it (expert reviews on
+   Monthly): dimmed, and the tag says "Not on monthly" — text carries the state,
+   the dim is only reinforcement (never color/opacity alone). */
+.pp-bonuses__row.is-off .pp-bonuses__label,
+.pp-bonuses__row.is-off .pp-bonuses__mark { color: var(--text-dim); }
+.pp-bonuses__row.is-off .pp-bonuses__tag { color: var(--text-dim); border-color: var(--border); }
+
+/* Value / Price / Save strip on the card — one labeled unit. Value is the muted
+   strike anchor, "You pay" is the loud restatement, only the save chip carries
+   the success accent. */
+.pp-valstrip {
+  margin-top: 14px; padding: 12px 14px;
+  border: 1px dashed var(--border-strong); border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--surface-2) 55%, transparent);
+}
+.pp-valstrip__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pp-valstrip__row + .pp-valstrip__row { margin-top: 6px; }
+.pp-valstrip__l { font-size: 12.5px; color: var(--text-mute); }
+.pp-valstrip__v {
+  font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--text-mute);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--text-dim) 65%, transparent);
+}
+.pp-valstrip__pay {
+  font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.01em;
+  color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* "you pay" reads the SAME on all three cards (Q1) — the featured card already
+   stands out via its border, wash, ribbon and primary CTA, so a card-specific
+   accent here just broke the cross-column consistency. */
+.pp-valstrip__cad { font-size: 11px; font-weight: 500; color: var(--text-mute); }
+.pp-valstrip__save {
+  margin-top: 10px; display: inline-flex;
+  padding: 4px 10px; border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--success) 14%, transparent);
+  color: var(--success);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: uppercase;
+}
+
+/* ---- Redesign additions: model pill, one-line value strip, inline scarcity, CTA seal ---- */
+/* Model pill — recurring membership vs one-time project, the scan token above the price. */
+.pp-card__modelpill {
+  align-self: flex-start; margin-top: 14px;
+  display: inline-flex; align-items: center;
+  padding: 3px 10px; border-radius: var(--r-pill);
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase; color: var(--text-mute);
+}
+/* (is-feat modelpill override removed 2026-07-03: the pill is metadata, not a
+   brand moment — blue here was one of the 9 diluted roles.) */
+/* Scarcity under the config band. De-boxed: 2-line text tops out ~32px, and the
+   FIXED slot on every card (line or empty) keeps the buy cluster at the same Y. */
+.pp-card__scarce--inline { align-self: flex-start; margin: 12px 0 0; min-height: 32px; }
+.pp-card__scarce--inline:not(.pp-card__scarce) { margin-bottom: 0; }
+/* One-line value strip: Total value <v> | you pay <y> | <save>. One assertion, not three rows. */
+.pp-valstrip--line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.pp-valstrip--line .pp-valstrip__l { color: var(--text-mute); font-size: 12.5px; }
+.pp-valstrip--line .pp-valstrip__v { margin-left: 4px; font-size: 13px; }
+.pp-valstrip--line .pp-valstrip__pay { font-size: 14px; }
+.pp-valstrip--line .pp-valstrip__save { margin-top: 0; }
+/* Risk-reversal seal under each CTA — reassurance at the highest-anxiety pixel. */
+.pp-card__seal {
+  display: inline-flex; align-items: center; gap: 6px; align-self: center;
+  text-align: center;
+  font-size: 11px; font-weight: 600; color: var(--text-dim);
+}
+.pp-card__seal-ic { width: 12px; height: 12px; flex: none; color: var(--text-mute); }
+/* (Seal is one plain line again — owner 2026-07-08 dropped the brand-name
+   guarantee labels from the cards; the named guarantee lives in the strip.) */
+
+/* CTA inside the bottom-pinned footer cluster (footer gap controls spacing). */
+.pp-card__cta {
+  width: 100%;
+  padding-top: 14px; padding-bottom: 14px;
+  font-size: 14px; font-weight: 600;
+}
+
+/* Included label */
+.pp-card__incl {
+  display: block;
+  margin: 24px 0 12px;
+  font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: 0; text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* Collapsible "what's included" — keeps the card scannable */
+.pp-incl { margin-top: 16px; border-top: 1px solid var(--border); }
+.pp-incl > summary { list-style: none; }
+.pp-incl > summary::-webkit-details-marker { display: none; }
+.pp-incl__summary {
+  cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  padding: 13px 2px 3px;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase;
+  color: var(--text-mute);
+  transition: color var(--dur-tap) ease;
+}
+.pp-incl__summary:hover { color: var(--text); }
+.pp-incl__count {
+  margin-left: auto;
+  min-width: 18px; padding: 1px 6px; border-radius: var(--r-pill);
+  text-align: center; font-size: 9.5px; letter-spacing: 0;
+  color: var(--text-mute); background: var(--surface-2); border: 1px solid var(--border);
+}
+.pp-incl__chev { color: var(--text-dim); transition: transform var(--dur-ui) ease; }
+.pp-incl[open] .pp-incl__chev { transform: rotate(180deg); }
+.pp-incl[open] .pp-list,
+.pp-incl--open .pp-list { margin-top: 8px; }
+/* Open (non-collapsible) variant: value + included always visible, no toggle. */
+.pp-incl--open { padding-top: 4px; }
+.pp-incl--open .pp-incl__summary { cursor: default; pointer-events: none; }
+
+/* Hover micro-motion on landing icons (additive, transform-only, motion-safe).
+   Icons lift slightly when their card is hovered. No-ops where selectors don't
+   match, so it can't break layout. */
+@media (prefers-reduced-motion: no-preference) {
+  .lv2-root .b-ex__task-icon,
+  .lv2-root .bento-eyebrow__icon,
+  .lv2-root .pup-illus__glyph {
+    transition: transform var(--dur-ui) ease;
+    will-change: transform;
+  }
+  .lv2-root a:hover .b-ex__task-icon,
+  .lv2-root [class*="card"]:hover .b-ex__task-icon,
+  .lv2-root [class*="card"]:hover .bento-eyebrow__icon,
+  .lv2-root [class*="card"]:hover .pup-illus__glyph {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+
+/* Enterprise dev-hours package picker */
+/* Configurator band — Enterprise's build-package picker (Base/Branded/Custom).
+   Since 2026-07-25 the subscription cards no longer render a cadence control
+   here (it moved to the section control row). The .pp-config--empty placeholder
+   they used to render was deleted 2026-07-25 along with the subgrid contract:
+   with no forced-equal rows there is nothing to reserve, and it was the larger
+   half of Builder's dead vertical space. */
+.pp-config {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  margin: 12px 0 0; padding: 3px;
+  border: 1px solid var(--border); border-radius: var(--r-pill);
+  background: transparent;
+}
+.pp-config__opt {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 6px; border-radius: var(--r-pill);
+  font-size: 12.5px; font-weight: 600; color: var(--text-mute);
+  white-space: nowrap; cursor: pointer;
+  transition: color var(--dur-tap) ease, background-color var(--dur-tap) ease, box-shadow var(--dur-tap) ease;
+}
+.pp-config__opt:hover { color: var(--text); }
+.pp-config__opt.is-sel {
+  background: var(--surface-3); color: var(--text);
+  /* HeroUI segmented-pill: the selected segment reads physically raised. */
+  box-shadow:
+    inset 0 0 0 1px var(--border-strong),
+    0 2px 10px -3px rgb(0 0 0 / 0.35);
+}
+.pp-config__opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* (is-feat/premium selected-pill accent removed 2026-07-03: the selected state
+   reads identically on all three cards — white on raised surface. Selection is
+   state, not brand.) */
+@media (pointer: coarse) { .pp-config__opt { padding: 11px 6px; } }
+/* Enterprise tail ghost — reserves the same footprint as the collapsed
+   team-seats toggle on Builder/Elite so the three feature leads share a Y.
+   (Replaced the removed "post-launch retainer" link.) */
+/* (.pp-team-ghost removed 2026-07-25 — it was already unused in the JSX, and
+   the team-seats row it reserved height for is gone.) */
+.pp-incl__subhead {
+  margin-top: 14px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0; text-transform: uppercase; color: var(--text-dim);
+}
+
+/* Bullets — compact, no chip background */
+.pp-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
+.pp-list li {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 13px; color: var(--text); line-height: 1.4;
+}
+.pp-list__check {
+  width: 14px; height: 14px; border-radius: var(--r-pill);
+  display: grid; place-items: center; flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--success);
+}
+.pp-list__check svg { width: 12px; height: 12px; }
+.pp-card.is-feat .pp-list__check { color: var(--orange-text); }
+
+/* Hide deprecated chrome (badge, glyph, pause, deco, head, head-l, etc) */
+.pp-card__head, .pp-card__head-l, .pp-card__badge,
+.pp-card__glyph, .pp-card__pause, .pp-card__pause-dot,
+.pp-card__deco, .pp-card__incl-pill, .pp-card__who-label { display: none; }
+
+/* One quiet assisted exit under the cards (2026-07-25). Was a bordered card
+   holding THREE question/link pairs, competing with the three plan CTAs right
+   above it. Now a single unboxed line: no surface, no border, no card weight. */
+.pp-help {
+  margin: 22px 0 0;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  flex-wrap: wrap;
+}
+.pp-help__t { color: var(--text-mute); font-size: 13px; }
+/* Help actions use the shared InlineAction pill; size it to the row's 13px. */
+.pp-help .ia { font-size: 13px; }
+
+/* CTA cursor indicator: static glyph; one subtle ripple ring + 1px nudge
+   only while the buyer hovers the CTA itself. */
+.cta-ind {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px;
+}
+.cta-ind__cursor { position: relative; z-index: 1; transition: transform var(--dur-tap) ease; }
+.cta-ind__ripple {
+  position: absolute; inset: -3px;
+  border-radius: var(--r-pill); border: 1.5px solid currentColor;
+  opacity: 0; transform: scale(0.4);
+  pointer-events: none;
+}
+:is(a, button):hover .cta-ind .cta-ind__cursor { transform: translate(1px, 1px); }
+:is(a, button):hover .cta-ind .cta-ind__ripple {
+  animation: ctaRipple 200ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+@keyframes ctaRipple {
+  0% { opacity: 0.7; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+/* Fade-out scrim under the floating nav pill: scrolling content dims into
+   the canvas instead of colliding with the pill edges. Below the nav's z-50,
+   above content; pure-black canvas is a landing invariant. */
+.lnav-scrim {
+  position: fixed; top: 0; left: 0; right: 0; height: 104px; z-index: 49;
+  pointer-events: none;
+  /* Theme-aware: a black wash on the cream light theme read as a broken
+     dark band behind the nav. Blend from the page background instead. */
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--bg) 94%, transparent) 0%,
+    color-mix(in oklab, var(--bg) 82%, transparent) 45%,
+    color-mix(in oklab, var(--bg) 40%, transparent) 75%,
+    transparent 100%
+  );
+}
+
+/* Inline plan finder (07): a compact 3-step stepper that sits between the
+   billing toggle and the pricing grid. One question at a time, auto-advancing
+   on tap, then a result that points the buyer at the matched card. Replaces the
+   old all-at-once chip grid, whose fixed 150px label column overflowed into the
+   chips and ellipsized "Learn it myself". */
+.ppk {
+  position: relative;
+  max-width: 560px; margin: 24px auto 18px;
+  padding: 18px 20px 16px;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: var(--r-xl);
+  background: color-mix(in oklab, var(--surface-2) 45%, transparent);
+}
+
+/* Header: mono kicker + step dots. */
+.ppk__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 14px;
+}
+.ppk__kicker {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0;
+  text-transform: uppercase; color: var(--text-dim);
+}
+.ppk__dots { display: inline-flex; gap: 6px; }
+.ppk__dot {
+  width: 22px; height: 5px; border-radius: var(--r-pill);
+  background: var(--surface-3); cursor: pointer; padding: 0; border: none;
+  transition: background var(--dur-ui) ease, transform var(--dur-ui) ease;
+}
+.ppk__dot:hover { transform: scaleY(1.5); }
+.ppk__dot.is-done { background: color-mix(in oklab, var(--orange) 45%, var(--surface-3)); }
+.ppk__dot.is-active { background: var(--orange); }
+
+/* Fixed min-height so swapping steps (and the result, with its different
+   content length) never shifts the pricing grid below. */
+.ppk__stage { min-height: 190px; display: flex; flex-direction: column; }
+
+.ppk__eyebrow {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0;
+  text-transform: uppercase; color: var(--orange-text); margin-bottom: 8px;
+}
+.ppk__qh {
+  margin: 0 0 14px; font-family: var(--font-display);
+  font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--text);
+}
+.ppk__qh:focus-visible { outline: none; }
+
+/* Full-width stacked options: no fixed label column, no nowrap, no ellipsis -
+   each label owns the whole row, so "Learn it myself" always reads in full. */
+.ppk__opts { display: flex; flex-direction: column; gap: 8px; }
+.ppk__opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: var(--r-lg); background: var(--surface);
+  color: var(--text-mute); font-size: 14px; font-weight: 500;
+  transition: color var(--dur-tap) ease, border-color var(--dur-tap) ease, background-color var(--dur-tap) ease, transform var(--dur-tap) ease;
+}
+.ppk__opt:hover { color: var(--text); border-color: var(--text-dim); transform: translateX(2px); }
+.ppk__opt.is-sel {
+  color: var(--orange-text); border-color: var(--accent-line);
+  background: var(--orange-soft); font-weight: 600;
+}
+.ppk__opt-radio {
+  width: 18px; height: 18px; flex: none; border-radius: var(--r-pill);
+  border: 1.5px solid color-mix(in oklab, var(--border-strong) 80%, transparent);
+  display: grid; place-items: center; color: var(--orange-text);
+  transition: border-color var(--dur-tap) ease;
+}
+.ppk__opt.is-sel .ppk__opt-radio { border-color: var(--orange); }
+.ppk__opt-radio svg { width: 12px; height: 12px; }
+
+.ppk__back {
+  align-self: flex-start; margin-top: 14px; padding: 4px 0;
+  font-size: 12.5px; color: var(--text-mute); cursor: pointer;
+  background: none; border: none;
+  transition: color var(--dur-tap) ease;
+}
+.ppk__back:hover { color: var(--text); }
+
+/* Result */
+.ppk__result { display: flex; flex-direction: column; flex: 1; }
+.ppk__result-name {
+  margin: 0 0 6px; font-family: var(--font-display);
+  font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--text);
+}
+.ppk__result-name span { color: var(--orange-text); }
+.ppk__result-reason {
+  margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--text-mute);
+}
+.ppk__cta-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: auto; }
+.ppk__restart {
+  font-size: 12.5px; color: var(--text-dim); background: none; border: none;
+  cursor: pointer; transition: color var(--dur-tap) ease;
+}
+.ppk__restart:hover { color: var(--text); }
+
+/* Step + result transition: fade + small rise, transform/opacity only. The
+   key change on .ppk__stage remounts it, replaying this on each advance. */
+@media (prefers-reduced-motion: no-preference) {
+  .ppk__anim { animation: ppk-in 180ms cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes ppk-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+@media (pointer: coarse) {
+  .ppk__opt { min-height: 48px; }
+}
+@media (max-width: 560px) {
+  .ppk { padding: 16px 15px; }
+  .ppk__stage { min-height: 214px; }
+}
+
+/* Recommended card state (driven by the StackBuilder handoff) — orange, never
+   a second accent, so the three cards read as one family. */
+.pp-card.is-rec { border-color: color-mix(in oklab, var(--orange) 60%, var(--border)); }
+.pp-card.is-rec .pp-card__ribbon { background: var(--orange); color: var(--orange-fg); }
+
+/* Yearly savings line: the single savings signal on the card */
+/* Higher specificity (two classes) so the savings green wins over the neutral
+   base .pp-card__sub rule that is declared later in the file. Green = savings. */
+.pp-card__sub.pp-card__sub--save { color: var(--success); font-weight: 600; }
+/* Enterprise: the selected hour-pack's named outcome, right under the price */
+.pp-card__sub--scope { color: var(--text); font-weight: 600; }
+
+/* Quiet line under the CTA — book-a-call path or a plain reassurance. One
+   action stays bold (the button); this is deliberately low-contrast. */
+.pp-card__micro {
+  margin: 10px auto 0; text-align: center;
+  align-self: center; justify-self: center;
+  font-size: 12px; line-height: 1.4; color: var(--text-dim);
+  background: none; border: 0; padding: 4px 8px;
+}
+.pp-card__micro--link {
+  color: var(--text-mute); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--border-hi);
+  transition: color var(--dur-tap) ease;
+}
+.pp-card__micro--link:hover { color: var(--text); }
+
+/* Feature band — the 3 differentiators (or Enterprise's live ladder). The band
+   owns the top divider + spacing; the list itself is borderless. */
+.pp-feat { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.pp-feat__lead {
+  margin: 0 0 12px; font-size: 12px; font-weight: 600; color: var(--text-mute);
+  letter-spacing: -0.005em;
+}
+
+/* "See all features" — offloads the full list to the comparison table */
+.pp-card__seeall {
+  display: inline-flex; align-items: center; gap: 5px;
+  align-self: flex-start; margin-top: 12px;
+  font-size: 12px; font-weight: 600; color: var(--text-mute);
+  transition: color var(--dur-tap) ease, gap var(--dur-tap) ease;
+}
+.pp-card__seeall:hover { color: var(--orange-text); gap: 8px; }
+.pp-card__seeall svg { width: 13px; height: 13px; }
+
+/* Value anchor — one calm line, "Included." carries the emphasis */
+.pp-card__value-note {
+  margin-top: 14px; font-size: 12.5px; line-height: 1.45; color: var(--text-mute);
+}
+.pp-card__value-incl { color: var(--success); font-weight: 700; }
+
+/* Also-included: compact visible rows below the iconed highlights */
+.pp-also {
+  list-style: none; margin: 12px 0 0; padding: 12px 0 0;
+  border-top: 1px dashed color-mix(in oklab, var(--border) 80%, transparent);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.pp-also li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.45; color: var(--text-mute); }
+.pp-also .pp-list__check { margin-top: 1px; }
+
+/* Iconed differentiators — the 3 lines that sell the tier (borderless; the
+   .pp-feat wrapper owns the divider above). */
+.pp-hl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.pp-hl li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; line-height: 1.4; color: var(--text); }
+.pp-hl__ic {
+  width: 26px; height: 26px; border-radius: var(--r-sm); flex: none;
+  display: grid; place-items: center;
+  background: var(--orange-soft); color: var(--orange-text);
+  border: 1px solid color-mix(in oklab, var(--orange) 22%, transparent);
+}
+.pp-hl__ic svg { width: 14px; height: 14px; }
+/* Enterprise ladder rows: lighter check chips, since lines wrap longer */
+.pp-hl--ladder li { align-items: flex-start; }
+.pp-hl__ic--check {
+  width: 20px; height: 20px; border-radius: var(--r-pill); margin-top: 1px;
+  background: color-mix(in oklab, var(--success) 16%, transparent);
+  color: var(--success);
+  border: 1px solid color-mix(in oklab, var(--success) 30%, transparent);
+}
+.pp-hl__ic--check svg { width: 12px; height: 12px; }
+
+/* Quiet seats toggle, replaces the always-open stepper */
+.pp-seats-toggle {
+  display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+  margin-top: 12px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--text-dim); font-size: 12.5px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-hi);
+  transition: color var(--dur-tap) ease;
+}
+.pp-seats-toggle:hover { color: var(--text); }
+.pp-seats-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.pp-seats-toggle svg { width: 14px; height: 14px; }
+
+/* Enterprise scoping-call secondary */
+.pp-card__scope-link {
+  margin-top: 4px;
+  /* align-self centers in the flex (mobile) column; justify-self centers in the
+     grid (desktop subgrid) inline axis — set both so the link stays centered in
+     either layout. */
+  align-self: center; justify-self: center;
+  background: none; border: none; padding: 8px 12px; cursor: pointer;
+  border-radius: var(--r-sm);
+  font-size: 12.5px; font-weight: 600; color: var(--text-mute);
+  text-decoration: underline; text-underline-offset: 3px;
+  transition: color var(--dur-tap) ease;
+}
+.pp-card__scope-link:hover { color: var(--text); }
+
+/* ===== RoadmapIncludes visual previews ===== */
+.pv { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+.pv__head { display: flex; align-items: center; justify-content: space-between; }
+.pv__meta { font-size: 10px; color: var(--text-dim); letter-spacing: 0; }
+
+/* PvStack */
+.pv-stack__list { display: flex; flex-direction: column; gap: 5px; }
+.pv-stack__row {
+  display: grid; grid-template-columns: 8px 1fr auto auto; gap: 10px; align-items: center;
+  padding: 8px 11px; border-radius: var(--r-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 12px;
+  opacity: 0; transform: translateX(-6px);
+  animation: pv-in 460ms cubic-bezier(.2,.7,.2,1) forwards;
+}
+@keyframes pv-in { to { opacity: 1; transform: none; } }
+.pv-stack__row.is-ok  { border-color: color-mix(in oklab, var(--success) 30%, transparent); }
+.pv-stack__row.is-ok .pv-stack__dot { background: var(--success); }
+.pv-stack__row.is-ok .pv-stack__icon { color: var(--success); }
+.pv-stack__row.is-bad { border-color: color-mix(in oklab, var(--danger) 30%, transparent); background: color-mix(in oklab, var(--danger) 6%, var(--surface-2)); }
+.pv-stack__row.is-bad .pv-stack__dot { background: var(--danger); }
+.pv-stack__row.is-bad .pv-stack__icon { color: var(--danger); }
+.pv-stack__dot { width: 8px; height: 8px; border-radius: var(--r-pill); }
+.pv-stack__name { color: var(--text); }
+.pv-stack__tag { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0; }
+
+/* PvPriority */
+.pv-priority__list { display: flex; flex-direction: column; gap: 6px; }
+.pv-priority__row {
+  display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center;
+  padding: 10px 12px; border-radius: var(--r-sm);
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 13px;
+  opacity: 0; transform: translateY(4px);
+  animation: pv-in 460ms cubic-bezier(.2,.7,.2,1) forwards;
+}
+.pv-priority__row.is-hot { border-color: color-mix(in oklab, var(--orange) 35%, transparent); }
+.pv-priority__num {
+  width: 24px; height: 24px; border-radius: var(--r-pill);
+  display: grid; place-items: center;
+  background: var(--surface-3); color: var(--text-mute);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+}
+.pv-priority__row.is-hot .pv-priority__num { background: var(--orange); color: var(--orange-fg); }
+.pv-priority__l { color: var(--text); }
+.pv-priority__tag {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0;
+  padding: 3px 8px; border-radius: var(--r-pill);
+  background: var(--surface-3); color: var(--text-mute);
+  text-transform: uppercase;
+}
+.pv-priority__tag.is-hot { background: var(--orange-soft); color: var(--orange-text); }
+
+/* PvBuy */
+.pv-buy__list, .pv-skip__list, .pv-next__list, .pv-check__list { display: flex; flex-direction: column; gap: 8px; }
+.pv-buy__row {
+  display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; border-radius: var(--r-md);
+  background: color-mix(in oklab, var(--success) 6%, var(--surface-2));
+  border: 1px solid color-mix(in oklab, var(--success) 30%, transparent);
   opacity: 0; transform: translateY(4px);
   animation: pv-in 460ms cubic-bezier(.2,.7,.2,1) forwards;
 }

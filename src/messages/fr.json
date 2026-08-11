@@ -253,7 +253,776 @@
         "note": "Séquence avec priorités"
       },
       "4": {
-        "label": "R…9616 tokens truncated…deReview": "Pas de revue de ton propre code",
+        "label": "Révision équipe",
+        "note": "Vrais créateurs Quasar Store"
+      },
+      "5": {
+        "label": "Structure de lancement",
+        "note": "Discord, support, opérations prêts"
+      },
+      "6": {
+        "label": "Plan de lancement",
+        "note": "Confiance avant la dépense"
+      }
+    },
+    "pains": {
+      "BUY": {
+        "title": "Achats de scripts aléatoires",
+        "body": "Panier plein de ressources sans vérification de compatibilité.",
+        "fix": "Le diagnostic signale les conflits avant le paiement."
+      },
+      "ESX": {
+        "title": "Frameworks cassés",
+        "body": "Fragments ESX dans QBCore, callbacks qui plantent.",
+        "fix": "Passe d'isolation du framework le Jour 1."
+      },
+      "LOOP": {
+        "title": "Pas de niche claire",
+        "body": "Serveur générique, pas de boucle de rétention.",
+        "fix": "Le sélecteur de parcours cartographie la niche avant le lancement."
+      },
+      "DISC": {
+        "title": "Configuration Discord faible",
+        "body": "Pas d'onboarding, pas de rôles, pas de règles.",
+        "fix": "Modèle d'opérations communautaires inclus dans Elite."
+      },
+      "QA": {
+        "title": "Pas de séquence de lancement",
+        "body": "Lancement progressif, sans test, sans plan de support.",
+        "fix": "Checklist de lancement avec priorités."
+      },
+      "TX": {
+        "title": "Monétisation confuse",
+        "body": "Listing Tebex sans conditionnement ni tarification.",
+        "fix": "Le blueprint Tebex couvre la configuration et le support."
+      }
+    }
+  },
+  "bentoPerks": {
+    "heading": {
+      "eyebrow": "Ce qui est inclus",
+      "title": "Tout ce dont vous avez besoin, inclus des le jour de votre inscription.",
+      "body": "Orientation hébergement, choix du framework, revues pratiques, éléments de lancement Tebex, tarif membre et la communauté des membres, inclus dans votre plan."
+    },
+    "valueWord": "valeur",
+    "valueAria": "{value} de valeur, inclus",
+    "cards": {
+      "infra": {
+        "eyebrow": "Infrastructure",
+        "title": "Pack infrastructure de lancement",
+        "body": "Orientation VPS Goodleaf, configuration Windows / Linux, et checklists de deploiement. Arretez de deviner ou votre serveur doit vivre.",
+        "footer": "Orientation setup + choix d'hebergement"
+      },
+      "scripts": {
+        "eyebrow": "Framework",
+        "title": "Kit de decision framework",
+        "body": "QBCore, ESX, Qbox, standalone, custom, adapte a votre serveur reel et votre objectif.",
+        "footer": "4 frameworks compares, adaptes a votre besoin"
+      },
+      "training": {
+        "eyebrow": "Accompagnement pratique",
+        "title": "Sessions et aide directe",
+        "body": "Sessions mensuelles en direct, Dev Help avec nos developpeurs, et en Elite : posez vos questions a l'equipe, reponse en moins de 24 heures du lundi au vendredi. Pour avancer au lieu de stagner.",
+        "footer": "En direct + enregistre, chaque replay conserve"
+      },
+      "tebex": {
+        "eyebrow": "Monetisation",
+        "title": "Bonus de lancement Tebex",
+        "body": "Modeles de boutique, structure d'offre, conseils de pages produit, et conditions de support, mis en place dans les regles.",
+        "footer": "Modeles, tarifs et conditions de support"
+      },
+      "store": {
+        "eyebrow": "Avantage boutique",
+        "title": "Tarif membre sur chaque service",
+        "body": "5 % de remise sur Builder et 10 % sur Elite et Enterprise, sur chaque service de notre boutique membres, des installations aux script builds complets.",
+        "footer": "Applique au paiement",
+        "valueLabel": "Tarif membre",
+        "logoAlt": "Boutique membres"
+      },
+      "community": {
+        "eyebrow": "Communaute",
+        "title": "Communauté des membres",
+        "body": "Un accès direct à des gens qui ont déjà lancé de vrais serveurs. Postez votre erreur dans Dev Help et reprenez des configurations qui marchent déjà.",
+        "footer": "Active au quotidien, signal fort",
+        "valueLabel": "Inclus gratuitement"
+      }
+    },
+    "total": {
+      "eyebrow": "Bonus en plus de votre plan",
+      "free": "Empile en plus de la valeur de votre plan",
+      "note": "Ces bonus s'ajoutent a la valeur deja presente dans votre plan. Pas de panier d'add-ons, pas de labyrinthe d'upsell. Tout ce qui precede est inclus avec votre adhesion."
+    },
+    "guarantee": {
+      "label": "Garantie Ship It.",
+      "body": "Builder est annulable a tout moment, sans engagement. Elite vous soutient avec votre feuille de route, des revues et des reponses directes pendant que vous construisez. Enterprise construit jusqu'a livrer le perimetre convenu, sans cout supplementaire. Ces bonus soutiennent de meilleures decisions. Ils ne promettent ni joueurs, ni revenus, ni resultats de lancement instantanes."
+    }
+  },
+  "products": {
+    "heading": "Guides et cours",
+    "descriptor": "Guides autonomes pour chaque étape de votre parcours FiveM. Achetez ce dont vous avez besoin, ou obtenez tout avec Elite.",
+    "loading": "Chargement des produits...",
+    "error": "Affichage des produits d'aperçu. Catalogue complet bientôt disponible.",
+    "sections": {
+      "server_owner": "Pour les propriétaires de serveurs",
+      "developer": "Pour les développeurs"
+    },
+    "cta": "Ajouter au panier",
+    "upsell": {
+      "lead": "Vous voulez tout ?",
+      "body": "Rejoignez FiveM Coach by Quasar pour 107,99 $/mois et obtenez des guides, la communauté et un support basé sur votre plan.",
+      "cta": "Parcourir tous les guides"
+    },
+    "fallback": {
+      "serverLaunch": {
+        "title": "Blueprint de lancement de serveur",
+        "description": "Ordre de build étape par étape pour un lancement FiveM propre.",
+        "outcomePromise": "Séquence de lancement prête en une semaine."
+      },
+      "serverMonetization": {
+        "title": "Playbook de monétisation de serveur",
+        "description": "Conditionnement Tebex et avantages donateurs pour les propriétaires de serveurs.",
+        "outcomePromise": "Listing Tebex prêt à réviser."
+      },
+      "scriptingFoundations": {
+        "title": "Fondamentaux des scripts FiveM",
+        "description": "Exports, callbacks, séparation client/serveur pour les nouveaux développeurs Lua.",
+        "outcomePromise": "Première ressource Lua livrée."
+      },
+      "scriptArchitecture": {
+        "title": "Architecture de scripts avancée",
+        "description": "Modèles et structure pour des ressources de niveau production.",
+        "outcomePromise": "Modèle de ressource réutilisable prêt."
+      },
+      "tebexSetup": {
+        "title": "Configuration et optimisation du store Tebex",
+        "description": "Configuration du store, tarification, démo et texte de listing.",
+        "outcomePromise": "Store en ligne avec la bonne tarification."
+      },
+      "scaling": {
+        "title": "Guide de développement du business FiveM",
+        "description": "Opérations, support et ops à mesure que vos ventes augmentent.",
+        "outcomePromise": "Développez sans briser le support."
+      }
+    }
+  },
+  "outcomes": {
+    "eyebrow": "Résultats",
+    "heading": "Ce qui change après la vérification",
+    "items": {
+      "stack": {
+        "title": "Stack stable",
+        "body": "Décision de framework verrouillée. Conflits résolus."
+      },
+      "plan": {
+        "title": "Plan de build clair",
+        "body": "Séquence avec priorités. Pas de devinette."
+      },
+      "support": {
+        "title": "Vrai support",
+        "body": "Révisions et conseils de l'équipe Quasar Store."
+      },
+      "launch": {
+        "title": "Structure de lancement",
+        "body": "Discord, opérations, boucle de rétention en place."
+      }
+    }
+  },
+  "community": {
+    "eyebrow": "Aperçu de la communauté",
+    "heading": "À l'intérieur de l'espace membres Quasar",
+    "descriptor": "Canaux Discord, révisions mensuelles et accès direct aux créateurs Quasar Store.",
+    "stats": {
+      "members": {
+        "value": "31K+",
+        "label": "Membres"
+      },
+      "reviews": {
+        "value": "Mensuel",
+        "label": "Révisions de projet"
+      },
+      "team": {
+        "value": "8+",
+        "label": "Membres de l'équipe Quasar"
+      }
+    },
+    "ctaLabel": "Rejoindre FiveM Coach by Quasar"
+  },
+  "events": {
+    "eyebrow": "Événements en direct",
+    "heading": "Ateliers, révisions et sessions d'opérations chaque mois.",
+    "items": {
+      "review": {
+        "title": "Session de révision de projet",
+        "when": "Chaque mardi",
+        "body": "Apportez un serveur, un script ou un store. L'équipe révise en direct."
+      },
+      "workshop": {
+        "title": "Atelier de build",
+        "when": "Un jeudi sur deux",
+        "body": "Approfondissements framework, NUI ou Tebex avec des exemples concrets."
+      },
+      "ops": {
+        "title": "Appel d'opérations communautaires",
+        "when": "Premier vendredi",
+        "body": "Discord, rétention et opérations de lancement avec de vrais propriétaires."
+      }
+    }
+  },
+  "discord": {
+    "eyebrow": "Aperçu Discord",
+    "heading": "Votre canal de support est déjà actif.",
+    "descriptor": "Canaux basés sur le plan, révisions hebdomadaires et la même équipe qui construit les produits Quasar Store.",
+    "channels": {
+      "1": {
+        "name": "stack-help",
+        "topic": "Conflits de framework et de ressources"
+      },
+      "2": {
+        "name": "lua-review",
+        "topic": "Révision de code par les ingénieurs Quasar"
+      },
+      "3": {
+        "name": "tebex-launch",
+        "topic": "Conditionnement du store et préparation au lancement"
+      },
+      "4": {
+        "name": "ops-community",
+        "topic": "Discord, rétention, opérations de lancement"
+      }
+    }
+  },
+  "testimonials": {
+    "eyebrow": "Avis",
+    "heading": "Ce que disent les membres après avoir travaillé avec nous.",
+    "subheading": "{rating} sur 5 sur {count} avis de membres, laissés par les propriétaires de serveurs et les développeurs avec qui nous avons travaillé.",
+    "verifiedReviewsBadge": "{count} avis de membres",
+    "ratedFiveOutOfFive": "Noté cinq sur cinq",
+    "row1Label": "Témoignages clients, ligne 1",
+    "row2Label": "Témoignages clients, ligne 2",
+    "ctaText": "Voyez laquelle des trois façons correspond à votre serveur.",
+    "ctaButton": "Obtenir mon plan"
+  },
+  "aboutPage": {
+    "eyebrow": "À propos",
+    "heroTitle": "Du coaching par l'équipe qui construit FiveM pour gagner sa vie.",
+    "heroSubtitle": "FiveM Coach est la branche coaching de Quasar Store, la boutique de scripts FiveM n°1 sur Tebex. Même équipe, mêmes systèmes, appliqués à votre serveur plutôt qu'au nôtre.",
+    "whatIsTitle": "Ce qu'est FiveM Coach",
+    "whatIsBody1": "Un service de coaching technique guidé. Vous obtenez des feuilles de route, des relectures et une aide directe sur les décisions qui font ou défont un projet FiveM : hosting, frameworks, stacks de scripts, lancement et Tebex. Vous restez le propriétaire. Nous veillons à ce que vous le construisiez bien du premier coup.",
+    "whatIsBody2Prefix": "Trois façons de travailler avec nous : ",
+    "whatIsBuilder": "Builder",
+    "whatIsBuilderNote": " (apprenez-le vous-même avec notre système), ",
+    "whatIsElite": "Elite",
+    "whatIsEliteNote": " (guidé, notre offre phare), et ",
+    "whatIsEnterprise": "Enterprise",
+    "whatIsEnterpriseNote": " heures de développement (construit avec vous).",
+    "helpTitle": "Ce sur quoi nous vous aidons",
+    "helpLaunchTitle": "Lancer",
+    "helpLaunchBody": "D'un VPS vide à une ville démarrable : hosting, txAdmin, choix du framework et l'ordre dans lequel le faire.",
+    "helpFixTitle": "Réparer",
+    "helpFixBody": "Conflits de ressources, lag, scripts cassés et problèmes de base de données, diagnostiqués et résolus plutôt que rafistolés.",
+    "helpGrowTitle": "Développer",
+    "helpGrowBody": "Faire venir les joueurs, les fidéliser et bâtir une communauté qui survit au-delà de la semaine de lancement.",
+    "helpMonetizeTitle": "Monétiser",
+    "helpMonetizeBody": "Des boutiques Tebex qui vendent, des packages conformes et des prix qui ne laissent pas d'argent sur la table.",
+    "forTitle": "Pour qui c'est",
+    "forItem1": "Les propriétaires de serveurs qui veulent une ville qui tourne proprement et fidélise les joueurs",
+    "forItem2": "Les développeurs qui veulent publier et vendre des scripts sur Tebex",
+    "forItem3": "Les entrepreneurs qui traitent FiveM comme une vraie entreprise",
+    "forItem4": "Quiconque en a assez de deviner à travers des tutoriels aléatoires",
+    "notForTitle": "Pour qui ce n'est pas",
+    "notForItem1": "Quiconque cherche un serveur clé en main sans aucune implication",
+    "notForItem2": "Les personnes qui attendent des joueurs ou des revenus garantis",
+    "notForItem3": "Les projets liés aux cheats, exploits ou leaks",
+    "notForItem4": "Quiconque n'est pas prêt à fournir un travail hebdomadaire sur son propre projet",
+    "teamTitle": "Avec qui vous travaillez",
+    "teamName": "Kishi",
+    "teamRole": "Mentor Principal",
+    "teamBody1": "Kishi dirige le volet coaching et examine personnellement chaque candidature Enterprise. Il a construit les systèmes derrière Quasar Store et enseigne désormais le même manuel aux membres : décisions de framework, curation du stack de scripts, opérations de lancement et monétisation Tebex.",
+    "teamBody2": "L'équipe Quasar plus large s'occupe du développement des scripts, des audits et de la boutique. Quand votre projet a besoin d'un spécialiste, c'est lui qui le prend en charge.",
+    "honestTitle": "La partie honnête",
+    "honestBody": "Nous ne garantissons ni joueurs, ni revenus, ni une soirée de lancement bondée. Personne ne le peut honnêtement. Ce que nous garantissons, c'est le système : des prochaines étapes claires, de vraies relectures de votre travail et des réponses de personnes qui gèrent des projets FiveM chaque jour. Les résultats dépendent du travail que vous fournissez.",
+    "contactTitle": "Des questions avant de commencer ?",
+    "contactSubtitle": "Nous répondons sous 24 heures, membres ou non.",
+    "contactCta": "Contactez-nous",
+    "startHereCta": "Nouveau ici ? Commencez ici"
+  },
+  "forServerOwners": {
+    "eyebrow": "Pour les propriétaires de serveurs",
+    "heroTitle": "Diagnostiquez votre serveur FiveM. Choisissez ensuite qui effectue les corrections.",
+    "heroSubtitle": "Un parcours structuré pour les propriétaires qui veulent arrêter de deviner : faites lire la stack, suivez un plan écrit ou confiez un périmètre convenu à l'équipe.",
+    "heroCta": "Vérifiez si c'est fait pour vous",
+    "painEyebrow": "Ça vous parle ?",
+    "pain1": "Votre serveur plante chaque fois que vous ajoutez un nouveau script, et vous n'avez aucune idée pourquoi.",
+    "pain2": "Vous avez lancé il y a des semaines mais le nombre de joueurs reste à 0. Le Discord est silencieux.",
+    "pain3": "Vous payez 30 à 60 $/mois d'hébergement pour un serveur où personne ne joue.",
+    "pain4": "Vous avez suivi 40 tutoriels YouTube et votre serveur est un Frankenstein de configurations cassées.",
+    "painClosing": "Ce n'est pas votre faute. YouTube vous apprend quoi installer, pas comment construire un serveur sur lequel les joueurs reviennent vraiment. Vous avez besoin d'un système, pas de davantage de tutoriels aléatoires.",
+    "outcomesEyebrow": "Ce qui change quand vous suivez le système",
+    "outcome1Metric": "7 jours",
+    "outcome1Label": "pour un serveur en ligne",
+    "outcome1Desc": "Configuré, optimisé et accueillant des joueurs.",
+    "outcome2Metric": "30 jours",
+    "outcome2Label": "pour une boutique Tebex en ligne",
+    "outcome2Desc": "Votre boutique est configurée, conforme et prête.",
+    "outcome3Metric": "90 jours",
+    "outcome3Label": "pour une communauté qui reste",
+    "outcome3Desc": "Une vraie communauté. De la fidélisation. Une croissance par le bouche-à-oreille.",
+    "outcomesClosing": "Votre seul travail : être présent et suivre les étapes. Le système se charge des incertitudes.",
+    "testimonialName": "Grady",
+    "testimonialRole": "Propriétaire de serveur FiveM",
+    "testimonialQuote": "Du grand art et je suis impressionné. Des tonnes d'infos, présentées clairement et avec un objectif. De la vraie valeur.",
+    "guaranteeTitle": "La Garantie Ship It",
+    "guaranteeBody": "Sur Elite, nous soutenons votre build avec votre feuille de route initiale, des revues et des réponses directes dans des délais définis. Sur Enterprise, notre équipe construit et livre le serveur convenu, sans frais supplémentaires si la livraison glisse de notre côté. Builder est en libre-service. Annulez quand vous voulez ; la communauté et les guides pas à pas vous font avancer.",
+    "pricingEyebrow": "Tarifs simples. Annulez quand vous voulez.",
+    "builderTitle": "Builder",
+    "builderDesc": "Tout ce dont vous avez besoin pour lancer et faire grandir.",
+    "builderPriceNote": "Facturé annuellement à 344,99 $",
+    "builderCta": "Commencez avec Builder",
+    "eliteTitle": "Elite",
+    "eliteBadge": "Le plus populaire",
+    "eliteDesc": "Support prioritaire, relectures de code, mentorat en tête-à-tête.",
+    "elitePriceNote": "Facturé annuellement à 518,99 $",
+    "eliteCta": "Rejoindre Elite",
+    "perMonth": "/mois",
+    "finalTitle": "Arrêtez de payer pour un serveur vide.",
+    "finalSubtitle": "Vous êtes à 7 jours d'un serveur sur lequel les joueurs restent vraiment. Le système fonctionne, il vous suffit de commencer.",
+    "finalCta": "Faites le quiz de 60 secondes"
+  },
+  "forDevelopers": {
+    "eyebrow": "Pour les développeurs",
+    "heroTitle": "Créez des scripts que les acheteurs veulent. Livrez plus vite. Publiez sur Tebex en toute confiance.",
+    "heroSubtitle": "Le système derrière plus de 60 000 scripts vendus, désormais disponible sous forme de formation structurée avec relecture de code par des experts.",
+    "heroCta": "Vérifiez si c'est fait pour vous",
+    "painEyebrow": "Ça vous parle ?",
+    "pain1": "Vous avez créé un script mais vous n'avez aucune idée du prix à fixer. 5 $ ? 25 $ ? Vous choisissez un chiffre et vous croisez les doigts.",
+    "pain2": "Votre script est en ligne depuis des mois et personne ne le télécharge. Vous êtes invisible.",
+    "pain3": "Vous savez coder, mais le marketing ? Les vignettes ? L'optimisation de la boutique ? Personne ne vous a appris ça.",
+    "pain4": "Vous voyez d'autres devs publier des scripts soignés et populaires et vous vous demandez ce qu'ils savent que vous ignorez.",
+    "painClosing": "Ce n'est pas votre faute. Savoir coder ne se traduit pas automatiquement par un script que les gens adoptent. Vous avez besoin d'un système qui relie ce que vous construisez à ce que les acheteurs veulent vraiment.",
+    "outcomesEyebrow": "Ce qui change quand vous suivez le système",
+    "outcome1Metric": "48 heures",
+    "outcome1Label": "pour le premier script fonctionnel",
+    "outcome1Desc": "Du modèle au testé, prêt à être mis en ligne.",
+    "outcome2Metric": "30 jours",
+    "outcome2Label": "pour un script publié et soigné",
+    "outcome2Desc": "Votre fiche est soignée, son prix est fixé et elle est facile à trouver.",
+    "outcome3Metric": "Reproductible",
+    "outcome3Label": "un système que vous appliquez à chaque script",
+    "outcome3Desc": "La même méthode de publication fonctionne sur votre prochain script, puis le suivant.",
+    "outcomesClosing": "Votre seul travail : écrire du code et suivre la checklist. Vous apprenez à fixer le prix, à positionner et à soigner une fiche, comme l'équipe derrière plus de 60 000 scripts vendus.",
+    "testimonialName": "Tom",
+    "testimonialRole": "Développeur Lua",
+    "testimonialQuote": "J'ai terminé le cours avec beaucoup plus de connaissances. Professeur formidable, qui explique de la manière la plus simple possible.",
+    "guaranteeTitle": "La Garantie Ship It",
+    "guaranteeBody": "Sur Elite, nous soutenons votre travail de scripts avec des revues de code, des réponses directes et votre feuille de route dans des délais définis. Sur Enterprise, notre équipe construit et livre le script convenu, avec le code source à vous pour toujours. Builder est en libre-service. Annulez quand vous voulez ; la communauté et les revues de code vous font avancer.",
+    "pricingEyebrow": "Tarifs simples. Annulez quand vous voulez.",
+    "builderTitle": "Builder",
+    "builderDesc": "Des cours, des modèles et le système complet du script au lancement.",
+    "builderPriceNote": "Facturé annuellement à 344,99 $",
+    "builderCta": "Commencez avec Builder",
+    "eliteTitle": "Elite",
+    "eliteBadge": "Le plus populaire",
+    "eliteDesc": "Relectures de code prioritaires, mentorat en tête-à-tête, stratégie Tebex avancée.",
+    "elitePriceNote": "Facturé annuellement à 518,99 $",
+    "eliteCta": "Rejoindre Elite",
+    "perMonth": "/mois",
+    "finalTitle": "Votre code mérite d'être livré.",
+    "finalSubtitle": "Vous êtes à 48 heures d'un script prêt à être publié. Le système fonctionne, il vous suffit de commencer.",
+    "finalCta": "Faites le quiz de 60 secondes"
+  },
+  "commandCenter": {
+    "chrome": {
+      "ariaLabel": "Votre ville FiveM en cours de construction en direct la nuit par l'équipe d'opérateurs Quasar",
+      "live": "En direct",
+      "serverName": "Votre serveur",
+      "opsAriaLabel": "Opérateurs Quasar sur votre construction"
+    },
+    "screen": {
+      "imgAlt": "FiveM Coach - construisez et développez votre serveur FiveM",
+      "cta": "Obtenir mon plan"
+    }
+  },
+  "helpLevel": {
+    "eyebrow": "Le niveau d'aide que vous voulez",
+    "headline": "Trois façons de travailler avec nous.",
+    "sub": "Faites-le vous-même, faites-le avec notre équipe qui vous guide, ou laissez notre équipe faire le travail. Builder et Elite sont des plans mensuels. Enterprise est un projet unique, cadré et chiffré à part.",
+    "badgeRecommended": "La plupart des proprietaires commencent ici",
+    "badgePremium": "Réalisé par nous, de bout en bout",
+    "cta": "Obtenir mon plan",
+    "visuals": {
+      "diy": {
+        "row1": "Bases de Lua",
+        "row3": "Premier lancement"
+      },
+      "withus": {
+        "flagA": "pic de lag",
+        "flagB": "2 conflits"
+      },
+      "foryou": {
+        "task1": "Framework verrouille",
+        "task2": "Conflits corriges",
+        "task3": "Plan de lancement"
+      }
+    },
+    "paths": {
+      "diy": {
+        "tier": "Builder",
+        "title": "Le faire soi-meme",
+        "statement": "Je construis seul et je veux que le systeme m'oriente correctement.",
+        "promise": "Des guides, des modèles et votre propre feuille de route, plus la communauté des membres, pour construire à votre rythme.",
+        "inside1": "Guides et modèles",
+        "inside2": "Feuille de route etape par etape",
+        "inside3": "Communauté des membres"
+      },
+      "withus": {
+        "tier": "Elite",
+        "title": "Le construire avec nous",
+        "statement": "Je construis maintenant et je veux l'équipe sur chaque décision.",
+        "promise": "Demandez ce que vous voulez à nos développeurs ou à notre équipe croissance et obtenez une réponse en moins de 24 heures du lundi au vendredi. Votre feuille de route 48 heures après le kickoff, des sessions en direct chaque mois, et des revues pendant que vous construisez.",
+        "inside1": "Demandez a l'equipe, reponses en moins de 24h lun-ven",
+        "inside2": "Feuille de route 48h apres le lancement, mise a jour chaque trimestre",
+        "inside3": "Sessions en direct mensuelles avec l'equipe",
+        "secondary": "ou lancez un Server Checkup gratuit"
+      },
+      "foryou": {
+        "tier": "Enterprise",
+        "title": "Faites-le construire pour vous",
+        "statement": "Je veux que l'equipe construise tout le serveur pour moi.",
+        "promise": "Nos développeurs seniors installent, configurent, habillent et lancent votre serveur pour vous. Projet unique.",
+        "inside1": "Construction + lancement complets",
+        "inside2": "Développeurs seniors",
+        "inside3": "Planification du lancement"
+      }
+    }
+  },
+  "onboarding": {
+    "eyebrow": "Comment ca marche",
+    "heading": "Diagnostic, feuille de route, construction, lancement.",
+    "subhead": "Chaque étape se termine par quelque chose de concret, pour que vous sachiez toujours où en est votre build.",
+    "steps": {
+      "step1": {
+        "day": "Jour 1",
+        "title": "Diagnostic",
+        "body": "Nous examinons votre serveur, votre stack, votre framework et son etat actuel.",
+        "outcome": "Verdict honnete"
+      },
+      "step2": {
+        "day": "Jour 2-3",
+        "title": "Feuille de route",
+        "body": "Vous recevez le plan, les priorites et ce qu'il faut corriger en premier.",
+        "outcome": "Votre feuille de route"
+      },
+      "step3": {
+        "day": "Semaine 1-3",
+        "title": "Construction",
+        "body": "Nous le construisons avec vous, examinons chaque changement et vous accompagnons jusqu'au lancement.",
+        "outcome": "Serveur bien construit"
+      },
+      "step4": {
+        "day": "Lancement",
+        "title": "Lancement",
+        "body": "Stable, testé et prêt avant l'ouverture au public. Ce qui se passe après le lancement dépend de vous.",
+        "outcome": "En ligne et pret"
+      }
+    },
+    "launch": {
+      "live": "EN DIRECT",
+      "full": "COMPLET",
+      "lobby": "LOBBY"
+    }
+  },
+  "planFinder": {
+    "eyebrow": "Trouvez votre plan",
+    "heading": "Obtenez votre feuille de route FiveM personnalisée.",
+    "subheading": "Répondez à quelques questions sur votre serveur et votre objectif. Nous évaluons votre stack, identifions vos principaux risques et vous montrons le plan qui convient, ici même. Gratuit, et nous vous envoyons une copie par e-mail."
+  },
+  "pricingPaths": {
+    "eyebrow": "Tarifs",
+    "heading": "Après le X-Ray : qui effectue les corrections ?",
+    "subheading": "Choisissez ce que vous venez faire, puis le niveau d'aide que vous voulez : vous le construisez, nous le construisons avec vous, ou nous le construisons pour vous.",
+    "goal": {
+      "label": "Que venez-vous faire ici ?",
+      "serverOwner": "Gérer un serveur",
+      "developer": "Créer et vendre des scripts"
+    },
+    "currency": {
+      "ariaLabel": "Devise"
+    },
+    "help": {
+      "fitQuestion": "Toujours pas sur de ce qui te convient ?"
+    },
+    "common": {
+      "bookACall": "Réservez un appel"
+    },
+    "plans": {
+      "learn": {
+        "name": "Builder",
+        "tag": "Faites-le vous-même",
+        "outcome": "Vous le faites, avec le système.",
+        "outcomeDev": "Sortez vous-même des scripts que les gens paient.",
+        "cta": "Démarrer Builder",
+        "highlights": [
+          "D'un dossier vide à un serveur qui tourne : QBCore, txAdmin, base de données",
+          "Remplissez votre ville : voitures, armes, vêtements, intérieurs MLO, sans lag",
+          "Arrêtez les tricheurs, corrigez les erreurs, survivez aux DDoS",
+          "150+ guides dans l'ordre de construction, la prochaine étape à l'écran",
+          "Bloqué ? Un développeur Quasar répond dans Dev Help"
+        ],
+        "highlightsDev": [
+          "Apprenez Lua en construisant, de la première ligne à la vente sur Tebex",
+          "Maîtrisez les événements, callbacks, l'état et les données sauvegardées",
+          "97 leçons dans l'ordre, avec des projets de contrôle : un script de job, un menu NUI, une ressource vendable",
+          "Skill Path sur votre tableau de bord, la prochaine leçon en attente",
+          "Bloqué ? Un développeur Quasar répond dans Dev Help"
+        ]
+      },
+      "build": {
+        "name": "Elite",
+        "tag": "Fait avec vous",
+        "outcome": "Vous construisez, avec notre équipe à vos côtés. Votre feuille de route, des réponses directes et des revues pendant que vous construisez.",
+        "outcomeDev": "Vous construisez et vendez des scripts, avec nos développeurs à vos côtés. Votre feuille de route, des revues de code et des réponses directes pendant que vous construisez.",
+        "cta": "Rejoindre Elite",
+        "highlights": [
+          "Tout ce qui est dans Builder, plus l'équipe Quasar à votre disposition",
+          "Demandez à l'équipe tout ce que vous voulez : quoi construire, quoi acheter, quoi éviter, pourquoi les joueurs partent. Réponse en moins de 24h du lundi au vendredi",
+          "Nous planifions votre projet, puis rédigeons votre feuille de route en moins de 48h",
+          "Mise à jour trimestrielle de la feuille de route, toujours à jour",
+          "Événements EN DIRECT mensuels Elite : développement, marketing, construction de serveurs, IA"
+        ],
+        "highlightsDev": [
+          "Tout ce qui est dans Builder, plus l'équipe Quasar à votre disposition",
+          "Demandez tout à nos développeurs : pourquoi ça casse, le bon pattern, ce qui se vend. Réponse en moins de 24h du lundi au vendredi",
+          "Nous planifions votre projet, puis rédigeons votre feuille de route en moins de 48h",
+          "Mise à jour trimestrielle de la feuille de route, toujours à jour",
+          "Événements EN DIRECT mensuels Elite : scripts, IA, vibecoding, tests"
+        ]
+      },
+      "scale": {
+        "name": "Enterprise",
+        "tag": "Fait pour vous",
+        "outcome": "Nous construisons votre serveur du début à la fin. Vous possédez chaque partie.",
+        "outcomeDev": "Nous construisons votre script de zéro. Le code source vous appartient, pour toujours.",
+        "cta": "Construisez-le pour moi",
+        "highlights": [
+          "Notre équipe senior construit sur votre serveur",
+          "Architecture + configuration du flux de développement",
+          "Systèmes personnalisés + monétisation intégrée"
+        ]
+      }
+    },
+    "step": {
+      "label": "Étape {n}"
+    },
+    "crown": {
+      "recommended": "Recommandé",
+      "bestForGrowing": "Idéal pour les serveurs en croissance"
+    },
+    "config": {
+      "buildPackageAriaLabel": "Choisissez votre forfait de construction",
+      "billingAriaLabel": "Fréquence de facturation",
+      "monthly": "Mensuel",
+      "yearly": "Annuel",
+      "lifetime": "À vie",
+      "billingLabel": "Facturation"
+    },
+    "enterpriseShort": {
+      "base": "Base",
+      "branded": "Branded",
+      "custom": "Custom"
+    },
+    "hours": {
+      "paymentModel": "un paiement, à l'avance, sans abonnement",
+      "valueLine": "Comprend {value} de services si achetés séparément"
+    },
+    "billing": {
+      "monthlyCadence": "/ mois",
+      "yearlyCadence": "/ mois",
+      "lifetimeCadence": "paiement unique",
+      "pauseOrCancel": "Suspendez ou annulez à tout moment",
+      "billedAnnuallySavings": "Facturé annuellement, {amount} de moins que mensuel",
+      "billedAnnually": "Facturé annuellement",
+      "payOnceForever": "Payez une fois, utilisez-le pour toujours",
+      "saveChip": "Économisez {pct}%",
+      "breakEvenChip": "Rentabilisé en {months} mois"
+    },
+    "seal": {
+      "scriptShips": "Nous construisons jusqu'à livrer le script convenu",
+      "serverLive": "Nous construisons jusqu'à livrer le serveur convenu",
+      "eliteScript": "Votre feuille de route, des revues de code et des réponses pendant que vous construisez",
+      "eliteServer": "Votre feuille de route, des revues et des réponses pendant que vous construisez"
+    },
+    "enterpriseTeam": {
+      "developerQuestion": "Des questions sur votre script sur mesure ? Réservez un appel",
+      "ownerQuestion": "Des questions sur la construction de votre serveur ? Réservez un appel"
+    },
+    "checks": {
+      "everythingIn": "Tout ce qui est dans {source}, et",
+      "whatsInside": "Ce qui est inclus",
+      "ariaLabel": "Points forts de {name}"
+    },
+    "bonuses": {
+      "head": "Bonus inclus",
+      "topBonus": "Bonus principal",
+      "notOnMonthly": "Pas sur le mensuel",
+      "yearlyAndLifetime": "Annuel et À vie",
+      "ariaLabel": "Bonus de {name}"
+    },
+    "compare": {
+      "eyebrow": "Comparez tous les plans",
+      "subhead": "Tout ce qui est inclus dans chaque plan, ligne par ligne. Sans petits caractères.",
+      "featureLabel": "Fonctionnalité",
+      "included": "Inclus",
+      "notIncluded": "Non inclus",
+      "groups": {
+        "foundation": "Construisez les fondations",
+        "expertEyes": "Un regard expert sur votre serveur réel",
+        "team": "Notre équipe dans votre construction"
+      },
+      "rows": {
+        "guides": {
+          "label": "150+ guides et vidéos étape par étape, sur chaque parcours de construction"
+        },
+        "devHelp": {
+          "label": "Canal Dev Help : erreurs, décisions, conseils"
+        },
+        "community": {
+          "label": "Accès à la communauté des opérateurs"
+        },
+        "anticheat": {
+          "label": "Tarif membre pour ZeroTrust Anticheat"
+        },
+        "giveaways": {
+          "label": "Tirages au sort mensuels pour les membres"
+        },
+        "kickoff": {
+          "label": "Appel de lancement + feuille de route rédigée en moins de 48h"
+        },
+        "roadmapRefresh": {
+          "label": "Mise à jour trimestrielle de la feuille de route",
+          "s": "3 premiers mois"
+        },
+        "directSupport": {
+          "label": "Support direct",
+          "l": "Canal Dev Help",
+          "b": "Demandez à l'équipe, en moins de 24h du lundi au vendredi",
+          "s": "Groupe d'équipe privé"
+        },
+        "liveSessions": {
+          "label": "Sessions en direct Elite + tous les replays"
+        },
+        "retention": {
+          "label": "Système de Communauté et de Rétention",
+          "b": "Conseils",
+          "s": "Inclus, Branded + Custom"
+        },
+        "launchPlanning": {
+          "label": "Planification du lancement",
+          "b": "Planification",
+          "s": "Opérations de lancement complètes"
+        },
+        "monetization": {
+          "label": "Monétisation",
+          "b": "Plan écrit",
+          "s": "Plan + systèmes construits pour vous"
+        },
+        "installConfigure": {
+          "label": "Nous installons et configurons votre serveur"
+        },
+        "weeklyFollowups": {
+          "label": "Suivis hebdomadaires + groupe d'équipe privé"
+        },
+        "customBranding": {
+          "label": "Image de marque personnalisée",
+          "s": "Branded + Custom uniquement"
+        },
+        "devBudget": {
+          "label": "Budget de développement personnalisé",
+          "s": "Custom : ~2 scripts larges + 1 moyen"
+        },
+        "extraScripts": {
+          "label": "Scripts supplémentaires au-delà du budget",
+          "s": "Extensions Script Build, prix indiqué à l'avance"
+        },
+        "responseTime": {
+          "label": "Temps de réponse du support",
+          "l": "24-48h, du lundi au vendredi",
+          "b": "Moins de 24h, prioritaire",
+          "s": "Suivis hebdomadaires"
+        },
+        "operatorSupport": {
+          "label": "30 jours de support opérateur après la livraison"
+        },
+        "scriptsPricing": {
+          "label": "Scripts Quasar Store : 15% de remise"
+        }
+      },
+      "footnote": "Enterprise est un paiement unique, réalisé pour vous, délimité à votre objectif. Le budget de développement Custom est défini ensemble lors de votre appel de lancement ; tout ce qui dépasse est une extension Script Build, au prix indiqué à l'avance. Jamais illimité, jamais de périmètre surprise."
+    },
+    "membershipBadge": {
+      "builder": "BUILDER",
+      "elite": "ELITE",
+      "enterprise": "ENTERPRISE"
+    },
+    "services": {
+      "line": "Besoin d'une chose precise, construite ou maintenue ? Les developpements de scripts, les revues et la maintenance du serveur sont dans les services.",
+      "cta": "Voir les services"
+    },
+    "fc": {
+      "bestValue": "Meilleur rapport",
+      "mostPopular": "Le plus choisi",
+      "oneTime": "paiement unique",
+      "perMonth": "/ mois",
+      "includedLabel": "Inclus",
+      "billingNote": {
+        "monthly": "Facturé chaque mois, annule quand tu veux",
+        "yearly": "Facturé une fois par an",
+        "lifetime": "Un paiement, sans renouvellement"
+      },
+      "badges": {
+        "off5": "5% de remise",
+        "off10": "10% de remise",
+        "entered": "Tu participes",
+        "included": "Inclus",
+        "eliteAndUp": "À partir d'Elite",
+        "off15": "15% de remise"
+      },
+      "included": {
+        "memberStore": "Services dans la boutique membre",
+        "giveaway": "Tirage de scripts chaque mois",
+        "anticheat": "Anticheat au tarif membre",
+        "quasarScripts": "Scripts Quasar Store"
+      },
+      "scopes": {
+        "base": {
+          "label": "Base",
+          "deliverable": "Build standard, installé et testé"
+        },
+        "branded": {
+          "label": "Marqué",
+          "deliverable": "Tes couleurs, ton logo et tes noms dans l'interface"
+        },
+        "custom": {
+          "label": "Sur mesure",
+          "deliverable": "Scripts et systèmes pour ton concept"
+        }
+      },
+      "plans": {
+        "learn": {
+          "who": "Tu as les heures. Il te manque le bon ordre pour avancer.",
+          "inherit": "Ce que tu obtiens",
+          "chips": {
+            "youBuild": "Tu construis",
+            "replies48": "Réponses en 24-48h",
+            "youShip": "Tu publies",
+            "firstListing": "Ta première fiche en ligne"
+          },
+          "features": {
+            "guides": "150+ guides, dans l'ordre où tu en as besoin",
+            "coreSetup": "txAdmin, MySQL et scripts de base configurés",
+            "noPlan": "Pas de plan écrit pour ton serveur",
+            "exportsConfig": "Exports, config et versioning, faits correctement",
+            "tebexListing": "Fiche Tebex et licences configurées",
+            "noCodeReview": "Pas de revue de ton propre code",
             "cityContent": "Voitures, armes, vêtements et MLOs, sans lag",
             "devHelp": "Un dev Quasar répond dans Dev Help"
           },

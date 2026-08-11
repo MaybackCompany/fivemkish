@@ -370,7 +370,69 @@ spawnnpc a_m_y_business_03
 [qu_spawning_entities_safely] spawned ped 218   (F8 client console)
 </ExpectedOutput>
 
-Walk the path. `source` is the server id of the player who ran the command; `args[1]` is the word they typed after it. `source == 0` means the command came from the server console, where there is no player and no ped to spawn near, so you reject it. The `RegisterCommand` third argument is `true` here, marking the command **restricted**: state-changing commands that spawn things into the world should require an ACE permission so any player cannot flood the map (the server console always bypasses the check). `getCharName` resolves the framework once at startup from a convar instead of guessing, so the same file works on ESX or QBCore. The validated request then crosses the wire wi…1023 tokens truncated…dles** so you can delete entities this session and clean up on restart; it is meant to be wiped. The `qu_spawned_peds` row is a **durable record** keyed by a stable identifier so the scene can be rebuilt after a restart. A ped system needs both: the registry for clean teardown now, the database for persistence later.
+Walk the path. `source` is the server id of the player who ran the command; `args[1]` is the word they typed after it. `source == 0` means the command came from the server console, where there is no player and no ped to spawn near, so you reject it. The `RegisterCommand` third argument is `true` here, marking the command **restricted**: state-changing commands that spawn things into the world should require an ACE permission so any player cannot flood the map (the server console always bypasses the check). `getCharName` resolves the framework once at startup from a convar instead of guessing, so the same file works on ESX or QBCore. The validated request then crosses the wire with `TriggerClientEvent('qu:spawnNpc', source, model)`, and the client's `RegisterNetEvent` runs the same load-then-create-then-register sequence you already know, dropping the new handle into the same `objects` registry so `clearboxes` and `onResourceStop` clean it up for free.
+
+<Callout variant="warn" title="Use the modern framework accessors, not the old ones">
+  Older guides (including the Feb 2025 source this lesson is built from) initialise ESX with `ESX = exports['es_extended']:getSharedObject()` and never validate the source. On es_extended 1.13.5 the modern accessor is `ESX.GetPlayerFromId(src)` for the player object, and `xPlayer.getName()` / `xPlayer.getAccount('money').money` for character data. On QBCore it is `exports['qb-core']:GetCoreObject()` then `QBCore.Functions.GetPlayer(src)`, with the character's first name at `PlayerData.charinfo.firstname` (note `PlayerData.name` is the account name, a different field). Resolve the framework from a convar once at boot, not per-command.
+</Callout>
+
+### Persisting spawns to the database
+
+The `objects` registry lives in memory. The moment the resource restarts, `onResourceStop` clears every ped and the registry is empty again, which is exactly what you want for *live* entities. But a real ped system usually wants a **record** that survives restarts: which player placed which ped, where, so you can respawn the scene next boot. That record belongs in the database, not in a Lua table. This is the SQL half the topic is named for.
+
+Use oxmysql, the maintained MySQL layer for FiveM. First create the table once, in your database tool (the **HeidiSQL query tab**, not any in-game console):
+
+```sql
+CREATE TABLE IF NOT EXISTS qu_spawned_peds (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    owner_license VARCHAR(64) NOT NULL,
+    model VARCHAR(64) NOT NULL,
+    pos_x DOUBLE NOT NULL,
+    pos_y DOUBLE NOT NULL,
+    pos_z DOUBLE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+Then wire oxmysql into the manifest and record each spawn from the server. Update `fxmanifest.lua`:
+
+```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+server_script '@oxmysql/lib/MySQL.lua'
+server_script 'server.lua'
+
+dependencies {
+    'oxmysql'
+}
+```
+
+The server already knows who ran the command. Read the player's most stable identifier and insert a row inside the `spawnnpc` handler, right after you validate the model:
+
+```lua
+local license = GetPlayerIdentifierByType(source, 'license')
+if not license then
+    print('[qu_spawning_entities_safely] no license identifier for source ' .. source)
+    return
+end
+
+MySQL.insert.await(
+    'INSERT INTO qu_spawned_peds (owner_license, model, pos_x, pos_y, pos_z) VALUES (?, ?, ?, ?, ?)',
+    { license, model, 0.0, 0.0, 0.0 }
+)
+print('[qu_spawning_entities_safely] recorded ped for ' .. license)
+```
+
+<ExpectedOutput>
+[qu_spawning_entities_safely] recorded ped for license:1a2b3c4d5e6f7a8b9c0d   (server console)
+</ExpectedOutput>
+
+Every line carries a reason. `GetPlayerIdentifierByType(source, 'license')` asks the server for one specific identifier rather than walking the whole list; `license` is account-changeable but always present, so it is a reasonable owner key for a teaching record (for bans Cfx recommends `fivem:` instead). `MySQL.insert.await` runs the INSERT and pauses this command handler until the database answers, which is safe because command handlers run in a coroutine. The `?` marks are **placeholders**: oxmysql substitutes the values from the second table safely, so a model name like `a_m_y'; DROP TABLE` is treated as data, never as SQL. **Never** build the query by gluing strings together with `..`; that is the SQL-injection hole the source guide leaves wide open. The position values are stubbed to `0.0` here because the server does not know the client's coordinates yet; in the exercise you send them back from the client so the row stores where the ped actually landed.
+
+<Callout variant="info" title="Memory registry and database row do different jobs">
+  Keep the two straight. The `objects` table tracks **live handles** so you can delete entities this session and clean up on restart; it is meant to be wiped. The `qu_spawned_peds` row is a **durable record** keyed by a stable identifier so the scene can be rebuilt after a restart. A ped system needs both: the registry for clean teardown now, the database for persistence later.
 </Callout>
 
 ### When you reach for this pattern

@@ -812,7 +812,166 @@
         width: 54px;
         height: 54px;
         place-items: center;
-        border: 1px solid oklch(0.98 0.004 78 / …976 tokens truncated…      box-shadow: 0 18px 60px oklch(0.16 0.02 70 / 0.12);
+        border: 1px solid oklch(0.98 0.004 78 / 0.28);
+        border-radius: 18px;
+        background: oklch(0.98 0.004 78 / 0.12);
+        color: oklch(0.98 0.004 78);
+        cursor: pointer;
+        transition:
+          transform 240ms var(--ease),
+          background 240ms var(--ease);
+      }
+
+      .play-button:hover {
+        background: oklch(0.98 0.004 78 / 0.18);
+        transform: translateY(-1px);
+      }
+
+      .film-title {
+        margin: 0;
+        font-family: "Avalance", Geist, "Geist Sans", ui-sans-serif, system-ui, sans-serif;
+        font-size: 26px;
+        font-weight: 650;
+        letter-spacing: -0.025em;
+        line-height: 1.05;
+      }
+
+      .film-copy {
+        margin: 0;
+        color: oklch(0.84 0.018 218);
+        font-size: 13px;
+        font-weight: 520;
+        line-height: 1.5;
+      }
+
+      .film-status {
+        display: inline-flex;
+        width: fit-content;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid oklch(0.86 0.05 218 / 0.24);
+        border-radius: 999px;
+        background: oklch(0.22 0.035 225 / 0.84);
+        padding: 8px 10px;
+        color: oklch(0.88 0.03 218);
+        font-family: "Geist Mono", "SF Mono", ui-monospace, monospace;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .sketch-panel {
+        padding: 20px;
+      }
+
+      .sketch-header {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .sketch-header p {
+        margin: 0;
+      }
+
+      .sketch-kicker {
+        color: var(--accent-strong);
+        font-family: "Geist Mono", "SF Mono", ui-monospace, monospace;
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .sketch-title {
+        margin-top: 5px;
+        color: var(--ink);
+        font-family: "Avalance", Geist, "Geist Sans", ui-sans-serif, system-ui, sans-serif;
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+
+      .sketch-badge {
+        border: 1px solid oklch(0.80 0.05 218);
+        border-radius: 999px;
+        background: var(--accent-soft);
+        padding: 7px 10px;
+        color: var(--accent-strong);
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .sketch-map {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        gap: 10px;
+        align-items: center;
+        margin-top: 18px;
+      }
+
+      .sketch-node {
+        min-height: 96px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: oklch(0.988 0.004 78);
+        padding: 14px;
+      }
+
+      .sketch-node strong {
+        display: block;
+        color: var(--ink);
+        font-size: 13px;
+        letter-spacing: -0.015em;
+      }
+
+      .sketch-node span {
+        display: block;
+        margin-top: 7px;
+        color: var(--quiet);
+        font-size: 11px;
+        font-weight: 560;
+        line-height: 1.42;
+      }
+
+      .node-bad {
+        background: oklch(0.98 0.008 30);
+      }
+
+      .node-good {
+        border-color: oklch(0.78 0.05 218);
+        background: oklch(0.97 0.018 218);
+      }
+
+      .sketch-arrow {
+        color: oklch(0.62 0.08 218);
+      }
+
+      .cookie-banner {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 20;
+        display: none;
+        width: min(420px, calc(100% - 36px));
+        border: 1px solid oklch(0.22 0.016 70 / 0.12);
+        border-radius: 18px;
+        background: oklch(0.992 0.004 78 / 0.96);
+        padding: 16px;
+        color: var(--ink);
+        box-shadow: 0 18px 60px oklch(0.16 0.02 70 / 0.12);
       }
 
       .cookie-banner.is-visible {
