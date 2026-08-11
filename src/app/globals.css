@@ -491,7 +491,51 @@
 
   /* Typography — display/header utilities read the SAME Geist stack as
      tokens.css (which is imported above, so --font-sans is already defined by
-     the time this @theme block resolves). Space Grotesk was remove…680 tokens truncated…rm: scale(0.9) translateY(8px);
+     the time this @theme block resolves). Space Grotesk was removed 2026-07-26;
+     one readable family sitewide. */
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-display-stack);
+  --font-display: var(--font-display-stack);
+
+  /*
+   * NOTE: We do NOT override --text-sm through --text-4xl, --spacing-*,
+   * --radius-*, or --shadow-* in @theme. Doing so collides with Tailwind
+   * CSS 4's built-in scale and breaks utilities like max-w-2xl, text-sm
+   * line-height, etc. Only ADD new tokens that don't exist in TW4.
+   *
+   * The fluid toke…377 tokens truncated…  from {
+    transform: translateX(0);
+    }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+    }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+    }
+  }
+}
+
+/* -----------------------------------------------------------------
+   7. Keyframes
+   ----------------------------------------------------------------- */
+@keyframes chat-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 oklch(0.75 0.16 70 / 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 12px oklch(0.75 0.16 70 / 0);
+  }
+}
+
+@keyframes chat-open {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(8px);
   }
   to {
     opacity: 1;

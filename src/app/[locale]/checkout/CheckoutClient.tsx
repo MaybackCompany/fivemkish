@@ -491,7 +491,19 @@ function CheckoutContent() {
   const [intakeGoals, setIntakeGoals] = useState("");
   const [intakeLanguage, setIntakeLanguage] = useState("");
   const [intakeTimezone, setIntakeTimezone] = useState("");
-  const [intakeAvaila…22195 tokens truncated…your order…
+  const [intakeAvailability, setIntakeAvailability] = useState("");
+  const [intakeTeamSize, setIntakeTeamSize] = useState("");
+  const [intakeProject, setIntakeProject] = useState("");
+  const [intakeSubmitting, setIntakeSubmitting] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  // Authed buyer whose User.email is empty (OAuth signup with no provider email).
+  // The guest step-1 capture is auto-skipped fo…21476 tokens truncated…&& checkoutState.status === "switching" && checkoutState.clientSecret && (
+                      <div className="relative">
+                        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/70 backdrop-blur-sm">
+                          <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Updating your order…
                           </div>
                         </div>
                         <div className="pointer-events-none opacity-40">

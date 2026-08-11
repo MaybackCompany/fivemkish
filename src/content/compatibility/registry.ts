@@ -315,7 +315,14 @@ end)`,
     versionTimeline: [
       { label: "qbx_core initial release", year: 2023, notes: "Fork from QBCore with ox_lib + ox_inventory required." },
       { label: "Stabilization (2024)", year: 2024, notes: "Resource ecosystem grew, qbx_* parallel resources matured." },
-      { label: "QBox today", year: 2026, notes: "Production-ready for greenfield, ongoing port wor…2281 tokens truncated…d"],
+      { label: "QBox today", year: 2026, notes: "Production-ready for greenfield, ongoing port work for popular QBCore resources." },
+    ],
+    commonPitfalls: [
+      {
+        title: "Know what the qb-core bridge does and doesn't cover",
+        body: "Qbox ships a built-in qb-core compatibility bridge (enabled by default via the qbx:enablebridge convar), so most QBCore scripts run on Qbox with zero changes …2101 tokens truncated…amentals, server-authoritative event design, and ox_lib patterns apply regardless of framework. Code review on Elite covers standalone projects too.",
+    recommendedPath: "developer",
+    relatedBlogSlugs: ["ox-lib-explained-fivem", "fivem-server-tps-explained"],
     faq: [
       {
         q: "Is standalone development viable in 2026?",

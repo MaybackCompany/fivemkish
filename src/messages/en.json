@@ -325,7 +325,27 @@
         "body": "Monthly live sessions, Dev Help with our developers, and on Elite: ask the team anything, answered in under 24 hours Monday to Friday. So you ship instead of stalling.",
         "footer": "Live + recorded, every replay kept"
       },
-    …8908 tokens truncated…  "bestValue": "Best value",
+      "tebex": {
+        "eyebrow": "Monetization",
+        "title": "Tebex launch bonus",
+        "body": "Store templates, offer structure, product-page guidance, and support terms, set up the compliant way.",
+        "footer": "Templates, pricing & support terms"
+      },
+      "store": {
+        "eyebrow": "Store perk",
+     …8528 tokens truncated…ther on your kickoff call; anything beyond it is a Script Build add-on, priced up front. Never unlimited, never surprise scope."
+    },
+    "membershipBadge": {
+      "builder": "BUILDER",
+      "elite": "ELITE",
+      "enterprise": "ENTERPRISE"
+    },
+    "services": {
+      "line": "Need one specific thing built or kept running? Script builds, script reviews and server maintenance live in services.",
+      "cta": "See services"
+    },
+    "fc": {
+      "bestValue": "Best value",
       "mostPopular": "Most popular",
       "oneTime": "one-time",
       "perMonth": "/ month",

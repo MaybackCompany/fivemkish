@@ -428,7 +428,21 @@ ensure old-esx-drugs     # abandoned, still starts`}</code></pre>
         value is <code>onesync on</code>. Match <code>sv_maxclients</code> to
         your actual VPS capacity: overpromising slots you cannot sustain at
         full population degrades TPS for all connected players. Most servers
-    …54775 tokens truncated…uide explains what artifacts are, the difference between recommended and latest builds, where to get them, and how to update safely without breaking a live server.",
+        on a 4-vCPU VPS should cap between 32 and 64 until the script stack
+        is profiled.
+      </p>
+      <pre><code>{`sv_maxclients 64
+onesync on`}</code></pre>
+
+      <h2>Database connection and artifact compatibility</h2>
+      <p>
+        The oxmysql (or mysql-async) connection string must point to a
+        running database accessible from the VPS, with the correct charset.
+        FiveM and most modern frameworks exp…53477 tokens truncated…(FXServer Builds) Safely",
+  description:
+    "How to update FiveM server artifacts (FXServer builds) without breaking your server. Recommended vs latest builds, where to download, how to test on staging, and why artifact currency fixes mysterious resource errors.",
+  excerpt:
+    "An outdated FXServer artifact is one of the most common reasons a freshly downloaded resource refuses to start. This guide explains what artifacts are, the difference between recommended and latest builds, where to get them, and how to update safely without breaking a live server.",
   publishedAt: "2026-06-17",
   updatedAt: "2026-06-17",
   author: BLOG_AUTHOR,

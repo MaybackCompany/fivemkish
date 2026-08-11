@@ -423,7 +423,18 @@
 }
 .crmx-pill .dot { width: 5px; height: 5px; border-radius: 999px; background: currentColor; flex: none; }
 .crmx-pill.ok { color: var(--c-ok); background: var(--c-ok-soft); }
-.crmx-pill.accent { color: var(--c-accent); background…2485 tokens truncated…(--c-text); }
+.crmx-pill.accent { color: var(--c-accent); background: var(--c-accent-soft); }
+.crmx-pill.warn { color: var(--c-warn); background: var(--c-warn-soft); }
+.crmx-pill.crit { color: var(--c-crit); background: var(--c-crit-soft); }
+
+/* plan tag (mono, colored text on surface-3) */
+.crmx-tag {
+  font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 6px; color: var(--c-muted); background: var(--c-surface-3);
+  white-space: …2281 tokens truncated…ay: grid; place-items: center; cursor: pointer;
+}
+.crmx-pager-btn:disabled { color: var(--c-faint); cursor: not-allowed; opacity: 0.6; }
+.crmx-pager-btn:not(:disabled):hover { border-color: var(--c-border-2); color: var(--c-text); }
 
 /* ---- cards engine ---- */
 .crmx-cardgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }

@@ -218,7 +218,15 @@ export const PILLARS: PillarPage[] = [
       },
       {
         title: "Streamed asset bloat",
-        body: "Every MLO, vehicle, and clothing pack you stream is download time on join and memory on the client. Audit your `stream/` folders: a single 60MB MLO for a building nobody visits is pure cost. Compress textures (most packs ship 4K where 1K reads identically…25500 tokens truncated…  {
+        body: "Every MLO, vehicle, and clothing pack you stream is download time on join and memory on the client. Audit your `stream/` folders: a single 60MB MLO for a building nobody visits is pure cost. Compress textures (most packs ship 4K where 1K reads identically in game), remove duplicate vehicle audio, and delete the packs your city stopped using. Target: a fresh client joins in under two minutes.",
+      },
+      {
+        title: "Bad script patterns to hunt",
+        body: "…25282 tokens truncated…ipts", href: "/learn/fivem-police-ems-mdt-scripts" },
+      { label: "Quasar Store", href: "/services" }
+    ]
+  },
+  {
     slug: "how-to-choose-fivem-hosting",
     cluster: "setup",
     stage: "Day 0 · where your server lives",

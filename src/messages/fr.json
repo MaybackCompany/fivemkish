@@ -243,7 +243,24 @@
       "1": {
         "label": "Diagnostic",
         "note": "Stack, bloqueur, budget cartographiés"
-  …9973 tokens truncated…e tu construis.",
+      },
+      "2": {
+        "label": "Choix de parcours",
+        "note": "Voie serveur, Lua ou Tebex"
+      },
+      "3": {
+        "label": "Plan de build",
+        "note": "Séquence avec priorités"
+      },
+      "4": {
+        "label": "R…9616 tokens truncated…deReview": "Pas de revue de ton propre code",
+            "cityContent": "Voitures, armes, vêtements et MLOs, sans lag",
+            "devHelp": "Un dev Quasar répond dans Dev Help"
+          },
+          "whoDev": "Tu sais coder. Il te manque de savoir ce qui se vend, et pourquoi."
+        },
+        "build": {
+          "who": "Tu veux le plan écrit pour toi, et un dev joignable pendant que tu construis.",
           "inherit": "Tout Builder, plus",
           "chips": {
             "wePlan": "On le planifie",

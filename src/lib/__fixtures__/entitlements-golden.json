@@ -769,7 +769,56 @@
       "modules": {
         "library": "unlocked",
         "tools": "unlocked",
-  …57199 tokens truncated…ithGrant": true,
+        "videos": "unlocked",
+        "events": "unlocked",
+        "booking": "unlocked",
+        "community": "unlocked",
+        "store": "unlocked",
+        "admin": "hidden"
+      }
+    },
+    {
+      "roleSet": "none",
+      "paymentLevel": 3,
+      "isLifetime": true,
+      "isAdmin": false,
+      "cadenceOverride": "yearly",
+      "tier": "elite",
+      "cadence": "yearly",
+      "isMember": true,
+      "is1to1": false,
+      "planLabel": "Elite · Yearly",
+      "modules": {
+        "library": "unlocked",
+        "tools": "unlocked",
+        "videos": "unlocked",
+        "events": "unlocked",
+        "booking": "unlocked",
+        "community": "unlocked",
+        "store": "unlocked",
+        "admin": "hidden"
+      }
+    },
+    {
+      "roleSet": "none",…54714 tokens truncated…    "course_unpublished_noGrant": false,
+      "course_publicTier0": true,
+      "resource_publishedTier2_noGrant": true,
+      "resource_publishedTier2_withGrant": true,
+      "resource_unpublished": false,
+      "resource_publicTier0": true
+    },
+    {
+      "session": "member:builderYearly:pay2:lifetime",
+      "authenticated": true,
+      "sessionLevel": 2,
+      "isLifetime": true,
+      "adminInput": false,
+      "effectiveLevel": 2,
+      "ent_isMember": true,
+      "ent_effectiveLevel": 2,
+      "ent_isAdmin": false,
+      "course_publishedTier2_noGrant": true,
+      "course_publishedTier2_withGrant": true,
       "course_unpublished_noGrant": false,
       "course_publicTier0": true,
       "resource_publishedTier2_noGrant": true,

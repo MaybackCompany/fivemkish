@@ -554,7 +554,23 @@ function ResultStep({
   const enterpriseHours = result.hours ?? 24;
   const enterprisePack = HOUR_PACKAGES.find((p) => p.hours === enterpriseHours) ?? HOUR_PACKAGES[1];
   // Price through the ONE price-derivation seam (resolveEnterprisePackage, ADR
-  // 0002 01c)…2478 tokens truncated…  "PLACEHOLDER: free-branch CTA"
+  // 0002 01c) instead of hardcoding USD, so the quiz shares the enterprise
+  // package derivation with the card, /for, and the schema. USD is the quiz's
+  // display currency; formatMinorUnits renders it (was a hand-rolled "$" + string).
+  const enterpriseResolved = resolveEnterprisePackage(enterprisePack.slug, "USD");
+  const enterprisePrice =
+    enterpriseResolved?.formatted ?? formatMinorUnits(enterprisePack.usdMinor, "USD");
+  // Configured-cart handoff (AOV funnel). CheckoutClient reads exactly these
+  // params: `tier` -> activeTier (pre-selects the plan)…2157 tokens truncated…   : result.tier === "enterprise"
+                  ? "one_time"
+                  : "yearly",
+          })
+        }
+        className="flex items-center justify-center rounded-lg bg-accent px-6 py-3 text-[13px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {result.tier === "free"
+          ? /* COPY PLACEHOLDER — copy session. Must not read as a purchase. */
+            "PLACEHOLDER: free-branch CTA"
           : result.tier === "enterprise"
             ? `Start: ${enterprisePack.name} (${enterprisePrice})`
             : `Start my ${tierInfo.label} journey, ${tierInfo.price}`}

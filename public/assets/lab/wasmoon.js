@@ -439,7 +439,20 @@
             if (this.isClosed()) {
                 return;
             }
-            s…28346 tokens truncated…s.luaL_checkinteger = this.cwrap('luaL_checkinteger', 'number', ['number', 'number']);
+            super.close();
+            this.lua.lua_close(this.address);
+            if (this.allocatorFunctionPointer) {
+                this.lua.module.removeFunction(this.allocatorFunctionPointer);
+            }
+            for (const wrapper of this.typeExtensions) {
+                wrapper.extension.close();
+            }
+        }
+        registerTypeExtension(priority, extension) {
+            this.typeExtensions.push({ extension, priority });…27914 tokens truncated… = this.cwrap('luaL_optlstring', 'string', ['number', 'number', 'string', 'number']);
+            this.luaL_checknumber = this.cwrap('luaL_checknumber', 'number', ['number', 'number']);
+            this.luaL_optnumber = this.cwrap('luaL_optnumber', 'number', ['number', 'number', 'number']);
+            this.luaL_checkinteger = this.cwrap('luaL_checkinteger', 'number', ['number', 'number']);
             this.luaL_optinteger = this.cwrap('luaL_optinteger', 'number', ['number', 'number', 'number']);
             this.luaL_checkstack = this.cwrap('luaL_checkstack', null, ['number', 'number', 'string']);
             this.luaL_checktype = this.cwrap('luaL_checktype', null, ['number', 'number', 'number']);

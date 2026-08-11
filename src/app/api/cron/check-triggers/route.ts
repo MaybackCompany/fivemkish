@@ -724,7 +724,31 @@ export async function GET(req: NextRequest) {
   try {
     const cancelledSubs = await db.subscription.findMany({
       where: {
-        s…151 tokens truncated… { userId: sub.user.id, email: sub.user.email },
+        status: "canceled",
+        canceledAt: { gt: daysAgo(21), lt: daysAgo(14) },
+      },
+      include: {
+        user: {
+          select: { id: true, email: true, emailOptOut: true },
+        },
+      },
+    });
+
+    for (const sub of cancelledSubs) {
+      try {
+        if (!sub.user.email || sub.user.emailOptOut) {
+          skipped++;
+          continue;
+        }
+
+        if (await hasEmailBeenSent(sub.user.id, "winback_14d")) {
+          skipped++;
+          continue;
+        }
+
+        const result = await EmailSender.send(
+          "email.sendWinback14d",
+          { userId: sub.user.id, email: sub.user.email },
           {},
         );
 

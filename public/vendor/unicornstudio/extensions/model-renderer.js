@@ -404,7 +404,28 @@ function loadModel(t) {
                       } else {
                         const a = l.getX(e),
                           t = l.getY(e);
-        …1382 tokens truncated…       (a = n));
+                        s.setXY(e, (a - m.x) / u, (t - m.y) / p);
+                      }
+                    }
+                  };
+                (i.groups && i.groups.length > 0
+                  ? i.groups.forEach((e) => {
+                      d(e.start, e.count, 1 === e.materialIndex);
+                    })
+                  : d(0, i.index ? i.index.count : l.count, !1),
+                  (s.needsUpdate…1116 tokens truncated….opacity = e.opacity ?? 1),
+                      (a.transparent = e.transparent ?? !1),
+                      (a.side = e.side ?? THREE.FrontSide),
+                      e.userData || (e.userData = {}),
+                      (a.userData = e.userData),
+                      (a.userData.converted = !0),
+                      a
+                    );
+                  })(a);
+                  (Array.isArray(e.material)
+                    ? (e.material[t] = n)
+                    : (e.material = n),
+                    (a = n));
                 }
                 (n.model.userData.materials.push(a),
                   void 0 !== a.metalness &&

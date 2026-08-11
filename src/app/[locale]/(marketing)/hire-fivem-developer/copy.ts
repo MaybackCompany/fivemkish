@@ -325,7 +325,15 @@ const PT_BR: HireDevCopy = {
         s: "Scripts vazados e reempacotados são um problema real nesse mercado: funcionam bem numa demo, depois quebram a cada atualização e não dá para dar suporte. Você quer trabalho original e termos claros de propriedade ou licença na entrega.",
       },
       {
-        t: "Pergunte o que acont…4174 tokens truncated…ptimisées. C'est précisément pour ça que vous recrutez.",
+        t: "Pergunte o que acontece depois da entrega",
+        s: "Uma atualização de framework vai acabar quebrando algo. Saiba de antemão se as correções são incluídas, cobradas à parte, ou indisponíveis porque o desenvolvedor sumiu.",
+      },
+    ],
+  },
+  whatWeBuild: {
+    heading: "O que construímos",
+    items: [
+      "Scripts Lua e reso…3971 tokens truncated…ion serveur, mise en place de Tebex et travail d'optimisation. La différence entre un amateur et un professionnel, c'est de savoir si le code tient la charge d'un serveur plein, si le stack est installé dans le bon ordre de dépendances, et si les resources restent optimisées. C'est précisément pour ça que vous recrutez.",
   },
   venues: {
     heading: "Où trouver un développeur FiveM à recruter (compromis honnêtes)",

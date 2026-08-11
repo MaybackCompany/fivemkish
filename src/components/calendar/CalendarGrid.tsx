@@ -540,7 +540,41 @@ function EventDetail({
           Otherwise Add-to-Calendar stands alone. */}
       {going && onRsvp ? (
         <RsvpConfirmation
-          e…1338 tokens truncated…ap(([dateLabel, evts]) => (
+          event={event}
+          disabled={rsvpLoading}
+          onReminderChange={(reminders) => handleRsvp("going", reminders)}
+        />
+      ) : (
+        <AddToCalendarMenu event={event} />
+      )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Grid event pill
+// ---------------------------------------------------------------------------
+
+// Six --event-* token slots. We pick one deterministically from the event's
+// platform (falling back to its id) so the s…1042 tokens truncated… const groups = new Map<string, CalendarEventData[]>();
+  for (const ev of sorted) {
+    const dateKey = new Date(ev.startTime).toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: timezone,
+    });
+    const arr = groups.get(dateKey) || [];
+    arr.push(ev);
+    groups.set(dateKey, arr);
+  }
+
+  const firstEventId = sorted[0]?.id;
+
+  return (
+    <div className="divide-y divide-border">
+      {Array.from(groups.entries()).map(([dateLabel, evts]) => (
         <div key={dateLabel} className="px-5 py-3">
           <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
             {dateLabel}

@@ -464,7 +464,29 @@ model SubscriptionTier {
   quarterlyPrice        Int?     // Quarterly price in cents
   lifetimePrice         Int?     // Lifetime one-time price in cents
   stripePriceId         String?  // Stripe monthly Price ID
-  stripeYearlyPriceId   String?  // Stripe yearly P…9680 tokens truncated…
+  stripeYearlyPriceId   String?  // Stripe yearly Price ID
+  stripeQuarterlyPriceId String? // Stripe quarterly Price ID
+  stripeLifetimePriceId String?  // Stripe lifetime (one-time) Price ID
+  // Seat extension prices (30% of main price; added as line items for seats > 1)
+  seatPriceMonthly         Int?
+  seatPriceQuarterly       Int?
+  seatPriceYearly          Int?
+  seatPriceLifetime        Int?
+  stripeSeatPriceMonthly   String?
+  stripeSeatPriceQuarterly String?
+  stripeSeatPriceYearly    String?
+  stripeS…9210 tokens truncated…re status can be "published".
+
+// Single-row site banner config (admin-managed launch/discount banner).
+// Rendered by the marketing layout only while enabled AND before expiresAt,
+// so deadlines shown to visitors are always real.
+
+model SiteBanner {
+  id        String    @id @default(cuid())
+  enabled   Boolean   @default(false)
+  message   String    @default("")
+  code      String    @default("") // Stripe promotion code surfaced to visitors
+  href      String    @default("/checkout?tier=elite&billing=yearly")
   expiresAt DateTime?
   updatedAt DateTime  @updatedAt
 }

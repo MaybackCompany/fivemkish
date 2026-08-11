@@ -551,7 +551,30 @@ export function Client360({ clientId }: Client360Props) {
               ) : (
                 <p className="text-sm text-muted-foreground">
                   No active database sessions.
-  …696 tokens truncated…              )}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                Audit Log
+              </p>
+              {client.authEvents.length > 0 ? (
+                <div className="max-h-52 space-y-1 overflow-auto pr-1">
+                  {client.authEvents.map((event) => (
+                    <div
+                      key={event.id}
+                      className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground"
+                    >
+           …427 tokens truncated…d? The member keeps access until the renewal date.")) {
+                        void handleAdminAction("cancel_subscription", { atPeriodEnd: true });
+                      }
+                    }}
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/40 disabled:opacity-50"
+                  >
+                    Cancel at period end
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={actionLoading === "cancel_subscription"}

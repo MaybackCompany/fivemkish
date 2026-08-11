@@ -483,7 +483,40 @@ async function provisionSubscription(args: {
     userId,
     name: subscriptionBuyer?.displayName ?? null,
     email: subscriptionBuyer?.email ?? null,
-    discordId: subs…12607 tokens truncated….user.findUnique({
+    discordId: subscriptionBuyer?.discordId ?? null,
+    itemLabel: subscriptionTier?.name ?? `Tier ${tierId}`,
+    tierSlug: subscriptionTier?.slug ?? null,
+    amountMinor: subAmountMinor,
+    currency: subCurrency,
+    billing: subBilling,
+    provider: "stripe",
+    roleSync: subscriptionRoleSync,
+  });
+
+  // Link intake to user if quiz was taken before signup
+  if (intakeId) {
+    try {
+      await db.intakeResponse.update({
+        where: { id: intakeId },
+        data: { userId },
+      });
+ …12028 tokens truncated…e via the
+ * Stripe customer id (covers the first invoice racing checkout.session.completed).
+ */
+async function accrueInvoiceCommission(
+  invoice: Stripe.Invoice,
+  knownUserId: string | null,
+): Promise<void> {
+  if (!invoice.id || (invoice.amount_paid ?? 0) <= 0) return;
+
+  let userId = knownUserId;
+  if (!userId) {
+    const customerId =
+      typeof invoice.customer === "string"
+        ? invoice.customer
+        : invoice.customer?.id ?? null;
+    if (!customerId) return;
+    const user = await db.user.findUnique({
       where: { stripeCustomerId: customerId },
       select: { id: true },
     });

@@ -694,7 +694,36 @@
     "toc": []
   },
   {
- …230 tokens truncated…n 6: Staff and Permissions · Quasar Academy",
+    "route": "/server/goodleaf-hosting",
+    "title": "Video Lab: Goodleaf Hosting Setup · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/goodleaf-hosting.html",
+    "toc": []
+  },
+  {
+    "route": "/server/qa-launch",
+    "title": "Owner Lesson 7: QA and Launch · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/qa-launch.html",
+    "toc": []
+  },
+  {
+    "route": "/server/resources-assets",
+    "title": "Owner Lesson 5: Resources and Assets · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/resources-assets.html",
+    "toc": []
+  },
+  {
+    "route": "/server/stack-dependencies",
+    "title": "Owner Lesson 3: Stack and Dependencies · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/stack-dependencies.html",
+    "toc": []
+  },
+  {
+    "route": "/server/staff-permissions",
+    "title": "Owner Lesson 6: Staff and Permissions · Quasar Academy",
     "description": "",
     "sourcePath": "operator/staff-permissions.html",
     "toc": []

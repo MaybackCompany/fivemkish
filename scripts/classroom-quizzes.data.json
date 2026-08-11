@@ -520,7 +520,35 @@
     "q": "After wireframing, the next deliverable in this session is what?",
     "choices": [
      "A finished server script from the wireframe",
-     "A styled color palette from the wireframe",…17407 tokens truncated…reen success message",
+     "A styled color palette from the wireframe",
+     "A database schema built from the wireframe",
+     "An HTML layout skeleton from the wireframe"
+    ],
+    "correct": 3,
+    "explanation": "The session ends by translating the wireframe into an HTML layout skeleton."
+   }
+  ]
+ },
+ "Session 4: UI Patterns & Usability Heuristics Professor RED": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Your button only reveals its action on hover. What breaks?",
+    "choices": [
+     "It fails on controller and touch input",
+     "It fails on the se…16709 tokens truncated…ase password leak",
+     "Your first script stops the server booting",
+     "Your MariaDB service refuses new client connections"
+    ],
+    "correct": 1,
+    "explanation": "A public repo exposes any secrets in server.cfg, leaking your license key and database password; it would not make the resource load twice."
+   },
+   {
+    "id": "q4",
+    "q": "The server boots but no player data saves. MariaDB is running. Next check?",
+    "choices": [
+     "The F8 console shows a green success message",
      "The resource was renamed after the last restart",
      "The license key was regenerated on the portal",
      "The database was created and connection_string matches it"

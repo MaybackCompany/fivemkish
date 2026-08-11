@@ -284,7 +284,27 @@
       "DISC": {
         "title": "Configuracion debil de Discord",
         "body": "Sin onboarding, sin roles, sin reglas.",
-      …8929 tokens truncated… que incluye",
+        "fix": "Plantilla de operaciones comunitarias incluida en Elite."
+      },
+      "QA": {
+        "title": "Sin secuencia de lanzamiento",
+        "body": "Lanzamiento suave, sin pruebas, sin plan de soporte.",
+        "fix": "Checklist de lanzamiento con prioridades."
+      },
+      …8572 tokens truncated…,
+        "branded": {
+          "label": "Con marca",
+          "deliverable": "Tus colores, logo y nombres en la interfaz"
+        },
+        "custom": {
+          "label": "A medida",
+          "deliverable": "Scripts y sistemas para tu concepto"
+        }
+      },
+      "plans": {
+        "learn": {
+          "who": "Tienes las horas. Te falta el orden correcto para hacer las cosas.",
+          "inherit": "Lo que incluye",
           "chips": {
             "youBuild": "Tú construyes",
             "replies48": "Respuesta en 24-48h",

@@ -412,7 +412,12 @@
                 "num": "5",
                 "title": "Separate must-have systems from later ideas",
                 "outcome": "the first playable version has a controlled scope.",
-                "body": "<p>Ma…5035 tokens truncated…st. Check your must-have resources against both official ecosystems before deciding.</li><li><strong>I already bought scripts</strong> — Record each package in the dependency map. Do not install it until its supported framework, required libraries, SQL, and documented load order are known.</li><li><strong>I want local testing and hosted staff access immediately</strong> — Pick one first proof. Build locally if you are learning alone; choose hosted if remote access is required now. Move only after the first route works.</li><li><strong>A guide sends me to Keymaster</strong> — Use portal.cfx.re for current server management and license keys.</li><li><strong>My plan contains dozens of launch-day systems</strong> — Move everything that is not required for the first playable loop into the later list.</li></ul>"
+                "body": "<p>Make two lists. The first list contains only what is required for a player to join and complete your server's basic roleplay loop. Everything else waits.</p><p>```md ## Must have for the first playable test</p><ul><li>Framework and character system</li><li>Database connector</li><li>Inventory</li><li>Voice</li><li>One legal job and one emergency job</li><li>One vehicle shop and garage path</li></ul><p>## Add afte…4791 tokens truncated…orientation-48",
+          "type": "callout",
+          "data": {
+            "style": "warning",
+            "title": "Common mistakes",
+            "content": "<ul><li><strong>I cannot choose a framework yet</strong> — Leave two candidates in the shortlist. Check your must-have resources against both official ecosystems before deciding.</li><li><strong>I already bought scripts</strong> — Record each package in the dependency map. Do not install it until its supported framework, required libraries, SQL, and documented load order are known.</li><li><strong>I want local testing and hosted staff access immediately</strong> — Pick one first proof. Build locally if you are learning alone; choose hosted if remote access is required now. Move only after the first route works.</li><li><strong>A guide sends me to Keymaster</strong> — Use portal.cfx.re for current server management and license keys.</li><li><strong>My plan contains dozens of launch-day systems</strong> — Move everything that is not required for the first playable loop into the later list.</li></ul>"
           }
         },
         {

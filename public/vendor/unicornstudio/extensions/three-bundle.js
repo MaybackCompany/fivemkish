@@ -798,7 +798,57 @@ function pt(t, e) {
     }
     n = n.next;
   } while (n !== e);
-  …238681 tokens truncated…       o(e) && (t.aClockwise = !t.aClockwise));
+  if (!s) return null;
+  const o = s,
+    l = s.x,
+    c = s.y;
+  let h = 1 / 0;
+  n = s;
+  do {
+    if (
+      i >= n.x &&
+      n.x >= l &&
+      i !== n.x &&
+      xt(c > r ? i : a, r, l, c, c > r ? a : i, r, n.x, n.y)
+    ) {
+      const e = Math.abs(r - n.y) / (i - n.x);
+      Rt(n, t) &&
+        (h > e || (e === h && (n.x > s.x || (n.x === s.x && ft(s, n))))) &&
+        ((s = n), (h = e));
+    }
+    n = n.next;
+  } while (n !== o);
+  return s;
+}
+function ft(t, e) {
+  return 0 > St(t.prev, t, e.prev) && 0 > St(e.next, t, t.next);
+}
+function mt(t, e, n, i) {
+  let r = t;
+  do {
+    (0 === r.z && (r.z = _t(r.x, r.y, e, n, i)),
+      (r.prevZ = r.prev),
+      (r.nextZ = r.next),
+      (r = r.next));
+  } while (r !== t);
+  ((r.prevZ.nextZ = null), (r.prevZ = null), gt(r));
+}
+function gt(t) …231696 tokens truncated…t.aEndAngle - t.aStartAngle) % (2 * Math.PI) >= Number.EPSILON)
+              ) {
+                const n = v.set(m, 0, 0, 0, g, 0, 0, 0, 1),
+                  i = x.set(f.cs, f.sn, 0, -f.sn, f.cs, 0, 0, 0, 1),
+                  r = n.multiply(i).multiply(u),
+                  s = (t) => {
+                    const { x: e, y: n } = new Rl(
+                      Math.cos(t),
+                      Math.sin(t),
+                      0,
+                    ).applyMatrix3(r);
+                    return Math.atan2(n, e);
+                  };
+                ((t.aStartAngle = s(t.aStartAngle)),
+                  (t.aEndAngle = s(t.aEndAngle)),
+                  o(e) && (t.aClockwise = !t.aClockwise));
               }
             }
             function r(t) {

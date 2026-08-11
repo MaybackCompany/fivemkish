@@ -389,7 +389,23 @@ git clone https://github.com/qbcore-framework/qb-core [qb]
             "qb-phone / npwd \u2014 phone with contacts, messages, banking app, GPS",
             "ps-hud / ox_hud \u2014 health, armor, hunger, thirst, vehicle speedometer",
           ]},
-          { type: "text", content: "These four scripts handle everything a player interacts with minu…3335 tokens truncated…        { type: "expected", content: "Command works, cooldown works, error handling works, no errors in F8 console." },
+          { type: "text", content: "These four scripts handle everything a player interacts with minute-to-minute. Bad inventory or phone = players leave." },
+        ],
+      },
+      {
+        heading: "Tier 3: Economy & Housing",
+        blocks: [
+          { type: "list", items: [
+            "qb-banking / renewed-banking \u2014 bank accounts, ATMs, transfers",
+            "qb-houses / esx_property \u2014 purchase and furnish properties",
+            "qb-vehicleshop \u2014 buy vehicl…3046 tokens truncated…aypoint' to your server.cfg",
+            "Restart the server or type 'refresh' then 'restart tp-waypoint' in console",
+            "In-game: open map, set a waypoint, type /tp",
+            "You should teleport to the waypoint location with a fade effect",
+            "Try without a waypoint set \u2014 should show error message",
+            "Try spamming the command \u2014 cooldown should prevent rapid use",
+          ]},
+          { type: "expected", content: "Command works, cooldown works, error handling works, no errors in F8 console." },
         ],
       },
       {

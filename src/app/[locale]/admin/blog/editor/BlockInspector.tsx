@@ -416,7 +416,7 @@ function BlockFields({ block, onPatch }: { block: Block; onPatch: Patch }): Reac
                   <Icon name="trash" size={12} />
                 </button>
               </div>
-              <input className="insp-in…35 tokens truncated…te: e.target.value }) })} />
+              <input className="insp-input" value={it.date} placeholder="Date" aria-label={`Event ${i + 1} date`} onChange={(e) => onPatch({ items: replaceAt(items, i, { ...it, date: e.target.value }) })} />
               <input className="insp-input" value={it.title} placeholder="Title" aria-label={`Event ${i + 1} title`} onChange={(e) => onPatch({ items: replaceAt(items, i, { ...it, title: e.target.value }) })} />
               <textarea className="insp-area" value={it.detail ?? ""} placeholder="Detail" aria-label={`Event ${i + 1} detail`} onChange={(e) => onPatch({ items: replaceAt(items, i, { ...it, detail: e.target.value }) })} />
             </div>

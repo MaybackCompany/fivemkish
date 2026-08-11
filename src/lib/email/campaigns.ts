@@ -536,7 +536,24 @@ const emailActivationReminderDay6 = campaign<ActivationReminderDay6Data>({
   dedup: null,
   subject: () => "Last day to complete your activation",
   render: (d) =>
-    wrapCore…10237 tokens truncated…munity posts and referral earnings stay with you.
+    wrapCore(
+      `
+    <h2 style="margin:0 0 16px;font-size:20px;font-weight:700;color:#111827;">
+      Last day to complete your activation
+    </h2>
+    <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#374151;">
+      Tomorrow your activation week ends. You still need to complete:
+      <strong>${escapeHtml(d.taskTitle)}</strong> on your
+      <strong style="color:${BRAND_COLOR};">${escapeHtml(d.pathLabel)}</strong> path.
+    </p>
+    <p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#374151;">
+      Finish today…9783 tokens truncated…argin:0 0 18px;padding-left:20px;font-size:14px;color:${INK_SOFT};line-height:1.8;">
+        <li><strong>Update your card</strong>, keep everything running</li>
+        <li><strong>Pause for 30 days</strong>, we'll hold your seat and progress</li>
+      </ul>
+      ${cta("Keep my access", UPDATE_URL)}
+      <p style="margin:14px 0 0;font-size:13px;color:${MUTED};line-height:1.6;">
+        If you've moved on, no action needed. Your community posts and referral earnings stay with you.
       </p>
       ${unsubManageFooter(d.unsubUrl)}
     `);

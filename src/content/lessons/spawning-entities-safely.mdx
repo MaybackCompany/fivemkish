@@ -370,7 +370,7 @@ spawnnpc a_m_y_business_03
 [qu_spawning_entities_safely] spawned ped 218   (F8 client console)
 </ExpectedOutput>
 
-Walk the path. `source` is the server id of the player who ran the command; `args[1]` is the word they typed after it. `source == 0` means the command came from the server console, where there is no player and no ped to spawn near, so you reject it. The `RegisterCommand` third argument is `true` here, marking the …1192 tokens truncated…oth: the registry for clean teardown now, the database for persistence later.
+Walk the path. `source` is the server id of the player who ran the command; `args[1]` is the word they typed after it. `source == 0` means the command came from the server console, where there is no player and no ped to spawn near, so you reject it. The `RegisterCommand` third argument is `true` here, marking the command **restricted**: state-changing commands that spawn things into the world should require an ACE permission so any player cannot flood the map (the server console always bypasses the check). `getCharName` resolves the framework once at startup from a convar instead of guessing, so the same file works on ESX or QBCore. The validated request then crosses the wire wi…1023 tokens truncated…dles** so you can delete entities this session and clean up on restart; it is meant to be wiped. The `qu_spawned_peds` row is a **durable record** keyed by a stable identifier so the scene can be rebuilt after a restart. A ped system needs both: the registry for clean teardown now, the database for persistence later.
 </Callout>
 
 ### When you reach for this pattern

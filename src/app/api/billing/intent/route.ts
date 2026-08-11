@@ -491,7 +491,39 @@ export async function POST(request: NextRequest) {
     stage = "currency_pin";
     const pinned = await getCustomerPinnedCurrency(customerId, userId);
     if (pinned && pinned !== chargeCurrency) {
-      chargeCurrency = (TIER1_…1023 tokens truncated…ctIds) }
+      chargeCurrency = (TIER1_CURRENCIES as readonly string[]).includes(pinned)
+        ? (pinned as Tier1Currency)
+        : "AED";
+    }
+
+    try {
+      await stripe.customers.update(customerId, {
+        preferred_locales: [stripeLocale],
+      });
+    } catch (err) {
+      console.warn("Failed to update Stripe customer preferred_locales:", err);
+    }
+
+    try {
+      await db.user.update({
+        where: { id: userId },
+        data: {
+          preferredLocale: buyerLocale,
+          preferredCurrency: chargeCu…750 tokens truncated…<string, string> = {
+      userId,
+      tierId: tier.id,
+      tierSlug: tier.slug,
+      billing,
+      seats: String(seats),
+      source: "checkout_elements",
+      locale: buyerLocale,
+      currency: chargeCurrency,
+      ...firstTouchMetadata(firstTouch),
+      ...opinlyAnonIdMetadata(body.anonId),
+      ...(path ? { path } : {}),
+      ...(intakeId ? { intakeId } : {}),
+      ...(resolvedBumpProductIds.length
+        ? { orderBumpProductIds: JSON.stringify(resolvedBumpProductIds) }
         : {}),
       ...(resolvedPromo ? { promotionCode: resolvedPromo.code } : {}),
     };
