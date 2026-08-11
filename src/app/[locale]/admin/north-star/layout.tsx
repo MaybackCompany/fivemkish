@@ -37,4 +37,3 @@ export default function NorthStarPreviewLayout({ children }: { children: React.R
     </div>
   );
 }
-

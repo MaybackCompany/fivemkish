@@ -137,4 +137,3 @@ export const SELLING_FIVEM_LESSONS: LessonContent[] = [
     ],
   },
 ];
-

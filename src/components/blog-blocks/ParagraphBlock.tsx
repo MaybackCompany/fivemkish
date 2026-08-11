@@ -6,4 +6,3 @@ import type { ParagraphBlock as ParagraphBlockT } from "@/lib/blog-blocks/types"
 export default function ParagraphBlock({ block }: { block: ParagraphBlockT }): React.JSX.Element {
   return <div dangerouslySetInnerHTML={{ __html: block.html }} />;
 }
-

@@ -245,4 +245,3 @@ export default async function EulaPage({
     </>
   );
 }
-

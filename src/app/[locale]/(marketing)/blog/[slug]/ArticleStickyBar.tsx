@@ -57,4 +57,3 @@ export default function ArticleStickyBar({ label, href, text }: ArticleStickyBar
     </div>
   );
 }
-

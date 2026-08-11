@@ -36,4 +36,3 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`[legacy-redirect] 301 -> ${CANONICAL} listening on :${PORT}`);
 });
-

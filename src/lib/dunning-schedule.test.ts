@@ -99,4 +99,3 @@ describe("T1.7: dunning finishes inside Stripe's retry window", () => {
     ).toBeGreaterThan(LAST_DUNNING_EMAIL_DAY);
   });
 });
-

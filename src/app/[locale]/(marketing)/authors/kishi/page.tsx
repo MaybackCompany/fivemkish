@@ -132,4 +132,3 @@ export default async function KishiAuthorPage({ params }: Props) {
     </main>
   );
 }
-

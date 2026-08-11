@@ -304,4 +304,3 @@ export default async function CoursePage({
     </>
   );
 }
-

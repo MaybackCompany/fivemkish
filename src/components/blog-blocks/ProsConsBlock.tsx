@@ -36,4 +36,3 @@ export default function ProsConsBlock({ block }: { block: ProsConsBlockT }) {
     </div>
   );
 }
-

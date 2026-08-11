@@ -154,4 +154,3 @@ export function hourPackage(hours: number): HourPackage | undefined {
 export function enterprisePackage(slug: EnterprisePackageSlug): HourPackage | undefined {
   return HOUR_PACKAGES.find((p) => p.slug === slug);
 }
-

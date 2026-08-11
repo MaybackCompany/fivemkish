@@ -108,4 +108,3 @@ main()
     console.error("[seed-demo-accounts] failed:", err);
     process.exit(1);
   });
-

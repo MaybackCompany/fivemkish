@@ -78,4 +78,3 @@ export function StateSync({ clients = 3, state = "weather = rain", src, note }: 
     </figure>
   );
 }
-

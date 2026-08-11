@@ -45,4 +45,3 @@ describe("classroom mutation authorization", () => {
     expect(response.status).toBe(expectedStatus);
   });
 });
-

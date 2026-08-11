@@ -616,4 +616,3 @@ export const CONTENT_EXTRA: Record<string, LessonContent> = {
     ),
   },
 };
-

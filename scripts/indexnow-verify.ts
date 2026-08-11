@@ -67,4 +67,3 @@ main().catch((err) => {
   console.error("[indexnow] verify fatal:", err instanceof Error ? err.message : err);
   process.exitCode = 1;
 });
-

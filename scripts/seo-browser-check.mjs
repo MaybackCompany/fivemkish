@@ -49,4 +49,3 @@ await browser.close();
 console.log(`[seo:browser] ${failures.length ? `FAIL (${failures.length})` : "PASS"}`);
 for (const failure of failures) console.error(`  - ${failure}`);
 if (failures.length) process.exitCode = 1;
-

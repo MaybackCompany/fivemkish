@@ -227,4 +227,3 @@ export default async function StartHerePage({ params }: Props) {
     </div>
   );
 }
-

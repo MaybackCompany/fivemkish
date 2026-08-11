@@ -789,4 +789,3 @@ function SettingsEnvelope({ block, onSettings }: { block: Block; onSettings: (pa
     </>
   );
 }
-

@@ -81,4 +81,3 @@ export const DASHBOARD_MODULES: readonly ModuleMeta[] = [
     icon: <ShieldCheck className={ICON} aria-hidden="true" />,
   },
 ] as const;
-

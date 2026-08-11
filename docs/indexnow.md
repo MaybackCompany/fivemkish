@@ -132,4 +132,3 @@ notifications, **keep Cloudflare Crawler Hints disabled** (Dashboard → Caching
 Configuration → Crawler Hints) since this app-level integration already submits
 precise changed-URL sets. If you prefer Cloudflare to own IndexNow, disable this
 integration instead — do not run both.
-

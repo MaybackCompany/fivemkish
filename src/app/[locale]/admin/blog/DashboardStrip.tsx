@@ -84,4 +84,3 @@ export default function DashboardStrip({ stats, onOpen }: DashboardStripProps) {
     </div>
   );
 }
-

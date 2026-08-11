@@ -85,4 +85,3 @@ export function RichTextEditor({ id, value, onChange, ariaLabel, className }: Ri
     </div>
   );
 }
-

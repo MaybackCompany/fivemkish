@@ -91,4 +91,3 @@ export function LeadMagnetForm({ articleSlug, magnet, button }: LeadMagnetFormPr
     </form>
   );
 }
-

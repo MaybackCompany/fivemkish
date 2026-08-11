@@ -69,4 +69,3 @@ export function HomeV3Nav({
     </header>
   );
 }
-

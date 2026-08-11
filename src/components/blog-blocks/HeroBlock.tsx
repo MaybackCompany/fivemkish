@@ -31,4 +31,3 @@ export default function HeroBlock({ block }: { block: HeroBlockT }): React.JSX.E
     </>
   );
 }
-

@@ -221,4 +221,3 @@ console.log(
     `${checkedRedirects} redirect destination(s), ${checkedLinks} href(s), ` +
     `${checkedAnchors} anchor(s) OK`,
 );
-

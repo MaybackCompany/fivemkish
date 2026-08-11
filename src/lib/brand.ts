@@ -101,4 +101,3 @@ export function publisherRef(): PublisherRef {
     "@id": ORG_ID,
   };
 }
-

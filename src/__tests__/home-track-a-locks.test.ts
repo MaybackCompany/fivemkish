@@ -77,4 +77,3 @@ describe("Track A homepage lock fixes", () => {
     expect(en.pricingPaths.plans.learn.outcome).toBe("You do it, with the system.");
   });
 });
-

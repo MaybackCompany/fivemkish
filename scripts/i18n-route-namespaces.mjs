@@ -208,4 +208,3 @@ if (process.argv.includes("--json")) {
 }
 
 export { buildMap };
-

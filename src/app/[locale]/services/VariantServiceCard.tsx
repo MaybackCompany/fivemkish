@@ -190,4 +190,3 @@ export function VariantServiceCard({
 }
 
 export default VariantServiceCard;
-

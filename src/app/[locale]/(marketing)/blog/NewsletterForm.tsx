@@ -70,4 +70,3 @@ export function NewsletterForm({ articleSlug }: { articleSlug?: string }) {
     </form>
   );
 }
-

@@ -36,4 +36,3 @@ main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : "Classroom schema migration failed");
   process.exitCode = 1;
 });
-

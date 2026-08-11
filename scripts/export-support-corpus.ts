@@ -133,4 +133,3 @@ main()
     process.exitCode = 1;
   })
   .finally(() => void db?.$disconnect());
-

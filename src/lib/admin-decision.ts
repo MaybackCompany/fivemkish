@@ -55,4 +55,3 @@ export async function isAdmin(
   // Emergency escape hatch (only for the fallback-enabled variants).
   return allowDbFallback && process.env.ADMIN_DB_ROLE_FALLBACK === "true";
 }
-

@@ -156,4 +156,3 @@ export default async function LearnHubPage({ params }: Props) {
     </div>
   );
 }
-

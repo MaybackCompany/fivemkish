@@ -99,4 +99,3 @@ export async function GET(): Promise<NextResponse> {
   const payload: RefsResponse = { courses, lessons, resources };
   return NextResponse.json(payload);
 }
-

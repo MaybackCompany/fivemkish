@@ -351,4 +351,3 @@ export default async function CustomFivemScriptsPage({ params }: Props) {
     </div>
   );
 }
-

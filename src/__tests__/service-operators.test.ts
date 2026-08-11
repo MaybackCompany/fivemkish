@@ -51,4 +51,3 @@ describe("T1.18: every live storefront SKU maps to an operator", () => {
     }
   });
 });
-

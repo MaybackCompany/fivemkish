@@ -46,4 +46,3 @@ export function ClassroomShell({ children, variant = "catalog" }: ClassroomShell
     </>
   );
 }
-

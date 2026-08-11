@@ -118,4 +118,3 @@ main().catch((err) => {
   console.error("[indexnow] fatal:", err instanceof Error ? err.message : err);
   process.exitCode = 1;
 });
-

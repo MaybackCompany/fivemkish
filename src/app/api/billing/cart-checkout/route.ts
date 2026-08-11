@@ -524,4 +524,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to initialise checkout", detail: "server_error", stage }, { status: 500 });
   }
 }
-

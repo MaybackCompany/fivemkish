@@ -30,4 +30,3 @@ export default async function LibraryCoursePage({
     : "/school";
   redirect(localizedPath(locale, target));
 }
-

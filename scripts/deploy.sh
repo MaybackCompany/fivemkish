@@ -144,4 +144,3 @@ for i in 1 2 3 4 5; do
 done
 
 echo "[deploy] done. live = ${TARGET}.  Rollback: set NEXT_DIST_DIR back to ${CURRENT:-<prev>} and pm2 restart ecosystem.config.js"
-

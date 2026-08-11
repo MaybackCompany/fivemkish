@@ -32,4 +32,3 @@ export async function GET(req: NextRequest) {
   );
   return NextResponse.json({ ok, tierName: tier?.name ?? null });
 }
-

@@ -143,4 +143,3 @@ const UsersGroupIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 
 UsersGroupIcon.displayName = "UsersGroupIcon";
 export default UsersGroupIcon;
-

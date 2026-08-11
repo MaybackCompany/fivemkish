@@ -74,4 +74,3 @@ The similarity artifact contains 199 English documents and 153 candidate pairs. 
 ## Source limits
 
 No Search Console, Analytics, Ahrefs, or Semrush export with dated query/backlink data was found. Traffic, rankings, backlinks, search volume, and field Core Web Vitals therefore remain unknown. Production response checks were used where safe, but the comprehensive crawl is the reproducible local production build.
-

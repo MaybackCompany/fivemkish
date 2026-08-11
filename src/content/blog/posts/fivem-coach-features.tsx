@@ -189,4 +189,3 @@ export const FIVEM_COACH_FEATURES_POST: BlogPost = {
     </>
   ),
 };
-

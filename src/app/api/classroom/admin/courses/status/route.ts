@@ -62,4 +62,3 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Archive update failed" }, { status: 500 });
   }
 }
-

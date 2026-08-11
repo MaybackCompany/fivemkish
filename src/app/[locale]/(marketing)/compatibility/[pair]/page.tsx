@@ -384,4 +384,3 @@ function CandidateCard({ f }: { f: Framework }) {
     </div>
   );
 }
-

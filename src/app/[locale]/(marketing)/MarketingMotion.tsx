@@ -9,4 +9,3 @@ export function MarketingMotion() {
   useRevealOnScroll();
   return null;
 }
-

@@ -274,4 +274,3 @@ export function resolveAddon(
     formatted: formatMinorUnits(localizedMinor, currency),
   };
 }
-

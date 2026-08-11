@@ -119,4 +119,3 @@ export async function getRecentActivity(): Promise<ActivityRow[]> {
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, FEED_SIZE);
 }
-

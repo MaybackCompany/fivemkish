@@ -853,4 +853,3 @@
 .blog-os a.mq-card { text-decoration: none; transition: border-color 0.14s, transform 0.14s; }
 .blog-os a.mq-card:hover { border-color: var(--bos-faint); transform: translateY(-2px); }
 .blog-os a.mq-card:hover .nm { color: var(--bos-accent); }
-

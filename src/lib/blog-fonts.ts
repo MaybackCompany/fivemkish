@@ -27,4 +27,3 @@ export const blogMono = JetBrains_Mono({
 
 /** Space-separated font-variable classNames to spread on the blog root wrapper. */
 export const blogFontVars = `${blogSans.variable} ${blogSerif.variable} ${blogMono.variable}`;
-

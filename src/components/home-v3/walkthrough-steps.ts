@@ -27,4 +27,3 @@ export interface XrayWalkthroughStep {
   body: readonly string[];
   media?: XrayWalkthroughMedia;
 }
-

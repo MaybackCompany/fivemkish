@@ -73,4 +73,3 @@ export function CheckoutRailUpsells({
     </section>
   );
 }
-

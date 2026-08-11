@@ -112,4 +112,3 @@ describe("buildTranscriptsJson", () => {
     expect(JSON.parse(buildTranscriptsJson("", "fresh"))).toEqual({ EN: [{ t: "", text: "fresh" }] });
   });
 });
-

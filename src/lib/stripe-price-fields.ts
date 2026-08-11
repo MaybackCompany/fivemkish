@@ -88,4 +88,3 @@ export function selectSeatStripePriceId(
 ): string | null {
   return tier[seatPriceIdField(billing)];
 }
-

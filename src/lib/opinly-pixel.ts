@@ -143,4 +143,3 @@ export function opinlyAnonId(): string | null {
   if (isNorthStarPreview()) return null;
   return window.opinly?.anonId ?? null;
 }
-

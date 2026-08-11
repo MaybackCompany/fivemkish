@@ -179,4 +179,3 @@ function FilterButton({ active, onClick, icon, label, count, highlight }: Filter
     </button>
   );
 }
-

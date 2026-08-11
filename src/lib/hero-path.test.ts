@@ -101,4 +101,3 @@ describe("hero-path wiring", () => {
     expect(count).toBe(1);
   });
 });
-

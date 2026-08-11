@@ -134,4 +134,3 @@ Contrast the two paths so you pick the right one: the `GiveWeaponToPed` native f
 | `/giveitem` gives nothing or the wrong item | Item key case mismatch between weapons.meta and the inventory item file | ox_inventory keeps the UPPERCASE `WEAPON_` key; qb-inventory uses a lowercase key. Match the case your inventory expects |
 | No weapon sounds | Sound files missing or not loaded | Add audio files and `data_file 'AUDIO_WAVEPACK'` line |
 | Weapon animates or holds wrong (T-pose grip, no reload) | `weaponanimations.meta` not registered | Add `data_file 'WEAPON_ANIMATIONS_FILE' 'data/weaponanimations.meta'` and confirm the file is in `files {}` |
-

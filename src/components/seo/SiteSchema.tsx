@@ -162,4 +162,3 @@ export function SiteSchema({ locale = "en" }: { locale?: string }) {
     />
   );
 }
-

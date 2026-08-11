@@ -78,4 +78,3 @@ export function AboutStats({ locale }: { locale: string }) {
 }
 
 export default AboutStats;
-

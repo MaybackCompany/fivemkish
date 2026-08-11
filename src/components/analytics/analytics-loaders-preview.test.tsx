@@ -58,4 +58,3 @@ describe("initial analytics loaders", () => {
     expect(markup).toContain("static.opinly.ai");
   });
 });
-

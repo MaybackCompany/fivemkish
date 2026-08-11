@@ -210,4 +210,3 @@ main()
     console.error("[seed-resource-library] failed:", err);
     process.exit(1);
   });
-

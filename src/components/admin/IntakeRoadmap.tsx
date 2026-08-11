@@ -148,4 +148,3 @@ function Roadmap({ roadmap }: RoadmapProps) {
     </div>
   );
 }
-

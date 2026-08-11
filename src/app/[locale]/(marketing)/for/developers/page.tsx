@@ -325,4 +325,3 @@ export default async function DevelopersPage({ params }: { params: Promise<{ loc
     </div>
   );
 }
-

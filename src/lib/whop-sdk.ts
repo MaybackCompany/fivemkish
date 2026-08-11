@@ -20,4 +20,3 @@ export function getWhopSdk(): Whop {
   });
   return whopInstance;
 }
-

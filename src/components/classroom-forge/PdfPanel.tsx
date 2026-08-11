@@ -195,4 +195,3 @@ export function PdfPanel({ pdfUrl, title }: PdfPanelProps) {
     </div>
   );
 }
-

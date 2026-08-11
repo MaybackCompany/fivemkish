@@ -17,4 +17,3 @@ export async function GET(request: NextRequest) {
   // (same bug as /r/[code], fixed 2026-07-17).
   return NextResponse.redirect(new URL("/", SITE_URL));
 }
-

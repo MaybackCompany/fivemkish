@@ -85,4 +85,3 @@ Services intentionally gains the public navigation/footer and variant-detail lin
 - `artifacts/content-source-inventory.json`
 - `artifacts/performance-before.json`
 - `artifacts/performance-after.json`
-

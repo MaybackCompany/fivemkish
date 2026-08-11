@@ -5,4 +5,3 @@
  * metadata suffix.
  */
 export const SAMPLE_XRAY_AVAILABLE = false;
-

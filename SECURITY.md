@@ -15,4 +15,3 @@ Report security concerns privately to `support@fivemcoach.com` with:
 
 Security fixes are applied to the current default branch. Older snapshots are
 not supported.
-

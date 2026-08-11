@@ -10,4 +10,3 @@ export default async function ReceiptsPage({
   const { locale } = await params;
   redirect(`${localePathPrefix(locale)}/billing#history`);
 }
-

@@ -25,4 +25,3 @@ export async function POST(_req: NextRequest, { params }: Params) {
 
   return NextResponse.json({ blocks });
 }
-

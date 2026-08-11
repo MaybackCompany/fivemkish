@@ -102,4 +102,3 @@ export function QueryRunner({ table, columns, rows, initialWhere = "" }: QueryRu
     </figure>
   );
 }
-

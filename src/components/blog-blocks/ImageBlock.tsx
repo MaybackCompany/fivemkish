@@ -11,4 +11,3 @@ export default function ImageBlock({ block }: { block: ImageBlockT }): React.JSX
     </figure>
   );
 }
-

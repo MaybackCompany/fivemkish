@@ -60,4 +60,3 @@ describe("Home V3 localized copy", () => {
     );
   });
 });
-

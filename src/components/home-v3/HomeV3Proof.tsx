@@ -36,4 +36,3 @@ export function HomeV3Proof({ kicker, items }: { kicker: string; items: readonly
     </section>
   );
 }
-

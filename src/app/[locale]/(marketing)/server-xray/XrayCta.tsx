@@ -37,4 +37,3 @@ export function XrayCta({ href, remaining, className, children }: XrayCtaProps) 
     </Link>
   );
 }
-

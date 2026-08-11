@@ -321,4 +321,3 @@ export default async function ToolsHubPage({ params }: Props) {
     </div>
   );
 }
-

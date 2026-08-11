@@ -55,4 +55,3 @@ No gradient text · no side-stripe accent borders >1px · no glassmorphism by de
 - [ ] Mobile + tablet: no overflow, no clipped dropdowns.
 - [ ] Copy: sentence case, active, no em dash, no income claim.
 - [ ] Capture path posts to `/api/leads` and fires the drip.
-

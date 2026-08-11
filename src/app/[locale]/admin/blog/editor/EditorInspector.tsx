@@ -530,4 +530,3 @@ export default function EditorInspector({ editing, set }: EditorInspectorProps) 
     </aside>
   );
 }
-

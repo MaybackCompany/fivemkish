@@ -126,4 +126,3 @@ export async function PATCH(req: NextRequest) {
   const rows = await buildRows({ id: userId });
   return NextResponse.json({ ok: true, row: rows[0] ?? null });
 }
-

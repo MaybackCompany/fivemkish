@@ -29,4 +29,3 @@ export default function LogosBlock({ block }: { block: LogosBlockT }): React.Rea
     </div>
   );
 }
-

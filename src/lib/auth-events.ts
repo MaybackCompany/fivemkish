@@ -39,4 +39,3 @@ function readRequestIp(request?: Request): string | null {
     null
   );
 }
-

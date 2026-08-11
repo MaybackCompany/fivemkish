@@ -15,4 +15,3 @@ description 'Template: track spawned entities and cleanup paths'
 version '1.0.0'
 
 client_script 'registry.lua'
-

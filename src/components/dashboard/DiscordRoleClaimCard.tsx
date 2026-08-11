@@ -255,4 +255,3 @@ export function DiscordRoleClaimCard({ initialState }: DiscordRoleClaimCardProps
     </div>
   );
 }
-

@@ -72,4 +72,3 @@ function htmlPage(message: string): string {
 </body>
 </html>`;
 }
-

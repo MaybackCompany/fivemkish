@@ -84,4 +84,3 @@ catch {
 finally {
   Remove-Item $lock -Force -ErrorAction SilentlyContinue
 }
-

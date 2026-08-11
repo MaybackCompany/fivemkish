@@ -636,4 +636,3 @@ function StatusBadge({ status }: { status: CourseStatus }): ReactElement {
   if (status === "archived") return <Badge variant="outline">Archived</Badge>;
   return <Badge variant="secondary">Draft</Badge>;
 }
-

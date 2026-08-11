@@ -143,4 +143,3 @@ export function TrackChooser({ locale, selectedPath }: TrackChooserProps): React
     </section>
   );
 }
-

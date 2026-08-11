@@ -40,4 +40,3 @@ export function YouTubeVideo({ id, title = "Video", caption }: YouTubeVideoProps
     </figure>
   );
 }
-

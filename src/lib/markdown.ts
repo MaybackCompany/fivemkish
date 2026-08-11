@@ -191,4 +191,3 @@ export function renderMarkdown(md: string, locale = "en"): string {
     },
   }))), locale);
 }
-

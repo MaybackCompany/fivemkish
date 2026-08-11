@@ -329,4 +329,3 @@ export function parseBlocks(blocksJson: string | null | undefined): Block[] {
     return [];
   }
 }
-

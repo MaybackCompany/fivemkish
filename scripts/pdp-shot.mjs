@@ -11,4 +11,3 @@ await p.waitForTimeout(500);
 await p.screenshot({path:path.join(out,"pdp-detail.png"), fullPage:true});
 console.log("saved pdp-detail.png");
 } finally { if(b) await b.close(); }
-

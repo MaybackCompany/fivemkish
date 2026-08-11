@@ -79,4 +79,3 @@ export function authRateLimitKey(request: Request, email?: string): string {
     "unknown";
   return email ? `${ip}:${email}` : ip;
 }
-

@@ -26,4 +26,3 @@ AddEventHandler('onResourceStop', function(resourceName)
         print(('[QUIET][%s][cleanup] removed target'):format(MODULE))
     end
 end)
-

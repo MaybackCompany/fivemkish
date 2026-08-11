@@ -15,4 +15,3 @@ export function NextStepsSection() {
     </section>
   );
 }
-

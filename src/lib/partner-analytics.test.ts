@@ -66,4 +66,3 @@ describe("partner analytics", () => {
     });
   });
 });
-

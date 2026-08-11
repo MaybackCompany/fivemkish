@@ -50,4 +50,3 @@ export function PageFaq({ items, eyebrow = "Common questions" }: PageFaqProps) {
     </section>
   );
 }
-

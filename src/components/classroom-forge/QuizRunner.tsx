@@ -353,4 +353,3 @@ export function QuizRunner({ lessonId, previewMode = false, onPassed }: QuizRunn
     </div>
   );
 }
-

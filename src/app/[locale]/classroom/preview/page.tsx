@@ -16,4 +16,3 @@ export default async function RetiredClassroomPreviewPage({
   const { locale } = await params;
   redirect(`${localePathPrefix(locale)}/classroom`);
 }
-

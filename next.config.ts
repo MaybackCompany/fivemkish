@@ -173,4 +173,3 @@ const nextConfig: NextConfig = {
 
 export default (phase: string) =>
   withNextIntl(withMDX({ ...nextConfig, distDir: resolveDistDir(phase) }));
-

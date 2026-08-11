@@ -38,4 +38,3 @@ AddEventHandler('onResourceStop', function(resourceName)
 end)
 
 return Registry
-

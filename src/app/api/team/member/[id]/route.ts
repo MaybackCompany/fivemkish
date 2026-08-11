@@ -28,4 +28,3 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await logActivity({ userId: membership.memberUserId, actorUserId: session.user.id, type: "seat_revoke", title: "Team seat removed" });
   return NextResponse.json({ ok: true });
 }
-

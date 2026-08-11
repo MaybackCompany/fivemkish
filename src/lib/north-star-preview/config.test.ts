@@ -133,4 +133,3 @@ describe("north-star preview configuration", () => {
     },
   );
 });
-

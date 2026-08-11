@@ -23,4 +23,3 @@ export interface Quiz {
 export const QUIZZES: Record<string, Quiz> = JSON.parse(
   readFileSync("scripts/classroom-quizzes.data.json", "utf8"),
 );
-

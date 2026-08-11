@@ -160,4 +160,3 @@ describe("T1.8: cal.com webhook persistence", () => {
     err.mockRestore();
   });
 });
-

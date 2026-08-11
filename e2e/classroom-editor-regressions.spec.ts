@@ -124,4 +124,3 @@ test("last lesson actions menu is portaled, collision-aware, and opens delete co
   await confirmation.getByRole("button", { name: "Cancel" }).click();
   await expect(confirmation).toBeHidden();
 });
-

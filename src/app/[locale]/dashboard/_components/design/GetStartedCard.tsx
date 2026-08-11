@@ -116,4 +116,3 @@ export function GetStartedCard({ locale, selectedPath }: GetStartedCardProps): R
     </div>
   );
 }
-

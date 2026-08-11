@@ -166,4 +166,3 @@ export function BillingBannerSlot({ context }: BillingBannerSlotProps) {
       return null;
   }
 }
-

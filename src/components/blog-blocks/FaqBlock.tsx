@@ -15,4 +15,3 @@ export default function FaqBlock({ block }: { block: FaqBlockT }) {
     </div>
   );
 }
-

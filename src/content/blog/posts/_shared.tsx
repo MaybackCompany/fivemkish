@@ -38,4 +38,3 @@ export const KISHI_AUTHOR = {
   url: "https://fivemcoach.com/about",
   image: "/landing-v2-assets/operators/kishi.webp",
 } as const;
-

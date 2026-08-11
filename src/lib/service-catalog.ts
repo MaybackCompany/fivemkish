@@ -104,4 +104,3 @@ export function storefrontMeta(slug: string): StorefrontMeta | null {
 export function isPublicStorefront(slug: string): boolean {
   return slug in STOREFRONT;
 }
-

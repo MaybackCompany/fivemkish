@@ -260,4 +260,3 @@ export const LEAD_FORM_LABELS: { value: string; label: string }[] = [
   { value: "wait", label: "Join waitlist" },
   { value: "disc", label: "Claim discount" },
 ];
-

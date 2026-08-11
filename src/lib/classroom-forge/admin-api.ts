@@ -459,4 +459,3 @@ export async function saveLessonQuiz(lessonId: string, quiz: QuizInput): Promise
     jsonInit("PUT", { lessonId, quiz }),
   );
 }
-

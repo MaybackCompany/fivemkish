@@ -102,4 +102,3 @@ export async function viewerGateOrSignIn(
   }
   return gate;
 }
-

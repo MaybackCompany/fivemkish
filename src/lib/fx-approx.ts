@@ -34,4 +34,3 @@ export function approxConvertMinor(amountMinor: number, from: string, to: string
   if (!f || !t) return amountMinor;
   return Math.round((amountMinor * f) / t);
 }
-

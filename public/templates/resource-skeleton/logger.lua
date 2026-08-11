@@ -20,4 +20,3 @@ function Logger.capture(moduleName, action, fn)
     end
     return true, result
 end
-

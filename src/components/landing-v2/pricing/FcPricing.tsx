@@ -622,4 +622,3 @@ function IncludedItem({ row }: { row: FcIncludedRow }) {
 }
 
 export default FcPricing;
-

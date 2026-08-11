@@ -104,4 +104,3 @@ export async function consumeEmailCode(
 
   return row.expires.getTime() >= Date.now();
 }
-

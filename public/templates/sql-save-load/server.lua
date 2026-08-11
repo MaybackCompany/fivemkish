@@ -25,4 +25,3 @@ local function loadNotes(citizenid, cb)
         cb(rows or {})
     end)
 end
-

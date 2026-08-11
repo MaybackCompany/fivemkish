@@ -104,4 +104,3 @@ export const SCRIPT_BUILD_ADDONS: OrderBumpProduct[] = [
     icon: Server,
   },
 ];
-

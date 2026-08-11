@@ -279,4 +279,3 @@ until the participant has committed to an interpretation.
   purchase record without overwriting first-touch attribution.
 - Test window length and the date on which a zero-sale result returns to the
   owner.
-

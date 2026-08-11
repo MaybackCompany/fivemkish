@@ -552,4 +552,3 @@ function BMiniPerf() {
     </div>
   );
 }
-

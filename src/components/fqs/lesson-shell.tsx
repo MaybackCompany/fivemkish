@@ -252,4 +252,3 @@ export function LessonShell(props: LessonShellProps) {
     </main>
   );
 }
-

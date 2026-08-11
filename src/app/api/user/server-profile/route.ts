@@ -60,4 +60,3 @@ export async function PUT(req: NextRequest) {
   await logActivity({ userId: session.user.id, actorUserId: session.user.id, type: "profile_update", title: "Updated server profile" });
   return NextResponse.json({ profile });
 }
-

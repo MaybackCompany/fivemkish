@@ -9,4 +9,3 @@ export default async function AboutUsPage({
   const { locale } = await params;
   permanentRedirect(`${localePathPrefix(locale)}/about`);
 }
-

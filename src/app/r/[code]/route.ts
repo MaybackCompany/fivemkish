@@ -27,4 +27,3 @@ export async function GET(
   }
   return NextResponse.redirect(target, 302);
 }
-

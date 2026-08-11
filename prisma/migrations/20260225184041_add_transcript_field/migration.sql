@@ -22,4 +22,3 @@ DROP TABLE "Lesson";
 ALTER TABLE "new_Lesson" RENAME TO "Lesson";
 PRAGMA foreign_keys=ON;
 PRAGMA defer_foreign_keys=OFF;
-

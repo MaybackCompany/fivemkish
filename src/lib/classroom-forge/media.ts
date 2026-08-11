@@ -247,4 +247,3 @@ export function getCourseThumbnail(course: ClassroomCourseMedia): ThumbnailSourc
 export function previewUrl(url: string): string {
   return `${url}${url.includes("#") ? "&" : "#"}page=1&view=FitH`;
 }
-

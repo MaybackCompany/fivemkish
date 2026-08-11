@@ -183,4 +183,3 @@ export function curatedHaystack(entry: CuratedSearch): string {
     .join(" ")
     .toLowerCase();
 }
-

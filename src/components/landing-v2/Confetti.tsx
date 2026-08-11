@@ -47,4 +47,3 @@ export function Confetti({ active, count = 32, originX = "50%", originY = "50%",
     </span>
   );
 }
-

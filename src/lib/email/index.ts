@@ -9,4 +9,3 @@ export { EmailSender, resolveRecipient } from "@/lib/email/sender";
 export type { Recipient, SendResult, CampaignInput } from "@/lib/email/sender";
 export { CAMPAIGNS } from "@/lib/email/campaigns";
 export type { Campaign, CampaignCategory } from "@/lib/email/campaigns";
-

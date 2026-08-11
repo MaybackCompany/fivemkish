@@ -7,4 +7,3 @@ export default async function BlogDashboardPage() {
   const { rows, stats } = await getBlogAdminData();
   return <DashboardView rows={rows} stats={stats} />;
 }
-

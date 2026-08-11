@@ -401,4 +401,3 @@ export const FREE_LESSON_SLUGS: ReadonlySet<string> = new Set(
 export function isFreeLesson(slug: string): boolean {
   return FREE_LESSON_SLUGS.has(slug);
 }
-

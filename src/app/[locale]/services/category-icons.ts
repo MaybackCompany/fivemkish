@@ -12,4 +12,3 @@ export const CATEGORY_ICON: Record<ServiceCategory, LucideIcon> = {
   "audits-strategy": Compass,
   "monthly-support": LifeBuoy,
 };
-

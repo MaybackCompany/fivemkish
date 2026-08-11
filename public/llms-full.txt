@@ -77,4 +77,3 @@ A: Sell within platform rules (cosmetics, priority, community perks), structure 
 ## Important notes
 
 FiveM Coach by Quasar does not guarantee player counts, income, or instant launch results. It provides a clearer diagnosis, a support path, and a defined implementation scope so owners and developers spend less time and money getting to a successful launch. Compatibility and outcomes depend on the server's existing stack and the owner's goals.
-

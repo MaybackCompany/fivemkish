@@ -311,4 +311,3 @@ export const FIVEM_FUNDAMENTALS_LESSONS: LessonContent[] = [
     ],
   },
 ];
-

@@ -41,4 +41,3 @@ export function opinlyAnonIdMetadata(
   if (!trimmed || trimmed.length > 200) return {};
   return { [OPINLY_ANON_ID_METADATA_KEY]: trimmed };
 }
-

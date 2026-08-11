@@ -106,4 +106,3 @@ export async function HubRoutePage({ section, params }: HubPageProps & { section
     </div>
   );
 }
-

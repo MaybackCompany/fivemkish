@@ -61,4 +61,3 @@ All 215 baseline sitemap entries returned 200, had a canonical, a description, v
 ## Limitations
 
 State-changing APIs were never exercised. Authenticated pages were assessed through source, crawler behavior, metadata, and unauthenticated responses without exposing member or user data. Dynamic patterns with no known safe record remain explicitly marked for human review instead of being guessed.
-

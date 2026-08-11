@@ -84,4 +84,3 @@ export default function StatBlock({ block }: { block: StatBlockT }) {
     </div>
   );
 }
-

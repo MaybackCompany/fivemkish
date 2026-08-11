@@ -118,4 +118,3 @@ CREATE UNIQUE INDEX "LessonProgress_userId_lessonId_key" ON "LessonProgress"("us
 
 -- CreateIndex
 CREATE UNIQUE INDEX "DiscordRoleMapping_discordRoleId_key" ON "DiscordRoleMapping"("discordRoleId");
-

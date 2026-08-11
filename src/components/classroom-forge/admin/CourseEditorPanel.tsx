@@ -249,4 +249,3 @@ export function CourseEditorPanel({ courseSlug, onClose, onChanged }: CourseEdit
     </div>
   );
 }
-

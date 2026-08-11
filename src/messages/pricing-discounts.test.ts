@@ -85,4 +85,3 @@ describe("pricing discount copy", () => {
     expect(memberRate("enterprise", false)).toBe(memberRate("elite", false));
   });
 });
-

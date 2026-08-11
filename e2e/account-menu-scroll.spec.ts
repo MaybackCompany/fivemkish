@@ -116,4 +116,3 @@ test("account menu scrolls to reach the last item", async ({ page }, info) => {
     true,
   );
 });
-

@@ -120,4 +120,3 @@ export async function addSeats(ownerId: string, add: number): Promise<AddSeatsRe
 
   return { ok: true, seats: newSeats };
 }
-

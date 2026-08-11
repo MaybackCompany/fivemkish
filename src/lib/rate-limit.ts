@@ -65,4 +65,3 @@ export function checkRateLimit(
   store.set(key, { tokens: refilled - 1, lastRefill: now });
   return { allowed: true };
 }
-

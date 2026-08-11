@@ -131,4 +131,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Could not issue the code right now." }, { status });
   }
 }
-

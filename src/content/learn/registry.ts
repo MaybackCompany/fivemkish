@@ -334,4 +334,3 @@ export const PILLARS: PillarPage[] = [
 export function pillarBySlug(slug: string): PillarPage | undefined {
   return PILLARS.find((p) => p.slug === slug);
 }
-

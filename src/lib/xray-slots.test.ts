@@ -112,4 +112,3 @@ describe("sku binding", () => {
     expect(XRAY_SLUG).toBe("server-audit");
   });
 });
-

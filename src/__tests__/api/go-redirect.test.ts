@@ -105,4 +105,3 @@ describe("T1.11: /go outbound redirects", () => {
     err.mockRestore();
   });
 });
-

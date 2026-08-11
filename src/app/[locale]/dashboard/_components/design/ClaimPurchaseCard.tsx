@@ -64,4 +64,3 @@ export function ClaimPurchaseCard(): ReactElement {
     </div>
   );
 }
-

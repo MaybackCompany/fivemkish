@@ -358,4 +358,3 @@ function confirmationHtml(tierName: string, isNewAccount: boolean): string {
       </p>
     </div>`;
 }
-

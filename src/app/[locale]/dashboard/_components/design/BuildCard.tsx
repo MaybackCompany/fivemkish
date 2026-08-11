@@ -62,4 +62,3 @@ export function BuildCard({ href }: BuildCardProps): ReactElement {
     </a>
   );
 }
-

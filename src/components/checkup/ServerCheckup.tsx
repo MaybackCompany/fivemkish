@@ -507,4 +507,3 @@ function ResultView({
 }
 
 export default ServerCheckup;
-

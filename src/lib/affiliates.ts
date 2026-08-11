@@ -138,4 +138,3 @@ export function payoutEligibleBucket(
 ): CurrencyTotal | null {
   return totals.find((t) => t.pendingMinor >= PAYOUT_THRESHOLD_MINOR) ?? null;
 }
-

@@ -83,4 +83,3 @@ function readCookie(header: string | null, name: string): string | undefined {
   }
   return undefined;
 }
-

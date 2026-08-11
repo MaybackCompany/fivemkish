@@ -529,4 +529,3 @@
 .fqs .lesson-paywall-toc li { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14.5px; }
 .fqs .lesson-paywall-toc li svg { color: var(--fg-2); opacity: 0.6; flex-shrink: 0; }
 .fqs .lesson-paywall-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-

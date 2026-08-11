@@ -104,4 +104,3 @@ export function HistoryTable({ history }: { history: CommissionEntry[] }): React
     </section>
   );
 }
-

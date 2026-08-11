@@ -326,4 +326,3 @@ export default function ResourcesClient({ initialResources, categories }: Props)
     </div>
   );
 }
-

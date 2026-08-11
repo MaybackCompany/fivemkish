@@ -362,4 +362,3 @@ describe("EmailSender dedup policy — per-campaign, never universal", () => {
     expect(r.dedupKey).toBe("trigger_first_lesson");
   });
 });
-

@@ -109,4 +109,3 @@ end)
 | `attempt to index a nil value (local 'playerState')` | Player ID is invalid or player is not connected | Check the player exists before accessing state |
 | Handler fires for non-player State Bags | Entities and vehicles also have State Bags | Filter with `GetPlayerFromStateBagName()` - returns 0 for non-players |
 | Other clients can't read the value | `replicate` was set to `false` | Pass `true` as third argument to `:set()` |
-

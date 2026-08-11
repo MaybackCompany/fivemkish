@@ -35,4 +35,3 @@ await cmp.screenshot({ path: "pp-cmp-shot.png" });
 
 await browser.close();
 console.log("shots saved");
-

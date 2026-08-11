@@ -14,4 +14,3 @@ export default async function AdminClassroomRedirect({
   const { locale } = await params;
   redirect(`${localePathPrefix(locale)}/classroom/manage`);
 }
-

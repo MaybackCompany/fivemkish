@@ -73,4 +73,3 @@ describe("quiz free branch", () => {
     expect(match![1]).toContain('"free"');
   });
 });
-

@@ -375,4 +375,3 @@ export const STATIC_SITEMAP_PAGES: readonly StaticSitemapPage[] = [
   // other legal pages so the sitemap matches what is indexable.
   { path: "/eula", changeFrequency: "yearly", priority: 0.2 },
 ];
-

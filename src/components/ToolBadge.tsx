@@ -82,4 +82,3 @@ export function ToolBadge({ toolId, variant = "chip" }: ToolBadgeProps) {
     </a>
   );
 }
-

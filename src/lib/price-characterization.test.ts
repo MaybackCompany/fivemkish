@@ -350,4 +350,3 @@ describe("price characterization — golden baseline", () => {
     expect(addonTable.length).toBe(TIER1_CURRENCIES.length);
   });
 });
-

@@ -245,4 +245,3 @@ export function toArticleFull(row: BlogArticleRecord): ArticleFull {
     blocksJson: row.blocksJson,
   };
 }
-

@@ -43,4 +43,3 @@ export function RecentActivityTable({ rows }: { rows: ActivityRow[] }) {
     </section>
   );
 }
-

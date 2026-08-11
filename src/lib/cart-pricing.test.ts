@@ -168,4 +168,3 @@ describe("allocateProportional", () => {
     expect(allocateProportional(500, [])).toEqual([]);
   });
 });
-

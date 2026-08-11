@@ -137,4 +137,3 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Delete failed" }, { status: 500 });
   }
 }
-

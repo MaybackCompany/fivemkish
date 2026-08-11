@@ -52,4 +52,3 @@ if ($redirRs) {
   Write-Output "RULE: created dynamic-redirect ruleset with www rule"
 }
 Write-Output "DONE. Verify: curl -sI https://www.fivemcoach.com/en/pricing (expect 301 -> apex; DNS may take ~1-2 min)"
-

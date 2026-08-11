@@ -47,4 +47,3 @@ export const OPERATORS: OperatorRecord[] = [
     img: "/landing-v2-assets/operators/cruze.webp",
   },
 ];
-

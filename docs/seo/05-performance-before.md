@@ -37,4 +37,3 @@ Raw results: `artifacts/performance-before.json`.
 ## Safe performance scope
 
 This pass will preserve visual and conversion behavior. Safe implementation candidates are removal of duplicated discovery records/markup, correct lazy behavior for course media where source confirms it, and avoiding unnecessary client-shell duplication. More invasive animation, homepage composition, font, and third-party changes require a dedicated visual/analytics performance pass because no field data is available.
-

@@ -572,4 +572,3 @@ export function recommendNorthStarOffers(
 
   return { recommended, alternatives };
 }
-

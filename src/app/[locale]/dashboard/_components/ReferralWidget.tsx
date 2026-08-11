@@ -144,4 +144,3 @@ export function ReferralWidget({ data }: ReferralWidgetProps): ReactElement | nu
     </div>
   );
 }
-

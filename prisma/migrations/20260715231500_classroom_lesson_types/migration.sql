@@ -7,4 +7,3 @@ ALTER TABLE `Lesson`
 
 ALTER TABLE `Course`
   ADD COLUMN `durationSeconds` INTEGER NOT NULL DEFAULT 0;
-

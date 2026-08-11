@@ -788,4 +788,3 @@ describe("entitlements characterization — admin-variant divergence proof", () 
     expect(await requireDirectorAdmin()).not.toBeNull();
   });
 });
-

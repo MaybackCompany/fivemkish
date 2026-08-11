@@ -53,4 +53,3 @@ describe("crawler UA coverage", () => {
     expect(matched).toEqual([]);
   });
 });
-

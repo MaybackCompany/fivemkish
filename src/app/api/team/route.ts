@@ -126,4 +126,3 @@ export async function POST(req: NextRequest) {
   await logActivity({ userId: ownerId, actorUserId: ownerId, type: "seat_invite", title: `Invited ${email} as ${seatRole}`, meta: { email, seatRole } });
   return NextResponse.json({ ok: true, summary: await seatSummary(ownerId) }, { status: 201 });
 }
-

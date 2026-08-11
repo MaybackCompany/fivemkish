@@ -189,4 +189,3 @@ Rule of thumb: if you need to search, sort, or filter the data, use a database. 
 | File doesn't update after saving | The resource needs a restart to see the change, or you're reading from the wrong path | `SaveResourceFile` and `LoadResourceFile` use the resource folder. Check you're loading from the same resource that saved |
 | JSON file has wrong data after server crash | The file was being written when the crash happened | JSON files aren't transactional. For critical data, use a database |
 | `SaveResourceFile` doesn't work on client | This function only works server-side | Move your file operations to `server.lua` |
-

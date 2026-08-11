@@ -345,4 +345,3 @@ export function ServiceStore({ initialServices, initialProducts, compact = false
 }
 
 export default ServiceStore;
-

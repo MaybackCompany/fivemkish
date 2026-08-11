@@ -36,4 +36,3 @@ export function ogCover(
 export function ogCoverSocial(card: OgCoverInput): string {
   return ogCover(card, { w: 1200, h: 630 });
 }
-

@@ -92,4 +92,3 @@ export function LifetimeUpgradeCard() {
     </div>
   );
 }
-

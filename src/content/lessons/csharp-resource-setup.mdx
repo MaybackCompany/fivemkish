@@ -122,4 +122,3 @@ client_script 'qu_csharp_demo.Client.net.dll'
 | `Could not load file or assembly` | Wrong .NET version or missing package | Target `netstandard2.1`, install `CitizenFX.Core` nuget |
 | Resource loads but nothing happens | No `BaseScript` subclass found | Your class MUST inherit from `BaseScript` |
 | `API.RegisterCommand` not found | Missing `using static CitizenFX.Core.Native.API` or full namespace | Natives live in `CitizenFX.Core.Native.API` - add `using static CitizenFX.Core.Native.API;` or call `CitizenFX.Core.Native.API.RegisterCommand` |
-

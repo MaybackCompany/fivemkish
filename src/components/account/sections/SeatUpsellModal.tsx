@@ -298,4 +298,3 @@ export function SeatUpsellModal({ info, onClose, onPurchased }: SeatUpsellModalP
     </div>
   );
 }
-

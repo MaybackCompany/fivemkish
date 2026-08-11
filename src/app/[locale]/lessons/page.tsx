@@ -12,4 +12,3 @@ export default async function LibraryPage({
   const { locale } = await params;
   redirect(localizedPath(locale, "/school"));
 }
-

@@ -14,4 +14,3 @@ export default async function BlogArticlesPage({ searchParams }: PageProps) {
   const [{ rows }, sp] = await Promise.all([getBlogAdminData(), searchParams]);
   return <ArticlesView initialArticles={rows} autoNew={sp.new === "1"} />;
 }
-

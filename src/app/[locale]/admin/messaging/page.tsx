@@ -10,4 +10,3 @@ export default async function AdminMessagingPage() {
 
   return <MessagingClient adminEmail={session.user.email ?? ""} />;
 }
-

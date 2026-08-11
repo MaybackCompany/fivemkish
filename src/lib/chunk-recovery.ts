@@ -91,4 +91,3 @@ export function installChunkErrorReload(): () => void {
     window.removeEventListener("unhandledrejection", onRejection);
   };
 }
-

@@ -26,4 +26,3 @@ export default async function Page({ params }: PageProps) {
   }
   return <HubRoutePage section={section} params={Promise.resolve({ slug })} />;
 }
-

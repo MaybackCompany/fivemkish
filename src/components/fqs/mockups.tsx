@@ -134,4 +134,3 @@ export function Swatch({ colors }: SwatchProps): ReactNode {
     </div>
   );
 }
-

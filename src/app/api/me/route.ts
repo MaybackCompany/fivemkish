@@ -84,4 +84,3 @@ export async function GET() {
     modules: entitlement.modules,
   });
 }
-

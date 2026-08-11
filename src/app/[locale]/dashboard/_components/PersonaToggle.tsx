@@ -79,4 +79,3 @@ export function PersonaToggle({ selectedPath, onChange }: PersonaToggleProps) {
     </div>
   );
 }
-

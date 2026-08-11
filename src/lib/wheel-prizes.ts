@@ -113,4 +113,3 @@ export function pickWeightedPrize(): WheelPrize {
   }
   return WHEEL_PRIZES[0];
 }
-

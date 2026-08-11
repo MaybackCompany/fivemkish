@@ -34,4 +34,3 @@ const Logo = (props: SVGAttributes<SVGElement>) => {
 };
 
 export default Logo;
-

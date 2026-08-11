@@ -69,4 +69,3 @@ if (problems.length) {
 console.log(
   `i18n-check: ${locales.length} locale(s), ${Object.keys(en).length} en keys, 0 orphans, placeholders match`,
 );
-

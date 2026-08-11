@@ -259,4 +259,3 @@ export function StickyCta({ label, href, hook }: { label: string; href: string; 
     </div>
   );
 }
-

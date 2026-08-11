@@ -169,4 +169,3 @@ export async function courseHasUsableThumbnail(courseId: string): Promise<boolea
   }
   return false;
 }
-

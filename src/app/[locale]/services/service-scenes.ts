@@ -222,4 +222,3 @@ const HERO_SCENE_SVG = `<svg viewBox="0 0 480 360" preserveAspectRatio="xMidYMid
 export function heroScene(): string {
   return HERO_SCENE_SVG;
 }
-

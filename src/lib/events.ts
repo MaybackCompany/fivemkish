@@ -311,4 +311,3 @@ export function autoGenerateEventSeo(event: {
     ogImage: event.coverImage || null,
   };
 }
-

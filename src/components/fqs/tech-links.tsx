@@ -122,4 +122,3 @@ export function TechLink({ id }: { id: string }) {
   if (!t) return null;
   return <div style={{ margin: "16px 0", maxWidth: 460 }}>{<Tile t={t} />}</div>;
 }
-

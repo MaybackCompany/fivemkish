@@ -829,4 +829,3 @@ export function getPostBySlug(slug: string): BlogPost | undefined {
 export function getAllPostSlugs(): string[] {
   return POSTS.map((p) => p.slug);
 }
-

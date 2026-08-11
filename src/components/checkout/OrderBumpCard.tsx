@@ -65,4 +65,3 @@ export function OrderBumpCard({
     </label>
   );
 }
-

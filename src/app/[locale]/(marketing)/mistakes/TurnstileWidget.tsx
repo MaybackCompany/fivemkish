@@ -94,4 +94,3 @@ export function TurnstileWidget({ onToken, resetKey }: Props) {
   if (!TURNSTILE_SITE_KEY) return null;
   return <div ref={ref} />;
 }
-

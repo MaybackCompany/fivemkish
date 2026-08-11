@@ -152,4 +152,3 @@ export function getQuasarStripeAppearance(theme: "light" | "dark" = "dark"): App
     },
   };
 }
-

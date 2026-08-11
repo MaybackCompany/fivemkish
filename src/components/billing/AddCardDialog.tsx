@@ -225,4 +225,3 @@ function AddCardForm({ returnUrl, onAdded }: AddCardFormProps) {
     </form>
   );
 }
-

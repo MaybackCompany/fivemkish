@@ -47,4 +47,3 @@ export function ExploreStrip({ locale, buildLink }: ExploreStripProps) {
     </div>
   );
 }
-

@@ -53,4 +53,3 @@ export function Pre({ children, ...props }: PreProps) {
     </figure>
   );
 }
-

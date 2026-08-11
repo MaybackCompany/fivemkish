@@ -130,4 +130,3 @@ if (!SECRET) {
 console.log(`[cron] fmc-cron started; base=${BASE}; SEO health daily at 02:00`);
 tick();
 setInterval(tick, HOUR);
-

@@ -977,4 +977,3 @@ function parseFeatures(featuresJson: string): string[] {
     return [];
   }
 }
-

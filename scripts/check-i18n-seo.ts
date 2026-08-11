@@ -223,4 +223,3 @@ main().catch((e) => {
   console.error("[i18n-seo] error:", e);
   process.exit(1);
 });
-

@@ -102,4 +102,3 @@ export function LuaSandbox({ initial = 'print("Hello, Los Santos")' }: { initial
     </div>
   );
 }
-

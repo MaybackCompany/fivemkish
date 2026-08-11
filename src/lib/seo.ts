@@ -108,4 +108,3 @@ export function autoGenerateCourseSeo(course: {
     hidden: false,
   };
 }
-

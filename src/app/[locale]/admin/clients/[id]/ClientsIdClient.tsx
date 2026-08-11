@@ -8,4 +8,3 @@ export default function ClientDetailPage() {
   const clientId = params.id as string;
   return <Client360 clientId={clientId} />;
 }
-

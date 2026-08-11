@@ -92,4 +92,3 @@ describe("Builder surfaces stay clear of AI claims", () => {
     expect(counts.reduce((a, b) => a + b, 0)).toBeGreaterThan(50);
   });
 });
-

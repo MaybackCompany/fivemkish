@@ -32,4 +32,3 @@ export const AnimatedIcon = forwardRef<AnimatedIconHandle, AnimatedIconComponent
   },
 );
 AnimatedIcon.displayName = "AnimatedIcon";
-

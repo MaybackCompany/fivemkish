@@ -106,4 +106,3 @@ end)
 | Two loops read/write the same data and interleave unexpectedly | A `Wait` mid-update lets the other loop run while your change is half-done, so it sees garbage | Update shared state in one loop, or use a queue pattern - never split a single update across a `Wait` |
 | Thread never yields (no Wait call) | Infinite loop with no Wait() | Every loop MUST call Wait() - even Wait(0) is enough |
 | resmon shows high tick time despite two loops | A loop does heavy work without yielding, so it blocks the tick before its Wait | Chunk the work and call Wait(0) inside the loop; stagger bulk passes so they do not run on the same tick |
-

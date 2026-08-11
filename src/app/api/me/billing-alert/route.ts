@@ -27,4 +27,3 @@ export async function GET() {
     tierName: sub.tier.name,
   });
 }
-

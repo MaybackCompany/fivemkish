@@ -1136,4 +1136,3 @@ function numStyle(cell: MonthCell): React.CSSProperties {
     padding: "0 4px",
   };
 }
-

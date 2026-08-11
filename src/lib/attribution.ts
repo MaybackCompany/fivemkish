@@ -230,4 +230,3 @@ export function goDestination(target: GoTarget): string {
     return base;
   }
 }
-

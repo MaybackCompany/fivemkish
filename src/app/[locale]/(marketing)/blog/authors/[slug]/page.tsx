@@ -193,4 +193,3 @@ export default async function BlogAuthorPage({ params }: Props) {
     </div>
   );
 }
-

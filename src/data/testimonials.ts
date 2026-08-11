@@ -110,4 +110,3 @@ export const TESTIMONIALS: Testimonial[] = [
 
 export const TESTIMONIAL_RATING = 4.9;
 export const TESTIMONIAL_REVIEW_COUNT = 230;
-

@@ -343,4 +343,3 @@
   // Expose for day-landing page.
   window.QULab = { loadProgress, saveProgress };
 })();
-

@@ -49,4 +49,3 @@ No critical issue was confirmed. The public sitemap is reachable, its unique des
 6. Sitemap XML, redirects, canonical targets, hreflang reciprocity, and JSON-LD parsing.
 7. Full tests and lint, with pre-existing unrelated failures separated from regressions.
 8. Performance remeasurement using the exact baseline method and explicit limitations.
-

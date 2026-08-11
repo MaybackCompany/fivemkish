@@ -371,4 +371,3 @@ export default async function PartnersPage({
     </main>
   );
 }
-

@@ -5,4 +5,3 @@ interface Props {
 export default function CourseLayout({ children }: Props) {
   return <>{children}</>;
 }
-

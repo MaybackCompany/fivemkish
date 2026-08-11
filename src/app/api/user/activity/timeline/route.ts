@@ -98,4 +98,3 @@ export async function GET() {
   items.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   return NextResponse.json({ items: items.slice(0, 15) });
 }
-

@@ -283,4 +283,3 @@ export const SIXM_VS_FIVEM_GTA_6_ROLEPLAY_MOD_POST: BlogPost = {
     </>
   ),
 };
-

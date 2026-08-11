@@ -272,4 +272,3 @@ export function quLink(path: string): string {
   const slug = path.replace(/^\//, "").split("/").pop() ?? "";
   return `${SITE_BASE_URL}/school/lessons/${slug}`;
 }
-

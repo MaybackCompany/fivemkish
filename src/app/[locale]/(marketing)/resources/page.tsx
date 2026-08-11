@@ -73,4 +73,3 @@ export default async function ResourcesIndexPage({ params }: { params: Promise<{
     </div>
   );
 }
-

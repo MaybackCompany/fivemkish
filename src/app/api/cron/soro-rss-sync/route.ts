@@ -21,4 +21,3 @@ export async function GET(req: Request): Promise<NextResponse> {
   const summary = await importSoroDrafts();
   return NextResponse.json(summary, { status: summary.ok ? 200 : 502 });
 }
-

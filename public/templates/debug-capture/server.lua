@@ -28,4 +28,3 @@ RegisterCommand('quiet_capture', function(source)
         error(('forced error source=%s'):format(source))
     end)
 end, false)
-

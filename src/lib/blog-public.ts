@@ -109,4 +109,3 @@ export async function blogSettings() {
     defaultOgImage: s?.defaultOgImage || "",
   };
 }
-

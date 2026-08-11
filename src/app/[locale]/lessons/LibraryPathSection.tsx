@@ -186,4 +186,3 @@ export function LibraryPathSection({ path, locale }: LibraryPathSectionProps) {
     </section>
   );
 }
-

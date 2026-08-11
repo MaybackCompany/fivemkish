@@ -120,4 +120,3 @@ async function displayNameFor(userId: string): Promise<string> {
   });
   return u?.displayName ?? "";
 }
-

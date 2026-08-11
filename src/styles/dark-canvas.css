@@ -9,4 +9,3 @@
 :where(html.dark, html[data-theme="dark"], .dark, [data-theme="dark"]) .dark-canvas {
   background: transparent;
 }
-

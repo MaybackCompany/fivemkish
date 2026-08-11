@@ -31,4 +31,3 @@ export function Lottie({ src, loop = true, autoplay = true, ariaLabel, height = 
     </div>
   );
 }
-

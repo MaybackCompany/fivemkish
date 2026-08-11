@@ -22,4 +22,3 @@ export function useFqsBase(): string {
 export function fqsBase(locale: string): string {
   return `${localePathPrefix(locale)}/school`;
 }
-

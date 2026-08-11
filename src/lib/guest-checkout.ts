@@ -135,4 +135,3 @@ export async function sendGuestSetPassword(
     console.error("[guest-checkout] set-password email failed:", err);
   }
 }
-

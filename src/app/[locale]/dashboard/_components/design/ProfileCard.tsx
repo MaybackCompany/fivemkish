@@ -154,4 +154,3 @@ export function ProfileCard({
     </div>
   );
 }
-

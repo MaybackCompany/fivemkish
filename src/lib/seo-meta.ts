@@ -210,4 +210,3 @@ export function breadcrumbJsonLd(locale: string, trail: { name: string; path: st
 export function faqJsonLd(qas: { q: string; a: string }[]) {
   return buildFaqPage(qas);
 }
-

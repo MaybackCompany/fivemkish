@@ -16,4 +16,3 @@ export default async function PurchasesPage({
   await viewerGateOrSignIn(locale, `${localePathPrefix(locale)}/account/purchases`);
   return <PurchasesClient />;
 }
-

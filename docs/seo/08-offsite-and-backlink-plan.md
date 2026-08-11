@@ -114,4 +114,3 @@ Suggested partner message:
 ## Success measures
 
 Track qualified referring domains, links to deep pages, live-link retention, assisted conversions, and Search Console impressions/clicks for the promoted asset. Keep acquired-link count separate from outreach volume. No ranking guarantee is implied.
-

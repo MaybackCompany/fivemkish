@@ -46,4 +46,3 @@ export function LinkCardGrid({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

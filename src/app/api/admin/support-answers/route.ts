@@ -101,4 +101,3 @@ export async function GET() {
   const pending = entries.filter((e) => !e.approvedAt).length;
   return NextResponse.json({ entries, pending });
 }
-

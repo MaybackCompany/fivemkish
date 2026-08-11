@@ -15,4 +15,3 @@ export function FreshBadge({ date = "June 2026", compact }: FreshBadgeProps) {
     </span>
   );
 }
-

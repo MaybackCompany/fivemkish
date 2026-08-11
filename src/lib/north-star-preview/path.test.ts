@@ -23,4 +23,3 @@ describe("north-star preview path boundary", () => {
     expect(isNorthStarPreviewPath(value)).toBe(false);
   });
 });
-

@@ -52,4 +52,3 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ ok: true, seats: result.seats, summary: await seatSummary(session.user.id) });
 }
-

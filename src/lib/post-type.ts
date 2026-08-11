@@ -23,4 +23,3 @@ export const POST_TYPE_LABEL: Record<string, string> = {
   showcase: "Showcase",
   resource: "Resource",
 };
-

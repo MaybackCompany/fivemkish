@@ -89,4 +89,3 @@ export async function getUnsubscribeUrl(userId: string): Promise<string> {
 
   return `${SITE_URL}/api/user/unsubscribe?userId=${encodeURIComponent(userId)}&token=${encodeURIComponent(token)}`;
 }
-

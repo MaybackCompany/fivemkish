@@ -27,4 +27,3 @@ RegisterNetEvent('quasar:gateway:claim', function(payload)
     print(('[QUIET][%s][accept] source=%s amount=%s'):format(MODULE, src, amount))
     TriggerClientEvent('quasar:gateway:result', src, { ok = true, amount = amount })
 end)
-

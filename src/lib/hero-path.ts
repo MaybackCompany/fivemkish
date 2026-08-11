@@ -73,4 +73,3 @@ export function subscribePathGoal(onChange: (goal: PathGoal) => void): () => voi
   bus.addEventListener(PATH_EVENT, handler);
   return () => bus.removeEventListener(PATH_EVENT, handler);
 }
-

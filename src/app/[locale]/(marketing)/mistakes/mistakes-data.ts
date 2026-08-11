@@ -170,4 +170,3 @@ export function sortByPriority(ids: readonly number[]): number[] {
 export function mistakeById(id: number): Mistake | undefined {
   return MISTAKES.find((m) => m.id === id);
 }
-

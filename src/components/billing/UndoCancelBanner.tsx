@@ -98,4 +98,3 @@ export function UndoCancelBanner({ endDateLabel, onUndone }: UndoCancelBannerPro
     </div>
   );
 }
-

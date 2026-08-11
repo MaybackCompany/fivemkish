@@ -28,4 +28,3 @@ const data = await page.evaluate(() => {
 });
 console.log(JSON.stringify(data, null, 2));
 await browser.close();
-

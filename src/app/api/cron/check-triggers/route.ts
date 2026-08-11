@@ -1352,4 +1352,3 @@ function formatPathLabel(path: string): string {
   };
   return labels[path] ?? path;
 }
-

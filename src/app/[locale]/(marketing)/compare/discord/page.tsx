@@ -279,4 +279,3 @@ export default async function CompareDiscordPage({
     </div>
   );
 }
-

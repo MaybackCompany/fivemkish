@@ -57,4 +57,3 @@ export function isWhopAllowedCountry(country: string | null | undefined): boolea
   if (!country) return false;
   return WHOP_ALLOWED_COUNTRIES.has(country.toUpperCase());
 }
-

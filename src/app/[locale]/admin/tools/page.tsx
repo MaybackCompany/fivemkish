@@ -12,4 +12,3 @@ export default async function AdminToolsPage() {
   const rows = JSON.parse(JSON.stringify(tools)) as ToolRow[];
   return <ToolsAdminClient initialTools={rows} />;
 }
-

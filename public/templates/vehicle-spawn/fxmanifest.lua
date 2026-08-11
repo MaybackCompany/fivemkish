@@ -15,4 +15,3 @@ description 'Template: vehicle spawn with ownership and cleanup'
 version '1.0.0'
 
 client_script 'client.lua'
-

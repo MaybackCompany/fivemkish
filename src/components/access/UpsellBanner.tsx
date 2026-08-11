@@ -92,4 +92,3 @@ function tierToSlug(tierLabel: string | undefined): string {
       return "elite";
   }
 }
-

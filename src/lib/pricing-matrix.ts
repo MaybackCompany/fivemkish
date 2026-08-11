@@ -250,4 +250,3 @@ export function formatMinorUnits(amountMinor: number, currency: string): string 
     return `${meta.symbol}${formatted}`;
   }
 }
-

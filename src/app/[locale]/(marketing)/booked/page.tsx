@@ -105,4 +105,3 @@ export default async function BookedPage({ params, searchParams }: Props) {
     </main>
   );
 }
-

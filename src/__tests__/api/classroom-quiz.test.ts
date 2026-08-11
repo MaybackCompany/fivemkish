@@ -126,4 +126,3 @@ describe("student classroom quiz API", () => {
     expect(response.status).toBe(403);
   });
 });
-

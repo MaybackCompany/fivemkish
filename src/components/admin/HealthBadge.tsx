@@ -45,4 +45,3 @@ export function HealthBadge({ score, size = "sm" }: HealthBadgeProps) {
     </span>
   );
 }
-

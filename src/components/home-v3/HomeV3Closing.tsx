@@ -46,4 +46,3 @@ export function HomeV3Closing({
     </section>
   );
 }
-

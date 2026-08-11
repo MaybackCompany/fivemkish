@@ -66,4 +66,3 @@ export async function DELETE(
     return NextResponse.json({ error: "Course not found" }, { status: 404 });
   }
 }
-

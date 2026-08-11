@@ -782,4 +782,3 @@ export async function syncUserRolesWithResult(userId: string): Promise<SyncRoles
     return { ok: false, roleIds: [], error: message };
   }
 }
-

@@ -158,4 +158,3 @@ function hintForResendError(message: string): string {
   }
   return "See Resend dashboard → Logs for the failed send's full details.";
 }
-

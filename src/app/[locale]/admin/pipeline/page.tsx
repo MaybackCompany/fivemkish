@@ -285,4 +285,3 @@ export default async function PipelinePage({ searchParams }: PageProps) {
     </div>
   );
 }
-

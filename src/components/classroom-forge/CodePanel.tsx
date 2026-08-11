@@ -38,4 +38,3 @@ export function CodePanel({ code, language = "lua" }: CodePanelProps) {
     </section>
   );
 }
-

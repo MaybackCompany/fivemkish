@@ -295,4 +295,3 @@ function SectionHeading({
     </div>
   );
 }
-

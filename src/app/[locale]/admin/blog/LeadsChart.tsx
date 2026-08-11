@@ -78,4 +78,3 @@ export function LeadsChart({ data }: { data: MonthPoint[] }): React.JSX.Element 
     </svg>
   );
 }
-

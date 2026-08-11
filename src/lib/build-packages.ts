@@ -118,4 +118,3 @@ function toPackageView(p: HourPackage): BuildPackageView {
 
 /** The 3 Done-for-you outcome packages, in ladder order (Base → Branded → Custom). */
 export const BUILD_PACKAGES: BuildPackageView[] = HOUR_PACKAGES.map(toPackageView);
-

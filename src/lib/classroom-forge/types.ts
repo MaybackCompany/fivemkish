@@ -54,4 +54,3 @@ export interface ClassroomAttachment {
   size?: number;
   url?: string;
 }
-

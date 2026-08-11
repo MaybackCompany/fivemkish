@@ -143,4 +143,3 @@ export function parseTranscriptToJson(text: string): string {
 
   return JSON.stringify({ EN: cues.filter((cue) => cue.text.length > 0) });
 }
-

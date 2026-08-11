@@ -62,4 +62,3 @@ export function guidesIndexHref(locale: string): string {
 export function guidesForAudience(audience: GuideAudience): SchoolGuide[] {
   return SCHOOL_GUIDES.filter((g) => g.audience === audience);
 }
-

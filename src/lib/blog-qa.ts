@@ -120,4 +120,3 @@ export const BLOG_CTAS: Record<string, { label: string; href: string }> = {
   "build-with-quasar": { label: "Build With Quasar", href: "/checkout?tier=enterprise" },
   membership: { label: "See plans", href: "/#pricing" },
 };
-

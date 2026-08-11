@@ -389,4 +389,3 @@ describe("computeBasketPricing", () => {
     expect(elite.totalMinor).toBeLessThanOrEqual(guest.totalMinor);
   });
 });
-

@@ -157,4 +157,3 @@ export function operatorsForService(slug: string): ServiceOperator[] {
   const ids = SERVICE_OPERATORS[slug] ?? ["team"];
   return ids.map((id) => OPERATOR_REGISTRY[id]);
 }
-

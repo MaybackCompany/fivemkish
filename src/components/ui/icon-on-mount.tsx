@@ -23,4 +23,3 @@ export function PlayOnMount({ icon: Icon, ...props }: PlayOnMountProps) {
   }, []);
   return <Icon ref={ref} {...props} />;
 }
-

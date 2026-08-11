@@ -329,4 +329,3 @@ export function CourseDetailsForm({ course, onSaved, onChanged }: CourseDetailsF
     </form>
   );
 }
-

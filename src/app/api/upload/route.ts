@@ -73,4 +73,3 @@ export async function POST(req: NextRequest) {
   const url = `/uploads/${filename}`;
   return NextResponse.json({ url, filename });
 }
-

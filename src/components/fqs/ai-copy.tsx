@@ -67,4 +67,3 @@ export function LessonAiCopy({ slug }: { slug: string }) {
     </div>
   );
 }
-

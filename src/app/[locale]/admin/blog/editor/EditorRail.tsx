@@ -136,4 +136,3 @@ export default function EditorRail({ outline, checks, score, onJumpTop, onJumpHe
     </aside>
   );
 }
-

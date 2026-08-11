@@ -5,4 +5,3 @@ import type { Heading2Block as Heading2BlockT } from "@/lib/blog-blocks/types";
 export default function Heading2Block({ block }: { block: Heading2BlockT }): React.JSX.Element {
   return <h2 id={block.id}>{block.text}</h2>;
 }
-

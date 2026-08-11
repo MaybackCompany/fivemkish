@@ -138,4 +138,3 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   return Response.json({ ok: true, revalidated: revalidated.length });
 }
-

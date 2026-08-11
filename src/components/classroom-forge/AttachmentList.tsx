@@ -77,4 +77,3 @@ export function AttachmentList({ attachments }: AttachmentListProps) {
     </div>
   );
 }
-

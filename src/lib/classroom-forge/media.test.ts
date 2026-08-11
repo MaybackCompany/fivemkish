@@ -74,4 +74,3 @@ describe("classroom media normalization", () => {
     expect(normalizeImageUrl("//attacker.example/cover.webp")).toBe("");
   });
 });
-

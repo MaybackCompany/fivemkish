@@ -112,4 +112,3 @@ export function slotCopy(
   }
   return format("open", { cap: s.cap, remaining: s.remaining });
 }
-

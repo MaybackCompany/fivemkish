@@ -308,4 +308,3 @@ export default async function FivemServerForSalePage({ params }: Props) {
     </div>
   );
 }
-

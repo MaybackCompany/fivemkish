@@ -101,4 +101,3 @@ export async function PATCH(req: NextRequest) {
   const updated = await stripe.promotionCodes.update(body.id, { active: body.active });
   return NextResponse.json({ ok: true, active: updated.active });
 }
-

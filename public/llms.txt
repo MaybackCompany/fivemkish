@@ -135,4 +135,3 @@ A fuller plain-text version with canonical Q&A answers is served at /llms-full.t
 ## Important Notes
 
 FiveM Coach by Quasar does not guarantee player counts or income. It provides a clearer diagnosis, a support path, and implementation scope so owners and developers spend less time and money getting to a successful launch.
-

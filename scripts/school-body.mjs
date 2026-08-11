@@ -22,4 +22,3 @@ for (const slug of ["first-line-of-lua","debug-class"]) {
 }
 await browser.close();
 console.log("done");
-

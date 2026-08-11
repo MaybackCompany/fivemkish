@@ -130,4 +130,3 @@ export async function convertLeadByEmail(email: string): Promise<void> {
     console.error("[lead-nurture] Error converting lead:", err);
   }
 }
-

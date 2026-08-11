@@ -819,4 +819,3 @@ export function getAllResources(): ResourceSummary[] {
   out.sort((a, b) => PATH_ORDER.indexOf(a.path) - PATH_ORDER.indexOf(b.path));
   return out;
 }
-

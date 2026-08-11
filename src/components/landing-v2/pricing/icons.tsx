@@ -87,4 +87,3 @@ export function CalendarBolt(props: IconProps) {
     </svg>
   );
 }
-

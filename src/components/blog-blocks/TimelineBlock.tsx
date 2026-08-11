@@ -20,4 +20,3 @@ export default function TimelineBlock({ block }: { block: TimelineBlockT }) {
     </ol>
   );
 }
-

@@ -47,4 +47,3 @@ export const COURSE_CONTENT: CourseContent[] = [
     lessons: SELLING_FIVEM_LESSONS,
   },
 ];
-

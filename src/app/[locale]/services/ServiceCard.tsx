@@ -227,4 +227,3 @@ export function ServiceCard({
 }
 
 export default ServiceCard;
-

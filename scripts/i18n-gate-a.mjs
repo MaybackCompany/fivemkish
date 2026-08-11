@@ -167,4 +167,3 @@ if (problems.length) {
 console.log(
   `GATE-A: ${rows.length} registered pair(s) complete, no missing keys, no untranslated prose (>=${PROSE_MIN_WORDS} words).`,
 );
-

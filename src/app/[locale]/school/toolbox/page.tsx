@@ -369,4 +369,3 @@ export default async function ToolboxPage({ params }: { params: Promise<{ locale
     </div>
   );
 }
-

@@ -678,4 +678,3 @@ export function buildServiceWithCatalog(input: ServiceWithCatalogInput) {
     },
   };
 }
-

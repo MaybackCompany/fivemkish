@@ -24,4 +24,3 @@ export const QUASAR_VIDEOS: ShowcaseVideo[] = [
 /** hqdefault for the big stage poster; mqdefault for small strip thumbs. */
 export const showcaseThumb = (id: string, sm = false) =>
   `https://i.ytimg.com/vi/${id}/${sm ? "mqdefault" : "hqdefault"}.jpg`;
-

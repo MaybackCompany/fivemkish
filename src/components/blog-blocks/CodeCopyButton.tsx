@@ -39,4 +39,3 @@ export default function CodeCopyButton({ code }: { code: string }): React.JSX.El
     </button>
   );
 }
-

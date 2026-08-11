@@ -226,4 +226,3 @@ export async function notifyOwner(ev: OwnerAlertEvent): Promise<void> {
     console.warn("[owner-alert] notifyOwner swallowed:", err instanceof Error ? err.message : err);
   }
 }
-

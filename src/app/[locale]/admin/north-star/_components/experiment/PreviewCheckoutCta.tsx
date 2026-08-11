@@ -25,4 +25,3 @@ export function PreviewCheckoutCta({ label }: { label: string }) {
     </div>
   );
 }
-

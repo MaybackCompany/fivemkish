@@ -238,4 +238,3 @@ describe("resolve-price proof — combination coverage", () => {
     expect(total).toBe(746);
   });
 });
-

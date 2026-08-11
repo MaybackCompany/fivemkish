@@ -83,4 +83,3 @@ export function lifetimeBreakEvenMonths(
   if (!monthly || !lifetime) return null;
   return Math.ceil(lifetime / monthly);
 }
-

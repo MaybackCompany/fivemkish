@@ -38,4 +38,3 @@ export function ThemeToggle({ size = 36 }: { size?: number }) {
     </button>
   );
 }
-

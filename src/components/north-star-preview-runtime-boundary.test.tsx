@@ -117,4 +117,3 @@ describe("north-star preview inherited runtime boundaries", () => {
     expect(localStorage.getItem("qu_ft")).not.toBeNull();
   });
 });
-

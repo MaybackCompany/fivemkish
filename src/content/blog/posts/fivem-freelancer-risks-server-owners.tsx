@@ -244,4 +244,3 @@ export const FIVEM_FREELANCER_RISKS_SERVER_OWNERS_POST: BlogPost = {
     </>
   ),
 };
-

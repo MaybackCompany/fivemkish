@@ -60,4 +60,3 @@ export function requiredCorrectAnswers(quiz: QuizData): number {
   if (quiz.passPercentage === 0) return 0;
   return Math.ceil((quiz.questions.length * quiz.passPercentage) / 100);
 }
-

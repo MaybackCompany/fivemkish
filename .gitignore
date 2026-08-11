@@ -111,4 +111,3 @@ tmp-qa-refuter*.mjs
 
 # Secret-scan output must never become source material.
 .gitleaks-report*
-

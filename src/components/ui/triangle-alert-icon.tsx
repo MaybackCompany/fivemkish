@@ -105,4 +105,3 @@ const TriangleAlertIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 
 TriangleAlertIcon.displayName = "TriangleAlertIcon";
 export default TriangleAlertIcon;
-

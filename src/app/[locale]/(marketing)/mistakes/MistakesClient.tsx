@@ -390,4 +390,3 @@ function utmSource(): string {
   const s = new URLSearchParams(window.location.search).get("source");
   return s && s.length <= 40 ? s : "direct";
 }
-

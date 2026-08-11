@@ -138,4 +138,3 @@ export function isValidMediaKey(key: string, kind: ClassroomMediaKind): boolean 
   );
   return pattern.test(key);
 }
-

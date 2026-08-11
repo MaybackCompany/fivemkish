@@ -102,4 +102,3 @@ export function PartnerTrackedAnchor(props: PartnerTrackedAnchorProps) {
     </a>
   );
 }
-

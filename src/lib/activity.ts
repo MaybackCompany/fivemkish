@@ -28,4 +28,3 @@ export async function updateUserActivity(userId: string): Promise<void> {
     // Non-critical — don't fail the request
   }
 }
-

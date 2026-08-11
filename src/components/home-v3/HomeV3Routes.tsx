@@ -45,4 +45,3 @@ export function HomeV3Routes({
     </section>
   );
 }
-

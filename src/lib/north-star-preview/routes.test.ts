@@ -26,4 +26,3 @@ describe("north-star preview route boundary", () => {
     ).toBe(false);
   });
 });
-

@@ -607,4 +607,3 @@ export async function hasActiveAccess(userId: string): Promise<boolean> {
 
   return Boolean(activeSub);
 }
-

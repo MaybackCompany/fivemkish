@@ -177,4 +177,3 @@ function PanelLoading({ label }: { label: string }) {
     </div>
   );
 }
-

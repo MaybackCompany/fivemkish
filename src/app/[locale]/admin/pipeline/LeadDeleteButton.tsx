@@ -66,4 +66,3 @@ export default function LeadDeleteButton({ leadId }: { leadId: string }) {
     </span>
   );
 }
-

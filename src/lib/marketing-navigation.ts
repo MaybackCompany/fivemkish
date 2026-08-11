@@ -24,4 +24,3 @@ export const COMPANY_LINKS = [
     href: "mailto:hello@quasaruniversity.com",
   },
 ] as const;
-

@@ -578,4 +578,3 @@ export function AuthForm({ mode, locale, token }: AuthFormsProps) {
   if (mode === "reset") return <ResetPasswordForm locale={locale} token={token} />;
   return <SignInForm locale={locale} />;
 }
-

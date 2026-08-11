@@ -6,4 +6,3 @@ export interface HomeV3Availability {
   checkoutHref: string;
   checkupHref: string;
 }
-

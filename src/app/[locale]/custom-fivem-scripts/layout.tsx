@@ -42,4 +42,3 @@ export default function CustomFivemScriptsLayout({
 }) {
   return children;
 }
-

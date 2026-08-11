@@ -41,4 +41,3 @@ describe("tier offer truth", () => {
     expect(["live30", "live14", "live1014"]).toHaveLength(3);
   });
 });
-

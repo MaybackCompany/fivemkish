@@ -189,4 +189,3 @@ The config loads as a `shared_script` so both sides can read it if you later add
 - Rename the resource folder and the `ensure` line if `qu_blips` does not fit your naming.
 - Want toggle-able categories? Add a `category` field to each blip and check it inside `LoadBlips` before you draw.
 - Want clean restarts? Add an `onResourceStop` handler that loops `createdBlips` and calls `RemoveBlip` so reloads never duplicate markers.
-

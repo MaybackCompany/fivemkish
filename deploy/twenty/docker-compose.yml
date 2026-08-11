@@ -78,4 +78,3 @@ services:
 volumes:
   db-data:
   server-local-data:
-

@@ -180,4 +180,3 @@ export function BuildPackagesBuy({ packages }: { packages: BuildPackageView[] })
 }
 
 export default BuildPackagesBuy;
-

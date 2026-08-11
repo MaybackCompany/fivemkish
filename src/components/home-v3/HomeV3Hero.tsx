@@ -74,4 +74,3 @@ export function HomeV3Hero({
     </section>
   );
 }
-

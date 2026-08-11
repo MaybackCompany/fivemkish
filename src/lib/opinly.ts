@@ -296,4 +296,3 @@ export function opinlyReadingTime(node: OpinlyContentNode): number | null {
   if (words === 0) return null;
   return Math.max(1, Math.round(words / 220));
 }
-

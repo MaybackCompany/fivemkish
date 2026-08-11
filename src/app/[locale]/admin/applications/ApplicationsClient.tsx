@@ -247,4 +247,3 @@ function ApplicationDrawer({
     </CrmDrawer>
   );
 }
-

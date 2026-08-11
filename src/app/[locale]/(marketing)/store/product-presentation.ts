@@ -213,4 +213,3 @@ export function fitCopy(type: string, pathLabel: string | null): FitCopy {
       };
   }
 }
-

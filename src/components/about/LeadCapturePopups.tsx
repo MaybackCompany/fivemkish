@@ -13,4 +13,3 @@ interface LeadCapturePopupsProps {
 export function LeadCapturePopups({ isAuthenticated = false }: LeadCapturePopupsProps) {
   return <MysteryOfferPopup isAuthenticated={isAuthenticated} />;
 }
-

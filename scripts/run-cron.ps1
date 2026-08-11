@@ -24,4 +24,3 @@ try {
   Write-Output $msg
   exit 1
 }
-

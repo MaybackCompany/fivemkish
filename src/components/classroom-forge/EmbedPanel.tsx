@@ -99,4 +99,3 @@ export function EmbedPanel({ embedUrl, title }: EmbedPanelProps) {
     </div>
   );
 }
-

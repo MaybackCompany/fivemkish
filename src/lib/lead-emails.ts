@@ -411,4 +411,3 @@ export const NURTURE_SCHEDULE: ReadonlyArray<{
   { dayOffset: 5, template: "offer_day5" },
   { dayOffset: 7, template: "last_chance_day7" },
 ] as const;
-

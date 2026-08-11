@@ -310,4 +310,3 @@ const registryErrors = validatePartnerRegistry(PARTNERS);
 if (registryErrors.length > 0) {
   throw new Error(`Invalid partner registry:\n${registryErrors.join("\n")}`);
 }
-

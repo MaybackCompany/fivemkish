@@ -125,4 +125,3 @@ export function DesignGuidesCard({ locale }: { locale: string }): ReactElement {
     </div>
   );
 }
-

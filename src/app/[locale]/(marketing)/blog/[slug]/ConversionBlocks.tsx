@@ -181,4 +181,3 @@ export function LeadMagnetBlock({ data, articleSlug }: { data: LeadMagnetData; a
     </div>
   );
 }
-

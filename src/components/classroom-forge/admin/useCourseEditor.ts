@@ -455,4 +455,3 @@ export function useCourseEditor(courseSlug: string, onChanged: () => void): UseC
     applyLessonOrder,
   };
 }
-

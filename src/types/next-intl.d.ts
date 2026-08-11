@@ -54,4 +54,3 @@ declare module "next-intl" {
 }
 
 export {};
-

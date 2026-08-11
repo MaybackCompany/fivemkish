@@ -33,4 +33,3 @@ export default function StickyCtaBlock({ block }: { block: StickyCtaBlockT }) {
     </div>
   );
 }
-

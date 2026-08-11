@@ -141,4 +141,3 @@ export default function LeadMagnetBlock({ block }: { block: LeadMagnetBlockT }) 
     </div>
   );
 }
-

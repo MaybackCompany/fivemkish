@@ -17,4 +17,3 @@ export function ViewPing({ slug }: { slug: string }) {
 
   return null;
 }
-

@@ -38,4 +38,3 @@ export async function fetchStoreProducts(): Promise<ShelfProduct[]> {
     purchased: false,
   }));
 }
-

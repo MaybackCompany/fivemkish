@@ -140,4 +140,3 @@ export function StageBar({ count, activeIndex }: { count: number; activeIndex: n
     </div>
   );
 }
-

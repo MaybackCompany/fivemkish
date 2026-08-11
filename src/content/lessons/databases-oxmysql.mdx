@@ -138,4 +138,3 @@ Every time you install a script that needs a database:
 | `Access denied for user 'root'` | Wrong password or MariaDB authentication settings | Reset MariaDB root password or check auth plugin settings |
 | SQL import fails: `Table already exists` | You already imported this file before | That's fine - the data is already there. You can skip this or drop and re-import |
 | `mysql_connection_string` has no effect | oxmysql not in server.cfg before scripts that need it | `ensure oxmysql` must come BEFORE any script that queries the database |
-

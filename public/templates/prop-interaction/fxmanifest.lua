@@ -11,4 +11,3 @@ description 'Template: prop interaction with model load and cleanup'
 version '1.0.0'
 
 client_script 'client.lua'
-

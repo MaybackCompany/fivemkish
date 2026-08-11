@@ -21,4 +21,3 @@ export default function BannerBlock({ block }: { block: BannerBlockT }) {
     </div>
   );
 }
-

@@ -9,4 +9,3 @@ tags: ["help"]
 Both. We fix broken and half-built FiveM servers all the time. The free Server Checkup works the same way: map what is there, find what is blocking launch, and decide what stays and what gets cut.
 
 A broken server is often faster to fix than a fresh build, since the framework is already chosen. Bring your server.cfg and resource list.
-

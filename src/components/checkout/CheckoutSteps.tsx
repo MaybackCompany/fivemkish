@@ -27,4 +27,3 @@ export function CheckoutStepBanner({ leg, otherLegSummary }: CheckoutStepBannerP
 }
 
 export default CheckoutStepBanner;
-

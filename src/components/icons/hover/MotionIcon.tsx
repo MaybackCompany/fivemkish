@@ -66,4 +66,3 @@ export function MotionIcon({
 }
 
 export default MotionIcon;
-

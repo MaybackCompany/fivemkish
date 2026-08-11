@@ -197,4 +197,3 @@ describe("X-Ray refund term", () => {
     expect(SERVICE_GUARANTEES[XRAY_SLUG].sla).toContain(String(XRAY_SLA_DAYS));
   });
 });
-

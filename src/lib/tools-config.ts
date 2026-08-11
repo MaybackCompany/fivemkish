@@ -92,4 +92,3 @@ export interface PublicTool {
   featured: boolean;
   position: number;
 }
-

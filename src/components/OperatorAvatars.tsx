@@ -48,4 +48,3 @@ export function OperatorAvatars({
 }
 
 export default OperatorAvatars;
-

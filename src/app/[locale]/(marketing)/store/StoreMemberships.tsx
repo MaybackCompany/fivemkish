@@ -407,4 +407,3 @@ export function StoreMemberships({ locale, userPath, onAddToBasket }: StoreMembe
     </section>
   );
 }
-

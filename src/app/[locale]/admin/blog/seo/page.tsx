@@ -218,4 +218,3 @@ export default async function SeoCenterPage({
     </>
   );
 }
-

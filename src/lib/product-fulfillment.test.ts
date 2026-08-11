@@ -46,4 +46,3 @@ describe("checkProductPurchasable", () => {
     expect(checkProductPurchasable({ ...base, deliveryChannel: "instant" })?.code).toBe("no_fulfillment");
   });
 });
-

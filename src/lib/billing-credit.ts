@@ -129,4 +129,3 @@ export async function revokeLifetimeAccess(userId: string, why: string): Promise
   });
   console.warn(`[billing-credit] lifetime revoked for ${userId}: ${why}`);
 }
-

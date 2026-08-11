@@ -47,4 +47,3 @@ export async function recordLessonView(lessonId: string): Promise<void> {
   });
   if (!res.ok) throw new ClassroomApiError("lesson-view", res.status);
 }
-

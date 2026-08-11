@@ -920,4 +920,3 @@ function dispose(e) {
     l.delete(e));
 }
 export { dispose, draw, initialize, isLoading, loadModel };
-

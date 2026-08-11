@@ -132,4 +132,3 @@ export async function logPurchaseToDiscord(payload: PurchaseWebhookPayload): Pro
     );
   }
 }
-

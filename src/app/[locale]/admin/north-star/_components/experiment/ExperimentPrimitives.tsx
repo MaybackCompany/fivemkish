@@ -46,4 +46,3 @@ export function ExperimentBadge({
 }) {
   return <span className={`sxo-badge sxo-badge-${tone}`}>{children}</span>;
 }
-

@@ -291,4 +291,3 @@ function NoteRow({ note }: { note: LeadNoteView }) {
     </li>
   );
 }
-

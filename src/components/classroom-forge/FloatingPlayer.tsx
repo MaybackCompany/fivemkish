@@ -84,4 +84,3 @@ export function FloatingPlayer({ className }: FloatingPlayerProps) {
     </aside>
   );
 }
-

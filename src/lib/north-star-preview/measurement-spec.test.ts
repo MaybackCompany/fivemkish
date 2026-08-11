@@ -41,4 +41,3 @@ describe("Server Owner controlled-test measurement specification", () => {
     expect(spec).toContain("purchase to fulfillment");
   });
 });
-

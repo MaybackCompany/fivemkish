@@ -319,4 +319,3 @@ test("trackpad-style wheel input scrolls the open mobile admin navigation", asyn
     .poll(() => navigation.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(50);
 });
-

@@ -66,4 +66,3 @@ export function NumberTicker({
     </span>
   );
 }
-

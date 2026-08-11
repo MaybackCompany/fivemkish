@@ -89,4 +89,3 @@ describe("PostHog north-star preview defense", () => {
     expect(isIgnored("https://fivemcoach.com/pricing")).toBe(false);
   });
 });
-

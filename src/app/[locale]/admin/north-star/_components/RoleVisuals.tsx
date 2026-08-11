@@ -79,4 +79,3 @@ export function RoleVisual({ audience }: { audience: NorthStarAudiencePreview })
       return <StoreScorecard items={audience.visual.items} />;
   }
 }
-

@@ -332,4 +332,3 @@ Token table & recipes; all component primitives (§1.6); the blur-fade/ticker/sc
 5. Conversion is a first-class editing concern (Funnel tab, conversion-tracking badges, lead attribution).
 6. Motion is purposeful and centrally killable (`data-motion`, `--speed`, reduced-motion).
 7. The serif/sans split: serif prose for reading, sans chrome for everything interactive.
-

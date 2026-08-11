@@ -362,4 +362,3 @@ export const SERVICE_DETAILS: Record<string, ServiceDetail> = {
 export function serviceDetail(slug: string): ServiceDetail | null {
   return SERVICE_DETAILS[slug] ?? null;
 }
-

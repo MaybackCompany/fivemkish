@@ -29,4 +29,3 @@ describe("package value anchor", () => {
     }
   });
 });
-

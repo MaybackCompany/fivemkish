@@ -347,4 +347,3 @@
 @media (prefers-reduced-motion: reduce) {
   .fc-pricing .fc-slider [data-fc-range]::after { transition: none; }
 }
-

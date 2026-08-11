@@ -152,4 +152,3 @@ export function LenisProvider() {
 }
 
 export default LenisProvider;
-

@@ -108,4 +108,3 @@ describe("T1.10: funnel event wiring", () => {
     expect(template).toContain("source=checkup");
   });
 });
-

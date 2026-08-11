@@ -52,4 +52,3 @@ describe("classroom administrator allowlist", () => {
     await expect(requireClassroomAdmin()).resolves.toBe(kishi);
   });
 });
-

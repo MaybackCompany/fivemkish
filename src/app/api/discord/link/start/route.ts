@@ -34,4 +34,3 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   authorize.searchParams.set("prompt", "consent");
   return NextResponse.redirect(authorize.toString());
 }
-

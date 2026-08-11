@@ -51,4 +51,3 @@ for (const scheme of ["light", "dark"]) {
 }
 await browser.close();
 console.log("done");
-

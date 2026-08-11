@@ -219,4 +219,3 @@ await writeFile(`${outputPrefix}.json`, `${JSON.stringify(rows, null, 2)}\n`);
 await writeFile(`${outputPrefix}.csv`, `${csv}\n`);
 await writeFile(`artifacts/internal-links-${label}.json`, `${JSON.stringify(linkReport, null, 2)}\n`);
 console.log(`[seo:crawl] wrote ${rows.length} URLs to ${outputPrefix}.{json,csv} and artifacts/internal-links-${label}.json`);
-

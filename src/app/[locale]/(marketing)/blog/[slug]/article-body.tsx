@@ -76,4 +76,3 @@ export function processArticleBody(body: ReactNode): ProcessedBody {
 
   return { node: walk(body), headings };
 }
-

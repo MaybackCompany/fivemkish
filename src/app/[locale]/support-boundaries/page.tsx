@@ -9,4 +9,3 @@ export default async function SupportBoundariesPage({
   const { locale } = await params;
   permanentRedirect(`${localePathPrefix(locale) || "/"}`);
 }
-

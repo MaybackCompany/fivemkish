@@ -156,4 +156,3 @@ describe("goDestination", () => {
     expect(isGoTarget("toString")).toBe(false);
   });
 });
-

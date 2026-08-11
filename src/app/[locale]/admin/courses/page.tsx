@@ -11,4 +11,3 @@ export default async function LegacyCoursesRedirect({
   const { locale } = await params;
   redirect(`${localePathPrefix(locale)}/classroom/manage`);
 }
-

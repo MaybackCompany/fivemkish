@@ -152,4 +152,3 @@ export function CourseCard({ course, className, style, hrefBase = "/classroom" }
     </article>
   );
 }
-

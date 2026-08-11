@@ -229,4 +229,3 @@ export function costItemById(id: number): CostItem | undefined {
 
 /** Stable slug used as the lead's `leadMagnet` value + analytics id. */
 export const SERVER_COST_MAGNET_SLUG = "fivem-server-cost";
-

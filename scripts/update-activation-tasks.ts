@@ -57,4 +57,3 @@ main()
     console.error("[update-activation-tasks] failed:", err);
     process.exit(1);
   });
-

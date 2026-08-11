@@ -158,4 +158,3 @@ export default async function AuditPage({ params }: Props) {
     </div>
   );
 }
-

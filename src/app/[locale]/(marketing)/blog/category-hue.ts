@@ -14,4 +14,3 @@ export function categoryHue(label: string): number {
   }
   return CATEGORY_HUES[hash % CATEGORY_HUES.length];
 }
-

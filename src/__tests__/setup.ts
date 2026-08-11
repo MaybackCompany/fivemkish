@@ -25,4 +25,3 @@ process.env.RESEND_API_KEY = "re_test_mock_key";
 process.env.CRON_SECRET = "test_cron_secret";
 process.env.DATABASE_URL = "file:./test.db";
 process.env.ADMIN_BREAK_GLASS_EMAIL = "owner@example.com";
-

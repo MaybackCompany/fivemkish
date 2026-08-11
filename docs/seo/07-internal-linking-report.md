@@ -45,4 +45,3 @@ The remaining URLs, if any, are listed explicitly in the after artifact. “Orph
 ## Follow-up rule
 
 Run `pnpm seo:crawl -- <base-url> after` after route, footer, product, course, or content-registry changes. Investigate a new orphan before adding it to XML; either give it a useful contextual discovery path or make its indexation policy explicit.
-

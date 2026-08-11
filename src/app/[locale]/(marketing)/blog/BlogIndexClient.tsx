@@ -162,4 +162,3 @@ export function BlogIndexClient({ cards, locale }: GridProps) {
     </Suspense>
   );
 }
-

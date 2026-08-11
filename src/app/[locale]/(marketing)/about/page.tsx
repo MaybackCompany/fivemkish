@@ -592,4 +592,3 @@ export default async function AboutPage({ params }: Props) {
     </div>
   );
 }
-

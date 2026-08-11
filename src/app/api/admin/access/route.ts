@@ -193,4 +193,3 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Revoke failed" }, { status: 500 });
   }
 }
-

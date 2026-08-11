@@ -84,4 +84,3 @@ export function StatTicker() {
 
   return null;
 }
-

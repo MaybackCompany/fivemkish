@@ -46,4 +46,3 @@ export function ClassroomForgeShell({ children, variant = "catalog" }: Classroom
     </div>
   );
 }
-

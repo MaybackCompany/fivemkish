@@ -277,4 +277,3 @@ export const FIVEM_DEVELOPER_SCAMS_HOW_TO_SPOT_POST: BlogPost = {
     </>
   ),
 };
-

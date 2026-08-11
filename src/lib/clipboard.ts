@@ -34,4 +34,3 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     textarea?.remove();
   }
 }
-

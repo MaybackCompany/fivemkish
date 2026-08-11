@@ -428,4 +428,3 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
     expect(json.emailsSent).toBe(1); // Only the successful one
   });
 });
-

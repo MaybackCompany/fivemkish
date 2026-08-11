@@ -208,4 +208,3 @@ export async function requirePermission(level: number) {
   if (session.permissionLevel < level) return null;
   return session;
 }
-

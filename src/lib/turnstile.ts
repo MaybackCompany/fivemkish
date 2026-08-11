@@ -48,4 +48,3 @@ export async function verifyTurnstile(
     return false;
   }
 }
-

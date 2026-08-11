@@ -164,4 +164,3 @@ export function Spark({ values, color = "var(--c-accent)", width = 120, height =
     </svg>
   );
 }
-

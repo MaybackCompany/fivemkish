@@ -26,4 +26,3 @@ export default function BentoBlock({ block }: { block: BentoBlockT }): React.Rea
     </div>
   );
 }
-

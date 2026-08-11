@@ -35,4 +35,3 @@ export const routing = defineRouting({
   // (LOCALIZED_PATHS). One hreflang source of truth: the page metadata.
   alternateLinks: false,
 });
-

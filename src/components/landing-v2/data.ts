@@ -116,4 +116,3 @@ export const SHIP_IT_GUARANTEE: ShipItGuarantee = {
  *  cohort: lock today's rate and it stays your rate while you keep your plan. */
 export const FOUNDING_PRICE_LOCK =
   "Founding price. Lock this rate now and it stays your rate for as long as you keep your plan." as const;
-

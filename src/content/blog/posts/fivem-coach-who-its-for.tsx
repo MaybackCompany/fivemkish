@@ -236,4 +236,3 @@ export const FIVEM_COACH_WHO_ITS_FOR_POST: BlogPost = {
     </>
   ),
 };
-

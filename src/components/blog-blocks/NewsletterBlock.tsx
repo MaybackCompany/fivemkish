@@ -71,4 +71,3 @@ export default function NewsletterBlock({ block }: { block: NewsletterBlockT }) 
     </div>
   );
 }
-

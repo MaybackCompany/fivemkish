@@ -666,4 +666,3 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     );
   });
 });
-

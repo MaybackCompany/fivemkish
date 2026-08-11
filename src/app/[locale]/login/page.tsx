@@ -9,4 +9,3 @@ export default async function LoginPage({
   const { locale } = await params;
   redirect(`${localePathPrefix(locale)}/sign-in`);
 }
-

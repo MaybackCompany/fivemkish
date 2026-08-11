@@ -95,4 +95,3 @@ describe("north-star preview isolation", () => {
     expect(css).toContain("--sxo-accent: var(--orange)");
   });
 });
-

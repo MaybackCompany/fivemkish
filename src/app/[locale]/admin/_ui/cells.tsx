@@ -90,4 +90,3 @@ export function CrmCell({ cell }: { cell: CellSpec }) {
       return <>{cell.node}</>;
   }
 }
-

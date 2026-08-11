@@ -32,4 +32,3 @@ window.gtag('config', '${GA_ID}');`}
     </>
   );
 }
-

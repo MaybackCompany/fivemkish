@@ -33,4 +33,3 @@ export default async function BlogOsLayout({ children }: { children: React.React
     </BlogOsShell>
   );
 }
-

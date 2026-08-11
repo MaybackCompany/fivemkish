@@ -46,4 +46,3 @@ export function CardSpotlight() {
 }
 
 export default CardSpotlight;
-

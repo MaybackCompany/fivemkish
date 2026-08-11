@@ -69,4 +69,3 @@ export function getAutoThumbnail(lesson: Lesson): string | null {
   }
   return null;
 }
-

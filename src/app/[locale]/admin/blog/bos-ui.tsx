@@ -105,4 +105,3 @@ export function relativeTime(iso: string, nowMs: number = Date.now()): string {
   if (days < RELATIVE_MAX_DAYS) return `${days} days ago`;
   return new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" });
 }
-

@@ -57,4 +57,3 @@ Sources of truth: `docs/growth/OFFER-ARCHITECT.md`, `docs/growth/FOUNDER-PLAYBOO
 - No em dashes, no emoji in user-facing copy. Plain ASCII punctuation.
 - Voice: Ogilvy show-don't-tell (facts, not adjectives) + plain-spoken ("we do this, we
   do that") + scan-not-read (short, scannable lines).
-

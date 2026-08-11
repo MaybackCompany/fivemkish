@@ -228,4 +228,3 @@ describe("submitUrls", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3); // retried to the limit
   });
 });
-

@@ -238,4 +238,3 @@ export const FC_PERIODS = [
 ];
 
 export type FcPeriod = (typeof FC_PERIODS)[number]["value"];
-

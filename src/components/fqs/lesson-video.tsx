@@ -40,4 +40,3 @@ export function LessonVideo({ loomId, title = "Video walkthrough", caption }: Le
     </figure>
   );
 }
-

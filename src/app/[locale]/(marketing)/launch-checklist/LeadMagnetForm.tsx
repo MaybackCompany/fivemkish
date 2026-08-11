@@ -62,4 +62,3 @@ export function LeadMagnetForm({ magnet, buttonLabel }: { magnet: string; button
     </form>
   );
 }
-

@@ -210,4 +210,3 @@ function report(): void {
 }
 
 main().catch(async (e) => { console.error("FATAL:", e?.message ?? e); process.exit(1); });
-

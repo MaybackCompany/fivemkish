@@ -63,4 +63,3 @@ export async function POST(req: NextRequest) {
   await db.savedLesson.create({ data: { userId: session.user.id, lessonId } });
   return NextResponse.json({ saved: true });
 }
-

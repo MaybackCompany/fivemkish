@@ -652,4 +652,3 @@ export function convertLesson(slug: string, src: string, fallbackTitle: string):
   }
   return { blocks, componentCounts: counts, unmapped };
 }
-

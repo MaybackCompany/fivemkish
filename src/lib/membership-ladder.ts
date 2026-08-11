@@ -97,4 +97,3 @@ export function recommendedMemberships(current: MembershipStatus): MembershipRec
   if (current.accessLevel == null || current.accessLevel < 2) return full;
   return full.filter((r) => (KEY_LEVEL[r.key] ?? 0) > current.accessLevel!);
 }
-

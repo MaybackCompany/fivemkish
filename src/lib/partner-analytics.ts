@@ -107,4 +107,3 @@ export function zeroTrustPartnerClickProperties({
     link_text: linkText,
   };
 }
-

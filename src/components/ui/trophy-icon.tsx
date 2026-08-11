@@ -155,4 +155,3 @@ const TrophyIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 
 TrophyIcon.displayName = "TrophyIcon";
 export default TrophyIcon;
-

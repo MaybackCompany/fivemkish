@@ -38,4 +38,3 @@ Self-hosted [Twenty](https://github.com/twentyhq/twenty) (open-source CRM) offer
 - Backups: volume `db-data` (Postgres) — add to the VPS backup cron (`docker exec twenty-db-1 pg_dump -U postgres default | gzip > ...`).
 - Updates: `docker compose pull && docker compose up -d`.
 - Resource budget: ~1 vCPU / 2 GB RAM idle baseline; keep on the same VPS only if it has headroom.
-

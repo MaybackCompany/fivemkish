@@ -9,4 +9,3 @@ export default async function SampleAuditPage({
   const { locale } = await params;
   permanentRedirect(`${localePathPrefix(locale) || "/"}`);
 }
-

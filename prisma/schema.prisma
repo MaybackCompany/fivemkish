@@ -983,4 +983,3 @@ model workspacemessage {
   @@index([channelId], map: "WorkspaceMessage_channelId_idx")
   @@index([ownerUserId, createdAt], map: "WorkspaceMessage_ownerUserId_createdAt_idx")
 }
-

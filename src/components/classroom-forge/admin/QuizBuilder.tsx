@@ -391,4 +391,3 @@ export function QuizBuilder({ lessonId, lessonTitle, open, onOpenChange, onSaved
     </>
   );
 }
-

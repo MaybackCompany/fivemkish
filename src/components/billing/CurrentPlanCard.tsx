@@ -40,4 +40,3 @@ export function CurrentPlanCard({ subscription }: CurrentPlanCardProps) {
     </section>
   );
 }
-

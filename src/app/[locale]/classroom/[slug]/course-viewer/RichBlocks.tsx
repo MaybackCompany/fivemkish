@@ -362,4 +362,3 @@ export function RichBlock({ block }: { block: ContentBlock }): ReactNode {
       return null;
   }
 }
-

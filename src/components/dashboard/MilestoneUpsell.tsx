@@ -64,4 +64,3 @@ export function MilestoneUpsell({ currentStep, permissionLevel }: MilestoneUpsel
     </div>
   );
 }
-

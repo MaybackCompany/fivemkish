@@ -9,4 +9,3 @@ await page.waitForTimeout(600);
 await page.screenshot({ path: OUT });
 await browser.close();
 console.log("wrote", OUT);
-

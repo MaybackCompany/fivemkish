@@ -198,4 +198,3 @@ function EmptyRegistry() {
     </div>
   );
 }
-

@@ -65,4 +65,3 @@ export async function DELETE(
   await db.tool.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }
-

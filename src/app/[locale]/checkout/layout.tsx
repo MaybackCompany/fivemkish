@@ -10,4 +10,3 @@ export const metadata: Metadata = {
 export default function CheckoutLayout({ children }: { children: ReactNode }) {
   return children;
 }
-

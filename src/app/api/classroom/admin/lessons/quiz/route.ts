@@ -84,4 +84,3 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Quiz save failed" }, { status: 500 });
   }
 }
-

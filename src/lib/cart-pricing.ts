@@ -147,4 +147,3 @@ export function allocateProportional(total: number, weights: number[]): number[]
   }
   return out;
 }
-

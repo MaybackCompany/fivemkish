@@ -132,4 +132,3 @@ export function LifetimeUpsellBanner() {
     </div>
   );
 }
-

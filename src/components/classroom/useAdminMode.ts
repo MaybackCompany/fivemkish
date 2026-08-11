@@ -79,4 +79,3 @@ export function useAdminMode(isAdmin: boolean): UseAdminModeResult {
     toggleAdminMode,
   };
 }
-

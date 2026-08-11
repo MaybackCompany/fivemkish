@@ -95,4 +95,3 @@ export function FcLogoStrip() {
 }
 
 export default FcLogoStrip;
-

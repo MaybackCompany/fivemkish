@@ -239,4 +239,3 @@ export function Cheatsheet({
     </section>
   );
 }
-

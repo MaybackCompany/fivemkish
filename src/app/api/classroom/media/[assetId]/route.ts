@@ -155,4 +155,3 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: "Media unavailable" }, { status: 502 });
   }
 }
-

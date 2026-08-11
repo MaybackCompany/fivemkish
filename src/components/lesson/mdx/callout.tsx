@@ -76,4 +76,3 @@ export function Callout({ variant = "info", title, children, className }: Callou
     </aside>
   );
 }
-

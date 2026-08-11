@@ -146,4 +146,3 @@ export function serverCostReportEmail(selectedIds: readonly number[]): {
     `),
   };
 }
-

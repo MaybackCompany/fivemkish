@@ -39,4 +39,3 @@ export async function resolveDestination(
   }
   return `${localePathPrefix(locale)}/dashboard`;
 }
-

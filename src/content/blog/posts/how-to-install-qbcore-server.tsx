@@ -322,4 +322,3 @@ export const HOW_TO_INSTALL_QBCORE_SERVER_POST: BlogPost = {
     </>
   ),
 };
-

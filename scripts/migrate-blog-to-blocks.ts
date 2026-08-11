@@ -55,4 +55,3 @@ main().catch(async (e) => {
   await db.$disconnect();
   process.exit(1);
 });
-

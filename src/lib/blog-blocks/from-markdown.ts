@@ -211,4 +211,3 @@ export function articleToBlocks(a: ArticleBlockSource): Block[] {
 
   return blocks;
 }
-

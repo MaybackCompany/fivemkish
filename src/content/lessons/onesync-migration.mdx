@@ -125,4 +125,3 @@ SetPlayerRoutingBucket(source, 0)
 | Entity vanishes when another player drives it | Ownership transferred to the other player, and your code deleted it | Check ownership before deleting: `NetworkGetEntityOwner(entity) == PlayerId()` |
 | Events fire but nothing happens | Event target player is in a different routing bucket | Loop `GetPlayers()`, keep ids whose `GetPlayerRoutingBucket(playerId)` matches, and pass each serverId to `TriggerClientEvent` (the 2nd arg is a player target, not a bucket id) |
 | `SetEntityCoords` does nothing on client | You don't own the entity | Move entity modification to the server, or request ownership transfer first |
-

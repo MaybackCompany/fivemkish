@@ -34,4 +34,3 @@ export interface CourseContent {
   position: number;
   lessons: LessonContent[];
 }
-

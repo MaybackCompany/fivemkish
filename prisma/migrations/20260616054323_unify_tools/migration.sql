@@ -22,4 +22,3 @@ ALTER TABLE `Tool`
 
 -- CreateIndex: speed up kind-filtered reads (toolkit tabs + unified search).
 CREATE INDEX `Tool_kind_idx` ON `Tool`(`kind`);
-

@@ -15,4 +15,3 @@ export const ZEROTRUST_ANNOUNCEMENT_URL =
  * classification at each call site.
  */
 export const ZEROTRUST_LINK_REL = "noopener noreferrer sponsored";
-

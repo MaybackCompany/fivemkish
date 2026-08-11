@@ -32,4 +32,3 @@ console.log(allServices.map((r) => `${r.slug}(active=${r.isActive},mReq=${r.memb
 await db.$disconnect();
 }
 main().catch((e) => { console.error(e); process.exit(1); });
-

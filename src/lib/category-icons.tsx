@@ -30,4 +30,3 @@ export function getCategoryIcon(
   };
   return iconMap[emoji] ?? <Circle className={className} />;
 }
-

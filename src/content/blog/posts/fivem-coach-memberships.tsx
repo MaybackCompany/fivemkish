@@ -176,4 +176,3 @@ export const FIVEM_COACH_MEMBERSHIPS_POST: BlogPost = {
     </>
   ),
 };
-

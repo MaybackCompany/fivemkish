@@ -160,4 +160,3 @@ export function SampleXrayArtifact({ artifact }: { artifact: Artifact }) {
     </article>
   );
 }
-

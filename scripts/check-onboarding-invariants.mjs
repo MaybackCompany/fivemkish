@@ -44,4 +44,3 @@ for (const [file, re] of goalSurfaces) {
 
 if (failed) process.exit(1);
 console.log("OK: onboarding completion fires only on finish/skip; all goal limits <= " + LIMIT);
-

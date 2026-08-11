@@ -227,4 +227,3 @@ export default function BlogOsShell({ articleCount, brandName = "FiveM Coach", f
     </div>
   );
 }
-

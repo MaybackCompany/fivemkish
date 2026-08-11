@@ -222,4 +222,3 @@ runReport()
   })
   // Guarded: if the dynamic import itself failed, db was never assigned.
   .finally(() => void db?.$disconnect());
-

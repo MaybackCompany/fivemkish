@@ -111,4 +111,3 @@ export function CrmCards({ toolbarLeft, toolbarRight, items, empty }: CrmCardsPr
     </div>
   );
 }
-

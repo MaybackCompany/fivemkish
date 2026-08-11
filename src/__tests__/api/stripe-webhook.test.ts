@@ -994,4 +994,3 @@ describe("POST /api/webhooks/stripe", () => {
     expect(mockDb.purchase.update).not.toHaveBeenCalled();
   });
 });
-

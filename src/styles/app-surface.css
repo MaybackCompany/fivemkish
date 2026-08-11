@@ -85,4 +85,3 @@
    on amber; accent + dark ink stay correct). */
 [data-surface="app"] .cos-pill.st-inprogress { color: var(--accent-foreground); }
 [data-surface="app"] .cos-pill.st-review { color: var(--warning-foreground); }
-

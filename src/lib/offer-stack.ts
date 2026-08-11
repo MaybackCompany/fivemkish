@@ -199,4 +199,3 @@ export const ENTERPRISE_STACKS: Record<"base" | "branded" | "custom", StackItem[
   branded: STACK_ENTERPRISE_BRANDED,
   custom: STACK_ENTERPRISE_CUSTOM,
 };
-

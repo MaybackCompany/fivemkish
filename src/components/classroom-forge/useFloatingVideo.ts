@@ -68,4 +68,3 @@ export function useFloatingVideo(): FloatingVideoContextValue {
   if (!context) throw new Error("useFloatingVideo must be used within a FloatingVideoProvider");
   return context;
 }
-

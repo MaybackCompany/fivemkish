@@ -12,4 +12,3 @@ export const FQS_THEME_TEST = process.env.NEXT_PUBLIC_FQS_THEME === "1";
 export function fqsThemeClass(): string {
   return FQS_THEME_TEST ? "fqs-theme" : "";
 }
-

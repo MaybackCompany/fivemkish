@@ -93,4 +93,3 @@ describe("gated Home V3 composition", () => {
     expect(source).toContain("SiteFooter");
   });
 });
-

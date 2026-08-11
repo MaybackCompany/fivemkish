@@ -122,4 +122,3 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ asset }, { status: 201 });
 }
-

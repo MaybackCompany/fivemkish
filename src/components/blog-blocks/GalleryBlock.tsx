@@ -19,4 +19,3 @@ export default function GalleryBlock({ block }: { block: GalleryBlockT }): React
     </div>
   );
 }
-

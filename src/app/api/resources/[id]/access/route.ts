@@ -38,4 +38,3 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
   return NextResponse.redirect(resource.externalUrl, { status: 302 });
 }
-

@@ -1026,4 +1026,3 @@ export function CalendarGrid({ events, loading, onRsvp, onMonthChange }: Calenda
     </div>
   );
 }
-

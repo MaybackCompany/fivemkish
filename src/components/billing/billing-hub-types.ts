@@ -71,4 +71,3 @@ export function readApiError(data: unknown, fallback: string): string {
   }
   return fallback;
 }
-

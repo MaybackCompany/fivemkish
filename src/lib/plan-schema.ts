@@ -62,4 +62,3 @@ export function tierVisibleAmounts(tier: SchemaPlanTier): number[] {
     return resolved.defined && resolved.planMinor != null ? [resolved.planMinor] : [];
   });
 }
-

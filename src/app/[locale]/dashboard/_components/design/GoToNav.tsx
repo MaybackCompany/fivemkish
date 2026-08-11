@@ -50,4 +50,3 @@ export function GoToNav({ locale }: GoToNavProps) {
     </div>
   );
 }
-

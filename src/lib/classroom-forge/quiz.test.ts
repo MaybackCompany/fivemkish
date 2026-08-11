@@ -35,4 +35,3 @@ describe("classroom quiz contract", () => {
     expect(hasReadyQuizJson(JSON.stringify({ questions: [{ ...questions[0], correct: 2 }] }))).toBe(false);
   });
 });
-

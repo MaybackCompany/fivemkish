@@ -28,4 +28,3 @@ export const GLASS_CARD_FEATURED =
   "shadow-[inset_0_1px_0_0_color-mix(in_oklab,white_10%,transparent)] " +
   "transition-[transform,border-color] duration-200 hover:-translate-y-0.5 " +
   "focus-within:border-[color-mix(in_oklab,var(--orange)_70%,white)]";
-

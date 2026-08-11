@@ -65,4 +65,3 @@ const HeartIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 HeartIcon.displayName = "HeartIcon";
 
 export default HeartIcon;
-

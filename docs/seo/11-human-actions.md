@@ -30,4 +30,3 @@
 - Review the public classroom/school hybrid shell with members and anonymous visitors before changing it. It is intentionally both preview/discovery and application UX, so an automatic shell swap was not treated as safe.
 - Recheck txAdmin, monetization, Tebex, Cfx.re, and platform-policy articles against primary sources on a dated cadence.
 - Use the overlap candidates in `artifacts/content-similarity-before.json` as a review queue, not an automatic merge list.
-

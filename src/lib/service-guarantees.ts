@@ -184,4 +184,3 @@ export function getGuarantee(slug: string): ServiceGuarantee | null {
  * migrate off the hardcoded English string.
  */
 export const GUARANTEE_PARAMS = { days: XRAY_SLA_DAYS } as const;
-

@@ -52,4 +52,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Failed to save intake" }, { status: 500 });
   }
 }
-

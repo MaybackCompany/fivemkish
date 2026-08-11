@@ -992,4 +992,3 @@ async function handleTrialWillEnd(
     actionUrl: "/settings/billing",
   });
 }
-

@@ -359,4 +359,3 @@ main().catch((error) => {
   console.error(`[seo:audit] fatal: ${error.stack ?? error.message}`);
   process.exit(1);
 });
-

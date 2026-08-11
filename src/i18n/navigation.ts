@@ -11,4 +11,3 @@ import { routing } from "./routing";
  */
 export const { Link, useRouter, usePathname, redirect, getPathname } =
   createNavigation(routing);
-

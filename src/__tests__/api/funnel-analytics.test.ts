@@ -116,4 +116,3 @@ describe("T1.10: quiz tier and score reach the database", () => {
     expect(mockDb.lead.create).not.toHaveBeenCalled();
   });
 });
-

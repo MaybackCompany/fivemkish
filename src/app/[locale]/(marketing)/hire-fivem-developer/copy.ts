@@ -594,4 +594,3 @@ export const HIRE_DEV_COPY: Partial<Record<Locale, HireDevCopy>> & {
   de: DE,
   "pt-BR": PT_BR,
 };
-

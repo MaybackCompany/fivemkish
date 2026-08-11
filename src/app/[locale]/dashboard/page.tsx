@@ -242,4 +242,3 @@ export default async function DashboardPage({
 
   return <DashboardClient initialData={initialData} buildLink={buildLink} />;
 }
-

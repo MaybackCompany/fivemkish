@@ -461,4 +461,3 @@ export function computeBasketPricing(
     method: discount.method, tiers, progress,
   };
 }
-

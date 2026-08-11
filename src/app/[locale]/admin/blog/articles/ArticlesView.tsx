@@ -494,4 +494,3 @@ export default function ArticlesView({ initialArticles, autoNew }: ArticlesViewP
     </>
   );
 }
-

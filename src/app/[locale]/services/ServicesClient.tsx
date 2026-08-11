@@ -423,4 +423,3 @@ function GatedView({ reason, locale }: { reason?: string; locale: string }) {
     </div>
   );
 }
-

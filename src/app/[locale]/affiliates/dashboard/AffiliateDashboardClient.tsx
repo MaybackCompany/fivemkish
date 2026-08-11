@@ -137,4 +137,3 @@ export function AffiliateDashboardClient(): ReactElement {
     </div>
   );
 }
-

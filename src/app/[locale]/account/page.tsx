@@ -17,4 +17,3 @@ export default async function AccountPage({
   await viewerGateOrSignIn(locale, `${localePathPrefix(locale)}/account`);
   return <AccountClient />;
 }
-

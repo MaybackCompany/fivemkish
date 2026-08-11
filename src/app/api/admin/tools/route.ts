@@ -66,4 +66,3 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(tool, { status: 201 });
 }
-

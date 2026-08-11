@@ -27,4 +27,3 @@ const info = await page.evaluate(() => {
 console.log(JSON.stringify(info, null, 2));
 await page.screenshot({ path: "pp-anchor-landed.png" });
 await browser.close();
-

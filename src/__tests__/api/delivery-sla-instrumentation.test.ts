@@ -182,4 +182,3 @@ describe("T1.9: kickoff roadmap delivery", () => {
     expect(mockDb.personalizedRoadmap.update).not.toHaveBeenCalled();
   });
 });
-

@@ -74,4 +74,3 @@ export function LoadingState({
 
   return size === "page" ? <BoundaryScreen>{body}</BoundaryScreen> : body;
 }
-

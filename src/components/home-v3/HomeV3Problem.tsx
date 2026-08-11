@@ -26,4 +26,3 @@ export function HomeV3Problem({
     </section>
   );
 }
-

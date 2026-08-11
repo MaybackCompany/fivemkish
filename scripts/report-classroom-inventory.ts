@@ -69,4 +69,3 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => db.$disconnect());
-

@@ -70,4 +70,3 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await db.resource.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }
-

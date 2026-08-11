@@ -64,4 +64,3 @@ export function shelfForCategory(category: string | null | undefined): Shelf {
   );
   return match ?? SHELVES[SHELVES.length - 1];
 }
-

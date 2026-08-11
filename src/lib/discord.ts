@@ -201,4 +201,3 @@ export async function pullDiscordRoles(
   lastPullAt.set(userId, now);
   return { synced: true, level: discordRoleLevel(rolesJson) };
 }
-

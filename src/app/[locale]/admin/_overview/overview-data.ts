@@ -275,4 +275,3 @@ export function buildStoreCaption(kinds: ProductKindCount[]): string | undefined
     .map((k) => `${k.count} ${k.kind}`)
     .join(" · ");
 }
-

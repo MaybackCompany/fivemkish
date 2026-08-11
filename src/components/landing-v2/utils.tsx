@@ -124,4 +124,3 @@ function setupReveal(): () => void {
       mo.disconnect();
     };
 }
-

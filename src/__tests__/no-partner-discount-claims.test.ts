@@ -156,4 +156,3 @@ describe("T1.19: discount claims match the rates the cart applies", () => {
     expect(claims, "no member-pricing claim matched: the scanner has gone blind").toBeGreaterThan(0);
   });
 });
-

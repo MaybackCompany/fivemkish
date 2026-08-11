@@ -28,4 +28,3 @@ export function useActiveDiscount(): number | null {
 
   return percentOff;
 }
-

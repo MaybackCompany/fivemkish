@@ -154,4 +154,3 @@ export function verifyLeadUpsell(token: string): LeadUpsellPayload | null {
     return null;
   }
 }
-

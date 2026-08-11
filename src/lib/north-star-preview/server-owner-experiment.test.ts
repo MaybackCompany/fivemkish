@@ -47,4 +47,3 @@ describe("protected Server Owner landing experiment", () => {
     expect(SERVER_OWNER_EXPERIMENT.artifact).not.toHaveProperty("paymentId");
   });
 });
-

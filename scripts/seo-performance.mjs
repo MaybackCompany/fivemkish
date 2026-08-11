@@ -122,4 +122,3 @@ const artifact = {
 
 await writeFile(`artifacts/performance-${label}.json`, `${JSON.stringify(artifact, null, 2)}\n`);
 console.log(`[seo:perf] wrote ${results.length} routes to artifacts/performance-${label}.json`);
-

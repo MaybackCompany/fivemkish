@@ -186,4 +186,3 @@ export function canAccess(
 // Re-export the live admin primitive so 04c call sites that still want the
 // session-object form (not the unified isAdmin) have one import surface.
 export { isAdminSession };
-

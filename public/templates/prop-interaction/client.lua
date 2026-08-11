@@ -46,4 +46,3 @@ AddEventHandler('onResourceStop', function(resource_name)
         log('cleanup', 'prop removed')
     end
 end)
-

@@ -231,4 +231,3 @@ export function isCurrencyAllowedForCountry(
   if (!allowed) return true;
   return country != null && allowed.includes(country.toUpperCase());
 }
-

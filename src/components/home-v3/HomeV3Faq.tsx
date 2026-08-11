@@ -25,4 +25,3 @@ export function HomeV3Faq({ headline, items }: { headline: string; items: readon
     </section>
   );
 }
-

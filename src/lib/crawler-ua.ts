@@ -20,4 +20,3 @@
 // positive would drag Spanish and French visitors off their localized pages).
 export const CRAWLER_UA =
   /bot\b|crawl|spider|slurp|googlebot|bingbot|gptbot|oai-searchbot|chatgpt-user|perplexity|claudebot|anthropic-ai|cohere-ai|google-extended|applebot|ccbot|bytespider|amazonbot|facebookexternalhit|embedly|telegrambot|whatsapp|discordbot/i;
-

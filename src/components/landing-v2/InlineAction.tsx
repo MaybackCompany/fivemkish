@@ -37,4 +37,3 @@ export function InlineAction<T extends ElementType = "button">(
     </Comp>
   );
 }
-

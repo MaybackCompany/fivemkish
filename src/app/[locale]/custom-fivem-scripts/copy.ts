@@ -765,4 +765,3 @@ export const CUSTOM_SCRIPTS_COPY: Partial<Record<Locale, CustomScriptsCopy>> & {
 export function fillSlots(text: string, slots: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (_, key: string) => slots[key] ?? `{${key}}`);
 }
-

@@ -108,4 +108,3 @@ describe("EUR-literal ratchet on pricing surfaces", () => {
     });
   }
 });
-

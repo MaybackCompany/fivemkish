@@ -160,4 +160,3 @@ export function CtaIndicator({ className = "", style }: { className?: string; st
     </span>
   );
 }
-

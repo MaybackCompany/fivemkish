@@ -94,4 +94,3 @@ export function LessonPaywall({
     </div>
   );
 }
-

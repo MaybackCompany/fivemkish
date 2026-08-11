@@ -100,4 +100,3 @@ CREATE UNIQUE INDEX "EventRsvp_eventId_userId_key" ON "EventRsvp"("eventId", "us
 
 -- CreateIndex
 CREATE UNIQUE INDEX "EventException_eventId_originalDate_key" ON "EventException"("eventId", "originalDate");
-

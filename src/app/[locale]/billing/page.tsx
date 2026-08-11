@@ -20,4 +20,3 @@ export default async function BillingPage({ params }: BillingPageProps) {
   }
   return <BillingHub />;
 }
-

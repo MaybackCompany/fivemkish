@@ -115,4 +115,3 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   await db.blogArticle.delete({ where: { id } }).catch(() => null);
   return NextResponse.json({ ok: true });
 }
-

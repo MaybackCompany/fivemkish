@@ -263,4 +263,3 @@ export const QUASAR_SCRIPTS_GUIDE_SETUP_COMPATIBILITY_POST: BlogPost = {
     </>
   ),
 };
-

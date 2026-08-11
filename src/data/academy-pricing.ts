@@ -333,4 +333,3 @@ export const pricingFaq = [
       "Yes. Start where you are. Upgrade to Elite when you need direction, or to Enterprise when you need scoped implementation hours from the Quasar team.",
   },
 ];
-

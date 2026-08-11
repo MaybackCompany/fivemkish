@@ -32,4 +32,3 @@ function Progress({
 }
 
 export { Progress }
-

@@ -34,4 +34,3 @@
 ## Scope boundaries
 
 No homepage canonical migration, locale removal, price/payment/subscription mutation, broad content deletion, Cloudflare rule change, invented schema rating, or production deployment was performed. The repository was already heavily modified; unrelated user changes were preserved.
-

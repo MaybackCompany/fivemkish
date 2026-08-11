@@ -64,4 +64,3 @@ export function discordOAuth(): DiscordOAuthConfig {
   const redirectUri = `${base}/api/discord/link/callback`;
   return { clientId, clientSecret, redirectUri, ok: Boolean(clientId && clientSecret && base) };
 }
-

@@ -974,4 +974,3 @@ export const CAMPAIGNS: Record<string, Campaign<any>> = Object.fromEntries(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ].map((c) => [c.id, c as Campaign<any>]),
 );
-

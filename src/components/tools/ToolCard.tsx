@@ -69,4 +69,3 @@ export function ToolCard({ tool, locale }: ToolCardProps) {
     </Link>
   );
 }
-

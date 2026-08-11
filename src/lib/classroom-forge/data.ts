@@ -190,4 +190,3 @@ export async function fetchCourse(slug: string, signal?: AbortSignal): Promise<C
   if (!res.ok) throw new ClassroomApiError("course", res.status);
   return (await res.json()) as Course;
 }
-

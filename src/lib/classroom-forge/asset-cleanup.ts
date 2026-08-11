@@ -69,4 +69,3 @@ export async function ownedClassroomAssetIds(lessonId: string): Promise<string[]
   });
   return assets.map((asset) => asset.id);
 }
-

@@ -221,4 +221,3 @@ export const COPY_OVERRIDES: Record<string, CopyOverride> = {
 export function copyOverride(slug: string): CopyOverride {
   return COPY_OVERRIDES[slug] ?? {};
 }
-

@@ -36,4 +36,3 @@ export function scriptBuildUsdBaseMinor(size: ScriptBuildSize): number {
   }
   return closestOver ?? eurTargetMinor;
 }
-

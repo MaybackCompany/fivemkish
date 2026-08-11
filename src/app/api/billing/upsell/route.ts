@@ -981,4 +981,3 @@ async function handleAddProduct(
   // partial permissionLevel-only grant (which skipped course + service delivery).
   return NextResponse.json({ success: true, action: "add_product" });
 }
-

@@ -16,4 +16,3 @@ export default function CodeBlock({ block }: { block: CodeBlockT }): React.JSX.E
     </pre>
   );
 }
-

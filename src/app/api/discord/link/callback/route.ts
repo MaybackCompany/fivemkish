@@ -97,4 +97,3 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   return back(origin, state.n, "linked");
 }
-

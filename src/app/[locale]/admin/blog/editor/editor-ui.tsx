@@ -110,4 +110,3 @@ export function AutoGrowArea({ value, minHeight = 0, areaRef, style, ...rest }: 
     />
   );
 }
-

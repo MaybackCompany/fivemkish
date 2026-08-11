@@ -83,4 +83,3 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(resource, { status: 201 });
 }
-

@@ -103,4 +103,3 @@ const CheckedIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 CheckedIcon.displayName = "CheckedIcon";
 
 export default CheckedIcon;
-

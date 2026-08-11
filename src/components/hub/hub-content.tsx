@@ -113,4 +113,3 @@ export function HubContent({ html, route }: HubContentProps) {
 
   return <div ref={contentRef} className="lesson-content" dangerouslySetInnerHTML={{ __html: html }} />;
 }
-

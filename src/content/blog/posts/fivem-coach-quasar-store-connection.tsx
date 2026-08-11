@@ -241,4 +241,3 @@ export const FIVEM_COACH_QUASAR_STORE_CONNECTION_POST: BlogPost = {
     </>
   ),
 };
-

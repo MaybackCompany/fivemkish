@@ -55,4 +55,3 @@ describe("WebVitalsReporter route boundary", () => {
     expect(gtag).toHaveBeenCalledWith("event", "LCP", expect.any(Object));
   });
 });
-

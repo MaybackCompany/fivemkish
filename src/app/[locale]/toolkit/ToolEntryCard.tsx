@@ -133,4 +133,3 @@ export function ToolEntryCard({ tool, locale }: ToolEntryCardProps) {
     </Link>
   );
 }
-

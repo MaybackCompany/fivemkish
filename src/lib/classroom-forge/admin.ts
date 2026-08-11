@@ -52,4 +52,3 @@ export async function requireClassroomAdmin(): Promise<Session | null> {
   const session = await getSession();
   return (await isClassroomAdmin(session)) ? session : null;
 }
-

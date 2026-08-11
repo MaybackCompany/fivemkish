@@ -66,4 +66,3 @@ until step 4, so a failed build never takes the site down.
 - **Atomic build-to-staging + rename**: rename fails while pm2 holds the dir
   locked. Rejected.
 - **Vercel**: hosting is cloudflared + local pm2 by design; not in scope here.
-

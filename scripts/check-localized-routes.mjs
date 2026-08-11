@@ -147,4 +147,3 @@ if (failures.length) {
 console.log(
   `check-localized-routes: ${Object.keys(LOCALIZED_PATHS).length} localized path(s), ${pairs} path/locale pair(s) OK`,
 );
-

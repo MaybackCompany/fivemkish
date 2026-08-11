@@ -321,4 +321,3 @@ export default async function CompareFreelancersPage({
     </div>
   );
 }
-

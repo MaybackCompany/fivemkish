@@ -137,4 +137,3 @@ A line PASSES only if all four hold:
   as literals.
 - Numbers the code measures are interpolated, never handwritten
   (`XRAY_SLA_DAYS`, `XRAY_MONTHLY_CAP`, `{days}`, `{cap}`).
-

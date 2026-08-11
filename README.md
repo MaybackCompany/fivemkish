@@ -60,4 +60,3 @@ Please follow [SECURITY.md](SECURITY.md) and do not report vulnerabilities conta
 ## License
 
 The source is publicly visible but is not open-source licensed. See [LICENSE](LICENSE).
-

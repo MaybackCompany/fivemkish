@@ -141,4 +141,3 @@ main()
     process.exitCode = 1;
   })
   .finally(() => db.$disconnect());
-

@@ -128,4 +128,3 @@ export function CourseThumbnail({ course, className = "" }: CourseThumbnailProps
     </span>
   );
 }
-

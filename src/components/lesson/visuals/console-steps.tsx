@@ -69,4 +69,3 @@ export function ConsoleSteps({ app = "txAdmin · Live Console", steps }: Console
     </figure>
   );
 }
-

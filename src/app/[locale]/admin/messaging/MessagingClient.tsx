@@ -253,4 +253,3 @@ export function MessagingClient({ adminEmail }: MessagingClientProps) {
     </div>
   );
 }
-

@@ -49,4 +49,3 @@ export function Step({ num, title, outcome, children }: StepProps) {
     </li>
   );
 }
-

@@ -656,4 +656,3 @@ export default async function CompanyInformationPage({ params }: Props) {
     </main>
   );
 }
-

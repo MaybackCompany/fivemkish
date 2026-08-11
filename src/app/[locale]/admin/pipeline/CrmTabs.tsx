@@ -32,4 +32,3 @@ export default function CrmTabs({ active }: { active: "board" | "table" }) {
     </header>
   );
 }
-

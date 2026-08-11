@@ -196,4 +196,3 @@ function NextEventRow({ locale, event }: { locale: string; event: NextEvent }): 
     </div>
   );
 }
-

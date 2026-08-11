@@ -29,4 +29,3 @@ AddEventHandler('onResourceStop', function(resourceName)
         print(('[QUIET][%s][cleanup] deleted vehicle'):format(MODULE))
     end
 end)
-

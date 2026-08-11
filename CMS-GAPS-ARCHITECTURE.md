@@ -259,4 +259,3 @@ Admin-authoring UX (§5) is **not** a separate phase — fold each affordance in
 
 ### Research provenance
 Deep-research pass: 30 sources → 130 claims → 25 verified (13 confirmed / 12 killed). **Only Stripe object-model claims survived** adversarial verification; competitor-architecture (Skool/Circle/Kajabi) help-doc claims were all refuted, so §1/§3/§4/§5 are engineering judgment, not cited precedent. Primary Stripe sources: `docs.stripe.com/billing/subscriptions/coupons`, `/api/coupons/object`, `/api/promotion_codes/{object,create}`.
-

@@ -105,4 +105,3 @@ export async function POST() {
     request: { id: payoutRequest.id, status: payoutRequest.status },
   });
 }
-

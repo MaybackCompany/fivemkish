@@ -119,4 +119,3 @@ export async function clearDatabaseSession(): Promise<void> {
   }
   jar.delete(AUTH_MARKER_COOKIE);
 }
-

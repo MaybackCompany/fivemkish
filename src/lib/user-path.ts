@@ -106,4 +106,3 @@ export const PERSONA_OPTIONS: readonly PersonaOption[] = [
   { value: "server_owner", label: PATH_LABELS.server_owner },
   { value: "developer", label: PATH_LABELS.developer },
 ] as const;
-

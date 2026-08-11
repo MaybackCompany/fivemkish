@@ -22,4 +22,3 @@ export function formatRelativeTime(date: Date | string): string {
 
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
-

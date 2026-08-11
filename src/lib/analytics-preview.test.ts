@@ -34,4 +34,3 @@ describe("analytics on north-star preview routes", () => {
     });
   });
 });
-

@@ -92,4 +92,3 @@ export async function buildLessonPreview(
     return { freeContent: null, sectionsShown: 0 };
   }
 }
-

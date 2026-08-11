@@ -62,4 +62,3 @@ export default async function AcceptSeatPage({ params, searchParams }: Props) {
     </div>
   );
 }
-

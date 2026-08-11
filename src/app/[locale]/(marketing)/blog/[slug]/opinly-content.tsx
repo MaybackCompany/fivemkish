@@ -222,4 +222,3 @@ export function renderOpinlyContent(root: OpinlyContentNode): RenderedContent {
   const node = renderNode(root, ctx, "op");
   return { node, headings: ctx.headings };
 }
-

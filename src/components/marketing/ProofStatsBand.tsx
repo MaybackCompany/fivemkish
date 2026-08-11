@@ -55,4 +55,3 @@ export function ProofStatsBand({ lead }: ProofStatsBandProps) {
 }
 
 export default ProofStatsBand;
-

@@ -31,4 +31,3 @@ export function WebVitalsReporter() {
   useReportWebVitals(report);
   return null;
 }
-

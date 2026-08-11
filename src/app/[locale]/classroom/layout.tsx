@@ -15,4 +15,3 @@ export default function ClassroomLayout({
 }) {
   return children;
 }
-

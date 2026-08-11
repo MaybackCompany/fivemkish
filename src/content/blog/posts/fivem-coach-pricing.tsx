@@ -154,4 +154,3 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
     </>
   ),
 };
-

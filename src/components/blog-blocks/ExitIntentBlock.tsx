@@ -75,4 +75,3 @@ export default function ExitIntentBlock({ block }: { block: ExitIntentBlockT }) 
     </div>
   );
 }
-

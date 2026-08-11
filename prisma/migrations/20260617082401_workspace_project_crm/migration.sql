@@ -149,4 +149,3 @@ ALTER TABLE `ProjectNote` ADD CONSTRAINT `ProjectNote_projectId_fkey` FOREIGN KE
 
 -- AddForeignKey
 ALTER TABLE `ProjectPicture` ADD CONSTRAINT `ProjectPicture_projectId_fkey` FOREIGN KEY (`projectId`) REFERENCES `Project`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-

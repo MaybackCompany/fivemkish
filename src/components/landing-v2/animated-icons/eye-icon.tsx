@@ -95,4 +95,3 @@ const EyeIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 
 EyeIcon.displayName = "EyeIcon";
 export default EyeIcon;
-

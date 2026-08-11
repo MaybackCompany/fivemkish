@@ -57,4 +57,3 @@ describe("Opinly north-star preview boundary", () => {
     expect(opinlyAnonId()).toBe("anon-preview-test");
   });
 });
-

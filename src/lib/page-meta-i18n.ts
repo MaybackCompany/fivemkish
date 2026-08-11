@@ -111,4 +111,3 @@ export function pageMeta(path: string, locale: string): LocalizedMeta {
   const loc = normalizeLocale(locale);
   return byLocale[loc] ?? byLocale.en!;
 }
-

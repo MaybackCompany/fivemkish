@@ -70,4 +70,3 @@ export function LandingEffects() {
 }
 
 export default LandingEffects;
-

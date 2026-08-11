@@ -167,4 +167,3 @@ export default function TicketsListPage() {
     </div>
   );
 }
-

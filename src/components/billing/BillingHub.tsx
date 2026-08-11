@@ -89,4 +89,3 @@ export function BillingHub() {
     </div>
   );
 }
-

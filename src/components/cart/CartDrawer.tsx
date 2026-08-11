@@ -436,4 +436,3 @@ function Row({ label, value, accent }: { label: string; value: string; accent?: 
 }
 
 export default CartDrawer;
-

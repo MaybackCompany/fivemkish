@@ -227,4 +227,3 @@ export async function HomeV3() {
 }
 
 export default HomeV3;
-

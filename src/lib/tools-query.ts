@@ -122,4 +122,3 @@ export async function getToolsForAudience(
     .map((tool) => resolveToolForViewer(tool, isAdmin))
     .filter((tool): tool is PublicTool => tool !== null);
 }
-

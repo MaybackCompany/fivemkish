@@ -144,4 +144,3 @@ export const LEGACY_PAGE_PATHS: Record<string, string> = {
   "/school/lessons/esx-jobs": "/school/lessons/qbcore-jobs",
   "/school/lessons/qbox-jobs": "/school/lessons/qbcore-jobs",
 };
-

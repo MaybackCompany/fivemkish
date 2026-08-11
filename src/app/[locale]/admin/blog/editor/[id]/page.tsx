@@ -23,4 +23,3 @@ export default async function BlogEditorPage({ params }: PageProps) {
 
   return <EditorView initial={toArticleFull(row)} />;
 }
-

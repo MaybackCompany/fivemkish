@@ -121,4 +121,3 @@ export function WebMcpProvider() {
 }
 
 export default WebMcpProvider;
-

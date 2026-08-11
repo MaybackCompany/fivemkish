@@ -315,4 +315,3 @@ ensure ox_inventory`}</code>
     </>
   ),
 };
-

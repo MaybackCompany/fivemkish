@@ -67,4 +67,3 @@ export function Quiz({ question, options, children }: QuizProps) {
     </section>
   );
 }
-

@@ -175,4 +175,3 @@ export function resolveToolBrand(input: ToolBrandMatchInput): ToolBrand | null {
 
   return null;
 }
-

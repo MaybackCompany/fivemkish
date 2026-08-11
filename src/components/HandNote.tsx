@@ -43,4 +43,3 @@ export function HandNote({ children, direction = "down-right", className = "" }:
     </span>
   );
 }
-

@@ -117,4 +117,3 @@ if (problems.length) {
 console.log(
   `GATE-A render: ${pairs.length} registered pair(s) serve a localized H1 at ${ORIGIN}.`,
 );
-

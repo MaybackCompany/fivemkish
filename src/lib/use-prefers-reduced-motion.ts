@@ -26,4 +26,3 @@ function getSnapshot(): boolean {
 export function usePrefersReducedMotion(): boolean {
   return React.useSyncExternalStore(subscribe, getSnapshot, () => true);
 }
-

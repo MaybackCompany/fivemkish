@@ -196,4 +196,3 @@ export function ToolIcon({
   const Icon = (iconKey && ICONS[iconKey]) || Wrench;
   return <Icon className={className} aria-hidden="true" />;
 }
-

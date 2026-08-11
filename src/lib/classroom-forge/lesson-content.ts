@@ -94,4 +94,3 @@ export function buildTranscripts(
   const text = blockText || legacyTranscript;
   return text.trim() ? { EN: [{ t: "", text }] } : {};
 }
-

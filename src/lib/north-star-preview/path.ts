@@ -19,4 +19,3 @@ function pathnameFrom(value: string): string {
 export function isNorthStarPreviewPath(value: string): boolean {
   return NORTH_STAR_PREVIEW_PATH_RE.test(pathnameFrom(value));
 }
-

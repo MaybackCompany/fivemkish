@@ -38,4 +38,3 @@ Sequence: **01 price -> 02 routes -> 03 email -> 05 schema -> 04 entitlements.**
 - Each candidate ships as its own commit + deploy, rollback-able independently.
 - New deep modules: resolvePrice, public-routes, EmailSender + email campaigns registry, jsonld builder, EntitlementResolver. (Code-architecture terms; the marketing CONTEXT.md glossary is intentionally not polluted with them.)
 - Two golden-table harnesses (price, entitlements) become permanent regression guards on the two highest-risk surfaces.
-

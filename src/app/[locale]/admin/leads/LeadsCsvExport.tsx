@@ -68,4 +68,3 @@ export default function LeadsCsvExport({ rows }: { rows: LeadCsvRow[] }) {
     </button>
   );
 }
-

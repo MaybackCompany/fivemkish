@@ -10,4 +10,3 @@ export function unlockTarget(level: number): { label: string; href: string } {
   if (level === 3) return { label: "Elite", href: "/checkout?tier=elite&billing=yearly" };
   return { label: "Builder", href: "/checkout?tier=pro&billing=yearly" };
 }
-

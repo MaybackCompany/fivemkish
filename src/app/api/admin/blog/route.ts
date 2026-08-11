@@ -89,4 +89,3 @@ export async function POST(req: NextRequest) {
   });
   return NextResponse.json(created, { status: 201 });
 }
-

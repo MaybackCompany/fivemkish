@@ -171,4 +171,3 @@ export const FIVEM_SCRIPTING_LESSONS: LessonContent[] = [
     ],
   },
 ];
-

@@ -726,4 +726,3 @@ function NavRow({ onBack, onNext, nextDisabled, nextLabel = "Continue", error }:
     </div>
   );
 }
-

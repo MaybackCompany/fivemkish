@@ -693,4 +693,3 @@ body:has(.blogos) { overflow-x: clip; }
   margin-top: 8px;
   font-family: var(--bos-mono); font-size: 10px; color: var(--bos-muted);
 }
-

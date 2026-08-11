@@ -46,4 +46,3 @@ export function CartFab({ count, totalLabel, open, onOpen, membershipOnly, prici
 }
 
 export default CartFab;
-

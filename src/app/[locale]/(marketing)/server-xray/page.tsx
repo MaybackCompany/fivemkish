@@ -196,4 +196,3 @@ export default async function ServerXrayPage({ params }: Props) {
     </main>
   );
 }
-

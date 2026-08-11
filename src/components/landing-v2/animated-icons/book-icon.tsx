@@ -106,4 +106,3 @@ const BookIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 BookIcon.displayName = "BookIcon";
 
 export default BookIcon;
-

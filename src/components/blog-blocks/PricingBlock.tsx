@@ -36,4 +36,3 @@ export default function PricingBlock({ block }: { block: PricingBlockT }) {
     </div>
   );
 }
-

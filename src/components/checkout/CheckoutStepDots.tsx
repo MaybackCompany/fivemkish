@@ -43,4 +43,3 @@ export function CheckoutStepDots({ current, className = "" }: CheckoutStepDotsPr
     </ol>
   );
 }
-

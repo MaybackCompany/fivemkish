@@ -14,4 +14,3 @@ export function ChunkReloadGuard(): null {
 }
 
 export default ChunkReloadGuard;
-

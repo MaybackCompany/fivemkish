@@ -16,4 +16,3 @@ export async function POST(req: NextRequest) {
   const md = typeof body?.md === "string" ? body.md.slice(0, 200_000) : "";
   return NextResponse.json({ html: renderMarkdown(md) });
 }
-

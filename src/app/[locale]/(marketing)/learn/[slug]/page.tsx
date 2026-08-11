@@ -299,4 +299,3 @@ export default async function PillarPage({ params }: Props) {
     </div>
   );
 }
-

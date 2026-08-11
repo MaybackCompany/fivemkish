@@ -88,4 +88,3 @@ describe("AnalyticsProvider route boundary", () => {
     });
   });
 });
-

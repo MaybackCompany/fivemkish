@@ -71,4 +71,3 @@ export default function SourcesEditor({ value, onChange }: SourcesEditorProps) {
     </div>
   );
 }
-

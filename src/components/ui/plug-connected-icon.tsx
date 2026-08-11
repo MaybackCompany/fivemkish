@@ -119,4 +119,3 @@ const PlugConnectedIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
 
 PlugConnectedIcon.displayName = "PlugConnectedIcon";
 export default PlugConnectedIcon;
-

@@ -70,4 +70,3 @@ export function KpiCards({ stats, earnings }: KpiCardsProps): ReactElement {
     </div>
   );
 }
-

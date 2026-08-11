@@ -144,4 +144,3 @@ export function SegmentedControl<T extends string>({
     </div>
   );
 }
-

@@ -317,4 +317,3 @@ export default async function SchoolHomePage({
     </>
   );
 }
-

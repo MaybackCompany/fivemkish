@@ -90,4 +90,3 @@ export function FootCount({ children }: { children: ReactNode }) {
     </div>
   );
 }
-

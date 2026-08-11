@@ -88,4 +88,3 @@ export function anonIdFromStripeMetadata(
   const raw = metadata?.[OPINLY_ANON_ID_METADATA_KEY];
   return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }
-

@@ -1011,4 +1011,3 @@ export function Client360({ clientId }: Client360Props) {
     </div>
   );
 }
-

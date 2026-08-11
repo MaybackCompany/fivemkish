@@ -58,4 +58,3 @@ export async function POST(req: NextRequest) {
   await logActivity({ userId: session.user.id, actorUserId: invite.ownerUserId, type: "seat_accept", title: `Joined a team as ${invite.seatRole}`, meta: { seatRole: invite.seatRole } });
   return NextResponse.json({ ok: true });
 }
-

@@ -313,4 +313,3 @@ function getStoreTemplate(
   if (emailsSent === 2 && ageMs >= SEVENTY_TWO_HOURS) return STORE_TEMPLATES[2];
   return null;
 }
-

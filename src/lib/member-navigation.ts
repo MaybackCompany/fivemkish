@@ -163,4 +163,3 @@ export const accountQuickRoutes = [
     description: "Calls and live sessions",
   },
 ] as const satisfies readonly AccountSection[];
-

@@ -266,4 +266,3 @@ function report(): void {
 }
 
 main().catch((e) => { console.error("FATAL:", e?.message ?? e); process.exit(1); });
-

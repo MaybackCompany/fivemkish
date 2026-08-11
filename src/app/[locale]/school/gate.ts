@@ -65,4 +65,3 @@ export async function schoolViewerAccess(): Promise<SchoolViewerAccess> {
   const entitlements = await entitlementsFor(session);
   return { isLoggedIn: true, isMember: entitlements.isMember };
 }
-

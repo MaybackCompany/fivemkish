@@ -280,4 +280,3 @@ export async function postOpsEvent(
     timestamp: new Date().toISOString(),
   });
 }
-

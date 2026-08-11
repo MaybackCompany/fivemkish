@@ -37,4 +37,3 @@ await cmp.screenshot({ path: "pp-cmp-local.png" });
 
 await browser.close();
 console.log("local shots saved");
-

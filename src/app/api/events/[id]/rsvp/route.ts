@@ -98,4 +98,3 @@ export async function DELETE(
     return NextResponse.json({ error: "RSVP not found" }, { status: 404 });
   }
 }
-

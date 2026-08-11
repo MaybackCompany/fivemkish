@@ -75,4 +75,3 @@ export function CookieConsent() {
     </div>
   );
 }
-

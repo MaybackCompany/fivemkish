@@ -122,4 +122,3 @@ export async function syncTeamAccess(ownerId: string): Promise<void> {
   });
   for (const t of team) await recomputeTeammateAccess(t.memberUserId);
 }
-

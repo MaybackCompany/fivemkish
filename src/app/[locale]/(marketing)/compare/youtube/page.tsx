@@ -405,4 +405,3 @@ export default async function CompareYouTubePage({
     </>
   );
 }
-

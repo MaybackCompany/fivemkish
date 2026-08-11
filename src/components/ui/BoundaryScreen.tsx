@@ -16,4 +16,3 @@ export function BoundaryScreen({ children }: { children: ReactNode }): ReactNode
 }
 
 export default BoundaryScreen;
-

@@ -119,4 +119,3 @@ main()
   .finally(() => {
     void db.$disconnect();
   });
-

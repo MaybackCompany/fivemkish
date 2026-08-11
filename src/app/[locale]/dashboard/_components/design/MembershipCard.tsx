@@ -208,4 +208,3 @@ export function MembershipCard({ activity }: MembershipCardProps): ReactElement 
     </div>
   );
 }
-

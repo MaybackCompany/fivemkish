@@ -68,4 +68,3 @@ describe("lifetimeBreakEvenMonths", () => {
     expect(lifetimeBreakEvenMonths("elite", "EUR")).toBe(7);
   });
 });
-

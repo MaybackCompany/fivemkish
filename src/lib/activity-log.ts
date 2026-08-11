@@ -36,4 +36,3 @@ export async function logActivity(input: {
     // Never let an audit write break the underlying action.
   }
 }
-

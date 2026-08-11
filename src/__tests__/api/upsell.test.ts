@@ -763,4 +763,3 @@ describe("POST /api/billing/upsell", () => {
     expect(res.status).toBe(400);
   });
 });
-

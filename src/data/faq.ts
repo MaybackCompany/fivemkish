@@ -192,4 +192,3 @@ export const FAQ_ITEMS: FaqItem[] = [
  * FAQSection and LandingPage iterate. Its q/a fields are English fallbacks
  * pending the P9 move into the faq.items / faq.answers namespaces.
  */
-

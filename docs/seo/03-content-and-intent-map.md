@@ -93,4 +93,3 @@ Final policy note: implementation reduced the final sitemap to 223 URLs. Thirtee
 - Learn pillars, editorial articles, compatibility pages, and transactional products may discuss the same entity but serve different formats and funnel stages; retain them when the opening promise and CTA remain distinct.
 - Store quantity/scope tiers are separate purchasable offers. Their template similarity is not sufficient evidence for URL consolidation.
 - Informational pages should link to the nearest relevant commercial destination without replacing the direct answer or using repetitive exact-match anchors.
-

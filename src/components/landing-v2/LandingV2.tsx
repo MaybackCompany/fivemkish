@@ -75,4 +75,3 @@ export function LandingV2() {
 }
 
 export default LandingV2;
-

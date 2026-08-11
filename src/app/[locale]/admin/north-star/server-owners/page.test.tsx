@@ -25,4 +25,3 @@ describe("protected Server Owner experiment route", () => {
     expect(html).not.toContain("AI entitlement hypothesis");
   });
 });
-

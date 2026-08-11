@@ -17,4 +17,3 @@ export default function CalloutBlock({ block }: { block: CalloutBlockT }) {
     </div>
   );
 }
-

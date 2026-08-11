@@ -465,4 +465,3 @@ export function CourseLibrary({ hrefBase, showResume = false }: CourseLibraryPro
     </div>
   );
 }
-

@@ -386,4 +386,3 @@ export function MembershipGrants() {
     </div>
   );
 }
-

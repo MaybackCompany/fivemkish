@@ -25,4 +25,3 @@ export default function ProductCardsBlock({ block }: { block: ProductCardsBlockT
     </div>
   );
 }
-

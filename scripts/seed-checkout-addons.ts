@@ -121,4 +121,3 @@ async function main() {
 // price id, and deactivates the retired cheap bumps. Run once on prod.
 
 main();
-

@@ -136,4 +136,3 @@ export function SchoolPaywall({ locale, section }: SchoolPaywallProps) {
     </main>
   );
 }
-

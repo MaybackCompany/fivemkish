@@ -167,4 +167,3 @@ export function LessonMedia({ title, videoUrl, videoAssetId, embedUrl, thumbnail
     </div>
   );
 }
-

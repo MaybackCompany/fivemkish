@@ -74,4 +74,3 @@ export default function ShareBlock({ block }: { block: ShareBlockT }): React.Rea
     </div>
   );
 }
-

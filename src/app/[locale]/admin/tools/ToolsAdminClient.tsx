@@ -417,4 +417,3 @@ export default function ToolsAdminClient({ initialTools }: { initialTools: ToolR
     </div>
   );
 }
-

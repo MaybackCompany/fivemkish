@@ -49,4 +49,3 @@ export default function ComparisonBlock({ block }: { block: ComparisonBlockT }) 
     </div>
   );
 }
-

@@ -93,4 +93,3 @@ export function formatBillingDate(dateStr: string): string {
 export function pathPrimerLabel(path: PathValue | null | undefined): string {
   return path ? pathLabel(path) : "Builder";
 }
-

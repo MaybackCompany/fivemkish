@@ -189,4 +189,3 @@ describe("classroom image upload API", () => {
     expect(payload.asset.id).toBe("image-asset-1");
   });
 });
-

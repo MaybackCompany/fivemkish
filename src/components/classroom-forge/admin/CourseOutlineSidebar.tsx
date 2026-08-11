@@ -507,4 +507,3 @@ export function CourseOutlineSidebar(props: CourseOutlineSidebarProps): ReactEle
     </>
   );
 }
-

@@ -138,4 +138,3 @@ export default async function AdminSearchPage({ searchParams }: PageProps) {
     </div>
   );
 }
-

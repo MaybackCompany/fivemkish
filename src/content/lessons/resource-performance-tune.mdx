@@ -125,4 +125,3 @@ end)
 | `[warning] Resource myresource is slow (15 ms)` | Loop body too heavy, or no distance check | Add distance guard or increase Wait value |
 | Warning appears only when many players are on | Shared state or global loops scale with player count | Move per-player logic into per-player threads with distance checks |
 | resmon shows 0ms but warning still fires | Warning fires on the server, resmon shows client | Check server-side loops too - `profiler` in txAdmin |
-

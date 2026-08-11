@@ -37,4 +37,3 @@ export default function BeforeAfterBlock({ block }: { block: BeforeAfterBlockT }
     </div>
   );
 }
-

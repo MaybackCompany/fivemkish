@@ -605,4 +605,3 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
     </>
   );
 }
-

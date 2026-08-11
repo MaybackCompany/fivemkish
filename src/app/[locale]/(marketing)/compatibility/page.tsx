@@ -287,4 +287,3 @@ export default async function CompatibilityHubPage({ params }: { params: Promise
     </div>
   );
 }
-

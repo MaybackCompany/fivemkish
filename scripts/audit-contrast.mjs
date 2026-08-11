@@ -110,4 +110,3 @@ console.log(
   `\n${failures === 0 ? "✓ all pairs pass AA" : `✗ ${failures} pair(s) below AA`} (dark + light)`,
 );
 process.exit(failures === 0 ? 0 : 1);
-

@@ -56,4 +56,3 @@ Every section = one user question + one primary action, in one rhythm:
 
 ## 8. Definition of done (per surface)
 ✓ dark + light both correct, AA contrast ✓ single-orange (orange/neutral/red only) ✓ tokens only, no raw hex/default-palette ✓ one type/space/radius/shadow scale ✓ shadcn/MagicUI primitives (no hand-rolled) ✓ entrance reveal + ≤200ms interactions, reduced-motion safe ✓ section has clear intent + one primary CTA ✓ designed empty/loading/error states ✓ responsive 390→2560, no horizontal overflow ✓ tsc clean.
-

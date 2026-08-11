@@ -116,4 +116,3 @@ export function LearningNotes({ values, onChange, className }: LearningNotesProp
     </section>
   );
 }
-

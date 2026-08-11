@@ -307,4 +307,3 @@ If any check fails, fix before shipping.
 
 _Last updated: 2026-05-26._
 _Source-of-truth file. Override CLAUDE.md when conflicts._
-

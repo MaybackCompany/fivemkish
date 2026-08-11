@@ -3,4 +3,3 @@ ALTER TABLE `MediaAsset`
 
 CREATE INDEX IF NOT EXISTS `MediaAsset_ownerLessonId_idx`
   ON `MediaAsset`(`ownerLessonId`);
-

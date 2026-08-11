@@ -77,4 +77,3 @@ At baseline the database contained 21 published indexable blog articles, 35 acti
 ## Evidence
 
 The machine-readable route, content, crawl, link, similarity, and performance evidence is in `artifacts/`. The production i18n SEO gate passed 22/22 checks; the local sitemap crawl returned 200 and self-canonical output for all 215 baseline sitemap entries.
-
