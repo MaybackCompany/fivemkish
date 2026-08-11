@@ -1,0 +1,412 @@
+<LessonHero
+  title="Database with oxmysql: CRUD without the footguns"
+  meta={[
+    { label: "You'll build", value: "A working resource named qu_oxmysql_crud that inserts a row, reads it back, and updates it, all from one command." },
+    { label: "Time", value: "~25 minutes" },
+    { label: "You need", value: "A running MariaDB database wired to oxmysql, your resources folder open, and txAdmin Live Console ready." },
+    { label: "You'll learn", value: "The four oxmysql helpers, what the question mark placeholders do, why await blocks the right way, and when to reach for a database at all." },
+  ]}
+>
+  Almost every server you build will save state. Bans, money, garages, jobs, all of it lives in a database. `oxmysql` is the modern async driver the FiveM community has standardised on, and it ships from Overextended, the same group behind `ox_lib` and `ox_inventory`. This lesson builds insert, read, and update as a working resource, then walks the code line by line so you understand the mental model instead of copying it.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I have oxmysql installed and its connection string set in server.cfg.",
+    "I can run SQL against my database (HeidiSQL, DBeaver, or the txAdmin database tab)."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then read why">
+  This lesson builds oxmysql insert, read, and update as a working FiveM resource named `qu_oxmysql_crud`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it runs, the "How it works" section explains every line.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_oxmysql_crud
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_oxmysql_crud/
+  fxmanifest.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load and that oxmysql must load first.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script '@oxmysql/lib/MySQL.lua'
+server_script 'server.lua'
+
+dependencies {
+    'oxmysql'
+}
+    ```
+
+    Then run this SQL against your database before starting the resource:
+
+    ```sql
+CREATE TABLE IF NOT EXISTS qu_oxmysql_crud_rows (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  amount INT NOT NULL DEFAULT 0
+);
+    ```
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="Insert, read, and update are now runnable code.">
+    Open `server.lua` and paste this:
+
+    ```lua
+RegisterCommand('dbtest', function(src)
+    local id = MySQL.insert.await('INSERT INTO qu_oxmysql_crud_rows (name, amount) VALUES (?, ?)', { 'lesson', 100 })
+    local row = MySQL.single.await('SELECT * FROM qu_oxmysql_crud_rows WHERE id = ?', { id })
+    print('[qu_oxmysql_crud] selected ' .. row.name .. ' ' .. row.amount)
+    MySQL.update.await('UPDATE qu_oxmysql_crud_rows SET amount = ? WHERE id = ?', { 150, id })
+    print('[qu_oxmysql_crud] updated ' .. id)
+end, true)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the server console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_oxmysql_crud
+    ```
+
+    Save, then run this in the server console (txAdmin Live Console):
+
+    ```text
+    restart qu_oxmysql_crud
+    ```
+
+    Now run the test command in the same console:
+
+    ```text
+    dbtest
+    ```
+
+    <ExpectedOutput>
+      [qu_oxmysql_crud] selected lesson 100
+[qu_oxmysql_crud] updated 1
+    </ExpectedOutput>
+
+    The number after `updated` is the new row id, so it climbs by one each time you run `dbtest`. The first run prints `1`, the next prints `2`, and so on. The `selected lesson 100` line stays the same because every run inserts the same name and amount before reading it back.
+  </Step>
+
+  <Step num={6} title="See your write land in HeidiSQL" outcome="The exact row your code inserted is now visible in the database GUI.">
+    The console proved the code ran. Now prove the data is really on disk. Open HeidiSQL, connect to the same database your `mysql_connection_string` points at, click `qu_oxmysql_crud_rows` in the left tree, and open the **Data** tab. You should see the row your `INSERT` created, already carrying the `150` your `UPDATE` set:
+
+    <Mockup app="HeidiSQL · Data tab">
+      <MockTable
+        head={["id", "name", "amount"]}
+        rows={[[1, "lesson", 150]]}
+        caption="qu_oxmysql_crud_rows · 1 row - the same row dbtest just inserted and updated"
+      />
+    </Mockup>
+
+    This is the whole point of a database: the console message disappears the moment you close the server, but this row stays. Run `dbtest` a second time and refresh the Data tab (F5) to watch a second row appear with the next `id`:
+
+    <Mockup app="HeidiSQL · Data tab">
+      <MockTable
+        head={["id", "name", "amount"]}
+        rows={[
+          [1, "lesson", 150],
+          [2, "lesson", 150],
+        ]}
+        caption="qu_oxmysql_crud_rows · 2 rows - each dbtest run adds one row and bumps the id"
+      />
+    </Mockup>
+
+    New to this GUI? The full connect, create database, and run SQL walkthrough is in [HeidiSQL hands on](/lessons/heidisql-hands-on). If 127.0.0.1:3306 refuses the connection, your MariaDB is not running, not HeidiSQL being broken.
+  </Step>
+</StepGroup>
+
+<QueryRunner
+  table="players"
+  columns={["id", "name", "money", "job"]}
+  rows={[
+    { id: 1, name: "Avery", money: 250, job: "police" },
+    { id: 2, name: "Blair", money: 4200, job: "mechanic" },
+    { id: 3, name: "Casey", money: 50, job: "unemployed" },
+  ]}
+  initialWhere="money > 500"
+/>
+
+## How it works
+
+You just ran three database operations in a row, in order, from one command. Now let's take it apart so you can write your own queries instead of pasting this one. We will go through the manifest, the SQL, then `server.lua` line by line.
+
+### The manifest tells FiveM to borrow oxmysql's code
+
+```lua
+server_script '@oxmysql/lib/MySQL.lua'
+```
+
+The `@` prefix means "load this file from another resource". You are not copying oxmysql into your folder. You are telling FiveM to run oxmysql's `MySQL.lua` inside your resource's environment first. That file is what defines the global `MySQL` table you call later. Without this line, `MySQL` is `nil` and your first query throws `attempt to index a nil value`.
+
+```lua
+dependencies {
+    'oxmysql'
+}
+```
+
+This is a guarantee about load order. It tells the server "do not start `qu_oxmysql_crud` until `oxmysql` has started". If oxmysql is still booting when your resource runs, the connection pool is not ready and queries fail. The `dependencies` block removes that race. The key is plural and takes a table in braces, so you can list more than one, like `dependencies { 'oxmysql', 'ox_lib' }`.
+
+### The table is the shape of your data
+
+```sql
+CREATE TABLE IF NOT EXISTS qu_oxmysql_crud_rows (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  amount INT NOT NULL DEFAULT 0
+);
+```
+
+A database table is a spreadsheet with strict rules. `id INT AUTO_INCREMENT PRIMARY KEY` means the database hands out a unique whole number for every new row, automatically, and that number is how you find the row again. You never set `id` yourself, which is exactly why your insert can ask the database "what id did you just create?" and get a real answer back. `name VARCHAR(80) NOT NULL` is text up to 80 characters that must be present. `amount INT NOT NULL DEFAULT 0` is a whole number that defaults to zero if you do not provide one. `IF NOT EXISTS` means running this twice is safe, it will not error if the table is already there.
+
+### server.lua, line by line
+
+```lua
+RegisterCommand('dbtest', function(src)
+```
+
+This registers a server console command named `dbtest`. Everything inside the function runs when you type `dbtest`. The `true` at the very end (you will see it below) marks the command as *restricted*: a regular player can only run it if they have been granted the `command.dbtest` ACE permission. The server console, RCON, and resources always bypass that check, so you can run `dbtest` from the console even with no ACE set up. By default no player has the permission, which is exactly what you want for a database test that should never be player-triggered.
+
+```lua
+local id = MySQL.insert.await('INSERT INTO qu_oxmysql_crud_rows (name, amount) VALUES (?, ?)', { 'lesson', 100 })
+```
+
+This is the create in CRUD. `MySQL.insert.await` runs an `INSERT` and returns the new row's auto-increment id. Read the two pieces:
+
+- The SQL string has two `?` placeholders. Those are parameter slots, not real values yet.
+- The Lua table `{ 'lesson', 100 }` fills the slots in order: the first `?` becomes `'lesson'`, the second `?` becomes `100`.
+
+You never glue the values into the string yourself. The driver sends the query and the values to the database separately, and the database treats the values as pure data, never as commands. That is what stops SQL injection. If a player's name were `'); DROP TABLE players; --`, a placeholder query would store that text harmlessly as a name. A string-concatenated query would run it as SQL and delete your table.
+
+```lua
+local row = MySQL.single.await('SELECT * FROM qu_oxmysql_crud_rows WHERE id = ?', { id })
+```
+
+This is the read. `MySQL.single` returns one row as a Lua table, or `nil` if nothing matched. You pass the `id` you just got back from the insert into the `?` slot, so you are reading back the exact row you wrote. `row.name` is `'lesson'` and `row.amount` is `100`, the values you inserted. If you used `MySQL.query` instead, you would get a list of rows (a table of tables) even when there is only one, so you would have to write `row[1].name`. `MySQL.single` saves you that step when you know you want exactly one row.
+
+```lua
+print('[qu_oxmysql_crud] selected ' .. row.name .. ' ' .. row.amount)
+```
+
+Standard Lua. The `..` operator joins strings. This is why the expected output reads `selected lesson 100`: it is the prefix, then `row.name`, then `row.amount`.
+
+```lua
+MySQL.update.await('UPDATE qu_oxmysql_crud_rows SET amount = ? WHERE id = ?', { 150, id })
+```
+
+This is the update. `MySQL.update.await` returns how many rows it changed (here, `1`). Note the two placeholders again: the first `?` is the new amount `150`, the second `?` is the `id` of the row to change. The `WHERE id = ?` clause is not optional thinking, it is critical. An `UPDATE` with no `WHERE` clause changes every row in the table. The update and delete statements are the two places where a missing `WHERE` turns a one-row change into a whole-table disaster.
+
+```lua
+end, true)
+```
+
+The `true` is the `restricted` flag on `RegisterCommand`. When `true`, only the server console, RCON, resources, or a player who has been granted the `command.dbtest` ACE permission can run it; an ordinary player who guesses the name cannot. (Being an in-game admin does not grant it automatically - the ACE has to be allowed for that group.) A database write command must never be runnable by any random player, so this flag matters even in a teaching example.
+
+### The mental model: .await means "wait here for the answer"
+
+Every helper above ends in `.await`. Databases live on disk and answer in milliseconds, not instantly. `.await` tells the resource to pause that one function until the database replies, then continue with the result in hand. That is why `local id = MySQL.insert.await(...)` can hand you a real id on the very next line, and why the read can use it.
+
+This pause is cooperative, not a freeze. FiveM keeps serving every other player while your function waits. You are not blocking the server, you are suspending one task and resuming it when the answer arrives. The same four helpers exist without `.await` (they take a callback function instead), but `.await` reads top to bottom like normal code, which is why it is the default style today.
+
+<Callout variant="tip" title="The helpers at a glance">
+  `MySQL.insert` returns the new id. `MySQL.update` returns the number of changed rows. `MySQL.single` returns one row or nil. `MySQL.query` returns a list of rows. There is also `MySQL.scalar` for a single value (one column of one row), handy for reads like a money balance.
+</Callout>
+
+### When you reach for this pattern
+
+Reach for the database any time state must survive a restart or be the same for everyone. Player money, owned vehicles, bans, job ranks, inventory: all of it belongs in MariaDB because it must be true after a crash and identical across the whole server. The insert, read, update flow you just built is the spine of every one of those systems. A ban is an insert. A balance check is a single or scalar read. Paying a player is an update.
+
+Do not reach for the database for throwaway, per-session, or high-frequency data. A player's current on-screen marker, a temporary cooldown, a UI open or closed flag: keep those in memory or in a state bag. Hitting the database every frame, or for data nobody needs after disconnect, is how servers start lagging at 32 players.
+
+### Level up: one row per player, and upsert
+
+The `qu_oxmysql_crud_rows` table you just built is deliberately dumb: every `dbtest` run piles on another row, and no row belongs to anyone. Real systems are not like that. A player's inventory, money, or job is *keyed to that one player*, and writing the same thing twice should update the existing row, not create a duplicate. Two ideas get you there: a **player identifier** column, and an **upsert**.
+
+A player identifier is the stable string FiveM gives every connected player (a `license:` value, a `fivem:` id, and so on). You read it server-side from the player's session, never from anything the player typed. That is what ties a row to a human instead of to a throwaway label.
+
+An **upsert** is one query that means "insert this, but if a row already exists for this player and item, update it instead". MySQL/MariaDB spells that `INSERT ... ON DUPLICATE KEY UPDATE`, and it only works when the table has a `UNIQUE` constraint telling the database what counts as a duplicate.
+
+Make a second table. Run this SQL against the same database (HeidiSQL query tab, or the txAdmin database tab):
+
+```sql
+CREATE TABLE IF NOT EXISTS qu_player_inventory (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  identifier VARCHAR(64) NOT NULL,
+  item_name VARCHAR(50) NOT NULL,
+  item_count INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (identifier, item_name)
+);
+```
+
+The new line that matters is `UNIQUE (identifier, item_name)`. It tells the database that no two rows may share the *same player and the same item*. That single constraint is what makes the upsert possible: without it, the database has no way to know what a "duplicate" is, and `ON DUPLICATE KEY UPDATE` never fires. `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP` is a free audit trail: the database stamps each new row with the time it was first written, so you never set it yourself.
+
+Now add a player command to `server.lua` that gives an item to whoever runs it:
+
+```lua
+RegisterCommand('giveitem', function(src, args)
+    -- src is 0 when the command comes from the server console.
+    if src == 0 then
+        print('[qu_oxmysql_crud] /giveitem must be run by a player in-game')
+        return
+    end
+
+    local itemName = args[1]
+    local itemCount = tonumber(args[2])
+
+    -- Validate the client's input BEFORE it touches the database.
+    if not itemName or not itemCount or itemCount <= 0 then
+        TriggerClientEvent('chat:addMessage', src, { args = { '^1Error', 'Usage: /giveitem [item_name] [count > 0]' } })
+        return
+    end
+
+    -- Read the identifier from the player's session, never from args.
+    local identifier = GetPlayerIdentifierByType(src, 'license')
+    if not identifier then
+        TriggerClientEvent('chat:addMessage', src, { args = { '^1Error', 'No license identifier found for this player' } })
+        return
+    end
+
+    MySQL.insert.await(
+        'INSERT INTO qu_player_inventory (identifier, item_name, item_count) VALUES (?, ?, ?) ' ..
+        'ON DUPLICATE KEY UPDATE item_count = item_count + ?',
+        { identifier, itemName, itemCount, itemCount }
+    )
+
+    local row = MySQL.single.await(
+        'SELECT item_count FROM qu_player_inventory WHERE identifier = ? AND item_name = ?',
+        { identifier, itemName }
+    )
+    TriggerClientEvent('chat:addMessage', src, { args = { '^2Inventory', itemName .. ' x' .. row.item_count } })
+end, false)
+```
+
+Restart the resource from the **server console (txAdmin Live Console)**:
+
+```text
+restart qu_oxmysql_crud
+```
+
+Then, **in your own game chat (not the server console)**, run it twice:
+
+```text
+/giveitem water 5
+/giveitem water 3
+```
+
+<ExpectedOutput>
+Inventory water x5
+Inventory water x8
+</ExpectedOutput>
+
+The second run did not add a second `water` row. It found the existing one (same `identifier`, same `item_name`) and bumped `item_count` from 5 to 8. That is the upsert doing its job.
+
+#### How the upsert reads, line by line
+
+```lua
+MySQL.insert.await(
+    'INSERT INTO qu_player_inventory (identifier, item_name, item_count) VALUES (?, ?, ?) ' ..
+    'ON DUPLICATE KEY UPDATE item_count = item_count + ?',
+    { identifier, itemName, itemCount, itemCount }
+)
+```
+
+The database tries the `INSERT` first. If no row matches the `UNIQUE (identifier, item_name)` key, it inserts a fresh row and you are done. If a row *does* match, the insert is blocked and the `ON DUPLICATE KEY UPDATE` branch runs instead, setting `item_count = item_count + ?` (the current value plus the new amount). Note there are **four** `?` placeholders and **four** values: three for the `INSERT`, and a fourth for the `+ ?` in the update branch. Each `?` is filled in order, so `itemCount` appears twice in the values table on purpose. Count placeholders against values every time; a mismatch is the most common oxmysql error there is.
+
+```lua
+local identifier = GetPlayerIdentifierByType(src, 'license')
+```
+
+`GetPlayerIdentifierByType(src, 'license')` is a server native that returns the player's `license:` identifier directly. You read it from the session that the server already holds, so the player cannot spoof it by typing into chat. (`license` is platform-independent but a player *can* change it by switching Rockstar/Steam accounts, so for bans the Cfx recommendation is `fivem:` instead. For an inventory keyed to the current character, `license` is fine.)
+
+<Checkpoint question="Why does this lesson use ? placeholders instead of building the SQL string with the player's input directly?">
+  Because the database treats anything in a `?` slot as pure data, never as a command. The driver sends the query text and the values on separate channels, so a malicious value like `'); DROP TABLE players; --` gets stored as harmless text instead of being executed as SQL. Concatenating user input straight into the query string is the classic SQL injection hole, and it is the single most common way community servers get their databases wiped. Placeholders close that hole for free, and as a bonus the database can cache and reuse the query plan.
+</Checkpoint>
+
+<Callout title="See it land">
+  Want to watch these rows appear as your script writes them? [HeidiSQL hands-on](/lessons/heidisql-hands-on) tours the HeidiSQL panels and shows a script's INSERT showing up in the Data tab.
+</Callout>
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "attempt to index a nil value (global 'MySQL')", fix: "The @oxmysql/lib/MySQL.lua line is missing or misspelled in fxmanifest.lua, or oxmysql is not started. Add the line, add the dependencies { 'oxmysql' } block, and ensure oxmysql loads before this resource." },
+    { symptom: "oxmysql could not connect / no connection string", fix: "oxmysql has no database to talk to. Set mysql_connection_string in server.cfg pointing at your MariaDB, and confirm the database is running. This line contains your database username and password, so never commit server.cfg to a public repo or paste it into a support chat without redacting the credentials first." },
+    { symptom: "Unknown column or Table doesn't exist", fix: "You skipped the CREATE TABLE step or ran it against the wrong database. Run the SQL from step 3 against the same database in your connection string." },
+    { symptom: "attempt to index a nil value (local 'row')", fix: "MySQL.single returned nil because no row matched. Confirm the insert ran first and that you are passing the returned id into the WHERE id = ? slot." },
+    { symptom: "Parameter count mismatch / bind error", fix: "The number of ? placeholders does not match the values in the table. Count them: two question marks need exactly two values, in order." },
+    { symptom: "/giveitem keeps creating duplicate rows instead of stacking the count", fix: "Your qu_player_inventory table is missing the UNIQUE (identifier, item_name) constraint, so the database never sees a 'duplicate' and ON DUPLICATE KEY UPDATE never fires. Recreate the table with the UNIQUE line, or add it with ALTER TABLE qu_player_inventory ADD UNIQUE (identifier, item_name). It will fail if duplicate rows already exist, so delete the dupes first." },
+    { symptom: "A player gives themselves a negative or absurd item count, or crashes the command with non-number args", fix: "You skipped input validation on a state-changing command. Never trust args from chat. Validate with tonumber and a range check (itemCount > 0) BEFORE the query, read the identifier server-side with GetPlayerIdentifierByType, and gate any admin-only write behind the restricted flag (true) on RegisterCommand plus an ACE grant. The server is the authority; the client only sends a request." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Wire a resource to oxmysql with @oxmysql/lib/MySQL.lua and a dependencies { 'oxmysql' } block.",
+    "Run insert, read, and update with MySQL.insert.await, MySQL.single.await, and MySQL.update.await.",
+    "Use ? placeholders so user input can never be executed as SQL.",
+    "Capture the new row id from an insert and use it to read and update the same row.",
+    "Decide what belongs in the database (persistent, shared state) and what does not (per-session, high-frequency data).",
+    "Key a table to a player with an identifier column and a UNIQUE constraint, then write with an INSERT ... ON DUPLICATE KEY UPDATE upsert so repeats stack instead of duplicating.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Add a delete to complete the full CRUD cycle. After the update line, read the row back once more with `MySQL.single`, then delete it and confirm it is gone:
+
+  ```lua
+  MySQL.update.await('DELETE FROM qu_oxmysql_crud_rows WHERE id = ?', { id })
+  local gone = MySQL.single.await('SELECT * FROM qu_oxmysql_crud_rows WHERE id = ?', { id })
+  print('[qu_oxmysql_crud] after delete, row is ' .. tostring(gone))
+  ```
+
+  Restart `qu_oxmysql_crud`, run `dbtest`, and confirm the last line prints `after delete, row is nil`. You just proved the read returns `nil` when no row matches, and you used the same `WHERE id = ?` discipline on a delete that would otherwise wipe the whole table. Note that `MySQL.update.await` is fine for a `DELETE` too: like an `UPDATE`, it returns the number of rows affected (here, the number removed).
+</Exercise>
+
+<Exercise>
+  Add the inverse of `/giveitem`: a `/removeitem [item_name] [count]` command that subtracts from a player's stack and never lets a count go below zero. Start from the `/giveitem` you just wrote and change three things:
+
+  - Read the current `item_count` first with `MySQL.single.await`. If the row is missing or the player does not have enough, reject with a chat message and return before writing.
+  - On a valid removal, use `MySQL.update.await` with `SET item_count = item_count - ? WHERE identifier = ? AND item_name = ?` (note the `WHERE` on both keys, so you only touch that one player's one item).
+  - If the new count would hit zero, decide deliberately: either leave a zero-count row or `DELETE` it. Pick one and say why in a comment.
+
+  Test it **in your own game chat**: `/giveitem ammo 10`, then `/removeitem ammo 4`, then `/removeitem ammo 100`. Confirm the first removal leaves `6`, and the over-removal is rejected instead of writing a negative number. You have now proved the server, not the player, decides what a valid write is.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "oxmysql documentation (Overextended)", href: "https://overextended.dev/oxmysql" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "MariaDB SQL statements reference", href: "https://mariadb.com/kb/en/sql-statements/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

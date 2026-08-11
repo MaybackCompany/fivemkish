@@ -1,0 +1,98 @@
+<LessonHero
+  crumbs="Resources"
+  title="Beginner resources for Lua, FiveM, QBCore, and ESX"
+  meta={[
+    { label: "Install first", value: "VS Code, one FiveM IntelliSense extension, Lua Language Server, and GitHub Desktop." },
+    { label: "Use later", value: "Framework snippets, optional helpers, and deeper references once the basics feel normal." },
+    { label: "Best rule", value: "Do not install five tools that solve the same problem. Start small, then add only what you really use." },
+    { label: "Good path", value: "Editor → FiveM IntelliSense → Lua help → docs → first script → frameworks later." },
+  ]}
+>
+  English stays the main language of the course. If you want Spanish, French, or German, use the language control in the navbar and the page will switch with the rest of the course. This page keeps the tools in one place so you do not have to hunt for them.
+</LessonHero>
+
+<Callout variant="tip" title="Use the smallest useful setup">
+  Install the first group now. Save the rest for the lesson that needs it.
+</Callout>
+
+New owner guide
+
+[How to install a FiveM script](/school/resources/install-fivem-script) explains docs, dependencies, `fxmanifest.lua`, resource folders, `server.cfg`, txAdmin, OneSync, permissions, QBCore/ESX checks, clothes, peds, cars, and asset QA.
+
+## Install first
+
+- [**Visual Studio Code**](https://code.visualstudio.com/download) for writing and organizing scripts.
+- [**Cfx Lua IntelliSense**](https://marketplace.visualstudio.com/items?itemName=ihyajb.cfxlua-intellisense-aj) for FiveM globals, natives, and autocomplete.
+- [**Lua Language Server**](https://marketplace.visualstudio.com/items?itemName=sumneko.lua) for Lua diagnostics and definitions.
+- [**GitHub Desktop**](https://desktop.github.com/download/) for saving working versions.
+
+## Use later
+
+- [**QBCore snippets**](https://marketplace.visualstudio.com/items?itemName=legendsSystems.fivem-qbcore-snippets) for boilerplate after you understand the pattern.
+- [**ESX Legacy snippets**](https://marketplace.visualstudio.com/items?itemName=esx-framework.esx-legacy) for ESX helper snippets.
+- [**Prettier**](https://www.marketplace.visualstudio.com/itemdetails?itemName=esbenp.prettier-vscode) for HTML, JSON, Markdown, and NUI files.
+- [**QU Lua bridge course**](/#lua-development) for beginner Lua lessons rebuilt around FiveM logs.
+
+## Official docs
+
+- [**FiveM docs**](https://docs.fivem.net/docs/) for the official scripting manual.
+- [**FiveM docs for dummies**](/) for a story-based classroom path.
+- [**FiveM native reference**](https://docs.fivem.net/natives/) for exact native names and sides.
+- [**Lua 5.4 manual**](https://www.lua.org/manual/5.4/) for the language rules.
+
+## SQL and persistence
+
+- [**oxmysql docs**](https://overextended.dev/oxmysql) for database queries from FiveM.
+- [**MariaDB primer**](https://mariadb.com/kb/en/a-mariadb-primer/) for database basics.
+- [**Adminer**](https://www.adminer.org/) for a small local database browser.
+
+<Callout variant="warn" title="One SQL rule">
+  Use `?` placeholders for player input. Never build SQL by joining strings.
+</Callout>
+
+## Debug and deployment
+
+- [**Error catalog**](/school/resources/error-catalog) for searchable explanations of common Lua and FiveM console errors.
+- [**txAdmin docs**](https://txadm.in/) for server management.
+- [**FiveM debugging guide**](https://docs.fivem.net/docs/scripting-manual/debugging/) for reading errors.
+- [**QU debug class**](/school/lessons/debug-class) for common beginner errors.
+
+<Callout variant="tip" title="Common console errors decoded">
+  `attempt to index a nil value` means missing data. `No such export` means a dependency issue.
+</Callout>
+
+## Framework translation
+
+- [**Framework matrix**](/school/resources/framework-matrix) for QBCore vs ESX vs ox_lib side by side: player, money, jobs, notify, UI, inventory, target, callbacks.
+
+<Callout variant="tip" title="Tutorials and your stack">
+  If a tutorial uses a different framework, the names change but the shape is usually the same. Use the matrix as a quick translator.
+</Callout>
+
+## Lua patterns the curriculum skims
+
+Four short references for patterns that appear in real scripts but are not given a full lesson. Read each card once, copy the snippet into a sandbox resource, and confirm the expected output before using them in production code.
+
+<LinkCardGrid>
+  <LinkCard href="https://www.lua.org/manual/5.4/manual.html#pdf-pcall" title="Protected calls with pcall" desc="Wrap any call that can throw (oxmysql, JSON decode, third-party exports). pcall returns ok, result so a single bad row never kills the whole event." eyebrow="A" />
+  <LinkCard href="https://www.lua.org/manual/5.4/manual.html#pdf-string.format" title="Readable strings with string.format" desc="Stop concatenating with .. for logs. string.format gives you typed placeholders, padding, and decimal control. The lesson logger pattern [QUIET][module][action] assumes you use it." eyebrow="B" />
+  <LinkCard href="https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/" title="JSON encode and decode" desc="FiveM ships a global json table. Use it for statebag payloads, oxmysql JSON columns, and NUI messages. Always pcall decode; never trust untrusted strings." eyebrow="C" />
+  <LinkCard href="https://overextended.dev/ox_lib/Modules/Locale/Shared" title="Localization with locale tables" desc="Hard-coded English breaks the moment a server runs in Spanish or French. Keep one locales/&lt;lang>.lua per language and look up keys at call time. Falls back to English when a key is missing." eyebrow="D" />
+</LinkCardGrid>
+
+## Script templates
+
+- [**Templates hub**](/school/templates) for copy-safe resource, event, SQL, entity, prop, vehicle, map QA, ox_target, and debug starters.
+- [**Resource skeleton**](/school/templates/resource-skeleton/fxmanifest.lua) for the production-ready file shape.
+- [**Entity registry**](/school/templates/entity-registry/registry.lua) for spawn, track, and cleanup patterns.
+- [**Script planning cheatsheet**](/school/resources/script-planning) for Miro flow, file structure, server-first order, and first-script ideas.
+
+<Callout variant="tip" title="Template rule">
+  Run the template once. Match the log. Then change one rule.
+</Callout>
+
+## Server owner operations
+
+- [**Server owner path**](/school/server) for concept, Miro architecture, server.cfg, txAdmin, assets, staff, and QA.
+- [**txAdmin docs**](https://docs.fivem.net/docs/resources/txAdmin/) for monitoring, live console, scheduled restarts, and player management.
+

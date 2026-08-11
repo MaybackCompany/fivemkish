@@ -1,0 +1,69 @@
+<LessonHero
+ crumbs="Module B0 · Start here"
+ title="Start here: building FiveM scripts"
+ meta={[
+ { label: "This track is for", value: "Anyone who wants to write FiveM scripts, for their own server or to sell. You will write real Lua, from your first line to a resource you can ship." },
+ { label: "Time", value: "~6 minutes to read, then follow the path" },
+ { label: "You need", value: "A computer, VS Code, and a local FiveM server you can restart. The Lua comes as you go; you do not need it yet." },
+ { label: "You'll learn", value: "What a FiveM script actually is -> the path from your first line of Lua to a sellable resource -> and where each skill lives in this track." },
+ ]}
+>
+ If you want to build FiveM scripts, whether for your own server or to sell on Tebex, this is the path. It starts at your very first line of Lua and ends with a resource you can ship, support, and get paid for. You will write code in every module. The goal is not to memorize natives; it is to think like a developer.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I can install programs and open a code editor.",
+ "I have, or can set up, a local FiveM server to test on.",
+ "I am fine being a beginner and building up one concept at a time."
+ ]}
+/>
+
+## What a developer actually does
+
+A server owner installs scripts other people made. A developer makes them. That is this track. As a developer you:
+
+- Write Lua that runs on the client, the server, or both.
+- Call FiveM natives (the game's built-in functions) and framework APIs (QBCore, ESX, Qbox).
+- Store data in a database and send messages between client and server safely.
+- Build a resource, test it, harden it against cheaters, and package it to sell.
+
+You do not need to already know how a server is run end to end. If you want the operator side (installing, hosting, managing), that is the server-owner track, and it is separate.
+
+## The two-world rule
+
+<Callout variant="fivem" title="The one idea everything else depends on">
+ FiveM code runs in **two places**:
+
+ - **Client**: on each player's own PC. It handles what they see and do: menus, notifications, keys, animations. It can be cheated.
+ - **Server**: on the machine everyone connects to. It handles what must be trusted: money, items, jobs. It cannot be cheated by a normal player.
+
+ Anything involving money, items, or permissions **must** be decided on the server. Get this wrong and your script is exploitable. Every lesson in this track comes back to it.
+</Callout>
+
+## The path, in order
+
+Do this track top to bottom. Each module builds on the last.
+
+| Module | You will be able to |
+|--------|---------------------|
+| **B1 Lua basics** | Read and write Lua: variables, conditions, loops, functions, tables. |
+| **B2 Your first resource** | Turn Lua into a real FiveM resource with a `fxmanifest`, split across client and server. |
+| **B3 Core concepts** | Use natives, threads, and the trust boundary that keeps a script secure. |
+| **B4 Talking to the game** | Send events between client and server, show UI, and use callbacks. |
+| **B5 Data that survives** | Store and read data with oxmysql and HeidiSQL. |
+| **B6 Build real features** | Ship jobs, menus, and a small banking feature end to end. |
+| **B7 Production patterns** | Exports, performance, OneSync, and defending against cheaters. |
+| **B8 Ship, sell, maintain** | Package, license, and sell a resource on Tebex, and support it after. |
+
+## How to use this track
+
+<Callout variant="warn" title="Two habits of developers who ship">
+ - **Run it after every change.** Save, restart your resource, watch the console. Small loops catch mistakes while they are still small.
+ - **Trust nothing from the client.** When in doubt, move the decision to the server and verify it there. This is the difference between a script and an exploit.
+</Callout>
+
+## Start now
+
+Begin with [Your first line of Lua](/lessons/first-line-of-lua) and work straight down Module B1. By the end you will have written and run real code on your own server.
+

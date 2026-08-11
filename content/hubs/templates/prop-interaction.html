@@ -1,0 +1,45 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school/templates">Templates</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Prop interaction</span></div>
+        <h1>Prop interaction</h1>
+        <p class="lede">Use this when a script needs one world object, one interaction, and one cleanup path.</p>
+        <dl class="hero-outcome">
+          <div><dt>Purpose</dt><dd>Spawn one prop and remove it on resource stop.</dd></div>
+          <div><dt>Dependencies</dt><dd>FiveM client runtime. ox_target is optional.</dd></div>
+          <div><dt>Warning</dt><dd>The client can show interaction. The server must validate rewards.</dd></div>
+          <div><dt>Expected output</dt><dd><code>[QUIET][prop_interaction][spawn]</code> then <code>[cleanup]</code> on stop.</dd></div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Files</h2>
+        <ul class="lesson-list">
+          <li><a href="/school/templates/prop-interaction/fxmanifest.lua">fxmanifest.lua</a></li>
+          <li><a href="/school/templates/prop-interaction/client.lua">client.lua</a></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Install</h2>
+        <ol class="lesson-list">
+          <li>Create <code>resources/[local]/qu_prop_interaction/</code>.</li>
+          <li>Copy <code>fxmanifest.lua</code> and <code>client.lua</code>.</li>
+          <li>Add <code>ensure qu_prop_interaction</code> to <code>server.cfg</code>.</li>
+          <li>Restart the resource and check F8 for <code>[QUIET][prop_interaction][spawn]</code>.</li>
+          <li>Stop the resource and confirm <code>[QUIET][prop_interaction][cleanup]</code>.</li>
+        </ol>
+      </section>
+
+      <section class="callout callout--warn">
+        <header>Security warning</header>
+        <p>Do not give items, money, or job progress from the prop click. Send a server event and validate there.</p>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/templates/entity-registry">&larr; Entity registry</a>
+        <a class="next" href="/school/templates/vehicle-spawn">Next: vehicle spawn &rarr;</a>
+      </nav>
+    </main>
+  </div>
+

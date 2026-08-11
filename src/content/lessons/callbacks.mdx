@@ -1,0 +1,294 @@
+<LessonHero
+  title="Callbacks: ask a question, get an answer"
+  meta={[
+    { label: "You'll learn", value: "When to use a callback -> lib.callback.register on the server -> lib.callback.await on the client -> sync vs async forms" },
+    { label: "Time", value: "~25 minutes" },
+    { label: "Prereqs", value: "Lessons 13-14 complete. You know TriggerServerEvent, RegisterNetEvent, source." },
+    { label: "Outcome", value: "A working \"can I afford this?\" check, client asks, server verifies against its own balance, client waits for the yes/no and branches." },
+  ]}
+>
+  Events are good when you just want to send a message and move on. But some situations need a reply. For example: "do I have enough money to buy this?" In that case the client asks a question, waits, and gets an answer back. That pattern is called a callback.
+</LessonHero>
+
+<LessonVideo loomId="590c3ea55f2f471eb3a32965163ae5f3" title="Callbacks vs events" caption="Callbacks vs events: the server and client round-trip explained." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a working callback as a FiveM resource named `qu_callbacks`. The client asks the server for a balance, waits for the answer, and prints it. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line so you know why the client gets one clean answer instead of two unrelated events.
+</Callout>
+
+<Callout variant="fivem" title="ox_lib is a community library, install it first">
+  Callbacks in this lesson use `ox_lib`, a utility library originally created by Overextended and now maintained by the community under the CommunityOx organization. It is a community resource, not a built-in Cfx.re one, so it does not ship with your server. Download the latest `ox_lib` release zip from https://github.com/CommunityOx/ox_lib/releases (the project, originally by Overextended, is now maintained under CommunityOx; the docs live at https://overextended.dev/ox_lib). Unzip it, rename the folder to exactly `ox_lib`, drop it in `resources`, and `ensure` it before `qu_callbacks`. If `ox_lib` is missing or started after your resource, the global `lib` is nil and every line below errors with `attempt to index a nil value (global 'lib')`.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_callbacks
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_callbacks/
+  fxmanifest.lua
+  server.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load and that ox_lib must load first.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+shared_script '@ox_lib/init.lua'
+client_script 'client.lua'
+server_script 'server.lua'
+
+dependencies {
+    'ox_lib'
+}
+    ```
+
+    The `dependencies { 'ox_lib' }` block tells the server not to start `qu_callbacks` until `ox_lib` is running. The singular form `dependency 'ox_lib'` is tolerated, but the plural block is the canonical one, so use it. The `shared_script '@ox_lib/init.lua'` line is what actually loads the library and gives you the global `lib` on both the client and the server.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The client asks a question and the server answers it.">
+    Open `server.lua` and paste this:
+
+    ```lua
+lib.callback.register('qu_callbacks:getBalance', function(src)
+    print('[qu_callbacks] server answering ' .. GetPlayerName(src))
+    return 500
+end)
+    ```
+
+    Open `client.lua` and paste this:
+
+    ```lua
+RegisterCommand('mybalance', function()
+    local balance = lib.callback.await('qu_callbacks:getBalance', false)
+    print('[qu_callbacks] my balance is ' .. balance)
+end, false)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Make sure `ox_lib` starts first. Open `server.cfg` and add both lines in this order:
+
+    ```text
+    ensure ox_lib
+    ensure qu_callbacks
+    ```
+
+    Save. Then, in the **txAdmin Live Console** (the same place you read server output - not the in-game chat and not your computer's terminal), type:
+
+    ```text
+    restart qu_callbacks
+    ```
+
+    Join the server, then run this test from the chat box (press T) (this is a client command):
+
+    ```text
+    /mybalance
+    ```
+
+    <ExpectedOutput>
+      F8: [qu_callbacks] my balance is 500
+    </ExpectedOutput>
+
+    You will also see `[qu_callbacks] server answering YourName` in the txAdmin Live Console, proving the request crossed the network and the server is the one that produced the number.
+  </Step>
+</StepGroup>
+
+<EventFlow
+  direction="toServer"
+  event="qu:getBalance"
+  validate
+  note="A callback is a round trip: the client asks, the server answers. The server still validates the request before replying."
+/>
+
+## How it works
+
+You typed one command and got back one number that the server owns. That is the whole point of a callback: the client asks a question, the request travels to the server, the server computes an answer, and that exact answer comes back to the same line of client code that asked. Now take the round trip apart so you can build your own.
+
+### The server registers an answer
+
+```lua
+lib.callback.register('qu_callbacks:getBalance', function(src)
+    print('[qu_callbacks] server answering ' .. GetPlayerName(src))
+    return 500
+end)
+```
+
+`lib.callback.register` does on the server what `RegisterCommand` did for commands: it stores a named handler now and runs it later when something asks for it. The first argument, `'qu_callbacks:getBalance'`, is the name of the question. The `resource:thing` shape is a convention, not a rule, but it keeps names from colliding when twenty resources all register callbacks.
+
+The second argument is the function that produces the answer. Two things make it different from a normal event handler:
+
+- `src` is passed in for you automatically. `ox_lib` puts the server id of the player who asked as the first parameter, so you always know who is asking without reaching for the global `source`. Here you use it to look up that specific player's name.
+- Whatever you `return` becomes the answer. A plain `TriggerClientEvent` sends a fire-and-forget message and returns nothing meaningful. A callback handler's `return` value is shipped back to the client as the result of its question. Return `500` here and the client receives `500`. In a real script you would replace `return 500` with a database read or a framework call like `return Player(src).money`.
+
+This is the server side of trust. The balance is computed on the server, where the player cannot touch it. In a real framework resource, replace the fixed `500` with a documented server-side framework adapter or database read; `Player(src).money` is not a built-in FiveM API.
+
+### The client asks and waits
+
+```lua
+RegisterCommand('mybalance', function()
+    local balance = lib.callback.await('qu_callbacks:getBalance', false)
+    print('[qu_callbacks] my balance is ' .. balance)
+end, false)
+```
+
+`lib.callback.await` is where the magic lives. Read the middle line as a single sentence: "ask the server the `qu_callbacks:getBalance` question, then pause right here until the answer comes back, and put that answer in `balance`."
+
+The function blocks. The line that prints does not run until the server's `return` has travelled all the way back across the network. This is why callbacks read like normal top-to-bottom code even though a network round trip is happening in the middle. You write it as if the answer is just sitting there, and `ox_lib` handles the waiting for you.
+
+That pause is only possible because a command handler runs inside a coroutine, a FiveM thread that is allowed to yield and resume. `await` yields the thread while it waits and resumes it when the answer arrives. If you ever call `lib.callback.await` from code that is not inside a thread, you will get a "cannot resume" style error. Inside a `RegisterCommand` handler, a `CreateThread`, or an event handler, you are safe.
+
+#### What the second argument actually does
+
+```lua
+lib.callback.await('qu_callbacks:getBalance', false)
+```
+
+That `false` is the most copied and least understood value in the whole lesson. It is the `delay`, in milliseconds: a re-trigger cooldown, not a response timeout. It controls the minimum time that must pass before the same callback name can be triggered again from this client.
+
+- Pass a number, like `5000`, and you set a five second cooldown on this callback name. If you try to trigger `qu_callbacks:getBalance` again within that window, the new request is silently dropped, no answer comes back, and you do not even get a `nil`. Use this to rate-limit a callback a player could spam.
+- Pass `false` and you set no cooldown. Every call is allowed through immediately. That is the right choice here, and the common one, because most callbacks do not need to be rate-limited.
+
+Note what `delay` is not: it is not how long `await` waits for the answer. The response timeout is a separate global convar, covered below. If you want to throttle a spammable callback, pick a cooldown like `5000`; otherwise pass `false` and move on.
+
+This delay is client-side convenience, not a security rate limit. A modified client can bypass it and call the underlying network event. Validate every callback argument and apply any real cooldown or rate limit on the server.
+
+You should still guard the result before you trust it, because the server handler can return `nil`:
+
+```lua
+local balance = lib.callback.await('qu_callbacks:getBalance', false)
+if balance == nil then
+    print('[qu_callbacks] server returned no balance')
+    return
+end
+print('[qu_callbacks] my balance is ' .. balance)
+```
+
+The real response timeout lives somewhere else entirely. It is a global convar named `ox:callbackTimeout`, set once for the whole server, not per call. Its default is `300000` (five minutes). You change it in `server.cfg` with a single line:
+
+```text
+setr ox:callbackTimeout 10000
+```
+
+When that limit is hit, `await` does not hand you `nil`, it raises an error like `callback event 'qu_callbacks:getBalance' timed out`. So a timeout surfaces as a thrown error you can see in the console, while a `nil` means the server handler ran but returned nothing useful.
+
+<Checkpoint question="Why does the print line wait for the server instead of running immediately, and what would make balance come back as nil?">
+  `lib.callback.await` blocks the handler's coroutine at that line. It yields the thread, sends the request to the server, and only resumes, letting the next line run, once the server's `return` value has arrived back. So the print cannot run with an empty `balance`, it runs with the real answer. `balance` comes back `nil` when the server handler returns `nil` or returns no value at all. The second argument, `false`, is a re-trigger cooldown, not a timeout, so it has nothing to do with `nil`. The actual response timeout is the global convar `ox:callbackTimeout`, and when it fires it raises an error rather than handing you `nil`.
+</Checkpoint>
+
+### Why this beats two raw events
+
+You could fake a callback with the tools from the previous lessons: the client fires `TriggerServerEvent('askBalance')`, the server fires back `TriggerClientEvent('balanceAnswer', src, 500)`, and a separate `RegisterNetEvent('balanceAnswer', ...)` on the client catches it. That works, but look at what you lost.
+
+The answer arrives in a different place from where you asked. Your "what do I do with the balance" logic now lives in the event handler, far from the command that started everything. If you fire two balance requests close together, nothing tells you which answer belongs to which request, you have to hand-match them yourself with request ids. And there is no safety net for a dropped response, so a lost answer leaves the client waiting on an event that never comes, with no way to notice.
+
+`lib.callback.await` solves all three. The answer comes back to the exact line that asked, each request is correlated to its own response, and the global `ox:callbackTimeout` convar makes an unanswered request error instead of hanging forever. This is why callback helpers are useful for client-to-server questions that need an answer.
+
+### The async form, when you do not want to block
+
+`await` is the blocking, synchronous form. There is a second form that does not freeze the thread. Instead of returning the value, you hand `lib.callback` a function that runs when the answer arrives:
+
+```lua
+RegisterCommand('mybalance_async', function()
+    lib.callback('qu_callbacks:getBalance', false, function(balance)
+        print('[qu_callbacks] async balance is ' .. balance)
+    end)
+    print('[qu_callbacks] this line runs before the answer arrives')
+end, false)
+```
+
+Notice the call is `lib.callback` with no `.await`, and the last argument is a function. The request fires, the handler does not pause, the second print runs immediately, and the supplied function runs later when the server answers. Reach for the async form when you have other work to do while you wait, or when blocking the thread would freeze something time sensitive like a render loop. Reach for `await` when the next line genuinely needs the answer before it can do anything, which is most of the time. Both forms hit the same registered handler on the server, the only difference is whether the client thread waits.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "attempt to index a nil value (global 'lib')", fix: "ox_lib is not loaded. Confirm ensure ox_lib comes before ensure qu_callbacks in server.cfg, and that the manifest has shared_script '@ox_lib/init.lua'." },
+    { symptom: "Unable to load resource qu_callbacks (dependency ox_lib)", fix: "ox_lib is not installed or not running. Download ox_lib from CommunityOx (github.com/CommunityOx/ox_lib/releases), place it in resources, and ensure it. The dependencies block blocks startup until it loads." },
+    { symptom: "/mybalance does nothing and F8 stays empty", fix: "This is a client command, so join the server and run it from the in-game chat box (press T), not the txAdmin console. Check F8 for the client print." },
+    { symptom: "balance is nil / attempt to concatenate a nil value", fix: "The server handler did not return a value (or returned nil). Make sure server.lua returns a value, and guard for nil before using balance." },
+    { symptom: "attempt to yield from outside a coroutine", fix: "lib.callback.await must run inside a thread. Keep it inside the RegisterCommand handler, a CreateThread, or an event handler, never at the top level of the file." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain when to reach for a callback instead of an event: any time the client needs an answer back, not just to send a message.",
+    "Register a server-side answer with lib.callback.register and return the value the client receives, using the auto-passed src to know who asked.",
+    "Ask from the client with lib.callback.await and explain that it blocks the coroutine until the server's return arrives.",
+    "Say what the second argument does: it is a cooldown (delay) - a number is the minimum time before the same callback can be re-triggered; false means no cooldown.",
+    "Explain why one callback beats two raw events: the answer returns to the asking line, requests and responses are correlated automatically, and you get a timeout escape hatch.",
+    "Choose between the blocking await form and the async lib.callback function form based on whether the next line needs the answer.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Make the callback answer a real yes/no question without trusting a client-supplied price. Let the client request an item name, then have the server look up the authoritative price:
+
+  ```lua
+  local prices = { water = 25, bandage = 100 }
+
+  lib.callback.register('qu_callbacks:canAfford', function(src, itemName)
+      if type(itemName) ~= 'string' then return false end
+      local price = prices[itemName]
+      if not price then return false end
+
+      local balance = 500
+      return balance >= price, price
+  end)
+  ```
+
+  Change the client to send the item name and branch on the answer. The `5000` delay prevents accidental rapid repeats in this normal client, while the allow-list and server-side lookup enforce trust:
+
+  ```lua
+  RegisterCommand('canibuy', function(_, args)
+      local itemName = args[1] or ''
+      local ok, price = lib.callback.await('qu_callbacks:canAfford', 5000, itemName)
+      if ok then
+          print(('[qu_callbacks] you can afford %s for %d'):format(itemName, price))
+      else
+          print('[qu_callbacks] unknown item or not enough money')
+      end
+  end, false)
+  ```
+
+  Restart `qu_callbacks`, then run `/canibuy water` and, after five seconds, `/canibuy supercar` in chat. The server accepts the allow-listed item and rejects the invented one. A real purchase would re-check the same server price and balance while performing the server-side debit; a positive UI callback alone must never grant the item.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "ox_lib callback documentation (client)", href: "https://overextended.dev/ox_lib/Modules/Callback/Lua/Client" },
+    { label: "ox_lib callback documentation (server)", href: "https://overextended.dev/ox_lib/Modules/Callback/Lua/Server" },
+    { label: "ox_lib callback timeout source (ox:callbackTimeout default 300000)", href: "https://github.com/CommunityOx/ox_lib/blob/master/imports/callback/client.lua" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

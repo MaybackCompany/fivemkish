@@ -1,0 +1,105 @@
+<LessonHero
+  crumbs="Module 03B"
+  title="Native families in production"
+  meta={[
+    { label: "Module", value: "Module 03B" },
+    { label: "Time", value: "~30 min" },
+    { label: "Side", value: "client" },
+    { label: "Template link", value: "Use the starter templates" },
+  ]}
+>
+  You will group natives by entity, ped, vehicle, and HUD use.
+</LessonHero>
+
+## Outcome
+
+You will group natives by entity, ped, vehicle, and HUD use.
+
+<Callout variant="tip" title="Why it matters">
+  Native names look random at first. Families make the docs easier to scan.
+</Callout>
+
+## Vocabulary
+
+| Term | Description |
+| --- | --- |
+| Ped native | A native that reads or changes a character. Example: PlayerPedId() returns your ped. |
+| Vehicle native | A native that reads or changes a vehicle. Example: SetVehicleEngineOn changes engine state. |
+| HUD native | A native that affects screen UI. Example: BeginTextCommandThefeedPost starts a feed notice. |
+
+## Setup
+
+<Cheatsheet title="Setup"
+  rows={[
+    { cmd: "Resource", desc: "qu_native_family" },
+    { cmd: "Side", desc: "client" },
+    { cmd: "File path", desc: "resources/qu_native_family/client.lua" },
+    { cmd: "Ensure order", desc: "ensure qu_native_family" },
+  ]}
+/>
+
+## Minimal example
+
+```lua
+local MODULE = 'native_family'
+
+RegisterCommand('quiet_family', function()
+    local ped = PlayerPedId()
+    local coords = GetEntityCoords(ped)
+    print(('[QUIET][%s][entity] x=%.2f y=%.2f'):format(MODULE, coords.x, coords.y))
+end, false)
+```
+
+<ExpectedOutput>
+  Expected output:
+
+  [QUIET][native_family][entity] prints your current coordinates.
+</ExpectedOutput>
+
+## Production checklist
+
+1. Confirm the code is on the correct side.
+2. Validate every payload before acting.
+3. Log with `[QUIET][module][action]`.
+4. Add one cleanup or rollback path.
+5. Copy the expected output into your test note.
+
+## Things to try
+
+- Swap GetEntityCoords for a vehicle native.
+- Add one HUD notification.
+- Write one line explaining the native family.
+
+## Common failure modes
+
+attempt to call a nil value
+
+means a native, export, or helper is unavailable on this side.
+
+No such export GetCoreObject in resource qb-core
+
+means the dependency is missing or ensured late.
+
+attempt to index a nil value
+
+means a table, player object, or entity handle is missing.
+
+SQL error: Table 'qu_native_family' doesn't exist
+
+means the migration did not run.
+
+<FailureList
+  items={[
+    { symptom: "attempt to call a nil value", fix: "a native, export, or helper is unavailable on this side." },
+    { symptom: "No such export GetCoreObject in resource qb-core", fix: "the dependency is missing or ensured late." },
+    { symptom: "attempt to index a nil value", fix: "a table, player object, or entity handle is missing." },
+    { symptom: "SQL error: Table 'qu_native_family' doesn't exist", fix: "the migration did not run." },
+  ]}
+/>
+
+## References
+
+- [FiveM native reference](https://docs.fivem.net/natives/)
+- [FiveM resource manifest reference](https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/)
+- [Quasar templates hub](/school/templates)
+

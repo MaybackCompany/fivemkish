@@ -1,0 +1,263 @@
+/* Canonical design tokens — single source of truth. Edit here only. */
+
+/* ---------- DARK (default) ---------- */
+/* `.dark` included so class-based dark mode (shadcn) inherits the same token
+   values as the `[data-theme]` attribute the ThemeProvider keeps in sync. */
+:root, [data-theme="dark"], .dark {
+  /* surfaces — canonical pure-black canvas, shared sitewide (matches landing) */
+  --bg-deep:    #000000;
+  --bg:         #000000;
+  --surface:    #12141C;
+  --surface-2:  #1A1D27;
+  --surface-3:  #232733;
+  --surface-hi: #2A2F3D;
+
+  /* lines + text */
+  --border:        rgba(255,255,255,0.06);
+  --border-strong: rgba(255,255,255,0.12);
+  --border-hi:     rgba(255,255,255,0.20);
+
+  --text:      #F2F3F6;
+  --text-mute: #A4A9B4;
+  --text-dim:  #7E8593; /* AA: 5.2:1 on --bg, 4.53:1 on --surface-2 */
+
+  /* accents — disciplined usage:
+     blue = action / progression / brand (canonical, matches landing)
+     cyan = trust / Discord / ecosystem / scan technical
+     NOTE: tokens are still named --orange* for backwards-compat; the VALUES
+     are the electric-blue brand (#0091FF). Single source of truth lives here. */
+  --orange:       #0091FF; /* electric blue — canonical brand */
+  --orange-hi:    #38A8FF;
+  --orange-text:  #5AB4FF; /* small blue text/links/eyebrows on dark — AA on --bg */
+  --orange-soft:  rgba(0,145,255,0.10);
+  --orange-ring:  rgba(0,145,255,0.35);
+  --orange-fg:    #FFFFFF; /* white ink on blue fill */
+
+  --cyan:       #5BE1F0;
+  --cyan-hi:    #8BEEF8;
+  --cyan-soft:  rgba(91,225,240,0.08);
+
+  --success:  #4ED99A;
+  --warn:     #F5A03C;
+  --danger:   #F26464;
+  --star:     #F5B50A;
+  --warning:  var(--warn);
+  --destructive: var(--danger);
+  --accent-hover: var(--orange-hi);
+  /* dark ink on light status fills (green/amber/red) — NOT --orange-fg, which is
+     now white for blue fills and would fail contrast on these. */
+  --success-foreground: #04140C;
+  --warning-foreground: #1A0E02;
+  --destructive-foreground: #1A0606;
+
+  --event-1-bg:     oklch(0.72 0.14 250 / 0.15);
+  --event-1-text:   oklch(0.78 0.13 250);
+  --event-1-border: oklch(0.72 0.14 250 / 0.25);
+  --event-2-bg:     oklch(0.72 0.14 300 / 0.15);
+  --event-2-text:   oklch(0.80 0.13 300);
+  --event-2-border: oklch(0.72 0.14 300 / 0.25);
+  --event-3-bg:     oklch(0.72 0.14 150 / 0.15);
+  --event-3-text:   oklch(0.78 0.14 150);
+  --event-3-border: oklch(0.72 0.14 150 / 0.25);
+  --event-4-bg:     oklch(0.74 0.14 80 / 0.15);
+  --event-4-text:   oklch(0.80 0.14 80);
+  --event-4-border: oklch(0.74 0.14 80 / 0.25);
+  --event-5-bg:     oklch(0.72 0.14 20 / 0.15);
+  --event-5-text:   oklch(0.78 0.14 20);
+  --event-5-border: oklch(0.72 0.14 20 / 0.25);
+  --event-6-bg:     oklch(0.74 0.12 210 / 0.15);
+  --event-6-text:   oklch(0.80 0.12 210);
+  --event-6-border: oklch(0.74 0.12 210 / 0.25);
+
+  /* brand colors used only as labels */
+  --discord:  #5865F2;
+  --tebex:    #1A66FF;
+  --qbcore:   #51C2D5;
+  --qbox:     #FFB13B;
+  --esx:      #C84A4A;
+  --fivem:    #F40552;
+  --cfxre:    #8BEEF8;
+  --redm:     #D4332B;
+
+  /* effects — quieter, more cinematic */
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(0,0,0,0.35);
+  --shadow-pop:  0 8px 20px rgba(0,145,255,0.25), 0 1px 0 rgba(255,255,255,0.12) inset;
+  --shadow-lift: 0 14px 40px -14px rgba(0,0,0,0.55);
+  --glow-orange: 0 0 0 1px rgba(0,145,255,0.30), 0 0 28px rgba(0,145,255,0.12);
+
+  /* member portal (2026-06 redesign): theater band, tint washes, gold ramp */
+  --stage: #07080C;
+  --accent-tint:        rgba(0,145,255,0.10);
+  --accent-tint-strong: rgba(0,145,255,0.18);
+  --success-tint:       rgba(87,185,138,0.12);
+  --warning-tint:       rgba(212,164,85,0.12);
+  --destructive-tint:   rgba(217,107,107,0.12);
+  --lvl-gray:  #9AA0AC;
+  --lvl-amber: #C9963F;
+  --lvl-orange:#D4823C;
+  --lvl-gold:  #E6B450;
+  --gold-tint: rgba(230,180,80,0.12);
+  --flame:     #D4823C;
+  /* Text/border-safe gold ramp ("ink"): use these whenever a ramp color is
+     rendered AS TEXT or BORDER on a surface/gold-tint. On dark the vivid ramp
+     already clears AA on dark surfaces (>=5:1), so ink == ramp here. The light
+     block darkens them so they stay legible on cream. */
+  --lvl-gray-ink:   var(--lvl-gray);
+  --lvl-amber-ink:  var(--lvl-amber);
+  --lvl-orange-ink: var(--lvl-orange);
+  --lvl-gold-ink:   var(--lvl-gold);
+  --flame-ink:      var(--flame);
+  /* Foreground ink for SOLID gold-ramp fills (e.g. level number on a filled
+     amber/gold chip). Near-black: AA in both themes on every ramp fill. */
+  --on-gold: #0C0E14;
+  /* Fixed dark backing for the brand logo (white cutouts need a dark tile in
+     both themes). Tokenized so the cream theme can warm it slightly. */
+  --logo-tile: #0B0D12;
+
+  --grid-line: rgba(255,255,255,0.035);
+  --noise-opacity: 0.04;
+}
+
+/* ---------- LIGHT (warm cream, DesignJoy-style) ---------- */
+[data-theme="light"] {
+  --bg-deep:    #F3F0E8;
+  --bg:         #F8F6EE;
+  --surface:    #FFFFFF;
+  --surface-2:  #F5F2E9;
+  --surface-3:  #EAE6DA;
+  --surface-hi: #E0DBCB;
+
+  --border:        rgba(20,18,10,0.08);
+  --border-strong: rgba(20,18,10,0.16);
+  --border-hi:     rgba(20,18,10,0.26);
+
+  --text:      #0F0E0A;
+  --text-mute: #5A5749;
+  --text-dim:  #706B57; /* AA: 4.94:1 on --bg */
+
+  --orange:       #0072C6; /* electric blue (light-tuned) — canonical brand */
+  --orange-hi:    #0091FF;
+  --orange-text:  #035C9E; /* small blue text/links on cream — AA on --bg */
+  --orange-soft:  rgba(0,114,198,0.08);
+  --orange-ring:  rgba(0,114,198,0.32);
+  --orange-fg:    #FFFFFF; /* white fg on blue fill — AA on #0072C6 */
+
+  --cyan:       #0072A8;
+  --cyan-hi:    #009BD1;
+  --cyan-soft:  rgba(0,114,168,0.08);
+
+  --discord:  #5865F2;
+
+  --success:  #157A4F; /* AA: 4.94:1 on cream (was #1A9963 = 3.36 fail) */
+  --warn:     #8F6103; /* AA: 5.0:1 on cream (was #B47A04 = 3.39 fail) */
+  --danger:   #C9332E;
+  --star:     #E0A008; /* warm amber, AA on cream */
+  --warning:  var(--warn);
+  --destructive: var(--danger);
+  --accent-hover: var(--orange-hi);
+  --success-foreground: var(--bg);
+  --warning-foreground: var(--bg);
+  --destructive-foreground: var(--bg);
+
+  --event-1-bg:     oklch(0.55 0.16 250 / 0.15);
+  --event-1-text:   oklch(0.35 0.15 250);
+  --event-1-border: oklch(0.55 0.16 250 / 0.25);
+  --event-2-bg:     oklch(0.55 0.16 300 / 0.15);
+  --event-2-text:   oklch(0.35 0.15 300);
+  --event-2-border: oklch(0.55 0.16 300 / 0.25);
+  --event-3-bg:     oklch(0.52 0.15 150 / 0.15);
+  --event-3-text:   oklch(0.34 0.13 150);
+  --event-3-border: oklch(0.52 0.15 150 / 0.25);
+  --event-4-bg:     oklch(0.58 0.15 80 / 0.15);
+  --event-4-text:   oklch(0.35 0.12 80);
+  --event-4-border: oklch(0.58 0.15 80 / 0.25);
+  --event-5-bg:     oklch(0.55 0.16 20 / 0.15);
+  --event-5-text:   oklch(0.35 0.15 20);
+  --event-5-border: oklch(0.55 0.16 20 / 0.25);
+  --event-6-bg:     oklch(0.52 0.13 210 / 0.15);
+  --event-6-text:   oklch(0.34 0.12 210);
+  --event-6-border: oklch(0.52 0.13 210 / 0.25);
+
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.7) inset, 0 6px 18px rgba(20,18,10,0.06);
+  --shadow-pop:  0 8px 22px rgba(0,114,198,0.24), 0 1px 0 rgba(255,255,255,0.6) inset;
+  --shadow-lift: 0 14px 40px -14px rgba(20,18,10,0.16);
+  --glow-orange: 0 0 0 1px rgba(0,114,198,0.24), 0 0 24px rgba(0,114,198,0.12);
+
+  /* member portal: theater stays dark in light mode; light-tuned tints + ramp */
+  --stage: #101216;
+  --accent-tint:        rgba(0,114,198,0.08);
+  --accent-tint-strong: rgba(0,114,198,0.15);
+  --success-tint:       rgba(46,139,95,0.10);
+  --warning-tint:       rgba(168,123,46,0.10);
+  --destructive-tint:   rgba(192,74,74,0.10);
+  --lvl-gray:  #7E7A6C;
+  --lvl-amber: #A87B2E;
+  --lvl-orange:#B26A2B;
+  --lvl-gold:  #B8923A;
+  --gold-tint: rgba(184,146,58,0.10);
+  --flame:     #B26A2B;
+  /* Darkened gold ramp for TEXT/BORDER on cream. The vivid light ramp above is
+     tuned as a FILL (too light for text: lvl-gold #B8923A is only ~2.7:1 on
+     cream). These ink values clear AA (>=4.85:1) on bg + every member surface. */
+  --lvl-gray-ink:   #5E5B4E; /* AA: 4.90 (surface-3) – 6.81 (white) */
+  --lvl-amber-ink:  #7E5A18; /* AA: 5.00 (surface-3) – 6.24 (white) */
+  --lvl-orange-ink: #964F1E; /* AA: 4.90 (surface-3) – 6.12 (white) */
+  --lvl-gold-ink:   #7A5E12; /* AA: 4.90 (surface-3) – 6.11 (white) */
+  --flame-ink:      #964F1E; /* matches orange-ink */
+  /* Near-black ink on SOLID gold-ramp fills — AA in light too (5.09 on amber). */
+  --on-gold: #0C0E14;
+  /* Logo tile stays dark on cream (white cutouts need it); warmed slightly so it
+     sits better against the cream bar. White cutout contrast = 18.6:1. */
+  --logo-tile: #15130E;
+
+  --grid-line: rgba(20,18,10,0.05);
+  --noise-opacity: 0.02;
+}
+
+/* ---------- Common tokens ---------- */
+:root {
+  /* One radius scale. Landing surfaces used to hardcode 5/6/8/9/10/12/16/22/28
+     px inline; they resolve here now (PR4). --r-xs is the smallest step, for
+     chips, ticks and mini-UI fragments. */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-2xl: 28px;
+  --r-pill: 999px;
+  /* member portal radii: roomy cards 12, controls 8, CommandOS dense 6 */
+  --r-card: 12px;
+  --r-ctl: 8px;
+  --r-dense: 6px;
+
+  /* Fonts (2026-07-26). Geist Sans and Geist Mono come from the `geist` npm
+     package, which puts --font-geist-sans / --font-geist-mono on <html>; the
+     two lines below are what the rest of the CSS actually reads. Caveat still
+     comes from next/font/google as --font-hand-src.
+
+     ONE readable family sitewide: Geist Sans for body AND display. Space
+     Grotesk, which used to be the display face, was removed with this change.
+
+     --font-display-src is kept as a seam rather than inlined: classroom.css
+     overrides it with Plus Jakarta Sans inside .cls-root, and blog/school
+     surfaces do the same. Point it at Geist here and those scopes keep working
+     untouched.
+
+     Geist Mono is loaded but deliberately unused on the pricing surface: at
+     42px a monospace comma takes a full advance, so "60,000+" reads as
+     "60 , 000+". Large figures use Geist Sans with tabular-nums, which gives
+     fixed-width digits without breaking punctuation. Mono stays correct for
+     IDs, hashes and keyboard shortcuts. */
+  --font-sans:    var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display-src: var(--font-geist-sans);
+  --font-display-stack: var(--font-display-src), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-stack);
+  --font-heading: var(--font-display-stack);
+  --font-body:    var(--font-sans);
+  --font-hand:    var(--font-hand-src), "Caveat", "Permanent Marker", cursive;
+
+  --maxw: 1200px;
+}
+

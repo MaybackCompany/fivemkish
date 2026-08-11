@@ -1,0 +1,227 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school/server">Server Owner Path</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Lesson 1</span></div>
+        <h1>Tools and pinned artifacts</h1>
+        <p class="lede">Install the owner toolkit before scripts, frameworks, or paid resources. Each tool needs a proof step so you know it works before txAdmin depends on it.</p>
+        <div class="hero-outcome">
+          <div><dt>Outcome</dt><dd>VS Code, archive tool, SFTP, MariaDB, HeidiSQL, Cfx.re key, planning board, and artifact pin notes are ready.</dd></div>
+          <div><dt>Artifact</dt><dd>A completed <code>tools-checklist.md</code> with versions, proof screenshots, and rollback notes.</dd></div>
+          <div><dt>Why</dt><dd>Most owner chaos starts when files, databases, and server builds are managed blindly.</dd></div>
+          <div><dt>Duration</dt><dd>45-60 minutes.</dd></div>
+          <div><dt>Prerequisites</dt><dd>Windows admin access or hosted-panel access, plus a password manager.</dd></div>
+          <div><dt>Pass condition</dt><dd><code>tools-checklist.md</code> contains version numbers and one proof line for each installed tool.</dd></div>
+        </div>
+      </section>
+
+      <section class="tldr-card">
+        <span class="tldr-card__chip">Install first</span>
+        <div class="tldr-card__body">
+          <p>Install the editor, archive tool, file transfer app, database, database viewer, and planning board. Then download and pin an FXServer artifact instead of trusting an old video link.</p>
+        </div>
+      </section>
+
+      <section id="vocabulary">
+        <h2>Vocabulary</h2>
+        <dl class="vocab-list">
+          <div><dt>Artifact</dt><dd>The FXServer build files that run the server. It is the server engine, not your scripts.</dd></div>
+          <div><dt>Pin</dt><dd>A recorded artifact build number that you can reinstall if a newer build breaks your server.</dd></div>
+          <div><dt>Rollback</dt><dd>A known-good copy or version you can return to after a bad install or update.</dd></div>
+          <div><dt>SFTP</dt><dd>A secure way to move files between your PC and a hosted server.</dd></div>
+        </dl>
+      </section>
+
+      <section class="step" id="step-1">
+        <header><span class="step-num">Step 1</span><h2>Create the owner toolkit folder</h2></header>
+        <p class="step-outcome">Outcome: every proof file has a home.</p>
+        <div class="step-body">
+          <ol>
+            <li>Open File Explorer.</li>
+            <li>Create <code>Documents\FiveM-Owner\</code>.</li>
+            <li>Inside it create <code>tools</code>, <code>artifacts</code>, <code>backups</code>, <code>planning</code>, and <code>proof</code>.</li>
+            <li>Create <code>tools-checklist.md</code> in the root folder.</li>
+          </ol>
+          <p class="expected">Expected screenshot</p>
+          <p>To confirm, File Explorer shows the <code>FiveM-Owner</code> folders.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-2">
+        <header><span class="step-num">Step 2</span><h2>Install VS Code and prove folder editing works</h2></header>
+        <p class="step-outcome">Outcome: you can safely edit <code>server.cfg</code>, Lua, and Markdown files.</p>
+        <div class="step-body">
+          <ol>
+            <li>Download VS Code from <a href="https://code.visualstudio.com/download" target="_blank" rel="noopener">code.visualstudio.com/download</a>.</li>
+            <li>Windows: run the User Installer. Tick both <strong>Open with Code</strong> checkboxes.</li>
+            <li>macOS for planning only: install the Universal build, then drag Visual Studio Code into Applications.</li>
+            <li>Open <code>Documents\FiveM-Owner</code> in VS Code.</li>
+            <li>Edit <code>tools-checklist.md</code> and add <code>VS Code: installed</code>.</li>
+          </ol>
+          <p class="expected">Expected proof</p>
+          <p>Right-clicking a folder shows <strong>Open with Code</strong> on Windows, and VS Code displays <code>tools-checklist.md</code>.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-3">
+        <header><span class="step-num">Step 3</span><h2>Install an archive tool and show file extensions</h2></header>
+        <p class="step-outcome">Outcome: you can extract <code>.7z</code>, <code>.zip</code>, and <code>.rar</code> files and see real names.</p>
+        <div class="step-body">
+          <ol>
+            <li>Windows option A: install WinRAR from <a href="https://www.win-rar.com/" target="_blank" rel="noopener">win-rar.com</a>.</li>
+            <li>Windows option B: install 7-Zip from <a href="https://www.7-zip.org/" target="_blank" rel="noopener">7-zip.org</a>.</li>
+            <li>Open File Explorer &rarr; <strong>View</strong> &rarr; <strong>Show</strong> &rarr; turn on <strong>File name extensions</strong>.</li>
+            <li>Also turn on <strong>Hidden items</strong>.</li>
+            <li>Create <code>proof\extension-test.cfg</code>.</li>
+          </ol>
+          <p class="expected">Expected proof</p>
+          <p>File Explorer shows <code>extension-test.cfg</code>, not <code>extension-test.cfg.txt</code>.</p>
+          <div class="callout callout--gotcha">
+            <header>Recovery</header>
+            <p>If you see <code>.txt</code>, rename the file after extensions are visible. FiveM will not read <code>server.cfg.txt</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-4">
+        <header><span class="step-num">Step 4</span><h2>Install WinSCP and prove you can open a login profile</h2></header>
+        <p class="step-outcome">Outcome: you are ready for hosted file transfers, even if you are not hosted yet.</p>
+        <div class="step-body">
+          <ol>
+            <li>Download WinSCP from <a href="https://winscp.net/eng/download.php" target="_blank" rel="noopener">winscp.net</a>.</li>
+            <li>Install with the default Commander interface.</li>
+            <li>Open WinSCP.</li>
+            <li>Create a saved site named <code>FiveM hosting</code>.</li>
+            <li>Leave host blank if you do not have hosting yet. Save the profile name only.</li>
+          </ol>
+          <p class="expected">Expected proof</p>
+          <p>WinSCP opens to the login window and shows your saved site in the list.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-5">
+        <header><span class="step-num">Step 5</span><h2>Install MariaDB and prove the service runs</h2></header>
+        <p class="step-outcome">Outcome: MariaDB listens on port <code>3306</code>.</p>
+        <div class="step-body">
+          <ol>
+            <li>Download MariaDB Server from <a href="https://mariadb.org/download/" target="_blank" rel="noopener">mariadb.org/download</a>.</li>
+            <li>Windows: choose the 64-bit MSI. Keep port <code>3306</code>. Install as a Windows service.</li>
+            <li>Linux VPS: use the host panel database page when available, or install through the host's documented package manager path.</li>
+            <li>Save the root or database password in a password manager, not in Discord.</li>
+            <li>Windows proof: open PowerShell and run <code>Get-Service MariaDB*</code>.</li>
+          </ol>
+          <figure class="code">
+            <header><span class="file">PowerShell</span><span class="lang">Expected</span></header>
+            <pre><code>Status   Name               DisplayName
+------   ----               -----------
+Running  MariaDB            MariaDB</code></pre>
+          </figure>
+          <div class="callout callout--danger">
+            <header>Recovery</header>
+            <p>If the service is stopped, open Windows Services, find MariaDB, click <strong>Start</strong>, then rerun the check. If port <code>3306</code> is already used, another MySQL/MariaDB install is running.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-6">
+        <header><span class="step-num">Step 6</span><h2>Install HeidiSQL and prove a database connection</h2></header>
+        <p class="step-outcome">Outcome: HeidiSQL can see a database named <code>fivem</code>.</p>
+        <div class="step-body">
+          <ol>
+            <li>Download HeidiSQL from <a href="https://www.heidisql.com/download.php" target="_blank" rel="noopener">heidisql.com/download.php</a>.</li>
+            <li>Create a session named <code>local FiveM</code>.</li>
+            <li>Use host <code>127.0.0.1</code>, user <code>root</code>, your password, and port <code>3306</code>.</li>
+            <li>Click <strong>Open</strong>.</li>
+            <li>Right-click the connection &rarr; <strong>Create new</strong> &rarr; <strong>Database</strong>.</li>
+            <li>Name it <code>fivem</code> and use <code>utf8mb4_unicode_ci</code> if asked.</li>
+          </ol>
+          <p class="expected">Expected proof</p>
+          <p>The left tree shows <code>fivem</code>. To confirm, HeidiSQL is connected with the <code>fivem</code> database visible.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-7">
+        <header><span class="step-num">Step 7</span><h2>Create and protect your Cfx.re key</h2></header>
+        <p class="step-outcome">Outcome: your license key is ready and private.</p>
+        <div class="step-body">
+          <ol>
+            <li>Sign in at <a href="https://portal.cfx.re/" target="_blank" rel="noopener">portal.cfx.re</a>.</li>
+            <li>Open <strong>Server Management</strong>.</li>
+            <li>Create a new server license key for your server.</li>
+            <li>Save it in your password manager or a private local file named <code>license-key-private.txt</code>.</li>
+            <li>Write <code>Cfx.re key created: yes</code> in <code>tools-checklist.md</code>. Do not paste the key itself.</li>
+          </ol>
+          <div class="callout callout--warn">
+            <header>Secret handling</header>
+            <p>Blur the license key in screenshots. If it leaks, revoke it in the Cfx.re portal and create a new one.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-8">
+        <header><span class="step-num">Step 8</span><h2>Download, pin, and archive an FXServer artifact</h2></header>
+        <p class="step-outcome">Outcome: you have one current build and one recorded rollback build.</p>
+        <div class="step-body">
+          <ol>
+            <li>Open the official artifact page for your operating system.</li>
+            <li>Windows: <a href="https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/" target="_blank" rel="noopener">Windows artifacts</a>.</li>
+            <li>Linux hosted/VPS: <a href="https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/" target="_blank" rel="noopener">Linux artifacts</a>.</li>
+            <li>Choose a build, download <code>server.7z</code>, and copy the build number from the URL or page label.</li>
+            <li>Save it as <code>artifacts\server-BUILDNUMBER.7z</code>.</li>
+            <li>Write the build number, date, OS, and source URL in <code>artifact-pin.md</code>.</li>
+          </ol>
+          <figure class="code">
+            <header><span class="file">artifact-pin.md</span><span class="lang">Markdown</span></header>
+            <pre><code># FXServer artifact pin
+OS: Windows / Linux
+Build number:
+Downloaded date:
+Source URL:
+Why this build:
+Known-good test:
+Rollback build:
+Rollback file:</code></pre>
+          </figure>
+          <div class="callout callout--tip">
+            <header>Latest is not a rollback plan</header>
+            <p>For a fresh install, a current official build is fine. For an existing server, record the working build first. Update only after you can return to the previous build.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="rollback">
+        <h2>Artifact rollback procedure</h2>
+        <p>Use this when a new artifact causes startup problems after an update.</p>
+        <ol>
+          <li>Stop the server in txAdmin or the hosting panel.</li>
+          <li>Rename the current artifact folder to <code>server_bad_BUILDNUMBER</code>.</li>
+          <li>Extract the previous known-good <code>server-BUILDNUMBER.7z</code> into the active server folder.</li>
+          <li>Keep <code>server-data</code> and <code>resources</code> unchanged unless your host stores artifacts and data together.</li>
+          <li>Start the server.</li>
+          <li>Run <code>status</code> in txAdmin and connect once.</li>
+          <li>Record the result in <code>artifact-pin.md</code>.</li>
+        </ol>
+        <figure class="code">
+          <header><span class="file">rollback note</span><span class="lang">Markdown</span></header>
+          <pre><code>Rollback date:
+Bad build:
+Restored build:
+Reason:
+Server started: yes / no
+Direct connect worked: yes / no
+Console errors after rollback:
+Decision:</code></pre>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Pass condition</h2>
+        <p>You are done when <code>tools-checklist.md</code> has a proof line for each tool, HeidiSQL connects to <code>fivem</code>, MariaDB service is running, your Cfx.re key is private, and <code>artifact-pin.md</code> names both the chosen build and rollback procedure.</p>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/server">&larr; Owner path</a>
+        <a class="next" href="/school/server/concept-scope">Next: concept and scope &rarr;</a>
+      </nav>
+    </main>
+  </div>
+

@@ -1,0 +1,89 @@
+<LessonHero
+ crumbs="Module A5 · Operate, secure, and fix errors"
+ title="Read your errors: console, txAdmin, and F8"
+ meta={[
+ { label: "You'll learn", value: "The three places FiveM shows errors, how to read any error down to the resource, file, and line, and why a client error and a server error never show up in the same place." },
+ { label: "Time", value: "~14 minutes" },
+ { label: "You need", value: "A running server you can restart, and a script that is currently erroring (or one you can break on purpose to practice)." },
+ { label: "You'll learn", value: "The 3 error surfaces -> the anatomy of an error line -> why client and server errors are separate -> a calm routine for turning any error into a fix." },
+ ]}
+>
+ Every server owner hits errors. The ones who stay calm are not smarter. They just know where to look and how to read what they find. An error is not the server being broken at random. It is the server telling you exactly what went wrong and, usually, exactly where. This lesson makes that text readable. Once it is, most problems fix themselves in minutes.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I can open the txAdmin Live Console.",
+ "I can join my own server and press F8 in game.",
+ "I can restart a single resource and watch what prints."
+ ]}
+/>
+
+## The three places errors show up
+
+This is the single idea that unlocks debugging. FiveM has **three** error surfaces, and each shows a different kind of error. If you look in the wrong one, you will swear there is no error at all.
+
+| Where | How you open it | What it shows |
+|-------|-----------------|---------------|
+| **Server console** | txAdmin -> Live Console | Errors from **server-side** code, resources failing to start, database errors, and the boot log. |
+| **txAdmin panel** | The txAdmin web page | The same Live Console, plus resource status, player logs, and crash/restart events over time. |
+| **F8 client console** | Press **F8** in game | Errors from **client-side** code: the part of a script running on a player's own PC, and NUI (interface) errors. |
+
+<Callout variant="fivem" title="The txAdmin Live Console IS the server console">
+ They are the same stream. txAdmin just shows it in your browser instead of a black terminal window. When a lesson says "watch the console," the Live Console is where you watch.
+</Callout>
+
+## Why client and server errors are separate
+
+A FiveM script runs in two places at once. The **server** part runs on your machine. The **client** part runs on each player's PC. They are different programs.
+
+So when something breaks:
+
+- A bug in the **server** part prints in the **server console** (Live Console).
+- A bug in the **client** part prints in that player's **F8** console, and **not** in your server console.
+
+This is why "there is no error in my console" is so common and so wrong. The error is real. It is just in F8, because it is a client error. When you test a script yourself, you have to check **both**: the Live Console for the server side, and F8 for the client side.
+
+## How to read any error
+
+Almost every FiveM error, in any of the three places, tells you three things. Train your eye to grab them in order.
+
+<StepGroup>
+ <Step num={1} title="Find the resource" outcome="You know which script is at fault.">
+ The error names the resource it came from, usually with an `@` prefix like `@some-resource`. That is the folder in your `resources/` directory. You have narrowed 200 scripts down to one. Start there.
+ </Step>
+
+ <Step num={2} title="Find the file and line" outcome="You know exactly where to look.">
+ After the resource, the error points at a file and often a line number, like `client/main.lua` line 42. Open that file, go to that line. The problem is on that line or the one just above it. You are no longer guessing.
+ </Step>
+
+ <Step num={3} title="Read what it is complaining about" outcome="You know what kind of problem it is.">
+ The rest of the line is the actual complaint. You do not need to understand code to recognise the common ones:
+
+ - **"Couldn't find resource"** or **"failed to start"**: the resource is not `ensure`d, the folder name and the ensure name do not match, or a resource it depends on loads after it. Fix the `server.cfg` order.
+ - **"attempt to index a nil value"**: the script tried to use something that was not there, often because a dependency did not load or a config value is missing or misspelled.
+ - **A database or connection error**: oxmysql or MariaDB is not reachable, the connection string is wrong, or the script's `.sql` was never imported.
+ - **A version or game-build message on the client**: `sv_enforceGameBuild` does not match what the player has. This one shows on the joining player's screen, not the server console.
+ </Step>
+</StepGroup>
+
+<Callout variant="warn" title="Do not fix what you cannot see">
+ Never edit code to "try something" before you have read the error. The error already tells you the resource, the file, and the kind of problem. Guessing edits usually adds a second bug on top of the first.
+</Callout>
+
+## A calm routine for any error
+
+When the server misbehaves, run this every time. It turns panic into a checklist.
+
+1. **Which surface?** Server console for server-side and boot problems, F8 for client-side and interface problems. Check both when testing yourself.
+2. **Which resource?** Read the `@resource` name. Go to that folder.
+3. **Which file and line?** Open it, go there.
+4. **What kind?** Match it to the list above: load order, nil value, database, or game build.
+5. **One change, then restart.** Fix one thing, `restart` that resource, and watch the console again. If a new error appears, repeat. If it is clean, test in game.
+
+## Where to go next
+
+- The exact common errors, with their meaning and fix, are catalogued in [Reading and fixing common errors](/lessons/fivem-error-catalog).
+- Load-order and dependency problems come from `server.cfg`; review [A complete server.cfg, annotated](/lessons/server-cfg).
+- Database errors trace back to [Databases, oxmysql, and SQL importing](/lessons/databases-oxmysql).
+

@@ -1,0 +1,203 @@
+<main class="day-main">
+
+    <a class="kit-back" href="/school/starter-kit">← Back to the 7-day path</a>
+
+    <section style="margin-top: 20px">
+      <div class="day-eyebrow">Day 1 · Lua + FiveM · ~25 min</div>
+      <h1 class="day-title">Your first command, one line at a time</h1>
+      <p class="day-lede">Never coded before? Perfect. Today you'll type two tiny scripts and watch them work. You don't need a server, an editor, or any installs. Your browser runs everything. By the end, you'll have made a chat command and a tiny ticker.</p>
+    </section>
+
+    <h2 class="day-section-title">What is Lua, and why do we type funny words?</h2>
+    <div class="prose">
+      <p>A <strong>script</strong> is a list of instructions you write in a file. The computer reads them from top to bottom and does what they say. <strong>Lua</strong> is the language FiveM (the GTA 5 multiplayer engine) uses for those instructions. We type Lua; the game obeys.</p>
+      <p>You'll see two kinds of things all day:</p>
+      <ul class="plain-list">
+        <li><strong>A "function"</strong> is a built-in action. You <em>call</em> it by writing its name, then parentheses, then what it needs. Example: <code class="inline">print('hi')</code> calls the function <code class="inline">print</code> with the text <code class="inline">'hi'</code>.</li>
+        <li><strong>A "string"</strong> is any text wrapped in quotes. <code class="inline">'hello'</code> is a string. <code class="inline">"hello"</code> is also a string. Same thing in Lua.</li>
+      </ul>
+      <p>That's literally the whole vocabulary you need for today.</p>
+    </div>
+
+    <h2 class="day-section-title">The goal of Lab 1 -> in plain English</h2>
+    <div class="prose">
+      <p>We want this to happen:</p>
+      <ul class="plain-list">
+        <li>A player types <code class="inline">/hello</code> in chat.</li>
+        <li>The server prints the text <code class="inline">Hello Quasar</code>.</li>
+      </ul>
+      <p>To make that happen, we use a built-in function called <code class="inline">RegisterCommand</code>. Think of it as saying: <em>"Hey game, when someone types this command, run this code."</em></p>
+      <p>Here is the finished answer. Do not worry about understanding every character yet. Just read it from top to bottom:</p>
+<pre class="code-block"><code>RegisterCommand('hello', function(source, args, rawCommand)
+  print('Hello Quasar')
+end, false)</code></pre>
+      <p>Four things are happening in those three lines:</p>
+      <ol>
+        <li><code class="inline">RegisterCommand(</code> -> this starts the built-in function call. Everything until the matching <code class="inline">)</code> is what we pass into it.</li>
+        <li><code class="inline">'hello'</code> -> this is the command name as text. Typing <code class="inline">/hello</code> will run it. Do not type the slash in the string. The game adds that part.</li>
+        <li><code class="inline">function(source, args, rawCommand) ... end</code> -> this is the code that runs when the command is used. Everything between <code class="inline">function(...)</code> and <code class="inline">end</code> is the handler. The values in the brackets are extra info from the game. You can ignore them for now.</li>
+        <li><code class="inline">false</code> -> this is just yes or no. It asks if the command is admin-only. <code class="inline">false</code> means no, so anyone can use it.</li>
+      </ol>
+      <p>Inside the function, there's one line: <code class="inline">print('Hello Quasar')</code>. <code class="inline">print</code> writes one line to the console. That's the line the test is checking for.</p>
+      <p class="callout-tip"><strong>Exact-match warning.</strong> The test checks the text exactly. It must be <code class="inline">Hello Quasar</code> -> capital H, capital Q, one space, nothing extra. If you write <code class="inline">hello quasar</code> or <code class="inline">Hello, Quasar!</code>, the test will fail.</p>
+    </div>
+
+    <h2 class="day-section-title">Lab 1 · Type it in, press the button</h2>
+    <p class="prose">The editor below already has most of the code. The line <code class="inline">-- your code here</code> is a <em>comment</em>. Lua ignores any line that starts with <code class="inline">--</code>. It is just a placeholder for you to replace.</p>
+    <p class="prose"><strong>What to do:</strong></p>
+    <ol class="prose">
+      <li>Click in the editor. Find the line that says <code class="inline">-- your code here</code>.</li>
+      <li>Select that whole line and delete it.</li>
+      <li>In its place, type (or paste) exactly: <code class="inline">print('Hello Quasar')</code></li>
+      <li>Click the green <strong>Run &amp; test</strong> button (or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Cmd</kbd>+<kbd>Enter</kbd> on Mac).</li>
+    </ol>
+    <p class="prose">Both tests on the right will turn green with a ✓. Done. That's Lab 1.</p>
+
+    <div class="lab"
+         data-day-id="day-1"
+         data-lab-id="lab1"
+         data-lab-title="Register a /hello command that prints Hello Quasar"
+         data-lab-objective="Replace the '-- your code here' line with: print('Hello Quasar'). The rest of the code is already written for you.">
+      <template class="lab-template">-- Your ONE job: replace the line below with  print('Hello Quasar')
+-- Keep the exact casing and spacing: H-e-l-l-o (space) Q-u-a-s-a-r
+
+RegisterCommand('hello', function(source, args, rawCommand)
+  -- your code here
+end, false)
+</template>
+      <template class="lab-tests">[
+        { "name": "A command called 'hello' is registered", "assert": { "type": "hasCommand", "name": "hello" } },
+        { "name": "Running /hello prints 'Hello Quasar'", "run": "_sandbox_run_command('hello', 1)", "assert": { "type": "hasPrint", "text": "Hello Quasar" } }
+      ]</template>
+    </div>
+
+    <div class="hint">
+      <p><strong>If test 1 fails</strong> (<em>A command called 'hello' is registered</em>): you deleted or broke the <code class="inline">RegisterCommand('hello', ...)</code> line. Hit <strong>Reset</strong> to get the template back.</p>
+      <p><strong>If test 2 fails</strong> (<em>Running /hello prints 'Hello Quasar'</em>): you either forgot to add <code class="inline">print('Hello Quasar')</code> inside the handler, or the text does not match exactly. Check capital H, capital Q, one space, and no extra punctuation. The <em>Sandbox output</em> panel on the right shows what really printed -> compare it with the goal.</p>
+      <p><strong>Shortcuts:</strong> Cmd/Ctrl + Enter runs the lab without clicking. Tab indents by two spaces.</p>
+    </div>
+
+    <h2 class="day-section-title">The goal of Lab 2 -> in plain English</h2>
+    <div class="prose">
+      <p>We want this to happen:</p>
+      <ul class="plain-list">
+        <li>A background task starts.</li>
+        <li>It waits one second, then prints <code class="inline">tick</code>.</li>
+        <li>It does that three times total, then stops.</li>
+      </ul>
+      <p>Two new built-in functions do this:</p>
+      <ul class="plain-list">
+        <li><code class="inline">CreateThread(...)</code> -> starts a background task. In plain English: "run this code while the rest of the script keeps going."</li>
+        <li><code class="inline">Wait(1000)</code> -> pauses for 1000 milliseconds. That means one second. Quick conversion: 1000 = 1 second, 500 = half a second.</li>
+      </ul>
+      <p>And we'll use a <strong>loop</strong> to do the same thing three times without copy-pasting. Lua's simplest loop looks like this:</p>
+<pre class="code-block"><code>for i = 1, 3 do
+  -- whatever is in here runs 3 times
+end</code></pre>
+      <p>The <code class="inline">i</code> is just a counter that goes 1, 2, 3. You don't need to use it; it just has to be there.</p>
+      <p>Here's the finished answer for Lab 2:</p>
+<pre class="code-block"><code>CreateThread(function()
+  for i = 1, 3 do
+    Wait(1000)
+    print('tick')
+  end
+end)</code></pre>
+      <p>Reading it top to bottom:</p>
+      <ol>
+        <li><code class="inline">CreateThread(function() ... end)</code> -> starts a background task. Everything between <code class="inline">function()</code> and <code class="inline">end</code> is part of that task.</li>
+        <li><code class="inline">for i = 1, 3 do ... end</code> -> run the code inside 3 times.</li>
+        <li><code class="inline">Wait(1000)</code> -> pause for one second.</li>
+        <li><code class="inline">print('tick')</code> -> write <code class="inline">tick</code> to the console.</li>
+      </ol>
+      <p class="callout-tip"><strong>Do not worry about the real wait.</strong> In this sandbox, <code class="inline">Wait</code> happens instantly -> you will not actually sit there for 3 seconds. The test only checks that you used it.</p>
+    </div>
+
+    <h2 class="day-section-title">Lab 2 · Type it in, press the button</h2>
+    <p class="prose"><strong>What to do:</strong></p>
+    <ol class="prose">
+      <li>Click in the editor. Find the line <code class="inline">-- your code here</code> inside <code class="inline">CreateThread</code>.</li>
+      <li>Delete that line.</li>
+      <li>In its place, type (or paste) the three-line loop from above:
+<pre class="code-block" style="margin-top: 8px;"><code>for i = 1, 3 do
+  Wait(1000)
+  print('tick')
+end</code></pre>
+      </li>
+      <li>Press <strong>Run &amp; test</strong> (or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd>).</li>
+    </ol>
+    <p class="prose">All four tests on the right turn green. Done.</p>
+
+    <div class="lab"
+         data-day-id="day-1"
+         data-lab-id="lab2"
+         data-lab-title="Ticker thread that prints 'tick' three times"
+         data-lab-objective="Inside the existing CreateThread, write: for i = 1, 3 do Wait(1000) print('tick') end">
+      <template class="lab-template">-- Replace the line below with a for-loop that runs 3 times.
+-- Each iteration calls  Wait(1000)  then  print('tick')
+
+CreateThread(function()
+  -- your code here
+end)
+</template>
+      <template class="lab-tests">[
+        { "name": "CreateThread was called exactly once", "assert": { "type": "callCount", "fn": "CreateThread", "expected": 1 } },
+        { "name": "The thread prints 'tick' three times",  "assert": { "type": "printCount", "expected": 3 } },
+        { "name": "Each print says 'tick'",                 "assert": { "type": "hasPrint", "text": "tick" } },
+        { "name": "Wait(1000) was used between prints",     "assert": { "type": "callAtLeast", "fn": "Wait", "min": 3 } }
+      ]</template>
+    </div>
+
+    <div class="hint">
+      <p><strong>If "CreateThread was called exactly once" fails:</strong> you either removed the outer <code class="inline">CreateThread(function() ... end)</code> or wrapped it twice. Hit <strong>Reset</strong> and only edit inside the function body.</p>
+      <p><strong>If "prints 'tick' three times" shows 0 or 1 print:</strong> your loop didn't run 3 times. Use the numeric for loop: <code class="inline">for i = 1, 3 do ... end</code>.</p>
+      <p><strong>If it shows the wrong text:</strong> the string is <code class="inline">tick</code> exactly (lowercase, no quotes in the output). Compare with the <em>Sandbox output</em> panel on the right.</p>
+      <p><strong>If "Wait(1000) was used between prints" fails:</strong> you printed without waiting. Add <code class="inline">Wait(1000)</code> on the line above <code class="inline">print('tick')</code>.</p>
+    </div>
+
+    <h2 class="day-section-title">Tomorrow</h2>
+    <p class="prose">Day 2 is the data-shape day: variables, conditionals, and tables. You'll write a small in-memory inventory, add items to it, and print a receipt. Short lesson, high leverage: every script you write after this uses tables.</p>
+
+    <section class="lesson-recap" id="recap">
+      <h2>What you learned today</h2>
+      <ul>
+        <li><code class="inline">RegisterCommand</code> creates slash commands that players can type in chat. You give it a name, a function to run, and whether it is admin-only.</li>
+        <li><code class="inline">print</code> sends text to the server console. It is lowercase. Capital-P <code class="inline">Print</code> does not exist and will break your script.</li>
+        <li><code class="inline">CreateThread</code> starts a background task so code can run without blocking everything else.</li>
+        <li><code class="inline">Wait(ms)</code> pauses the current thread for a number of milliseconds. Without it inside a loop, the game freezes.</li>
+      </ul>
+    </section>
+
+    <section id="mistakes">
+      <h2>Common mistakes</h2>
+      <details class="explain">
+        <summary>Script error: attempt to call a nil value (RegisterCommand)</summary>
+        <div class="callout callout--danger">
+          <p>You forgot to put quotes around the command name. <code class="inline">RegisterCommand(hello, ...)</code> tries to find a variable called <code class="inline">hello</code>, which does not exist. Write <code class="inline">RegisterCommand('hello', ...)</code> with quotes so Lua treats it as text.</p>
+        </div>
+      </details>
+      <details class="explain">
+        <summary>Nothing prints, no error either</summary>
+        <div class="callout callout--danger">
+          <p>You probably wrote <code class="inline">Print</code> with a capital P. Lua is case-sensitive. <code class="inline">Print</code> is not the same as <code class="inline">print</code>. The capital version does not exist, so Lua silently does nothing. Always use lowercase <code class="inline">print</code>.</p>
+        </div>
+      </details>
+      <details class="explain">
+        <summary>Game freezes completely after running my loop</summary>
+        <div class="callout callout--danger">
+          <p>You forgot <code class="inline">Wait</code> inside your loop. Without a pause, the loop runs millions of times per second and the game cannot do anything else. Always put <code class="inline">Wait(ms)</code> inside any loop that runs repeatedly. Even <code class="inline">Wait(0)</code> is enough to let the game breathe.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="reading-panel" style="margin-top: 32px;">
+      <h3>Before you move on</h3>
+      <p>Write one sentence that explains what you built today and how it works. If you cannot explain it simply, redo the labs until it clicks.</p>
+    </section>
+
+    <nav class="day-nav">
+      <a href="/school/starter-kit">← Back to path</a>
+      <a class="day-nav-next" href="/school/starter-kit/day-2/day2">Day 2 · Variables, conditionals, tables →</a>
+    </nav>
+
+  </main>
+

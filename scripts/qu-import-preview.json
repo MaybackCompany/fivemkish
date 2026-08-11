@@ -1,0 +1,673 @@
+{
+  "generatedAt": "2026-06-20T10:47:28.014Z",
+  "totalLessons": 132,
+  "totalMdxFiles": 132,
+  "skippedNoCurriculum": [],
+  "perTrack": {
+    "server": 25,
+    "scripts": 92,
+    "gameworld": 15
+  },
+  "perComponentType": {
+    "Callout": 179,
+    "LessonHero": 132,
+    "Prereq": 132,
+    "StepGroup": 131,
+    "FailureList": 102,
+    "Recap": 102,
+    "Refs": 102,
+    "Exercise": 96,
+    "Checkpoint": 88,
+    "Cheatsheet": 14,
+    "ExpectedOutput": 10,
+    "Sandbox": 6,
+    "TechLinks": 3
+  },
+  "anyUnmappedComponents": [],
+  "courses": [
+    {
+      "slug": "qu-server-creator",
+      "title": "QU: Server Creator (Track A)",
+      "permissionLevel": 1,
+      "moduleCount": 3,
+      "lessonCount": 25,
+      "modules": [
+        {
+          "title": "A1 · Server setup from zero",
+          "lessonCount": 12,
+          "lessons": [
+            "fivem-2026-orientation",
+            "install-fivem-client",
+            "tools-and-database",
+            "artifacts-txadmin",
+            "server-cfg",
+            "txadmin-tour",
+            "connect-restart",
+            "organize-server-folders",
+            "server-cfg-annotated",
+            "install-a-script-walkthrough",
+            "fivem-error-catalog",
+            "installing-managing-scripts"
+          ]
+        },
+        {
+          "title": "A2 · Operate and ship",
+          "lessonCount": 4,
+          "lessons": [
+            "convars-server-cfg",
+            "shipping",
+            "deferrals-connection-queue",
+            "player-permissions-frameworks"
+          ]
+        },
+        {
+          "title": "A3 · Operate, secure, and grow",
+          "lessonCount": 9,
+          "lessons": [
+            "server-security-baseline",
+            "ddos-proxy-networking-basics",
+            "artifact-update-sop",
+            "anti-cheat-evaluation-matrix",
+            "incident-log-runbook",
+            "voice-setup-troubleshooting",
+            "clothing-eup-asset-policy",
+            "discord-community-ops-kit",
+            "database-backup-migration-sop"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "qu-script-creator",
+      "title": "QU: Script Creator (Tracks B + C)",
+      "permissionLevel": 2,
+      "moduleCount": 13,
+      "lessonCount": 107,
+      "modules": [
+        {
+          "title": "B1 · Lua basics",
+          "lessonCount": 9,
+          "lessons": [
+            "debug-class",
+            "first-line-of-lua",
+            "first-asset-banana-command",
+            "variables-numbers-strings",
+            "if-else-elseif",
+            "loops",
+            "functions",
+            "tables",
+            "csharp-js-runtimes"
+          ]
+        },
+        {
+          "title": "B2 · Your first resource",
+          "lessonCount": 7,
+          "lessons": [
+            "vscode-fivem-setup",
+            "anatomy-of-a-resource",
+            "client-server-shared",
+            "dev-loop",
+            "github-desktop",
+            "git-localhost-to-vps",
+            "script-config-files"
+          ]
+        },
+        {
+          "title": "B3 · Core concepts",
+          "lessonCount": 4,
+          "lessons": [
+            "two-worlds",
+            "createthread-and-wait",
+            "natives-toolbox",
+            "trust-and-authority"
+          ]
+        },
+        {
+          "title": "B4 · Talking to the game",
+          "lessonCount": 9,
+          "lessons": [
+            "trigger-event",
+            "trigger-server-client-event",
+            "latent-events",
+            "cancelling-events",
+            "ox-lib-notifications-ui",
+            "survey-command",
+            "callbacks",
+            "state-bags",
+            "built-in-resources-chat-spawnmanager-baseevents"
+          ]
+        },
+        {
+          "title": "B5 · Data that survives a restart",
+          "lessonCount": 5,
+          "lessons": [
+            "sql-from-zero",
+            "oxmysql-crud",
+            "persistence",
+            "kvs-no-database-persistence",
+            "heidisql-hands-on"
+          ]
+        },
+        {
+          "title": "B6 · Build real features",
+          "lessonCount": 8,
+          "lessons": [
+            "frameworks",
+            "heal-command",
+            "teleport-menu",
+            "mini-banking-capstone",
+            "server-only-banking-audit",
+            "jobs-framework",
+            "how-scripts-talk-to-frameworks",
+            "trade-system"
+          ]
+        },
+        {
+          "title": "B7 · Production patterns",
+          "lessonCount": 9,
+          "lessons": [
+            "http-webhooks",
+            "exports",
+            "promises",
+            "oop-metatables",
+            "performance-resmon",
+            "network-onesync",
+            "anti-cheat",
+            "debugging-like-a-developer",
+            "voice-scripting-natives"
+          ]
+        },
+        {
+          "title": "B8 · Ship, sell, and maintain",
+          "lessonCount": 8,
+          "lessons": [
+            "paid-script-support-workflow",
+            "script-release-notes-semver",
+            "fivem-code-review-checklist",
+            "nui-accessibility-performance",
+            "webhooks-privacy-and-redaction",
+            "resource-licensing-escrow",
+            "tebex-store-growth",
+            "tebex-compliance-refunds"
+          ]
+        },
+        {
+          "title": "B9 · Migrations and identity",
+          "lessonCount": 33,
+          "lessons": [
+            "multicharacter-identity-systems",
+            "inventory-migration-qb-esx-ox",
+            "qbcore-to-qbox-migration",
+            "resource-performance-tune",
+            "profiler-command",
+            "server-hardening",
+            "state-bags-patterns",
+            "multithreading-patterns",
+            "first-resource-skeleton",
+            "nui-html-css-js",
+            "csharp-resource-setup",
+            "onesync-migration",
+            "routing-buckets-patterns",
+            "carpack-from-scratch",
+            "fivem-ui-lib",
+            "vehicle-handling-tuning",
+            "qbcore-txadmin-first-server",
+            "github-for-fivem",
+            "sql-first-queries",
+            "first-fivem-server",
+            "fivem-error-method",
+            "discord-rich-presence",
+            "addon-vehicles-detailed",
+            "map-interior-stream",
+            "addon-weapons",
+            "addon-peds",
+            "custom-loading-screen",
+            "install-fivem-resource",
+            "ace-permissions",
+            "linux-server-setup",
+            "json-in-fivem",
+            "databases-oxmysql",
+            "state-bags-deep"
+          ]
+        },
+        {
+          "title": "C1 · Interact and entities",
+          "lessonCount": 5,
+          "lessons": [
+            "ox-target-interactions",
+            "spawning-entities-safely",
+            "cleanup-discipline",
+            "controls-and-input",
+            "blips-markers-checkpoints"
+          ]
+        },
+        {
+          "title": "C2 · Vehicles and items",
+          "lessonCount": 5,
+          "lessons": [
+            "vehicles-spawn-modify-store",
+            "handling-basics",
+            "vehicles-garages",
+            "inventories",
+            "creating-items-ox-qs-inventory"
+          ]
+        },
+        {
+          "title": "C3 · Interfaces (NUI)",
+          "lessonCount": 4,
+          "lessons": [
+            "nui-from-scratch",
+            "nui-advanced",
+            "dui-3d-surfaces",
+            "reskin-script-ui-colors"
+          ]
+        },
+        {
+          "title": "C4 · World assets and optimization",
+          "lessonCount": 1,
+          "lessons": [
+            "mlo-map-optimization"
+          ]
+        }
+      ]
+    }
+  ],
+  "sampleLessons": [
+    {
+      "slug": "fivem-2026-orientation",
+      "title": "Plan your first FiveM server",
+      "blockCount": 58,
+      "blocks": [
+        {
+          "id": "fivem-2026-orientation-0",
+          "type": "lesson-hero",
+          "data": {
+            "crumbs": "Track A · Step 1 · Start here",
+            "title": "Plan your first FiveM server",
+            "lede": "<p>Do not start by downloading 30 scripts. Start by deciding what you are building and what each part depends on. This lesson gives a complete beginner the map first, then sends you to the detailed installation lessons in the right order.</p>",
+            "meta": [
+              {
+                "label": "You'll build",
+                "value": "A one-page server plan and dependency map you can use before buying hosting or installing scripts."
+              },
+              {
+                "label": "Time",
+                "value": "20-30 minutes. No installs yet."
+              },
+              {
+                "label": "You need",
+                "value": "A browser and a blank file named server-plan.md."
+              },
+              {
+                "label": "Pass condition",
+                "value": "Your plan names the server idea, hosting route, framework shortlist, required systems, dependencies, install order, and first test."
+              },
+              {
+                "label": "Verified",
+                "value": "June 2026 against current Cfx.re, txAdmin, ESX, QBCore, Qbox, and Community Ox sources."
+              }
+            ]
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-1",
+          "type": "text",
+          "data": {
+            "content": "<p>&lt;GuideToc items={[ { href: \"#1-plan-first-or-regret-it-later\", label: \"Plan first or regret it later\" }, { href: \"#2-what-you-need-before-you-start\", label: \"What you need before you start\" }, { href: \"#3-installing-server-artifacts\", label: \"Installing server artifacts\" }, { href: \"#4-setting-up-with-txadmin\", label: \"Setting up with txAdmin\" }, { href: \"#5-how-it-all-fits-together\", label: \"How it all fits together\" }, { href: \"#6-servercfg-walkthrough\", label: \"server.cfg walkthrough\" }, { href: \"#7-keeping-files-organized\", label: \"Keeping files organized\" }, { href: \"#8-tools-you-will-use\", label: \"Tools you will use\" }, { href: \"#9-mariadb-heidisql-and-oxmysql\", label: \"MariaDB, HeidiSQL, oxmysql\" }, { href: \"#10-running-sql-safely\", label: \"Running SQL safely\" }, { href: \"#11-esx-vs-qbcore-vs-qbox\", label: \"ESX vs QBCore vs Qbox\" }, { href: \"#12-adding-resources\", label: \"Adding resources\" }, { href: \"#13-what-is-fxmanifestlua\", label: \"What is fxmanifest.lua?\" }, { href: \"#14-vectors-and-placing-things\", label: \"Vectors and placing things\" }, { href: \"#15-script-config-patterns\", label: \"Script config patterns\" }, { href: \"#16-tracking-changes-with-git\", label: \"Tracking changes with Git\" }, { href: \"#17-performance\", label: \"Performance\" }, { href: \"#18-security\", label: \"Security\" }, { href: \"#19-debugging\", label: \"Debugging\" }, { href: \"#20-common-mistakes-and-next-steps\", label: \"Common mistakes and next steps\" }, ]} /&gt;</p><p>&lt;LessonVideo loomId=\"81886632cbdd481e8f29e48ab88e167f\" title=\"Install and configure a FiveM server\" caption=\"Full server setup walkthrough. Watch it for the complete flow, then use the verified chapters below for each decision and checkpoint.\" /&gt;</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-2",
+          "type": "callout",
+          "data": {
+            "style": "sop",
+            "title": "Before you start",
+            "content": "<ul><li>I want to own or operate a FiveM server, even if I have never configured one before.</li><li>I can create and edit one plain-text or Markdown file.</li><li>I will check official documentation before trusting an old video, copied config, or Discord message.</li></ul>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-3",
+          "type": "callout",
+          "data": {
+            "style": "info",
+            "title": "Your first deliverable is a plan, not a server",
+            "content": "<p>By the end, <code>server-plan.md</code> will tell you what to install, why you need it, and what must load first. That small file prevents incompatible framework purchases, missing dependencies, and random <code>server.cfg</code> ordering later.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-4",
+          "type": "heading",
+          "data": {
+            "text": "1. Plan first or regret it later",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-5",
+          "type": "text",
+          "data": {
+            "content": "<p>The fastest way to waste a weekend is to install resources before deciding what the server is. Write the promise, hosting route, framework shortlist, must-have systems, and dependency order first. The plan can change later. Its job is to stop random installs today.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-6",
+          "type": "heading",
+          "data": {
+            "text": "The map in plain English",
+            "level": 3
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-7",
+          "type": "text",
+          "data": {
+            "content": "<p>A roleplay server is a stack of parts. Each part has one job:</p><p>| Part | What it does | Typical 2026 choice | | --- | --- | --- | | FiveM server platform | Runs FXServer, networking, resources, and player connections. | Cfx.re FXServer with txAdmin | | Database | Keeps money, characters, vehicles, jobs, and inventories after a restart. | MariaDB | | Database connector | Lets server-side resources query the database. | oxmysql | | Framework | Gives resources a shared model for players, jobs, accounts, and callbacks. | ESX Legacy, QBCore, or Qbox | | Libraries and systems | Add reusable menus, targeting, inventory, voice, and other shared features. | ox_lib, ox_target, inventory choice, pma-voice | | Gameplay resources | Add the actual jobs, housing, garages, phones, maps, and other features. | Compatible resources you choose |</p><p>The order matters because upper layers depend on the layers below them. A garage resource cannot save a vehicle if its database tables or connector do not exist. A QBCore job resource cannot run on an ESX server unless the author explicitly supports both.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-8",
+          "type": "heading",
+          "data": {
+            "text": "Build your server plan",
+            "level": 3
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-9",
+          "type": "text",
+          "data": {
+            "content": "<p>Create a blank file called <code>server-plan.md</code>, then complete each step below. The examples are starting points, not decisions made for you.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-10",
+          "type": "step-group",
+          "data": {
+            "steps": [
+              {
+                "num": "1",
+                "title": "Write the server promise",
+                "outcome": "a stranger can understand the server in one sentence.",
+                "body": "<p>Write who the server is for, the style of roleplay, and what players should spend most of their time doing.</p><p>```md # My FiveM server plan</p><p>## Server promise A beginner-friendly serious-roleplay city for 32 players, built around police, EMS, mechanic work, player-owned businesses, and a controlled economy. ```</p><p>Avoid vague promises such as \"the best city\" or \"everything included.\" A useful promise limits the first version so you can actually test it.</p>"
+              },
+              {
+                "num": "2",
+                "title": "Choose local or hosted",
+                "outcome": "you know where the first working server will run.",
+                "body": "<p>Pick one route for the first setup:</p><p>| Choose | Use it when | First proof | | --- | --- | --- | | Local Windows PC | You are learning alone and want cheap, safe testing. | FiveM connects to <code>127.0.0.1:30120</code>. | | Hosted server or VPS | Staff or remote testers need access now. | A second PC connects using the hosted address. |</p><p>Add the decision and reason to your plan:</p><p>``<code>md ## Hosting route Route: Local Windows PC Why: I am learning alone and do not need public access yet. Move to hosting when: two remote testers are ready. </code>``</p><p>Do not mix a Windows-local tutorial with Linux VPS paths. The concepts are the same, but folders, permissions, firewall setup, and service management differ.</p>"
+              },
+              {
+                "num": "3",
+                "title": "Map the platform and data layers",
+                "outcome": "you can name the program behind each basic server job.",
+                "body": "<p>Record these roles in your own words:</p><ul><li><strong>FXServer artifact:</strong> the Cfx.re server program. Pin the build you test successfully so you can roll back after an update.</li><li><strong>txAdmin:</strong> the browser control panel included with FXServer. It starts, stops, monitors, and configures the server.</li><li><strong>Cfx.re Portal:</strong> the current place to create and manage the server license key. Use <code>https://portal.cfx.re</code>, not old Keymaster instructions.</li><li><strong>MariaDB:</strong> the database engine that stores persistent server data.</li><li><strong>HeidiSQL:</strong> a desktop database client used to inspect MariaDB and import SQL files.</li><li><strong>oxmysql:</strong> a FiveM resource that lets server-side scripts query MariaDB.</li></ul><p><strong>Tools:</strong></p><ul><li><code>fivem</code></li><li><code>txadmin</code></li><li><code>cfxportal</code></li><li><code>mariadb</code></li><li><code>heidisql</code></li><li><code>oxmysql</code></li></ul><p>Add this section:</p><p>``<code>md ## Foundation Platform: FXServer with txAdmin License management: Cfx.re Portal Database: MariaDB Database viewer: HeidiSQL Database connector: oxmysql Artifact rollback record: artifacts.md </code>``</p>"
+              },
+              {
+                "num": "4",
+                "title": "Shortlist a framework",
+                "outcome": "you compare compatibility instead of choosing from hype.",
+                "body": "<p>A framework gives resources shared concepts such as players, jobs, money, and callbacks. Use one primary framework.</p><ul><li><strong>ESX Legacy:</strong> established ecosystem and broad third-party script availability.</li><li><strong>QBCore:</strong> established QB ecosystem with its own conventions and resources.</li><li><strong>Qbox:</strong> a QBCore-derived framework that is built around the ox ecosystem and provides an official txAdmin recipe.</li></ul><p>There is no universal winner. Check the official recipe, documentation, maintenance activity, and every must-have resource you plan to use. Do not buy an ESX-only package before choosing Qbox, or a QB-only package before choosing ESX.</p><p><strong>Tools:</strong></p><ul><li><code>esx</code></li><li><code>qbcore</code></li><li><code>qbox</code></li></ul><p>``<code>md ## Framework shortlist Candidate 1: Candidate 2: Must-have resources checked for compatibility: Final choice: Not chosen until compatibility checks are complete </code>``</p>"
+              },
+              {
+                "num": "5",
+                "title": "Separate must-have systems from later ideas",
+                "outcome": "the first playable version has a controlled scope.",
+                "body": "<p>Ma…5035 tokens truncated…st. Check your must-have resources against both official ecosystems before deciding.</li><li><strong>I already bought scripts</strong> — Record each package in the dependency map. Do not install it until its supported framework, required libraries, SQL, and documented load order are known.</li><li><strong>I want local testing and hosted staff access immediately</strong> — Pick one first proof. Build locally if you are learning alone; choose hosted if remote access is required now. Move only after the first route works.</li><li><strong>A guide sends me to Keymaster</strong> — Use portal.cfx.re for current server management and license keys.</li><li><strong>My plan contains dozens of launch-day systems</strong> — Move everything that is not required for the first playable loop into the later list.</li></ul>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-49",
+          "type": "text",
+          "data": {
+            "content": "<p>Your plan is the map. Track A implements it one controlled layer at a time: client, tools, artifacts and txAdmin, database, <code>server.cfg</code>, console proof, then one resource at a time.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-50",
+          "type": "callout",
+          "data": {
+            "style": "warning",
+            "title": "Corrections made from the source tutorial",
+            "content": "<p>The current license-key home is the Cfx.re Portal. Artifact updates require a recorded rollback. Qbox belongs in the framework comparison. Steam identifiers are not a general admin recipe. Database tables vary by framework. Lua 5.4 no longer needs a manifest flag.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-51",
+          "type": "heading",
+          "data": {
+            "text": "What you can do now",
+            "level": 3
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-52",
+          "type": "recap",
+          "data": {
+            "items": [
+              "Explain the platform, database, connector, framework, libraries, and gameplay-resource layers.",
+              "Choose local or hosted setup based on who needs access now.",
+              "Compare ESX Legacy, QBCore, and Qbox using compatibility and official sources.",
+              "Map dependencies before writing resource order into server.cfg.",
+              "Limit the first playable version and test one resource at a time.",
+              "Use portal.cfx.re and keep an artifact rollback record."
+            ]
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-53",
+          "type": "heading",
+          "data": {
+            "text": "Common failures",
+            "level": 3
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-54",
+          "type": "text",
+          "data": {
+            "content": "<p>| What you see | What it means | How to fix it | |---|---|---| | Overwhelmed by all the options (ESX, QBCore, Qbox, ox, etc.) | This lesson is a MAP, not a test. You don't need to choose now | Read the \"ESX vs QBCore vs Qbox\" section. Pick one that matches your goals. You can switch later | | Can't install anything because \"I don't have a server yet\" | You're supposed to plan first, THEN install | Write your server-plan.md. The next lessons walk you through each install step by step | | \"I already know some of this\" — tempted to skip ahead | Skipping the planning step is why most servers fail in week one | At minimum, read \"How it all fits together\" and \"ESX vs QBCore vs Qbox\" — those two sections prevent the most common mistakes |</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-55",
+          "type": "heading",
+          "data": {
+            "text": "Try it yourself",
+            "level": 2
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-56",
+          "type": "callout",
+          "data": {
+            "style": "tip",
+            "title": "Try it yourself",
+            "content": "<p>Give <code>server-plan.md</code> to someone who knows nothing about your idea. Ask them these four questions: What kind of server is this? Where will it run first? Which framework choices are still being considered? What must be installed before the first gameplay resource? If the file answers all four without you explaining it, your plan is ready and you can continue to the FiveM client lesson.</p>"
+          }
+        },
+        {
+          "id": "fivem-2026-orientation-57",
+          "type": "text",
+          "data": {
+            "content": "<p><strong>References</strong></p><ul><li><a href=\"https://docs.fivem.net/docs/server-manual/setting-up-a-server/\" target=\"_blank\" rel=\"noopener noreferrer\">Cfx.re · Setting up a server</a></li><li><a href=\"https://portal.cfx.re/\" target=\"_blank\" rel=\"noopener noreferrer\">Cfx.re Portal · license keys</a></li><li><a href=\"https://github.com/citizenfx/txAdmin\" target=\"_blank\" rel=\"noopener noreferrer\">txAdmin · official repository</a></li><li><a href=\"https://docs.esx-framework.org/\" target=\"_blank\" rel=\"noopener noreferrer\">ESX Legacy · official documentation</a></li><li><a href=\"https://docs.qbcore.org/\" target=\"_blank\" rel=\"noopener noreferrer\">QBCore · official documentation</a></li><li><a href=\"https://docs.qbox.re/\" target=\"_blank\" rel=\"noopener noreferrer\">Qbox · official documentation</a></li><li><a href=\"https://coxdocs.dev/\" target=\"_blank\" rel=\"noopener noreferrer\">Community Ox · official documentation</a></li></ul>"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "install-fivem-client",
+      "title": "Install the FiveM client",
+      "blockCount": 14,
+      "blocks": [
+        {
+          "id": "install-fivem-client-0",
+          "type": "lesson-hero",
+          "data": {
+            "crumbs": "Step 01",
+            "title": "Install the FiveM client",
+            "lede": "<p>Before you can write a single line of Lua you need a working FiveM. Ten minutes here removes 90% of the \"nothing works\" feeling later. You will download <code>FiveM.exe</code>, point it at your real <code>GTA5.exe</code>, let it cache the game data once, and sign in with <strong>Cfx.re</strong> so every server can verify it is you.</p>",
+            "meta": [
+              {
+                "label": "You'll do",
+                "value": "Download the FiveM client, point it at your GTA V install, update game data, and sign in with Cfx.re."
+              },
+              {
+                "label": "Time",
+                "value": "~10 minutes (plus download time)"
+              },
+              {
+                "label": "You need",
+                "value": "A legal copy of GTA V on Steam, Epic, or Rockstar Games Launcher (already updated). A working internet connection."
+              },
+              {
+                "label": "You'll learn",
+                "value": "What the FiveM client is -> where it lives on disk -> what Cfx.re is -> what \"authorize\" actually does"
+              }
+            ]
+          }
+        },
+        {
+          "id": "install-fivem-client-1",
+          "type": "callout",
+          "data": {
+            "style": "sop",
+            "title": "Before you start",
+            "content": "<ul><li>I own GTA V on Steam, Epic, or Rockstar Launcher (FiveM does not work with cracked copies).</li><li>I have launched GTA V at least once and let it fully update.</li><li>I am on Windows 10 or 11 (the FiveM player client is Windows only).</li><li>I have plenty of free disk space. GTA V itself needs about 120 GB, and FiveM adds roughly another 4-10 GB for its own game-data cache on top of that (per the system requirements on fivem.net).</li></ul>"
+          }
+        },
+        {
+          "id": "install-fivem-client-2",
+          "type": "callout",
+          "data": {
+            "style": "info",
+            "title": "What FiveM is, in one minute",
+            "content": "<p>GTA V ships with one online mode that Rockstar controls. FiveM is a <strong>separate launcher</strong> (<code>FiveM.exe</code>) that uses your legal copy of GTA V to load the game world, then swaps Rockstar's multiplayer code for its own so you can join community servers. Your GTA V copy never changes, and you can still play GTA Online normally any other time.</p>"
+          }
+        },
+        {
+          "id": "install-fivem-client-3",
+          "type": "heading",
+          "data": {
+            "text": "Build it",
+            "level": 2
+          }
+        },
+        {
+          "id": "install-fivem-client-4",
+          "type": "step-group",
+          "data": {
+            "steps": [
+              {
+                "num": "1",
+                "title": "Download the FiveM client",
+                "outcome": "FiveM.exe is sitting in your Downloads folder.",
+                "body": "<p>Only download FiveM from the official site. Do not run installers from mirrors, Discord attachments, or video descriptions.</p><p>Open this URL in your browser:</p><p>``<code>text https://fivem.net/ </code>``</p><p>Click the <strong>Download Client</strong> button, read FiveM's <strong>Terms of Service</strong>, then click <strong>Sure, I agree!</strong>. The download starts and you end up with one file:</p><p>``<code>text Downloads/FiveM.exe </code>``</p><p><strong>Expected output</strong></p><pre><code>FiveM.exe appears in your Downloads folder (a few MB, not the full game).</code></pre>"
+              },
+              {
+                "num": "2",
+                "title": "Run the installer and point it at GTA5.exe",
+                "outcome": "FiveM knows where your GTA V install lives.",
+                "body": "<p>Double-click <code>FiveM.exe</code>. If Windows shows an unexpected SmartScreen or antivirus warning, stop and confirm that the file came directly from <code>fivem.net</code>. Do not bypass a warning for a file from any other source; use the Cfx.re support guidance linked below if the official installer is blocked.</p><p>When FiveM asks for your game, browse to your GTA V folder and select <strong><code>GTA5.exe</code></strong>. The default folders are:</p><p>``<code>text Steam: C:\\Program Files (x86)\\Steam\\steamapps\\common\\Grand Theft Auto V\\ Epic: C:\\Program Files\\Epic Games\\GTAV\\ Rockstar: C:\\Program Files\\Rockstar Games\\Grand Theft Auto V\\ </code>``</p><p>Pick <code>GTA5.exe</code>, not <code>PlayGTAV.exe</code>. They sit side by side in the same folder and are easy to mix up. <code>PlayGTAV.exe</code> is the launcher shortcut; <code>GTA5.exe</code> is the real game binary FiveM needs. Click <strong>Open</strong> to confirm.</p><p><strong>Expected output</strong></p><pre><code>FiveM accepts the path and starts preparing to update game data. No \"could not find game files\" error.</code></pre>"
+              },
+              {
+                "num": "3",
+                "title": "Let FiveM update game data",
+                "outcome": "FiveM has built its local cache of GTA V assets.",
+                "body": "<p>A message says <em>local game data needs to be updated</em>. Click <strong>Yes</strong>. FiveM caches a stripped, signed copy of the GTA V data so it can boot into a server in seconds instead of re-reading every <code>.rpf</code> archive. This is a one-time job per machine.</p><p>Expect a few minutes on an SSD, longer on a hard drive. The progress bar moves visibly. Everything FiveM writes lives here:</p><p>``<code>text %LocalAppData%\\FiveM\\ </code>``</p><p><strong>Expected output</strong></p><pre><code>The FiveM main window opens with a server browser. It can look empty, that is fine.</code></pre>"
+              },
+              {
+                "num": "4",
+                "title": "Sign in with Cfx.re",
+                "outcome": "You see a Welcome screen with your username inside FiveM.",
+                "body": "<p>FiveM shows its <strong>Terms of Service</strong>. Read it and click <strong>I Accept</strong>. A window appears: <em>Sign in with Cfx.re</em>. Do not skip this. Cfx.re is FiveM's identity platform, one account covers the forum, your launcher sign-in, and the <strong>Cfx.re Portal</strong> where you will later generate the free license key your own server needs.</p><p>Click <strong>Sign in with Cfx.re</strong>. Your browser opens to:</p><p>``<code>text https://forum.cfx.re/ </code>``</p><p>If you do not have an account yet, that is fine, you create one in Step 02 and come back. If you already have one, log in, then click <strong>Authorize</strong>. Authorizing tells Cfx.re \"this copy of FiveM on this machine speaks for me\". The token only proves your identity to servers you join. It does not hand FiveM your password, email, or billing, and you can revoke it any time at <code>forum.cfx.re/my/preferences/account</code>.</p><p><strong>Expected output</strong></p><pre><code>FiveM greets you by name (something like \"Welcome, &amp;lt;your username&amp;gt;\") and your username shows in the top-right of the main menu. The exact wording may differ between client versions.</code></pre>"
+              },
+              {
+                "num": "5",
+                "title": "Prove the install with a quick connect",
+                "outcome": "You can open the F8 console and reach a server.",
+                "body": "<p>Click <strong>Continue</strong> to land on the FiveM main menu with your username in the top right. The fastest proof is to connect to any public server. Click <strong>Play</strong>, search for one (for example \"Grand Theft Hamlet\"), and click <strong>Connect</strong>.</p><p>To talk to FiveM directly you use the in-game <strong>F8 console</strong>. Press F8 at any time to open it. This is the same console you will use to connect to your own local server in a later step, once you have one running. Here <code>127.0.0.1</code> means \"this same computer\" (also called localhost) and <code>30120</code> is the default port a FiveM server listens on:</p><p>``<code>text connect 127.0.0.1:30120 </code>``</p><p>Do NOT run this yet. You have no server of your own running at this point, so it will fail to connect. It is shown here only so you recognise it later.</p><p>For now you only need to confirm the client works. To leave a server, open F8 and run:</p><p>``<code>text disconnect </code>``</p><p><strong>Expected output</strong></p><pre><code>You see the FiveM loading screen, then either spawn in or get a clear message like \"you are not whitelisted\". Either result proves your install and sign-in work.</code></pre>"
+              }
+            ]
+          }
+        },
+        {
+          "id": "install-fivem-client-5",
+          "type": "heading",
+          "data": {
+            "text": "If something went wrong",
+            "level": 2
+          }
+        },
+        {
+          "id": "install-fivem-client-6",
+          "type": "callout",
+          "data": {
+            "style": "warning",
+            "title": "Common mistakes",
+            "content": "<ul><li><strong>Could not find a Grand Theft Auto V installation</strong> — You pointed FiveM at the wrong folder or at PlayGTAV.exe. Close GTA V, re-run FiveM.exe, and pick GTA5.exe directly.</li><li><strong>This product is not currently activated for online play</strong> — Sign in to Steam, Epic, or Rockstar, launch GTA V once so it activates, then return to FiveM. Cracked copies do not work.</li><li><strong>Stuck on \"updating game data\"</strong> — Patch GTA V fully from your store, add a FiveM exception in your antivirus, and confirm you have 5 GB free, then re-run.</li><li><strong>The Welcome screen never appears after Authorize</strong> — Your browser blocked the redirect or a session cookie. Re-open FiveM, click Sign in with Cfx.re again, and finish authorizing in the window FiveM opened (do not paste the URL into a different browser).</li><li><strong>FiveM crashes the second it opens</strong> — Update your GPU drivers from the vendor site, then disable game overlays (Discord, RivaTuner, Razer, AMD Adrenalin) for FiveM.</li></ul>"
+          }
+        },
+        {
+          "id": "install-fivem-client-7",
+          "type": "heading",
+          "data": {
+            "text": "What you can do now",
+            "level": 2
+          }
+        },
+        {
+          "id": "install-fivem-client-8",
+          "type": "recap",
+          "data": {
+            "items": [
+              "Explain that FiveM is a separate launcher that uses your legal GTA V to join community servers.",
+              "Install FiveM from fivem.net and point it at GTA5.exe, not PlayGTAV.exe.",
+              "Describe what Cfx.re is and what authorizing the launcher actually grants.",
+              "Open the F8 console and run connect 127.0.0.1:30120 to reach a local server later.",
+              "Find FiveM's cache and logs under %LocalAppData%\\\\FiveM\\\\ when something fails."
+            ]
+          }
+        },
+        {
+          "id": "install-fivem-client-9",
+          "type": "heading",
+          "data": {
+            "text": "Common failures",
+            "level": 2
+          }
+        },
+        {
+          "id": "install-fivem-client-10",
+          "type": "text",
+          "data": {
+            "content": "<p>| What you see | What it means | How to fix it | |---|---|---| | FiveM says \"Could not find game files\" | You pointed it at the wrong folder or file | Browse again and pick <code>GTA5.exe</code>, NOT <code>PlayGTAV.exe</code>. They sit in the same folder | | \"Game cache needs to update\" every time you launch | FiveM didn't finish caching | Let the update bar reach 100%. On a hard drive this can take 15+ minutes. Don't close it | | SmartScreen or antivirus blocks FiveM.exe | Windows doesn't recognize the file | If you downloaded from fivem.net, click \"More info\" → \"Run anyway\". If from anywhere else, delete it | | FiveM window is black/empty after opening | Server list hasn't loaded yet, or firewall blocked it | Wait 30 seconds. If still empty, check Windows Firewall isn't blocking FiveM | | \"You must sign in with Cfx.re\" keeps appearing | You haven't linked your Cfx.re account | Click the notification, sign in at portal.cfx.re, and authorize FiveM |</p>"
+          }
+        },
+        {
+          "id": "install-fivem-client-11",
+          "type": "heading",
+          "data": {
+            "text": "Try it yourself",
+            "level": 2
+          }
+        },
+        {
+          "id": "install-fivem-client-12",
+          "type": "callout",
+          "data": {
+            "style": "tip",
+            "title": "Try it yourself",
+            "content": "<p>Open <code>%LocalAppData%\\FiveM\\FiveM.app\\logs\\</code> and open the newest <code>CitizenFX.log</code> in Notepad. You do not need to understand it, notice the shape of each line: a timestamp, a level, and a message. This is the first file you will check whenever FiveM misbehaves.</p>"
+          }
+        },
+        {
+          "id": "install-fivem-client-13",
+          "type": "text",
+          "data": {
+            "content": "<p><strong>References</strong></p><ul><li><a href=\"https://fivem.net/\" target=\"_blank\" rel=\"noopener noreferrer\">FiveM.net official download</a></li><li><a href=\"https://docs.fivem.net/docs/client-manual/installing-fivem/\" target=\"_blank\" rel=\"noopener noreferrer\">Cfx.re docs · Installing FiveM</a></li><li><a href=\"https://portal.cfx.re/\" target=\"_blank\" rel=\"noopener noreferrer\">Cfx.re Portal (free license keys, sign-in)</a></li><li><a href=\"https://forum.cfx.re/\" target=\"_blank\" rel=\"noopener noreferrer\">Cfx.re community forum</a></li></ul>"
+          }
+        }
+      ]
+    }
+  ]
+}

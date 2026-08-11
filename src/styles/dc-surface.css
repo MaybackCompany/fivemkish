@@ -1,0 +1,223 @@
+/* ============================================================
+   DC Surface — SCOPED design-token layer for the Claude Design
+   reskin of three routes (dashboard, community, calendar).
+
+   Scope: `.dc-surface` only. These token names (--bg, --surface,
+   --accent, --text, …) are deliberately the SAME short names the
+   design export uses, but they are confined to `.dc-surface`, so
+   children resolve to the DESIGN palette while everything OUTSIDE
+   `.dc-surface` keeps the app's own tokens (src/styles/tokens.css).
+   Nothing here leaks to the global app.
+
+   Theme signal: the app's ThemeProvider keeps `<html>` in sync —
+   `.dark` class + `data-theme="dark"` for dark, `data-theme="light"`
+   for light. The design's DEFAULT is DARK, declared on `.dc-surface`.
+   The LIGHT palette is applied only when the app is in light mode,
+   via `[data-theme="light"] .dc-surface`. So the design body follows
+   the SAME toggle as the rest of the app — no separate theme state.
+
+   Fully reversible: delete this file + its import in
+   src/app/layout.tsx and the surface is gone.
+
+   Fonts: Geist + Geist Mono are already loaded once at the app root
+   (src/app/layout.tsx) and exposed as --font-sans / --font-mono on
+   <html>. We alias them to --font-geist / --font-geist-mono here so
+   the design body can use Geist for UI and Geist Mono for numbers
+   WITHOUT changing the global app font (the app keeps font-sans on
+   <body>; only `.dc-surface` opts into Geist explicitly).
+   ============================================================ */
+
+/* ---------- DARK (the design's default — declared on the surface) ---------- */
+.dc-surface {
+  --bg: #000000;
+  --bg-deep: #000000;
+  --surface: oklch(.168 .005 264);
+  --surface-2: oklch(.205 .006 264);
+  --surface-3: oklch(.255 .007 264);
+  --border: oklch(.25 .006 264);
+  --border-2: oklch(.33 .008 264);
+  --text: oklch(.975 .003 264);
+  --text-2: oklch(.79 .006 264);
+  --muted: oklch(.62 .008 264);
+  --faint: oklch(.48 .009 264);
+  --accent: oklch(.62 .19 252);
+  --accent-2: oklch(.74 .14 222);
+  --accent-fg: #fff;
+  --accent-soft: oklch(.62 .19 252 / .15);
+  --accent-line: oklch(.62 .19 252 / .5);
+  --ok: oklch(.74 .15 153);
+  --ok-soft: oklch(.74 .15 153 / .15);
+  --warn: oklch(.82 .13 85);
+  --warn-soft: oklch(.82 .13 85 / .15);
+  --crit: oklch(.66 .2 24);
+  --crit-soft: oklch(.66 .2 24 / .15);
+  --shadow: 0 1px 0 oklch(1 0 0 / .02) inset, 0 18px 44px -30px oklch(0 0 0 / .85);
+
+  /* Geist aliases — reuse the fonts already loaded at the app root. */
+  --font-geist: var(--font-sans);
+  --font-geist-mono: var(--font-mono);
+}
+
+/* ---------- LIGHT (only when the app is in light mode) ---------- */
+[data-theme="light"] .dc-surface {
+  --bg: #F8F6EE;
+  --bg-deep: #F3F0E8;
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(.972 .003 264);
+  --surface-3: oklch(.94 .004 264);
+  --border: oklch(.9 .004 264);
+  --border-2: oklch(.83 .006 264);
+  --text: oklch(.22 .01 264);
+  --text-2: oklch(.4 .01 264);
+  --muted: oklch(.52 .01 264);
+  --faint: oklch(.64 .008 264);
+  --accent: oklch(.55 .19 252);
+  --accent-2: oklch(.6 .14 222);
+  --accent-fg: #fff;
+  --accent-soft: oklch(.55 .19 252 / .1);
+  --accent-line: oklch(.55 .19 252 / .4);
+  --ok: oklch(.56 .14 153);
+  --ok-soft: oklch(.56 .14 153 / .13);
+  --warn: oklch(.64 .13 75);
+  --warn-soft: oklch(.64 .13 75 / .15);
+  --crit: oklch(.55 .2 25);
+  --crit-soft: oklch(.55 .2 25 / .12);
+  --shadow: 0 1px 2px oklch(.5 .02 264 / .05), 0 14px 32px -26px oklch(.4 .03 264 / .2);
+}
+
+/* ---------- Surface root presentation ---------- */
+.dc-surface {
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Landing canvas parity (store hero) ----------
+   The store reuses the landing hero backdrop so it doesn't read as a flat
+   black slab: a faint masked grid + a blue top spotlight, layered behind the
+   page content. The body banner (globals.css) still paints behind these in
+   dark; this only adds the grid + glow texture the landing hero has.
+   `--grid-line` is inherited from the `.lv2-root` marketing ancestor (correct
+   per theme); the fallback covers the page rendering outside that scope. */
+.dc-surface .store-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 700px;
+  pointer-events: none;
+  z-index: 0;
+}
+.dc-surface .store-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line, oklch(1 0 0 / 0.04)) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line, oklch(1 0 0 / 0.04)) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 72%);
+}
+.dc-surface .store-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(900px 380px at 50% -20%, var(--accent-soft), transparent 60%);
+}
+
+
+/* Monospace helper for numbers / labels inside the design body. */
+.dc-surface .dc-mono {
+  font-family: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Custom scrollbar (scoped) ---------- */
+.dc-surface * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-2) transparent;
+}
+.dc-surface *::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.dc-surface *::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dc-surface *::-webkit-scrollbar-thumb {
+  background: var(--border-2);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+.dc-surface *::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ---------- Selection (scoped) ---------- */
+.dc-surface ::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* ---------- Fade-in (transform/opacity only; reduced-motion safe) ---------- */
+@keyframes dc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dc-surface .dc-fade-in {
+  animation: dc-fade-in 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-surface .dc-fade-in {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Store reskin additions — marquee, item glows, cart FAB/drawer,
+   gift pulse, and hover affordances. All scoped to .dc-surface,
+   transform/opacity only, ≤300ms or steady loops, reduced-motion safe.
+   ============================================================ */
+@keyframes dc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes dc-floaty { 0%, 100% { transform: translate(-5%, -3%) scale(1); } 50% { transform: translate(6%, 4%) scale(1.12); } }
+@keyframes dc-fab-in { from { transform: translateY(20px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dc-drawer-in { from { transform: translateX(30px); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes dc-giftpop { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.09) rotate(-5deg); } }
+
+.dc-surface .dc-marquee { animation: dc-marquee 32s linear infinite; }
+.dc-surface .dc-glow { animation: dc-floaty 7s ease-in-out infinite; }
+.dc-surface .dc-fab { animation: dc-fab-in .3s ease; }
+.dc-surface .dc-scrim { animation: dc-fade-in .2s ease; }
+.dc-surface .dc-drawer { animation: dc-drawer-in .26s ease; }
+.dc-surface .dc-gift { animation: dc-giftpop 2.6s ease-in-out infinite; }
+
+/* Edge fades on the marquee so logos dissolve at the rails. */
+.dc-surface .dc-marquee-mask { -webkit-mask: linear-gradient(90deg, transparent, #000 72px, #000 calc(100% - 72px), transparent); mask: linear-gradient(90deg, transparent, #000 72px, #000 calc(100% - 72px), transparent); }
+
+/* Hover affordances (transform/color only). */
+.dc-surface .dc-card { transition: border-color 150ms ease, transform 150ms ease; }
+.dc-surface .dc-card:hover { border-color: var(--border-2); }
+.dc-surface .dc-add { transition: border-color 150ms ease, color 150ms ease; }
+.dc-surface .dc-add:hover { border-color: var(--accent-line); color: var(--accent); }
+.dc-surface .dc-remove { border: 0; cursor: pointer; transition: color 150ms ease; }
+.dc-surface .dc-remove:hover { color: var(--crit); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-surface .dc-marquee,
+  .dc-surface .dc-glow,
+  .dc-surface .dc-fab,
+  .dc-surface .dc-scrim,
+  .dc-surface .dc-drawer,
+  .dc-surface .dc-gift { animation: none; }
+}
+

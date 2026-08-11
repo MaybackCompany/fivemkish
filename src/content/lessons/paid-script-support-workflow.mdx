@@ -1,0 +1,165 @@
+<LessonHero
+  title="Paid script support workflow"
+  meta={[
+    { label: "You'll build", value: "A repeatable support process for a script you sell: issue intake, reproduction templates, versioning, and a clear support boundary." },
+    { label: "Time", value: "~25 minutes." },
+    { label: "You need", value: "A script you ship (or plan to), and a place buyers can reach you." },
+    { label: "You'll learn", value: "Intake template -> clean-server reproduction -> triage -> fix, version, and release -> the support scope and response time you commit to" },
+  ]}
+>
+  Selling a script means signing up for support, and unmanaged support eats your time and your reviews. A workflow fixes that: a fixed intake template, a triage rule, and a written support boundary so buyers know what they get. This is the difference between a side income and a second unpaid job.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I have a script I sell or am preparing to sell.",
+    "I use Git/GitHub for versioning (the version-control lessons).",
+    "I have a support channel (Discord, ticket system, or store messaging)."
+  ]}
+/>
+
+<Callout variant="fivem" title="Scope is kindness">
+  A clear support boundary protects both sides. State what is covered (bugs in your script, install help) and what is not (custom edits, conflicts with other paid scripts, framework-wide debugging). Buyers respect a clear line far more than a vague promise you cannot keep.
+</Callout>
+
+## The workflow
+
+<StepGroup>
+  <Step num={1} title="Use a fixed intake template" outcome="Every report arrives with the info you need to act.">
+    Require buyers to fill the same fields. No template, no triage.
+
+    ```text
+    Script version:
+    Framework + version (ESX Legacy / Qbox / QBCore):
+    FXServer artifact/build (in the FXServer console window, or the txAdmin Live Console, type `version` and copy the line it prints):
+    GTA game build (a separate content version, set by `sv_enforceGameBuild` in server.cfg, e.g. 3258; leave blank if not set):
+    What you did:
+    What you expected:
+    What happened (exact console error):
+    ```
+  </Step>
+
+  <Step num={2} title="Reproduce before you promise a fix" outcome="You know whether it is your bug or their setup.">
+    Reproduce on a clean test server with only your script plus its declared dependencies. If another resource is required to reproduce, classify it as an integration conflict. It is only out of scope if your published compatibility/support terms say so; a conflict with an integration you claim to support is still your responsibility.
+  </Step>
+
+  <Step num={3} title="Triage by cause" outcome="Each ticket gets the right response, fast.">
+    Sort tickets: **your bug** (fix and release), **install/config** (point to docs), **conflict** (out of scope, suggest direction), **feature request** (backlog, not support). Most tickets are config, not bugs.
+  </Step>
+
+  <Step num={4} title="Fix, version, and release" outcome="The fix ships with a version bump and a note.">
+    Fix on a branch, bump the version (semver), write a one-line changelog, and release. Reply to the ticket with the version that contains the fix so the buyer knows exactly what to update to.
+  </Step>
+</StepGroup>
+
+<Callout variant="fivem" title="Commit to a response time, not a fix time">
+  A support boundary is incomplete without a clock. Publish a first-response time you can actually hit, for example "first reply within 24 hours on weekdays." You are promising to read and classify the ticket, not to ship a fix on a deadline. That single line ends most "are you even there" follow-ups and keeps your reviews calm.
+</Callout>
+
+## How it works
+
+The four buckets only matter when you can route a real ticket through them without thinking twice. Here is one vague report taken end to end, the way you will handle dozens of them.
+
+### The ticket arrives
+
+A buyer messages your Discord:
+
+```text
+your shop script is broken, garage doesnt open. fix asap please
+```
+
+This is unactionable. There is no version, no framework, no error. You do not start debugging. You reply with the intake template from step 1 and ask them to fill every field. Hold the line here: the template is what makes the next four steps fast, so a report without it is not yet a ticket.
+
+### The buyer fills the template
+
+```text
+Script version: 2.1.0
+Framework + version: ESX Legacy (esx_core)
+FXServer version output: FXServer-master v1.0.0.13495 win32 (illustrative artifact number; the last segment is the artifact build, in the 13000-plus range, not a GTA build)
+sv_enforceGameBuild: 3258
+What you did: walked into the garage zone and pressed E
+What you expected: the garage menu opens
+What happened (exact console error):
+  [script:qs_garage] SCRIPT ERROR: @qs_garage/server/main.lua:42:
+  attempt to index a nil value (field 'Functions')
+```
+
+Now you can act. That error names your resource, your file, and your line. It is almost certainly your code, but you do not promise a fix yet. You reproduce first.
+
+### Reproduce on a clean server
+
+Spin up a clean test server: the framework (ESX Legacy / esx_core), your dependencies (ox_lib, oxmysql), and `qs_garage` 2.1.0. Nothing else. Add the line `sv_enforceGameBuild 3258` to your server.cfg before the server starts to match. It is a startup-only setting and cannot be changed in the live console. Walk into the zone and press E.
+
+If the error reproduces, it is your bug. Line 42 calls `ESX.Functions.GetPlayerFromId(...)` - but ESX has no `Functions` table (that is QBCore syntax: `QBCore.Functions.GetPlayer`). On ESX the function lives directly on the ESX object as `ESX.GetPlayerFromId(...)`, so `ESX.Functions` is nil and indexing it throws. If it does not reproduce, the cause lives in something the buyer has that you do not, and you go hunting for a conflict instead.
+
+### Classify and respond
+
+It reproduced on a clean server, so this is bucket one: **your bug**. Compare that with the other three outcomes you could have landed on:
+
+- **Install/config**: it only broke because their `sv_enforceGameBuild` did not match what the script targets. You point them at the install doc, not a code fix.
+- **Conflict**: it only reproduced once a second paid inventory script was loaded. Out of scope. You name the likely culprit and suggest a load order or asking that script's author.
+- **Feature request**: "can the garage also store boats." Backlog, not support. You acknowledge and move on.
+
+Here it is your bug, so you fix line 42 on a branch, then reply with a real version number, not a vague "fixed soon":
+
+```text
+Confirmed on a clean server, this is on us. Fixed in 2.1.1 (out now):
+the garage code used QBCore-style `ESX.Functions.*` syntax; on ESX
+those functions live directly on `ESX` (e.g. `ESX.GetPlayerFromId`),
+so the call hit a nil `ESX.Functions`. Update qs_garage to 2.1.1 and
+restart the resource. Thanks for the clean report, it made this a
+five-minute fix.
+```
+
+### Why the version number carries the meaning
+
+The reply lands because `2.1.1` is not a random label. Semantic versioning gives each part a job, and that is what makes your one-line changelog readable at a glance:
+
+- **Patch** (2.1.0 to 2.1.**1**): a backward-compatible bug fix. The buyer updates and restarts. Nothing else changes. This is the answer to most support tickets.
+- **Minor** (2.1.0 to 2.**2**.0): new feature, still backward compatible. Existing configs keep working, so the buyer can update safely and adopt the feature when ready.
+- **Major** (2.1.0 to **3**.0.0): a breaking change. Configs or database schema change, so the buyer must read migration notes before updating, never mid-event.
+
+Because the buyer knows `2.1.1` is a patch, they know the update is safe and routine. Your changelog line says exactly that, and that is why "update to 2.1.1" is a complete support answer:
+
+```text
+## 2.1.1 - 2026-06-16
+### Fixed
+- Garage menu failed to open on ESX Legacy (esx_core) (called nil ESX.Functions instead of ESX.GetPlayerFromId on line 42).
+```
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "Tickets are vague and unfixable", fix: "Enforce the intake template. No version, framework, and exact console error means it is not a ticket yet, so reply with the template instead of guessing." },
+    { symptom: "You promised a fix, then it was a conflict", fix: "Reproduce on a clean server with only your script and its dependencies before you commit. If it needs a third paid script to break, it is out of scope." },
+    { symptom: "Drowning in 'it does not work'", fix: "Triage by cause. Config and conflicts are not bugs; point to docs or mark out of scope. Feature requests go to the backlog, not the support queue." },
+    { symptom: "Buyers expect free custom edits", fix: "Publish the support scope up front. Customization is paid work, not support." },
+    { symptom: "Nobody knows which version fixed it", fix: "Bump semver and changelog every release; reply with the fixed version number so 'update to 2.1.1' is the whole answer." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Reply with the intake template instead of debugging a vague report, so every ticket arrives actionable.",
+    "Reproduce on a clean server with only your script and its dependencies before committing to a fix.",
+    "Route a ticket through the four buckets: your bug, install/config, conflict, or feature request.",
+    "Map a fix to the right semver part (patch, minor, major) and reply with the version number that contains it.",
+    "Publish a support scope and a first-response time you can actually hold.",
+  ]}
+/>
+
+<Refs
+  items={[
+    { label: "Tebex · developer docs", href: "https://docs.tebex.io/developers" },
+    { label: "Semantic Versioning 2.0.0", href: "https://semver.org/" },
+    { label: "Keep a Changelog", href: "https://keepachangelog.com/" },
+    { label: "GitHub · issue & PR templates", href: "https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository" },
+    { label: "Cfx.re · server commands", href: "https://docs.fivem.net/docs/server-manual/server-commands/" },
+    { label: "ESX · GetPlayerFromId", href: "https://documentation.esx-framework.org/legacy/Server/Functions/getplayerfromid/" },
+    { label: "QBCore · server function reference", href: "https://docs.qbcore.org/qbcore-documentation/qb-core/server-function-reference" }
+  ]}
+/>
+

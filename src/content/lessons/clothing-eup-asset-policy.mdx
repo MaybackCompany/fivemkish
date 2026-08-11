@@ -1,0 +1,221 @@
+<LessonHero
+ crumbs="Module A3 · Operate & secure"
+ title="Clothing, EUP, and asset policy"
+ meta={[
+ { label: "You'll build", value: "A correctly shaped asset resource, then validate a real licensed pack with the client streaming tools." },
+ { label: "Time", value: "~20 minutes." },
+ { label: "You need", value: "A framework server you can restart, and the streaming display turned on (resmon)." },
+ { label: "You'll learn", value: "How the stream/ folder auto-registers assets -> how EUP differs from normal clothing -> how component IDs map to menu slots -> how to measure streaming memory instead of guessing -> the IP and policy lines you do not cross." },
+ ]}
+>
+ Clothing and EUP packs are some of the most requested additions to a server. They are also some of the easiest to do badly. A bad pack balloons your download size, eats streaming memory, and can put you on the wrong side of asset licensing. **EUP** means Emergency Uniform Pack: police, medical, fire, and other uniform variations for player models. This lesson builds one tiny streamed resource so you can see the mechanism for real, then teaches you how to keep packs fast and clean.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I have a framework server running.",
+ "I can add a resource folder and restart it.",
+ "I understand resources are folders the server loads."
+ ]}
+/>
+
+<Callout variant="danger" title="The IP line you do not cross">
+ Do not stream ripped real-world brands, leaked paid packs, or assets you have no license to use. IP means intellectual property: someone else owns it and you do not have the right to ship it. This is the fastest way to a takedown, a marketplace ban, or worse. Use assets you made yourself, bought with a server license, or that are explicitly free for FiveM use. Keep a written note of where each pack came from. **If you cannot point to a license, do not ship it.**
+</Callout>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+ This lesson builds the structure of an asset resource named `qu_stream_proof`. An empty or renamed placeholder is **not** a valid GTA asset, so it cannot prove streaming. The structural check proves only that the resource starts. The final exercise uses a real asset you are licensed to run and validates it in the client.
+</Callout>
+
+## Build it
+
+<StepGroup>
+ <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+ Inside your server's `resources` folder, create this layout. The `stream/` folder name is not optional. **FiveM scans any folder named exactly `stream/` and auto-registers every asset file inside it.**
+
+ ```text
+resources/qu_stream_proof/
+ fxmanifest.lua
+ server.lua
+ stream/
+ ```
+
+ Leave `stream/` empty for the structural check. When you validate a real pack later, its valid `.ydd`, `.ytd`, `.ymt`, `.ytyp`, or other documented files go here. Renaming an empty text file to `.ytyp` does not create a valid asset and can produce a misleading or broken test.
+ </Step>
+
+ <Step num={2} title="Write fxmanifest.lua" outcome="FiveM knows the resource and registers the streamed type.">
+ The `fxmanifest.lua` is the resource's manifest: the file that tells FiveM what the resource is and what scripts to load. Open it and paste this:
+
+ ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+ ```
+
+ `cerulean` is just the name of the current manifest format version. No `lua54 'yes'` line is needed. When a real prop pack includes a `.ytyp`, copy the pack author's manifest entry, commonly `data_file 'DLC_ITYP_REQUEST' 'stream/name.ytyp'`. Do not add a `data_file` entry for a file that does not exist, and do not invent one for a clothing pack that does not ship a `.ytyp`.
+ </Step>
+
+ <Step num={3} title="Write the proof line" outcome="The resource reports the moment it registers its stream.">
+ Open `server.lua` and paste this. It listens for the resource starting and prints one line confirming the `stream/` folder went live:
+
+ ```lua
+AddEventHandler('onResourceStart', function(resourceName)
+ if resourceName ~= GetCurrentResourceName() then return end
+
+ print('[qu_stream_proof] resource started; validate real assets in the client')
+end)
+ ```
+
+ This print proves only that the server resource loaded. A server-side `onResourceStart` handler cannot prove that a client downloaded or rendered an asset. The `resourceName` check is a guard so the handler reacts only to this resource, not every resource on the server.
+ </Step>
+
+ <Step num={4} title="Start it" outcome="The proof line appears in the server console.">
+ Open `server.cfg` and add this line. `ensure` is the command that starts a resource (and restarts it if it was already running):
+
+ ```text
+ ensure qu_stream_proof
+ ```
+
+ Save, then run this in the txAdmin Live Console (the in-dashboard server terminal):
+
+ ```text
+ restart qu_stream_proof
+ ```
+
+ <ExpectedOutput>
+ [qu_stream_proof] resource started; validate real assets in the client
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={5} title="Measure it in resmon" outcome="Streaming memory becomes a number, not a vibe.">
+ In your own FiveM client connected to the server, open the **F8** console (the in-game developer console you open by pressing F8) and run:
+
+ ```text
+ strmem 1
+ ```
+
+ Only use the streaming diagnostics after adding a **valid, licensed asset**. An empty folder has nothing meaningful to measure. `strmem` is a developer command. On a normal client it is blocked with `Access denied / disabled in production mode`. Relaunch FiveM with the launch arg `set moo 31337` or a non-production update channel (same for `resmon`, `strdbg`, and `strlist`), then reconnect and run `strmem 1`. Use the official client-console reference linked below, and confirm the asset visually in game as well as in the diagnostics.
+ </Step>
+</StepGroup>
+
+## How it works
+
+You restarted the resource and proved its manifest and server script load. You have **not** proved asset streaming yet, because the folder is empty. A real validation needs a valid licensed asset, a clean client download, and an in-game visual or streaming diagnostic. Keep that boundary clear: a server start line is not a client-render proof.
+
+### The stream/ folder is the magic, not a config
+
+Most FiveM features need you to wire something up. You register an event, call a native, or list a file. Streaming is different. There is one rule: **any asset file inside a folder named `stream/` is auto-registered when the resource starts.** You do not list each `.ydd` or `.ytd` in the manifest. FiveM walks the folder for you.
+
+```text
+stream/
+ qu_proof.ytyp
+```
+
+When a client connects, the server sends it the list of streamed files for every started resource. The client downloads them on first join and caches them. This is why a 500 MB clothing pack is felt as a slow first join: every player pulls every byte before they can play. The pack author does not control that cost. You do, by what you choose to put in `stream/`.
+
+There are two kinds of file in that folder. The meshes and textures auto-register with no help: `.ydd` files are drawables (the 3D models) and `.ytd` files are texture dictionaries (the skins). The type definitions are the exception. A `.ytyp` declares new object types and needs the manifest line you wrote.
+
+### Why the data_file line is required for props
+
+```lua
+data_file 'DLC_ITYP_REQUEST' 'stream/qu_proof.ytyp'
+```
+
+A `.ytyp` is a type archetype. It tells the game a new prop or object class exists, with its bounds and its level-of-detail distances. Auto-registration handles the drawables and textures, but the engine will not load a `.ytyp` on its own. **`data_file 'DLC_ITYP_REQUEST'` is the explicit instruction to register the type.** The first argument names the kind of data file the game expects. The second is the path inside your resource. Leave this line out of a prop pack and you get the classic symptom: the resource starts with no error, but the props are invisible or fall through the world, because their type was never requested.
+
+Pure clothing packs (drawables and textures only, no new prop types) often do not need this line. The moment a pack includes accessory props with their own `.ytyp`, it does.
+
+### How EUP differs from a normal clothing swap
+
+EUP is the common name for emergency-service uniform packs, but it is not one universal resource layout. A pack may be a replacement or an add-on clothing collection. It may include drawable and texture files plus metadata such as `.ymt` files. **Install the exact manifest and metadata shipped by the licensed pack.** Do not assume every pack must be renamed `eup-stream` or requires a `.ytyp`. First prove the resource starts, then use the game's drawable and texture counts, or your appearance resource's documented refresh path, to prove the new variations exist.
+
+### How a clothing menu maps slots to your drawables
+
+Your players never type file names. They open a menu (illenium-appearance, qb-clothing, or similar) and pick a number. That menu speaks the game's component model, which you have to understand to wire a pack correctly. Every ped has a fixed set of component slots. Each slot is an integer called a **component ID**:
+
+<Cheatsheet
+ title="GTA ped component IDs"
+ rows={[
+ { cmd: "0", desc: "Head / face" },
+ { cmd: "1", desc: "Mask" },
+ { cmd: "3", desc: "Torso / upper body and arms" },
+ { cmd: "4", desc: "Legs / pants" },
+ { cmd: "6", desc: "Shoes / feet" },
+ { cmd: "8", desc: "Undershirt / accessory base" },
+ { cmd: "11", desc: "Jacket / top (the slot most clothing packs target)" },
+ ]}
+/>
+
+Within a slot, a **drawable** is which model variation you wear (the jacket shape), and a **texture** is which skin sits on that drawable (the color or pattern). So a menu selection is three numbers: component ID, drawable index, texture index. When you add a clothing pack, you are appending new drawable indexes onto one of these slots. The menu's config is where you tell it the new indexes exist. You are mapping slot 11, drawable 42, texture 0 to a label your players can click.
+
+<Callout variant="gotcha" title="Streaming alone does not fill the clothing menu">
+  Putting EUP or clothing files in `stream/` only makes the drawables and textures available to the engine. It does **not** add them to any menu on its own. To let players actually pick the new outfits, you need an appearance or clothing resource installed and configured, for example illenium-appearance or qb-clothing. That resource owns the menu, and you point its config at the new component IDs and drawable indexes the pack added. Without it, the assets stream in but stay invisible to players because nothing exposes them for selection.
+</Callout>
+
+<Checkpoint question="A new EUP pack downloads fine (you see it in resmon) but the uniforms never appear in your clothing menu. The files are streaming. What is the most likely cause?">
+ Streaming bytes is only one stage. Confirm the pack's shipped metadata loaded, the pack targets the ped model you are testing, and the appearance resource supports or refreshes add-on collections. Follow the pack and menu's official install instructions rather than assuming every menu needs a hand-written index list.
+</Checkpoint>
+
+### Measuring instead of guessing
+
+"Keep textures at sane resolutions" is useless advice because it has no number attached. Here is the number. With `strmem 1` running, the streaming overlay (this is resmon, the in-game resource monitor) shows each resource's memory in MB and the total against your streaming budget. A healthy clothing pack is tens of MB, not hundreds. Most bloat is `.ytd` texture dictionaries saved at 2048x2048 or 4096x4096 when 1024x1024 would look identical at gameplay distance. Open a fat pack's textures, downscale the oversized ones, repack, and watch the resmon number drop. **That is the whole optimization loop: change something, restart, read the overlay, compare.** You ship the version with the smaller number that still looks right.
+
+### When you reach for this pattern
+
+The `stream/` folder plus an optional `data_file` line is not just for clothing. It is how you add every custom visual asset to FiveM: vehicles, weapons, map props, MLO interiors, and clothing all ride the same mechanism. Once you can build, start, and measure `qu_stream_proof`, you can reason about any of them, because they are all the same folder doing the same job. The only variation is which file types are inside, and whether any of them need a `data_file` line to register their type.
+
+## If something went wrong
+
+<FailureList
+ items={[
+ { symptom: "strmem or resmon says Access denied", fix: "Those are developer commands, disabled on a normal production client. Relaunch FiveM with launch arg set moo 31337 or a non-production update channel, then reconnect and rerun." },
+ { symptom: "Resource starts but the proof line never prints", fix: "The onResourceStart handler is checking the wrong name, or server.lua is not listed as a server_script in the manifest. Confirm the guard uses GetCurrentResourceName() and that the manifest has server_script 'server.lua'." },
+ { symptom: "Custom clothes or props never appear on the character", fix: "Do not list stream files in the manifest. Any file inside stream/ auto-registers. Confirm the file is actually inside stream/, the folder is spelled exactly stream/, and (for .ytyp props only) the matching data_file 'DLC_ITYP_REQUEST' line is present." },
+ { symptom: "Props from the pack are invisible or fall through the map", fix: "The .ytyp type was never requested. Add data_file 'DLC_ITYP_REQUEST' 'stream/yourfile.ytyp' to the manifest, one line per .ytyp the pack ships." },
+ { symptom: "Clothes appear but are solid white with no textures", fix: "The .ytd texture dictionary is missing from stream/. Put the pack's .ytd file in stream/ alongside its .ydd drawable. Do not list it in the manifest; stream/ registers it." },
+ { symptom: "Pack downloads but no uniforms appear in the menu", fix: "Confirm the pack's metadata loaded, it targets the ped model you are testing, and your appearance resource supports or refreshes add-on collections. Follow both projects' install docs." },
+ { symptom: "Could not load resource after adding an EUP pack", fix: "Usually a broken manifest or too many files. Check fxmanifest.lua for missing commas or a bad data_file path. Very large packs run cleaner split into several smaller resources." },
+ { symptom: "EUP or clothes pack crashes the server on start", fix: "The pack may need a specific GTA game build. Check the pack's docs and set sv_enforceGameBuild to the build it requires." },
+ { symptom: "First join takes forever after adding a pack", fix: "The pack is too big or you stacked several. Read each resource's MB in the strmem overlay, downscale oversized .ytd textures, and cut variants you will never use." },
+ { symptom: "Memory warning or crash under player load", fix: "Streamed asset memory counts against your streaming budget. Trim pack size and texture resolution until the strmem total sits comfortably under the limit." },
+ { symptom: "Got a takedown or marketplace warning", fix: "You streamed unlicensed or ripped assets. Remove them and replace with licensed or free-for-FiveM packs, and document the license for each one." },
+ ]}
+/>
+
+## What you can do now
+
+<Recap
+ items={[
+ "Build the structure of an asset resource and explain why onResourceStart proves only server startup, not client rendering.",
+ "Explain why the stream/ folder auto-registers assets while a .ytyp needs data_file 'DLC_ITYP_REQUEST'.",
+ "Treat EUP as a pack category rather than one universal folder layout, and preserve each pack's shipped manifest and metadata.",
+ "Map a menu selection to a component ID, drawable index, and texture index.",
+ "Read streaming memory in resmon with strmem so pack size is a measured number, not a guess.",
+ "Use only licensed or free-for-FiveM assets and document each one.",
+ ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+ Turn the structure into a real size test. Find a clothing or prop pack you are licensed to use, preserve its documented folder layout, and copy its valid `stream/` contents into `qu_stream_proof/stream/`. If it ships `.ytyp` files, preserve the author's corresponding manifest entries.
+
+ ```lua
+ data_file 'DLC_ITYP_REQUEST' 'stream/pack_props_a.ytyp'
+ data_file 'DLC_ITYP_REQUEST' 'stream/pack_props_b.ytyp'
+ ```
+
+ Restart the resource, then run `strmem 1` in F8 and write down the MB the resource reports. Now open the pack's largest `.ytd` in OpenIV or CodeWalker, find any texture saved above 1024x1024, downscale it, repack, and restart again. Read the overlay a second time. Confirm the MB dropped and the asset still looks right in game. You ran the optimization loop on real numbers: change, restart, measure, compare. That is the difference between shipping a pack and shipping a pack you can defend.
+</Exercise>
+
+<Refs
+ items={[
+ { label: "Cfx.re assets guide · resource stream folder", href: "https://docs.fivem.net/docs/assets-manual/beginner-series/part-4/" },
+ { label: "Cfx.re data-file types", href: "https://docs.fivem.net/docs/game-references/data-files/" },
+ { label: "Cfx.re docs · Resource manifest (data_file)", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+ { label: "Cfx.re client console commands · streaming diagnostics", href: "https://docs.fivem.net/docs/client-manual/console-commands/" },
+ { label: "Cfx.re Platform License Agreement", href: "https://fivem.net/terms" }
+ ]}
+/>
+

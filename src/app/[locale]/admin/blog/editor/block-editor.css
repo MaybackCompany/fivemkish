@@ -1,0 +1,650 @@
+/* Block editor workspace — ported from _blog-design-ref/css/editor.css and the
+   .dock from css/system.css. Every selector is scoped under .blogos and the
+   design tokens (--accent / --panel / --border …) are mapped to the --bos-*
+   tokens defined by the admin shell (admin/blog/blog-os.css). Layout mirrors the
+   design's 3-column editor: rail (264) / canvas / inspector (296). Motion is
+   transform/opacity only, <=200ms, and disabled under prefers-reduced-motion. */
+
+.blogos .ed {
+  display: grid;
+  grid-template-columns: 264px 1fr 296px;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bos-bg);
+}
+
+.blogos .ed-rail {
+  background: var(--bos-panel);
+  border-right: 1px solid var(--bos-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.blogos .ed-inspector {
+  background: var(--bos-panel);
+  border-left: 1px solid var(--bos-border);
+  overflow-y: auto;
+}
+
+.blogos .ed-rail-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--bos-border);
+  flex: none;
+}
+.blogos .ed-rail-tabs button {
+  flex: 1;
+  height: 40px;
+  border: none;
+  background: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bos-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.13s;
+}
+.blogos .ed-rail-tabs button:hover {
+  color: var(--bos-ink);
+}
+.blogos .ed-rail-tabs button[data-active="true"] {
+  color: var(--bos-accent);
+  border-bottom-color: var(--bos-accent);
+}
+.blogos .ed-rail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.blogos .ed-canvas-zone {
+  overflow-y: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.blogos .ed-canvas {
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border);
+  border-radius: 16px;
+  margin: 22px auto 110px;
+  box-shadow: 0 8px 30px -12px oklch(0.2 0.02 268 / 0.18);
+  width: 100%;
+  max-width: 840px;
+  transition: max-width 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+  padding: 56px 64px;
+}
+.blogos .ed-canvas[data-device="tablet"] {
+  max-width: 700px;
+  padding: 44px 48px;
+}
+.blogos .ed-canvas[data-device="mobile"] {
+  max-width: 408px;
+  padding: 32px 24px;
+}
+
+/* canvas title + dek (editable) */
+.blogos .ed-title {
+  width: 100%;
+  border: none;
+  background: none;
+  outline: none;
+  font-family: var(--bos-sans);
+  font-size: 38px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.13;
+  color: var(--bos-ink);
+  resize: none;
+  overflow: hidden;
+}
+.blogos .ed-canvas[data-device="mobile"] .ed-title {
+  font-size: 28px;
+}
+
+/* block wrapper */
+.blogos .ed-block {
+  position: relative;
+  border-radius: 10px;
+  transition: box-shadow 0.14s;
+}
+.blogos .ed-block:hover {
+  box-shadow: 0 0 0 1.5px var(--bos-border);
+}
+.blogos .ed-block[data-selected="true"] {
+  box-shadow: 0 0 0 2px var(--bos-accent);
+}
+.blogos .ed-block .blk-tools {
+  position: absolute;
+  top: -13px;
+  right: 8px;
+  z-index: 5;
+  display: none;
+  gap: 2px;
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border);
+  border-radius: 8px;
+  padding: 2px;
+  box-shadow: 0 8px 30px -12px oklch(0.2 0.02 268 / 0.22);
+}
+.blogos .ed-block:hover .blk-tools,
+.blogos .ed-block[data-selected="true"] .blk-tools {
+  display: flex;
+}
+.blogos .ed-block .blk-tag {
+  position: absolute;
+  top: -13px;
+  left: 8px;
+  z-index: 5;
+  display: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--bos-accent);
+  color: var(--bos-accent-ink);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.blogos .ed-block:hover .blk-tag,
+.blogos .ed-block[data-selected="true"] .blk-tag {
+  display: block;
+}
+.blogos .ed-block.dragover-top::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--bos-accent);
+}
+.blogos .ed-block.dragover-bot::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--bos-accent);
+}
+
+/* block tool buttons */
+.blogos .blk-tool {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bos-ink-2);
+  transition: background 0.12s, color 0.12s;
+}
+.blogos .blk-tool:hover {
+  background: var(--bos-hover);
+  color: var(--bos-ink);
+}
+.blogos .blk-tool.danger:hover {
+  background: var(--bos-bad-soft);
+  color: var(--bos-bad);
+}
+
+/* outline tab */
+.blogos .outline-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--bos-ink-2);
+  transition: background 0.12s;
+}
+.blogos .outline-item:hover {
+  background: var(--bos-hover);
+}
+.blogos .outline-item[data-active="true"] {
+  background: var(--bos-accent-soft);
+  color: var(--bos-accent);
+  font-weight: 600;
+}
+.blogos .outline-item .ol-level {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--bos-faint);
+  flex: none;
+}
+.blogos .outline-item .ol-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blogos .outline-item[data-sub="true"] {
+  padding-left: 18px;
+}
+
+/* blocks tab — library palette */
+.blogos .blocklib-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.blogos .blocklib-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--bos-border);
+  background: var(--bos-panel);
+  padding: 8px 10px;
+  border-radius: 9px;
+  transition: border-color 0.13s, box-shadow 0.13s, transform 0.13s;
+  cursor: pointer;
+}
+.blogos .blocklib-item:hover {
+  border-color: var(--bos-accent);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 268 / 0.06);
+  transform: translateY(-1px);
+}
+.blogos .blocklib-item .ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--bos-accent-softer);
+  color: var(--bos-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.blogos .blocklib-item .nm {
+  font-size: 12px;
+  font-weight: 600;
+  display: block;
+  color: var(--bos-ink);
+}
+.blogos .blocklib-item .ds {
+  font-size: 10.5px;
+  color: var(--bos-muted);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* inspector sections */
+.blogos .insp-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--bos-border-soft);
+}
+.blogos .insp-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--bos-muted);
+  margin-bottom: 10px;
+}
+.blogos .insp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 12.5px;
+}
+.blogos .insp-row > span:first-child {
+  color: var(--bos-ink-2);
+  font-weight: 500;
+}
+
+/* inspector field + form controls */
+.blogos .insp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.blogos .insp-field > label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bos-ink-2);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.blogos .insp-input,
+.blogos .insp-area,
+.blogos .insp-select {
+  width: 100%;
+  border: 1px solid var(--bos-border);
+  background: var(--bos-bg-deep);
+  color: var(--bos-ink);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  font-family: inherit;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.blogos .insp-area {
+  resize: vertical;
+  min-height: 64px;
+  line-height: 1.5;
+}
+.blogos .insp-input.mono {
+  font-family: var(--bos-mono);
+  font-size: 11.5px;
+}
+.blogos .insp-input:focus,
+.blogos .insp-area:focus,
+.blogos .insp-select:focus {
+  outline: none;
+  border-color: var(--bos-accent);
+  box-shadow: 0 0 0 3px var(--bos-accent-soft);
+}
+
+/* segmented control */
+.blogos .seg {
+  display: inline-flex;
+  background: var(--bos-neutral-soft);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.blogos .seg button {
+  border: none;
+  background: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bos-muted);
+  transition: background 0.12s, color 0.12s;
+}
+.blogos .seg button[data-active="true"] {
+  background: var(--bos-panel);
+  color: var(--bos-ink);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 268 / 0.08);
+}
+
+/* toggle switch */
+.blogos .switch {
+  width: 34px;
+  height: 20px;
+  border-radius: 99px;
+  border: none;
+  background: var(--bos-border);
+  position: relative;
+  flex: none;
+  transition: background 0.15s;
+}
+.blogos .switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  background: var(--bos-panel);
+  box-shadow: 0 1px 2px oklch(0.2 0.02 268 / 0.2);
+  transition: transform 0.15s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.blogos .switch[data-on="true"] {
+  background: var(--bos-accent);
+}
+.blogos .switch[data-on="true"]::after {
+  transform: translateX(14px);
+}
+
+/* item-list editor (faq / steps / tiers / etc.) */
+.blogos .insp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blogos .insp-list-item {
+  border: 1px solid var(--bos-border);
+  border-radius: 9px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bos-bg-deep);
+}
+.blogos .insp-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--bos-muted);
+}
+.blogos .insp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--bos-border);
+  background: var(--bos-panel);
+  color: var(--bos-ink-2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.blogos .insp-btn:hover {
+  border-color: var(--bos-accent);
+  color: var(--bos-accent);
+}
+.blogos .insp-tip {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--bos-muted);
+  background: var(--bos-bg-deep);
+  border: 1px solid var(--bos-border-soft);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+/* topbar row above the canvas */
+.blogos .ed-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px 0;
+}
+.blogos .ed-topbar .ed-status {
+  font-size: 12px;
+  color: var(--bos-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.blogos .ed-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: var(--bos-accent);
+  color: var(--bos-accent-ink);
+  border-radius: 9px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background 0.13s, opacity 0.13s;
+}
+.blogos .ed-save-btn:hover {
+  background: var(--bos-accent-strong);
+}
+.blogos .ed-save-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* device toggle / preview button live in the topbar seg */
+.blogos .ed-device {
+  margin-left: auto;
+}
+
+/* bottom dock (quick insert) */
+.blogos .ed-dock-wrap {
+  position: sticky;
+  bottom: 18px;
+  display: flex;
+  justify-content: center;
+  z-index: 50;
+  pointer-events: none;
+}
+.blogos .ed-dock-wrap .dock {
+  pointer-events: auto;
+}
+.blogos .dock {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 7px 9px;
+  background: oklch(from var(--bos-panel) l c h / 0.85);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--bos-border);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px -14px oklch(0.2 0.02 268 / 0.3);
+}
+.blogos .dock button {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bos-ink-2);
+  transition: background 0.14s, transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1.4), color 0.14s;
+  position: relative;
+}
+.blogos .dock button:hover {
+  background: var(--bos-accent-soft);
+  color: var(--bos-accent);
+  transform: translateY(-5px) scale(1.12);
+}
+.blogos .dock button .dock-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bos-ink);
+  color: var(--bos-bg);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.blogos .dock button:hover .dock-tip {
+  opacity: 1;
+}
+
+/* save toast */
+.blogos .ed-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bos-ink);
+  color: var(--bos-bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px -14px oklch(0.2 0.02 268 / 0.4);
+  z-index: 200;
+}
+
+/* empty inspector / outline note */
+.blogos .ed-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 20px;
+  color: var(--bos-muted);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* score ring (outline tab) */
+.blogos .ed-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 99px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--bos-accent) calc(var(--ed-ring) * 1%), var(--bos-border-soft) 0);
+  position: relative;
+}
+.blogos .ed-ring::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 99px;
+  background: var(--bos-panel);
+}
+.blogos .ed-ring > span {
+  position: relative;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bos-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blogos .ed-canvas,
+  .blogos .dock button,
+  .blogos .switch::after {
+    transition: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  .blogos .ed {
+    grid-template-columns: 232px 1fr;
+  }
+  .blogos .ed-inspector {
+    display: none;
+  }
+  .blogos .ed-canvas {
+    padding: 44px 44px;
+  }
+}
+@media (max-width: 960px) {
+  .blogos .ed {
+    grid-template-columns: 1fr;
+  }
+  .blogos .ed-rail {
+    display: none;
+  }
+  .blogos .ed-canvas {
+    padding: 32px 24px;
+    margin: 16px auto 110px;
+  }
+}
+

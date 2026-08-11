@@ -1,0 +1,106 @@
+<LessonHero
+  crumbs="Module 12"
+  title="Performance and reliability basics"
+  meta={[
+    { label: "Module", value: "Module 12" },
+    { label: "Time", value: "~35 min" },
+    { label: "Side", value: "client" },
+    { label: "Template link", value: "Use the starter templates" },
+  ]}
+>
+  You will replace a tight loop with a throttled loop.
+</LessonHero>
+
+## Outcome
+
+You will replace a tight loop with a throttled loop.
+
+<Callout variant="tip" title="Why it matters">
+  Fast loops freeze clients. Shared money changes need concurrency checks.
+</Callout>
+
+## Vocabulary
+
+| Term | Description |
+| --- | --- |
+| Throttle | A delay that limits how often code runs. Example: Wait(1000) runs once per second. |
+| Tight loop | A loop with no meaningful wait. Example: while true do Wait(0) for heavy work. |
+| Race condition | Two actions changing the same value together. Example: two deposits at once. |
+
+## Setup
+
+<Cheatsheet title="Setup"
+  rows={[
+    { cmd: "Resource", desc: "qu_reliable_loop" },
+    { cmd: "Side", desc: "client" },
+    { cmd: "File path", desc: "resources/qu_reliable_loop/client.lua" },
+    { cmd: "Ensure order", desc: "ensure qu_reliable_loop" },
+  ]}
+/>
+
+## Minimal example
+
+```lua
+local MODULE = 'reliable_loop'
+
+CreateThread(function()
+    while true do
+        Wait(1000)
+        print(('[QUIET][%s][tick] one safe check'):format(MODULE))
+    end
+end)
+```
+
+<ExpectedOutput>
+  Expected output:
+
+  [QUIET][reliable_loop][tick] prints once per second.
+</ExpectedOutput>
+
+## Production checklist
+
+1. Confirm the code is on the correct side.
+2. Validate every payload before acting.
+3. Log with `[QUIET][module][action]`.
+4. Add one cleanup or rollback path.
+5. Copy the expected output into your test note.
+
+## Things to try
+
+- Change Wait to 5000.
+- Add a cooldown table.
+- Write one race condition risk.
+
+## Common failure modes
+
+attempt to call a nil value
+
+means a native, export, or helper is unavailable on this side.
+
+No such export GetCoreObject in resource qb-core
+
+means the dependency is missing or ensured late.
+
+attempt to index a nil value
+
+means a table, player object, or entity handle is missing.
+
+SQL error: Table 'qu_reliable_loop' doesn't exist
+
+means the migration did not run.
+
+<FailureList
+  items={[
+    { symptom: "attempt to call a nil value", fix: "a native, export, or helper is unavailable on this side." },
+    { symptom: "No such export GetCoreObject in resource qb-core", fix: "the dependency is missing or ensured late." },
+    { symptom: "attempt to index a nil value", fix: "a table, player object, or entity handle is missing." },
+    { symptom: "SQL error: Table 'qu_reliable_loop' doesn't exist", fix: "the migration did not run." },
+  ]}
+/>
+
+## References
+
+- [FiveM native reference](https://docs.fivem.net/natives/)
+- [FiveM resource manifest reference](https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/)
+- [Quasar templates hub](/school/templates)
+

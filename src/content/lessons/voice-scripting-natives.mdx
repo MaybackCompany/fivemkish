@@ -1,0 +1,298 @@
+<LessonHero
+  title="Voice scripting: proximity, channels, and radio"
+  meta={[
+    { label: "You'll build", value: "A pma-voice integration that reads current proximity state and joins/leaves a radio through supported exports." },
+    { label: "Time", value: "~24 minutes" },
+    { label: "You need", value: "A running server with a voice resource active (pma-voice is the common modern choice) or the built-in mumble system, plus a second player to test with. If voice is not installed yet, do the Voice setup and troubleshooting lesson first." },
+    { label: "You'll learn", value: "pma-voice state and exports -> why direct Mumble overrides conflict -> server channel checks -> the native concepts underneath" },
+  ]}
+>
+  The setup lesson got voice working as config. This lesson integrates with pma-voice through the API it owns. You will read proximity from a state bag and join radio through `setRadioChannel`, then study the lower-level Mumble natives for understanding only.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I have proximity voice working (the Voice setup and troubleshooting lesson is done).",
+    "I can find my server resources folder and restart one resource.",
+    "I can join my own server with a ped and read the F8 console.",
+    "I have a second player or client available to test channels, since voice is hard to test alone."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a supported pma-voice integration in `qu_voice_scripting`. pma-voice's README says other resources must not override its talker/input/output distance natives, so the runnable code uses pma-voice exports and state.
+</Callout>
+
+## The two ways voice travels
+
+Before any code, hold these two models in your head. They are different systems, and almost every voice bug comes from confusing them.
+
+- **Proximity.** Your voice is positional. With pma-voice, configured modes and its cycle control own the distance; `LocalPlayer.state.proximity` reports the current mode, distance, and name.
+- **Radio.** pma-voice layers a push-to-talk radio channel over ordinary proximity. Join with `exports['pma-voice']:setRadioChannel(channel)` and leave with channel `0`. Do not replace pma-voice routing with `MumbleSetVoiceChannel`.
+
+The mental model to lock in: proximity is a *radius*, a channel is a *room*. A radio command does not change anyone's proximity radius. It moves the speaker into a shared room and back out again. Keep those two ideas separate and the natives below stop being a soup of similar names.
+
+<Callout variant="fivem" title="The client requests, the server decides who is allowed">
+  Everything in this lesson runs on the client, because voice routing happens on each player's own game instance. But a real radio is not a free-for-all: which channel a player is allowed onto is a server decision. The pattern in production is always the same. The client asks to join channel 5, the server checks whether this player has a radio item or the right job, and only then does the channel take effect. We build the client half here and call out exactly where the server grant belongs, so you do not ship a radio every player can hijack.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_voice_scripting
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_voice_scripting/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load, and which voice resource must load first.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+
+dependencies { 'pma-voice' }
+    ```
+
+    The `dependencies { 'pma-voice' }` line forces the voice resource to start before this one. The dependency key is `dependencies` with a brace list, not `dependency`. If you run the built-in mumble system without pma-voice, drop that line and depend on nothing. There is no `lua54 'yes'` line here: that directive was deprecated in June 2025 and Lua 5.4 is the only runtime now, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+-- pma-voice owns routing. Use its export instead of overriding Mumble natives.
+local onChannel = false
+local myChannel = 5
+
+RegisterCommand('radio', function()
+    if onChannel then
+        exports['pma-voice']:setRadioChannel(0)
+        onChannel = false
+        print('[qu_voice_scripting] left radio channel ' .. myChannel)
+    else
+        exports['pma-voice']:setRadioChannel(myChannel)
+        onChannel = true
+        print('[qu_voice_scripting] joined radio channel ' .. myChannel)
+    end
+end, false)
+
+-- pma-voice publishes the current mode through the local player's state bag.
+RegisterCommand('proxread', function()
+    local proximity = LocalPlayer.state.proximity
+    if not proximity then
+        print('[qu_voice_scripting] proximity state is not ready')
+        return
+    end
+    print(('[qu_voice_scripting] proximity %s: %.1f m'):format(
+        proximity.mode, proximity.distance
+    ))
+end, false)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console, and a second player confirms the channel.">
+    Open `server.cfg` and add this line below your voice resource so it starts after it:
+
+    ```text
+    ensure qu_voice_scripting
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_voice_scripting
+    ```
+
+    Join the server so your ped exists, then run these tests from the F8 console:
+
+    ```text
+    /proxread then /radio
+    ```
+
+    <ExpectedOutput>
+      [qu_voice_scripting] proximity Normal: 8.0 m
+[qu_voice_scripting] joined radio channel 5
+    </ExpectedOutput>
+
+    Your mode name and distance come from pma-voice configuration, so they may differ. Use pma-voice's configured proximity-cycle key (F11 by default) and run `/proxread` again to watch the state change. A second player on radio channel 5 is needed to test radio audio.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You ran two commands through pma-voice's supported integration surface. The native sections below explain what a voice resource does underneath; they are not extra calls to paste beside pma-voice.
+
+### Under the hood: MumbleSetTalkerProximity
+
+```lua
+local metres = tonumber(args[1])
+if not metres then
+    print('[qu_voice_scripting] pass a distance in metres')
+    return
+end
+
+MumbleSetTalkerProximity(metres + 0.0)
+```
+
+`MumbleSetTalkerProximity(distance)` is the lower-level client native a voice resource uses for its proximity radius. The sample explains the argument, but pma-voice's README explicitly says other resources must not override this native. Configure pma-voice modes and let it own the call.
+
+On a bare Mumble implementation, `tonumber` and a range check are required before passing command input to the native. On pma-voice, do not expose arbitrary metre input; use its configured Whisper, Normal, and Shouting modes.
+
+### Reading pma-voice proximity state
+
+```lua
+local proximity = LocalPlayer.state.proximity
+print(proximity.mode, proximity.distance)
+```
+
+The pma-voice state bag is the supported read side for integrations. `proximity.index`, `proximity.distance`, and `proximity.mode` update when its configured mode changes.
+
+### Joining and leaving pma-voice radio
+
+```lua
+local onChannel = false
+local myChannel = 5
+
+RegisterCommand('radio', function()
+    if onChannel then
+        exports['pma-voice']:setRadioChannel(0)
+        onChannel = false
+        print('[qu_voice_scripting] left voice channel ' .. myChannel)
+    else
+        exports['pma-voice']:setRadioChannel(myChannel)
+        onChannel = true
+        print('[qu_voice_scripting] joined voice channel ' .. myChannel)
+    end
+end, false)
+```
+
+`setRadioChannel` is the supported pma-voice integration. Channel `0` leaves radio. pma-voice handles voice targets, push-to-talk, state, clicks, and optional submixes; a direct Mumble channel call does not reproduce that radio system.
+
+The two variables above the handler are what make this a *toggle*. `onChannel` is a boolean that remembers whether you are currently in the channel, and `myChannel` holds the channel number so the join and the leave agree on the same room. Each time you run `/radio`, the `if onChannel` branch checks that flag: if you are in, it clears the channel and flips the flag to `false`; if you are out, it joins and flips to `true`. Without that remembered state, the command could not know which action to take, and you would need two separate commands to get on and off the radio. This is the same register-now, run-later handler pattern every command uses: the handler holds the toggle logic and runs it each time the word is typed.
+
+You will see `NetworkSetVoiceChannel` and `MumbleSetVoiceChannel` in lower-level or older code. Recognize them, but use the voice resource's documented API when one owns routing.
+
+<Checkpoint question="Two players are on opposite ends of the map. Player A runs /radio, player B runs /radio. Why can they hear each other when proximity would normally silence them?">
+  Because pma-voice puts both clients on radio channel 5 and routes push-to-talk radio audio independently of positional distance. Leaving with `setRadioChannel(0)` removes that radio route while ordinary proximity remains active.
+</Checkpoint>
+
+### Tuning what you hear and capture: the audio distance natives
+
+The proximity native sets how far your voice *carries* to others. A separate pair of natives controls the range over which your client *captures and plays* positional audio, and you reach for them when tuning who a player can hear:
+
+- `MumbleSetAudioInputDistance(distance)` sets the distance, in metres, within which your microphone picks up and transmits to nearby players. It is the capture radius.
+- `MumbleSetAudioOutputDistance(distance)` sets the distance within which your client receives and plays other players' positional voice. It is the listen radius.
+
+These are CLIENT natives that each take one float. They are deliberately not in the runnable build above, and here is the load-bearing reason: if your server runs pma-voice, that resource already owns `MumbleSetTalkerProximity`, `MumbleSetAudioInputDistance`, and `MumbleSetAudioOutputDistance` and reapplies them from its own config. Its README is explicit that you must not override those natives from another script, because doing so fights pma-voice and breaks proximity in ways that are painful to debug. On a server with pma-voice you tune ranges through its config and exports, not by calling these natives yourself. They are here so you can read pma-voice's own code and understand what it is doing, and so you can set them directly on a bare native-mumble server where no resource owns them. Knowing a native exists and knowing who is allowed to call it are two different skills, and voice is the place that distinction bites hardest.
+
+### Submixes: adding a radio effect to channel voice
+
+A channel routes voice, but it does not change how that voice *sounds*. A real radio has a thin, filtered, slightly distorted tone. That effect comes from a **submix**: an audio bus you create once, attach a radio effect to, and then route a speaker's voice through. The build above leaves this out to keep the proof small, but here is the shape of it so you can read it in production code:
+
+```lua
+-- Create the submix once, attach the built-in radio effect, route output.
+local radioSubmix = CreateAudioSubmix('Radio')
+SetAudioSubmixEffectRadioFx(radioSubmix, 0)
+SetAudioSubmixEffectParamInt(radioSubmix, 0, GetHashKey('default'), 1)
+SetAudioSubmixOutputVolumes(radioSubmix, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+
+-- Later, route one player's voice through that submix by their server id.
+MumbleSetSubmixForServerId(serverId, radioSubmix)
+
+-- Reset to no effect with -1 when they stop transmitting on the radio.
+MumbleSetSubmixForServerId(serverId, -1)
+```
+
+`CreateAudioSubmix(name)` makes the bus and returns its index. `SetAudioSubmixEffectRadioFx` attaches the game's built-in radio distortion to effect slot `0`, and `SetAudioSubmixEffectParamInt` tunes that effect. `MumbleSetSubmixForServerId(serverId, submix)` is the native that actually routes a specific player's incoming voice, identified by their **server id**, through the submix, so their channel voice gains the radio crackle. Passing `-1` as the submix resets that player to clean audio. Note that submix effects require native audio to be enabled, which is why pma-voice gates its submix behind the `voice_enableSubmix` convar and native audio mode. The effect is per listener and per speaker: you set it on the server id of whoever is talking, so only their voice gets the treatment.
+
+### When you reach for each piece
+
+Voice scripting is one of those areas where the same three or four natives cover almost everything players ask for. Here is the map from feature to native:
+
+- **A pma-voice radio integration.** Use `setRadioChannel` or the server `setPlayerRadio` export, plus `addChannelCheck` for server-side access rules. Let pma-voice own targets and submixes.
+- **A whisper or shout mechanic.** Cycling between a small, medium, and large `MumbleSetTalkerProximity` value is exactly what the proximity modes in a voice resource do. You are just resizing the radius.
+- **A phone call.** Two players on a private channel nobody else is on. Same channel natives as the radio, with a server that pairs exactly two participants on a unique channel number.
+- **A megaphone or PA.** A temporary jump to a wide `MumbleSetTalkerProximity` so a positional voice reaches a whole plaza, then back to normal when released.
+
+In all four, the client requests and the server grants. Your `/radio` command is the client request. In production you would not let the client pick its own channel number; you would trigger a server event, let the server validate the player owns a radio and decide the channel, and have the server tell the client which channel to join. The native call stays on the client because voice routing is per client, but the *decision* lives on the server.
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "/proxread prints 'proximity state is not ready' or errors on proximity.mode", fix: "LocalPlayer.state.proximity is nil until pma-voice has published it. Keep the if not proximity guard before reading proximity.mode, join the server so your ped exists, and cycle the proximity mode once so pma-voice populates the state bag." },
+    { symptom: "/radio joins but you still cannot hear the other player across the map", fix: "Both players must be on the SAME channel number. Confirm myChannel is identical on both clients and that both actually ran /radio. A channel only links members of that exact channel." },
+    { symptom: "Proximity changes briefly then snaps back to the old range", fix: "pma-voice owns MumbleSetTalkerProximity and reapplies it from its config, so your direct call gets overwritten. On a pma-voice server set ranges through its config and exports, not by calling the native yourself." },
+    { symptom: "MumbleSetSubmixForServerId runs but voice has no radio effect", fix: "Submix effects require native audio. Enable native audio (voice_useNativeAudio on pma-voice) and confirm the submix was created with CreateAudioSubmix before you route a server id through it." },
+    { symptom: "Resource errors with 'Failed to load script' or starts before voice is ready", fix: "The dependencies key forces load order. Use dependencies { 'pma-voice' } in fxmanifest.lua (brace list, key is dependencies not dependency) so the voice resource starts first." },
+    { symptom: "Any player can put themselves on the staff radio channel", fix: "Register a pma-voice server channel check or call its server setPlayerRadio export only after validating job/item access. A client export call alone is not authorization." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Read pma-voice proximity mode, name, and distance from LocalPlayer.state.proximity.",
+    "Explain why integrations must not override the Mumble distance natives owned by pma-voice.",
+    "Join and leave pma-voice radio with setRadioChannel(channel) and setRadioChannel(0).",
+    "Name what MumbleSetAudioInputDistance and MumbleSetAudioOutputDistance do, and why you do not call them yourself when pma-voice is running.",
+    "Describe how a submix (CreateAudioSubmix plus MumbleSetSubmixForServerId) adds a radio effect to channel voice, and that it requires native audio.",
+    "Say why the channel decision belongs on the server even though the native runs on the client.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Right now any player can join channel 5 by typing `/radio`, which means anyone can sit on what should be a staff or police frequency. Move the decision to the server, where it belongs. Have the client ask, and the server grant.
+
+  Client side, change `/radio` so it requests access instead of setting a channel itself:
+
+  ```lua
+  RegisterCommand('radio', function()
+      TriggerServerEvent('qu_voice_scripting:requestChannel')
+  end, false)
+
+  ```
+
+  Add a `server.lua` (and a `server_script 'server.lua'` line to the manifest) that decides who is allowed on the channel. Use `source` to identify the player, since `source` is only valid inside a server-side net event handler:
+
+  ```lua
+  RegisterNetEvent('qu_voice_scripting:requestChannel', function()
+      local src = source
+      -- Replace this with your real check: a job, an item, or an ace permission.
+      local allowed = true
+      local channel = allowed and 5 or 0
+      exports['pma-voice']:setPlayerRadio(src, channel)
+  end)
+  ```
+
+  Restart the resource, run `/radio`, and inspect `Player(source).state.radioChannel` on the server. Replace `allowed = true` with a real server-held job, item, or ACE check before treating this as shippable.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "Cfx.re docs · Voice (mumble) natives", href: "https://docs.fivem.net/natives/#voicechat" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "pma-voice repository and integration API", href: "https://github.com/AvarianKnight/pma-voice" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

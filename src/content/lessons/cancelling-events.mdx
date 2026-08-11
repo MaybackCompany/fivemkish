@@ -1,0 +1,253 @@
+<LessonHero
+  title="Cancelling events: CancelEvent() &amp; WasEventCanceled()"
+  meta={[
+    { label: "You'll learn", value: "What CancelEvent() flags, why other handlers still run, how the caller checks cancellation, and the playerConnecting rejection pattern" },
+    { label: "Time", value: "~12 minutes" },
+    { label: "Prereqs", value: <><a href="/lessons/trigger-event">TriggerEvent</a> and <a href="/lessons/trigger-server-client-event">TriggerServerEvent / TriggerClientEvent</a></> },
+    { label: "Outcome", value: "You can cancel an event from a handler, detect cancellation downstream, and pick the right tool between cancel, return, and defer" },
+  ]}
+>
+  Sometimes a handler needs to veto an engine action or report that an event was rejected. `CancelEvent()` sets that signal, but it does not stop other handlers from running. `WasEventCanceled()` or Lua's `TriggerEvent` return value lets the code that triggered a local event inspect the result.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a `CancelEvent` and `WasEventCanceled` handler chain as a working server-only FiveM resource named `qu_cancelling_events`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes the chain apart line by line so you know why a cancelled event still runs its second handler.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_cancelling_events
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_cancelling_events/
+  fxmanifest.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `server.lua` and paste this. Two handlers listen for the same event, and a command fires it so you can watch the chain run:
+
+    ```lua
+AddEventHandler('qu_cancelling_events:check', function(name)
+    print('[qu_cancelling_events] first handler checked ' .. name)
+    if name == 'blocked' then
+        CancelEvent()
+        print('[qu_cancelling_events] event cancelled')
+    end
+end)
+
+AddEventHandler('qu_cancelling_events:check', function(name)
+    print('[qu_cancelling_events] second handler still ran for ' .. name)
+end)
+
+RegisterCommand('canceltest', function(_, args)
+    local name = args[1] or 'allowed'
+    print('[qu_cancelling_events] --- firing check for ' .. name .. ' ---')
+    TriggerEvent('qu_cancelling_events:check', name)
+    print('[qu_cancelling_events] caller saw cancelled = ' .. tostring(WasEventCanceled()))
+end, true)
+-- The final `true` is the "restricted" flag: it locks this command behind the
+-- command.canceltest ACE permission. The server console (txAdmin Live Console
+-- or the FXServer window) always has permission, so run `canceltest` THERE,
+-- not from in-game chat, where a normal player would be silently denied.
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the server console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_cancelling_events
+    ```
+
+    Save, then type this into the server console (the txAdmin Live Console, or the FXServer.exe window if you launched it directly):
+
+    ```text
+    restart qu_cancelling_events
+    ```
+
+    Run the blocked case first:
+
+    ```text
+    canceltest blocked
+    ```
+
+    <ExpectedOutput>
+      [qu_cancelling_events] --- firing check for blocked ---
+[qu_cancelling_events] first handler checked blocked
+[qu_cancelling_events] event cancelled
+[qu_cancelling_events] second handler still ran for blocked
+[qu_cancelling_events] caller saw cancelled = true
+    </ExpectedOutput>
+
+    Then run the allowed case:
+
+    ```text
+    canceltest open
+    ```
+
+    <ExpectedOutput>
+[qu_cancelling_events] --- firing check for open ---
+[qu_cancelling_events] first handler checked open
+[qu_cancelling_events] second handler still ran for open
+[qu_cancelling_events] caller saw cancelled = false
+    </ExpectedOutput>
+
+    The two handler lines may appear in a different order. The official contract is that cancellation does not prevent other handlers from running; do not depend on registration order. The caller's final cancellation result is the assertion that matters.
+  </Step>
+</StepGroup>
+
+## How it works
+
+Read the blocked output again. You called `CancelEvent()` in one handler, yet the other handler still ran. That is the whole lesson.
+
+### CancelEvent() raises a flag, it does not stop the chain
+
+`CancelEvent()` does not stop other handlers. It records that this event was cancelled so the code that triggered it, or the engine for a built-in event, can read that outcome afterward.
+
+Here is the sequence for `canceltest blocked`:
+
+- The command prints `--- firing check ---` and calls `TriggerEvent`.
+- The first handler sees `name == 'blocked'`, calls `CancelEvent()`, and prints `event cancelled`.
+- The second handler still runs and prints its line.
+- After `TriggerEvent` returns, the command calls `WasEventCanceled()` and prints `true`.
+
+The second handler runs even though the event was cancelled. Do not depend on the order the handlers run in; the docs do not promise one.
+
+### WasEventCanceled() is the caller's check
+
+Call `WasEventCanceled()` right after `TriggerEvent` returns. It tells you whether any handler cancelled that dispatch. In Lua, `TriggerEvent` returns the same result, so this is equivalent:
+
+```lua
+local canceled = TriggerEvent('qu_cancelling_events:check', name)
+print('cancelled = ' .. tostring(canceled))
+```
+
+`WasEventCanceled()` only works for local events. Do not build a security check out of one handler reading what another did; keep the protected action and its validation together.
+
+<Checkpoint question="You add a third handler to qu_cancelling_events:check that prints 'third handler ran'. Will it run when another handler cancels the event?">
+  Yes. `CancelEvent()` does not stop the other handlers. After they all finish, the caller still sees `WasEventCanceled()` return `true`.
+</Checkpoint>
+
+### Cancellation is local: it does not cross the network
+
+`CancelEvent()` and `WasEventCanceled()` only work on the side where the event is running. They do not cross the client and server boundary. This is why the lesson is built server-only.
+
+You cannot cancel a client event from the server, and you cannot block a `TriggerServerEvent` by cancelling it on the server. By the time your server handler runs, the message has already arrived; cancelling only affects the rest of the server-side chain. To refuse what a client asked for, do not cancel - just keep the action and its authority on the server.
+
+### The pattern that matters: vetoing playerConnecting
+
+The toy chain teaches the mechanics. Here is the real use. `playerConnecting` is a built-in server event that fires while a player is still on the loading screen, before they are in the world. Cancel it and the join is refused. This is how ban systems and allowlists kick a player before any other resource sees them.
+
+```lua
+AddEventHandler('playerConnecting', function(name, setKickReason, deferrals)
+    local src = source
+    local license
+
+    for _, id in ipairs(GetPlayerIdentifiers(src)) do
+        if id:find('license:') then
+            license = id
+            break
+        end
+    end
+
+    if BANNED_LICENSES[license] then
+        CancelEvent()
+        setKickReason('You are banned from this server.')
+    end
+end)
+```
+
+<Callout variant="warn" title="Which identifier to ban on">
+  This example matches on `license:` because it is platform-independent and easy to read. Be aware the `license` id can change if the player switches their Rockstar / Social Club account, so it is not a perfect ban key. For real ban lists Cfx recommends the `fivem` identifier (the player's Cfx.re user id). No single identifier is guaranteed always-present or unspoofable, so production ban systems usually store several.
+</Callout>
+
+This is the same flag you just built, read by the engine instead of by your own code. `playerConnecting` runs a handler chain; after it finishes the engine checks `WasEventCanceled()`, and if any handler raised the flag the connection is refused. `CancelEvent()` raises it, and `setKickReason` is the function FiveM hands you to set the message the player sees.
+
+The third argument, `deferrals`, lets you hold the player on the loading screen while you run a slow check such as a database lookup before deciding:
+
+- `deferrals.defer()` starts it (then wait one tick).
+- `deferrals.update('message')` shows progress.
+- `deferrals.done()` admits the player, `deferrals.done('reason')` rejects them.
+
+### When you reach for each tool
+
+You now have three different ways to stop work, and they are not interchangeable:
+
+- **CancelEvent()** when you are one handler in a chain for an event the engine or other resources also listen to, and you want to veto the shared outcome. `playerConnecting` and other built-in cancellable events are the real targets.
+- **return** when you only want to exit your own handler early. It stops your code and nothing else.
+- **deferrals** when you need to pause `playerConnecting` to run an async check before you decide. Cancel is instant; deferrals buy you time.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Resource qu_cancelling_events does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name." },
+    { symptom: "Could not load resource qu_cancelling_events", fix: "Open fxmanifest.lua and fix the first quote, brace, or file name error the console reports." },
+    { symptom: "The command does not print", fix: "Run restart qu_cancelling_events, then run canceltest in the txAdmin Live Console. This resource is server-only, so there is nothing in F8 to read." },
+    { symptom: "Second handler runs even on canceltest blocked", fix: "That is correct behaviour, not a bug. CancelEvent only raises a flag, it does not stop the chain." },
+    { symptom: "Caller always prints cancelled = false", fix: "Call WasEventCanceled right after TriggerEvent returns, and make sure a handler actually calls CancelEvent for that input. The flag is read after the whole chain finishes, not during it." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain that CancelEvent() raises a flag and does not stop the handler chain, so the other handlers still run.",
+    "Call WasEventCanceled() right after TriggerEvent returns to read whether the dispatch was cancelled, knowing it only works for local events.",
+    "Cancel playerConnecting with setKickReason to reject a banned player before any other resource sees the join.",
+    "Say why CancelEvent() is local to one side and cannot stop a client event from the server, choosing return or server authority instead.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Prove the flag with your own hands, then wire the real thing.
+
+  First, add a third handler to `qu_cancelling_events:check` that prints `[qu_cancelling_events] third handler ran`. Restart, run `canceltest blocked`, and confirm the third line still prints even though the event was cancelled, and the caller still ends on `cancelled = true`. That is the whole point: cancelling does not stop the chain, and the caller reads the flag once at the end.
+
+  Then convert the toy into the production pattern: add a second file `connect.lua`, register it as a `server_script` in the manifest, and write a `playerConnecting` handler that calls `CancelEvent()` and `setKickReason('blocked for testing')` when the connecting player's name contains the word `test`. Connect with a test name and confirm you are kicked with your message instead of spawning.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM events & CancelEvent reference", href: "https://docs.fivem.net/docs/scripting-reference/events/" },
+    { label: "playerConnecting and deferrals", href: "https://docs.fivem.net/docs/scripting-reference/events/list/playerConnecting/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" }
+  ]}
+/>
+

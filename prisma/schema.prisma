@@ -1,0 +1,986 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ─── Auth Models ───────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  discordId     String?   @unique
+  username      String    @default("")
+  displayName   String    @default("")
+  avatar        String?
+  role          String    @default("member") // "admin" | "member"
+  permissionLevel Int     @default(0) // computed from Discord roles (0-5)
+  discordRolesJson String @default("[]") @db.Text // JSON array of Discord role IDs
+  passwordHash  String?
+  emailVerifiedAt DateTime?
+  disabledAt    DateTime?
+  disabledReason String?  @db.Text
+  // Community mute: posting/commenting blocked until this moment (admin-set).
+  communityMutedUntil DateTime?
+  lastLoginAt   DateTime?
+  selectedPath  String?  // "server_owner" | "developer" | "entrepreneur"
+  ninetyDayGoal String?  // user-stated 90-day outcome captured in onboarding
+  onboardingCompletedAt DateTime? // set when the member finishes the onboarding wizard; gates re-runs + the dashboard redirect
+  discordRolesClaimed Boolean @default(false) // true once user has claimed roles via the Skool app
+  discordRolesClaimedAt DateTime? // timestamp of the first successful claim
+  lastActiveAt  DateTime? // updated on key actions, for inactivity detection
+  emailOptOut   Boolean   @default(false) // opt out of non-transactional emails
+  unsubscribeToken String? // cryptographically random token for unsubscribe links
+  isLifetime    Boolean   @default(false) // lifetime access — bypass subscription checks
+
+  bonusSeats        Int     @default(0)     // admin-granted extra team seats on top of plan seats
+
+  // i18n / geo
+  preferredLocale   String? // e.g. "en", "fr", "es", "ar" — persisted from cookie
+  preferredCurrency String? // e.g. "USD", "EUR", "PLN" — persisted from cookie
+  detectedCountry   String? // ISO 3166-1 alpha-2 (last-seen), used for reconciliation
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  authEvents     AuthEvent[] @relation("AuthEventsForUser")
+  authEventsAuthored AuthEvent[] @relation("AuthEventsByActor")
+  progress      LessonProgress[]
+  eventsCreated Event[]          @relation("EventCreator")
+  eventRsvps    EventRsvp[]      @relation("EventRsvps")
+
+  // Community
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+
+  notifications Notification[]
+
+  // Billing
+  stripeCustomerId    String?   @unique
+  subscriptions       Subscription[]
+  purchases           Purchase[]
+  serviceTickets      ServiceTicket[]
+
+  // Onboarding / Path
+  milestoneProgress   UserMilestoneProgress[]
+  activationProgress  UserActivationProgress[]
+
+  // Feedback & Retention
+  feedback            UserFeedback[]
+  testimonials        Testimonial[]
+  emailLogs           EmailLog[]
+
+  // Referrals
+  referralsMade       Referral[] @relation("ReferralsMade")
+  referredBy          Referral?  @relation("ReferredBy")
+  payoutEmail         String?    // affiliate payout destination (PayPal / bank contact)
+  affiliatePayoutRequests AffiliatePayoutRequest[] @relation("AffiliatePayoutRequests")
+
+  // Admin CRM
+  adminNotes          AdminNote[]
+  healthScore         Int?       // 0-100, computed from engagement signals
+  lastHealthCalc      DateTime?
+
+  // Intake & Roadmap
+  intakeResponses     IntakeResponse[]
+  roadmaps            PersonalizedRoadmap[]
+  calBookings         CalBooking[]
+
+  // AI Chat
+  chatSessions        ChatSession[]
+  chatFeedback        ChatFeedback[]
+  customerProfile     CustomerProfile?
+  teamOwnerships      TeamMembership[] @relation("TeamOwner")
+  teamMemberOf        TeamMembership[] @relation("TeamMember")
+  seatInvites         SeatInvitation[] @relation("SeatInvitesByOwner")
+  savedLessons        SavedLesson[]
+  activityLogs        ActivityLog[] @relation("ActivitySubject")
+  activityActed       ActivityLog[] @relation("ActivityActor")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String? @db.Text
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  revokedAt    DateTime?
+  ipAddress    String?
+  userAgent    String?  @db.Text
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  type       String   @default("email")
+  createdAt  DateTime @default(now())
+
+  @@unique([identifier, token])
+  @@index([identifier, type])
+}
+
+model AuthEvent {
+  id           String   @id @default(cuid())
+  userId       String?
+  actorUserId  String?
+  type         String
+  ipAddress    String?
+  userAgent    String?  @db.Text
+  metadataJson String   @default("{}") @db.Text
+  createdAt    DateTime @default(now())
+
+  user      User? @relation("AuthEventsForUser", fields: [userId], references: [id], onDelete: SetNull)
+  actorUser User? @relation("AuthEventsByActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([type, createdAt])
+}
+
+// ─── Classroom Models ──────────────────────────────────────
+
+model Course {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String   @default("") @db.Text
+  coverImage      String?
+  permissionLevel Int      @default(1) // 1=free, 2-5=paid Discord roles
+  position        Int      @default(0)
+  published       Boolean  @default(false)
+  kind            String   @default("video") // "video" (Classroom) | "written" (Library, QU path content)
+  category        String   @default("") // catalog filter pill, exactly one of: Server Setup | Lua | Script Builds | UI & Design | Security | Mapping | Business
+  level           String   @default("") // difficulty badge: Beginner | Intermediate | Advanced | All levels
+  tags            String   @default("[]") // JSON array of TOPIC tag strings only (no professors, no levels), e.g. ["Lua","NUI"]
+  instructor      String   @default("") // primary instructor byline, e.g. "Cruze" (locked 2026-07-24; mixed-instructor courses show primary)
+  badge           String   @default("") // ribbon label on catalog cards, e.g. "NEW" | "POPULAR"; empty = none
+  durationSeconds Int      @default(0) // optional authored duration; 0 = sum lesson durations
+
+  // SEO & Social
+  metaTitle       String?  // overrides title for <title> tag
+  metaDescription String?  @db.Text  // overrides description for <meta description>
+  metaKeywords    String?  // comma-separated keywords
+  canonicalUrl    String?  // canonical URL override
+  ogImage         String?  // Open Graph image (social share)
+  indexable       Boolean  @default(true) // allow search engine indexing
+  hidden          Boolean  @default(false) // hide from nav but accessible by URL
+  // Classroom Forge (Phase 5) soft-archive: null = active; set = archived
+  // (hidden from catalog + admin lists, restorable). Distinct from `published`.
+  archivedAt      DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  modules      Module[]
+  accessGrants AccessGrant[]
+}
+
+// Curated tools registry: AI + FiveM/dev/Tebex tools surfaced on the Tools
+// hub and inside the Library, grouped by audience. Admin-editable.
+//
+// `kind` unifies every member-facing tool source into this one model:
+//   TOOL     — an external product/utility (the default; click-through to `url`)
+//   DOWNLOAD — a downloadable starter asset (Lua templates in public/templates);
+//              the file lives at `downloadUrl`
+//   LINK     — a curated documentation / reference link (opens in a new tab)
+enum ToolKind {
+  TOOL
+  DOWNLOAD
+  LINK
+}
+
+model Tool {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("") @db.Text
+  url         String
+  kind        ToolKind @default(TOOL)
+  downloadUrl String?  // set when kind = DOWNLOAD: path/URL of the downloadable asset
+  audience    String   @default("server_owner") // "server_owner" | "tebex" | "developer" | "ai"
+  category    String   @default("") // optional grouping label within an audience
+  iconKey     String?  // lucide icon name or brand logo key
+  position    Int      @default(0)
+  featured    Boolean  @default(false)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([audience, position])
+  @@index([kind])
+}
+
+model Module {
+  id        String   @id @default(cuid())
+  courseId   String
+  title     String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([courseId])
+}
+
+model Lesson {
+  id              String   @id @default(cuid())
+  moduleId        String
+  title           String
+  slug            String?  // optional stable source slug (e.g. QU lesson slug) for deep-linking ?lesson=<slug>
+  position        Int      @default(0)
+  published       Boolean  @default(true) // existing lessons stay live; newly authored lessons are explicitly created as drafts
+  kind            String   @default("video") // authoring type: "video" (video+SOP+attachments) | "reference" (links to other lessons/videos/resources) | "written" (QU rich blocks)
+  contentType     String   @default("video") // player type: "video" | "embed" | "text" | "pdf" | "quiz" | "code"
+  videoUrl        String?  // YouTube or Loom URL
+  embedUrl        String?  // website embed URL
+  richText        String   @default("") @db.LongText // HTML/markdown content with code snippets
+  transcript      String   @default("") @db.LongText // video transcript text
+  attachmentsJson String   @default("[]") @db.Text // JSON array of {name, url, size}
+  linkedCourseSlugs String @default("[]") @db.Text // JSON array of course slugs
+  blocksJson      String   @default("[]") @db.LongText // JSON array of content blocks [{type,data}]
+  transcriptsJson String   @default("") @db.LongText // multi-lang timestamped transcript {"EN":[{t,text}],...} (VTT/SRT import); empty = adapt legacy `transcript`
+  quizJson        String   @default("") @db.LongText // {passThreshold, questions:[{id,q,choices,correct}]}; empty = no quiz tab
+  thumbnail       String?  // custom thumbnail URL (overrides auto-detected from video)
+  videoAssetId    String?  // R2-backed MediaAsset id for a local MP4/webm (Phase 4); null = external videoUrl/embedUrl only
+  pdfUrl          String?  // R2 media route or public URL of an attached PDF (Phase 4); null = no pdf panel
+  codeLanguage    String   @default("lua") // syntax label for contentType="code"
+  codeContent     String   @default("") @db.LongText // copyable code lesson body
+  durationSeconds Int?     // lesson runtime in seconds (catalog/sidebar "12m" label); null = unknown
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+  savedBy  SavedLesson[]
+
+  @@index([moduleId])
+  @@index([slug])
+}
+
+model LessonProgress {
+  id         String   @id @default(cuid())
+  userId     String
+  lessonId   String
+  completed  Boolean  @default(false)
+  completedAt DateTime?
+  lastViewedAt DateTime?
+  quizBestScore Int?    // best correct-count on this lesson's quiz; null = not attempted
+  quizAttempts  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@index([userId, lastViewedAt])
+}
+
+// R2-backed media assets for the classroom (Phase 4 media pipeline). One row per
+// uploaded object in Cloudflare R2 (video/pdf/image). uploadedById is a plain
+// String (admin user id) with NO User relation to keep the footprint minimal.
+model MediaAsset {
+  id           String   @id @default(cuid())
+  kind         String // "video" | "pdf" | "image"
+  fileKey      String   @unique // R2 object key in the PRIVATE classroom bucket, e.g. classroom/video/<uuid>.mp4
+  publicUrl    String // EMPTY ("") for private classroom media — never a guessable public URL; served only via presigned GET after canAccessCourse
+  isPublic     Boolean  @default(false) // false = private (course-gated); true = explicitly servable without a course reference
+  mimeType     String
+  sizeBytes    Int
+  sha256       String? // optional client-supplied content hash (dedup / integrity)
+  originalName String? // original filename at upload time (display only)
+  uploadedById String // admin user id; no relation on purpose
+  ownerLessonId String? // draft ownership for abandoned-upload cleanup; no FK so hard lesson deletes stay simple
+  createdAt    DateTime @default(now())
+
+  @@index([kind])
+  @@index([sha256])
+  @@index([ownerLessonId])
+}
+
+// Classroom Forge (Phase 5) admin content-action audit trail. One row per
+// Kishi-gated mutation (course/module/lesson CRUD, reorder, publish, archive,
+// quiz). actorId = the app User id that performed the action; metaJson = small
+// JSON context. Loose scalars (no relations) to keep the footprint minimal.
+model ClassroomAudit {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  metaJson   String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ─── Community Models ────────────────────────────────────────
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  emoji       String   @default("💬")
+  description String   @default("") @db.Text
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  posts Post[]
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  title       String
+  content     String   @default("") @db.Text // Rich text HTML (Tiptap output)
+  contentJson String   @default("{}") @db.Text // Tiptap JSON for re-editing
+  isPinned    Boolean  @default(false)
+  isLocked    Boolean  @default(false) // Prevent new comments
+  isSolved    Boolean  @default(false) // For help posts
+  postType    String   @default("discussion") // "discussion" | "question" | "showcase" | "resource" | "event"
+  eventId     String?  @unique // set when this post is the auto-pinned mirror of a calendar Event
+  attachmentsJson String @default("[]") @db.Text // JSON array of {name, url, size, type}
+  thumbnailUrl    String?
+  likeCount   Int      @default(0) // Denormalized for performance
+  commentCount Int     @default(0) // Denormalized for performance
+  lastActivityAt DateTime @default(now()) // Bumped on new comment
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  comments Comment[]
+  likes    Like[]    @relation("PostLikes")
+
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([lastActivityAt])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?  // null = top-level, set = reply (max 2 levels)
+  parent    Comment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  content   String   @default("") @db.Text
+  likeCount Int      @default(0) // Denormalized
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  likes Like[] @relation("CommentLikes")
+
+  @@index([postId])
+  @@index([authorId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String?
+  post      Post?    @relation("PostLikes", fields: [postId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   Comment? @relation("CommentLikes", fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+}
+
+// ─── Notification Models ─────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // "like" | "comment" | "reply" | "level_up" | "event_reminder" | "admin"
+  title     String
+  body      String   @default("") @db.Text
+  actionUrl String?  // Where to navigate on click
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+}
+
+// ─── Billing Models ─────────────────────────────────────────
+
+model SubscriptionTier {
+  id                    String   @id @default(cuid())
+  name                  String   // "Archive", "Builder", "Elite", "Enterprise"
+  slug                  String   @unique
+  description           String   @default("") @db.Text
+  nameI18nJson          String   @default("{}") @db.Text // JSON map: { "fr": "...", "es": "...", ... } — fallback to `name`
+  descriptionI18nJson   String   @default("{}") @db.Text // JSON map locale -> translated description
+  featuresI18nJson      String   @default("{}") @db.Text // JSON map locale -> translated string[]
+  price                 Int      // Monthly price in cents
+  yearlyPrice           Int?     // Yearly price in cents
+  quarterlyPrice        Int?     // Quarterly price in cents
+  lifetimePrice         Int?     // Lifetime one-time price in cents
+  stripePriceId         String?  // Stripe monthly Price ID
+  stripeYearlyPriceId   String?  // Stripe yearly P…9680 tokens truncated…
+  expiresAt DateTime?
+  updatedAt DateTime  @updatedAt
+}
+
+model Cohort {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  title            String
+  subtitle         String    @default("")
+  productId        String    @unique
+  product          Product   @relation(fields: [productId], references: [id])
+  startsAt         DateTime
+  endsAt           DateTime
+  seats            Int       @default(15)
+  // Members-first sales window: before this moment only active members
+  // (permissionLevel > 0) can buy; others join the waitlist.
+  membersOnlyUntil DateTime?
+  status           String    @default("open") // announced|open|full|running|done
+  weeksJson        String    @default("[]") @db.Text // [{week,title,detail}]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status])
+}
+
+// Blog OS settings singleton (id "default"): identity + SEO templates the
+// public blog and admin read instead of hardcoded strings.
+model BlogSettings {
+  id                  String   @id @default("default")
+  blogName            String   @default("FiveM Coach Blog")
+  blogSubtitle        String   @default("Guides, audits, and growth systems for FiveM builders.")
+  defaultAuthor       String   @default("Quasar Team")
+  titleTemplate       String   @default("%s | FiveM Coach by Quasar")
+  descriptionTemplate String   @default("") @db.Text
+  defaultOgImage      String   @default("")
+  webhookUrl          String   @default("") // POSTed on new lead, optional CRM hook
+  updatedAt           DateTime @updatedAt
+}
+
+model BlogArticle {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  title           String
+  metaTitle       String    @default("")
+  metaDescription String    @default("") @db.Text
+  excerpt         String    @default("") @db.Text
+  canonicalUrl    String    @default("")
+  noindex         Boolean   @default(false)
+
+  authorName      String    @default("")
+  authorRole      String    @default("")
+  reviewerName    String    @default("")
+  reviewerRole    String    @default("")
+
+  category        String    @default("")
+  cluster         String    @default("") // e.g. setup|frameworks|optimization|monetization|growth|scripts|ai
+  pillarPath      String    @default("") // parent pillar URL, e.g. /learn/fivem-server-optimization/
+  funnelStage     String    @default("tofu") // tofu|mofu|bofu
+  targetQueryTheme String   @default("") @db.Text
+  primaryCta      String    @default("") // key into CTA registry
+  secondaryCta    String    @default("")
+  stickyCtaMode   String    @default("plans") // plans | custom | off
+  stickyCtaLabel  String    @default("")
+  stickyCtaHref   String    @default("")
+
+  heroImage       String    @default("")
+  ogImage         String    @default("")
+  videoUrl        String    @default("")
+  readingTime     Int       @default(5)
+
+  // Markdown sections (rendered in the article template in this order)
+  quickAnswer     String    @default("") @db.Text // the real answer near the top
+  bodyMd          String    @default("") @db.Text // main guide content
+  checklistMd     String    @default("") @db.Text // required checklist
+  tableMd         String    @default("") @db.Text // required table/structured comparison
+  commonMistakesMd String   @default("") @db.Text // required mistakes section
+  quasarOpinionMd String    @default("") @db.Text // required original Quasar opinion
+  faqJson         String    @default("[]") @db.Text // [{q,a}]
+  sourcesJson     String    @default("[]") @db.Text // [{label,url}]
+  relatedSlugsJson String   @default("[]") @db.Text // related article slugs (>=2 to publish)
+
+  // Optional conversion blocks (additive — an empty value hides the block on the
+  // public article; old rows keep working). Edited as raw JSON/markdown in the
+  // editor inspector, mirroring faqJson/sourcesJson.
+  pricingJson     String    @default("[]") @db.Text // [{name,price,period,features[],hot,flag}]
+  leadMagnetJson  String    @default("{}")  @db.Text // {title,blurb,magnet,button} ({} = off)
+  stepsMd         String    @default("")    @db.Text // "1. Title — detail" lines -> step flow
+
+  // Block-model body (design: MaybackCompany/blog "Blog OS"). An ordered
+  // Block[] (see src/lib/blog-blocks/types.ts) serialized as JSON. When
+  // non-empty ("[]" = empty), the public renderer + editor use this instead of
+  // the markdown columns above — which are kept as backup and as the source for
+  // the one-time markdown->blocks migration. Requires `prisma db push`.
+  blocksJson      String    @default("[]")  @db.Text
+
+  status          String    @default("draft") // draft|review|scheduled|published|archived
+  publishedAt     DateTime?
+  scheduledAt     DateTime?
+  viewCount       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@index([cluster])
+}
+
+// ─── Customer / server profile (customer-editable) ──────────
+// One per user: their FiveM server context + bio. Distinct from
+// MemberProject (individual builds) and from billing identity.
+model CustomerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  bio         String   @default("") @db.Text
+  serverName  String   @default("")
+  serverStage String   @default("") // idea | mid_build | live | scaling | relaunch | rescue
+  serverType  String   @default("") // serious_rp | economy | custom_framework | casual_rp | other
+  discordUrl  String   @default("")
+  websiteUrl  String   @default("")
+  storeUrl    String   @default("")
+  goals       String   @default("") @db.Text
+  blockers    String   @default("") @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─── Team seats (owner invites teammates onto their membership) ──
+// A teammate has their own login but inherits the owner's plan access +
+// Discord roles while the seat is active and the owner's membership is live.
+model TeamMembership {
+  id           String    @id @default(cuid())
+  ownerUserId  String
+  memberUserId String
+  seatRole     String    @default("developer") // owner | developer | manager | support | viewer
+  accessLevel  String    @default("full")      // full | content_only | project_only | viewer
+  status       String    @default("active")    // active | removed
+  grantedLevel Int       @default(0)            // owner permissionLevel mirrored at grant time
+  createdAt    DateTime  @default(now())
+  removedAt    DateTime?
+
+  owner  User @relation("TeamOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  member User @relation("TeamMember", fields: [memberUserId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, memberUserId])
+  @@index([ownerUserId])
+  @@index([memberUserId])
+}
+
+model SeatInvitation {
+  id          String    @id @default(cuid())
+  ownerUserId String
+  email       String
+  token       String    @unique
+  seatRole    String    @default("developer")
+  accessLevel String    @default("full")
+  status      String    @default("pending") // pending | accepted | revoked | expired
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  acceptedAt  DateTime?
+
+  owner User @relation("SeatInvitesByOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId])
+  @@index([email])
+}
+
+// ─── Saved / bookmarked lessons (member-facing) ─────────────
+model SavedLesson {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+// ─── Account activity / audit log ───────────────────────────
+// Structured record of membership, access, seat, and profile events.
+// actorUserId is the admin/owner who caused it (null for system/self).
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String
+  actorUserId String?
+  type        String   // plan_change | access_grant | access_revoke | seat_invite | seat_accept | seat_revoke | profile_update | cancel_request
+  title       String
+  metaJson    String   @default("{}") @db.Text
+  createdAt   DateTime @default(now())
+
+  user  User  @relation("ActivitySubject", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("ActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+}
+
+// ─── Admin team invites ─────────────────────────────────────
+// Lets admins invite someone who does NOT yet have an account. The invite is
+// keyed by email; on accept the matching signed-in user is promoted to `role`.
+model AdminInvite {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  token       String    @unique
+  role        String    @default("admin")
+  invitedById String
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+
+  @@index([token])
+}
+
+
+// ─── Workspace CRM + gamification + finance subsystem ──────────
+// Reconciled from live DB via introspection (2026-06): 21 tables that
+// existed live but were absent here (drift) — their absence made
+// `prisma db push` want to DROP them with data. Self-contained set;
+// userId/ownerUserId are kept as scalar columns. The User-FK nav on
+// pointtransaction/userstats is intentionally omitted to avoid editing
+// the User model (the FK columns themselves are preserved).
+model automationrule {
+  id          String   @id
+  ownerUserId String
+  trigger     String
+  action      String
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([ownerUserId], map: "AutomationRule_ownerUserId_idx")
+}
+
+model daylog {
+  id            String   @id
+  ownerUserId   String
+  date          DateTime
+  calories      Int      @default(0)
+  waterMl       Int      @default(0)
+  trainingDone  Boolean  @default(false)
+  trainingNotes String   @default("")
+  scheduleJson  String   @default("[]") @db.Text
+
+  @@unique([ownerUserId, date], map: "DayLog_ownerUserId_date_key")
+  @@index([ownerUserId], map: "DayLog_ownerUserId_idx")
+}
+
+model financeentry {
+  id          String   @id
+  ownerUserId String
+  kind        String
+  label       String
+  amountMinor Int
+  currency    String   @default("USD")
+  category    String   @default("general")
+  occurredAt  DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([ownerUserId, occurredAt], map: "FinanceEntry_ownerUserId_occurredAt_idx")
+}
+
+model levelconfig {
+  id                String @id
+  level             Int    @unique(map: "LevelConfig_level_key")
+  name              String
+  pointsRequired    Int
+  badgeColor        String @default("#6b7280")
+  unlockDescription String @default("")
+}
+
+model memberproject {
+  id               String             @id
+  userId           String
+  title            String
+  kind             String             @default("fivem_server")
+  status           String             @default("planning")
+  summary          String             @default("") @db.Text
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime
+  projectfile      projectfile[]
+  projectmilestone projectmilestone[]
+  workitem         workitem[]
+
+  @@index([userId], map: "MemberProject_userId_idx")
+}
+
+model pointtransaction {
+  id        String   @id
+  userId    String
+  action    String
+  points    Int
+  sourceId  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt], map: "PointTransaction_userId_createdAt_idx")
+}
+
+model projectfile {
+  id            String        @id
+  projectId     String
+  name          String
+  url           String
+  size          Int           @default(0)
+  createdAt     DateTime      @default(now())
+  memberproject memberproject @relation(fields: [projectId], references: [id], onDelete: Cascade, map: "ProjectFile_projectId_fkey")
+
+  @@index([projectId], map: "ProjectFile_projectId_idx")
+}
+
+model projectmilestone {
+  id            String        @id
+  projectId     String
+  title         String
+  done          Boolean       @default(false)
+  dueAt         DateTime?
+  position      Int           @default(0)
+  createdAt     DateTime      @default(now())
+  memberproject memberproject @relation(fields: [projectId], references: [id], onDelete: Cascade, map: "ProjectMilestone_projectId_fkey")
+
+  @@index([projectId], map: "ProjectMilestone_projectId_idx")
+}
+
+model timeentry {
+  id          String    @id
+  ownerUserId String
+  itemId      String?
+  hours       Float
+  note        String    @default("")
+  occurredAt  DateTime
+  createdAt   DateTime  @default(now())
+  workitem    workitem? @relation(fields: [itemId], references: [id], map: "TimeEntry_itemId_fkey")
+
+  @@index([itemId], map: "TimeEntry_itemId_idx")
+  @@index([ownerUserId], map: "TimeEntry_ownerUserId_idx")
+}
+
+model userstats {
+  id               String   @id
+  userId           String   @unique(map: "UserStats_userId_key")
+  totalPoints      Int      @default(0)
+  currentLevel     Int      @default(1)
+  postsCount       Int      @default(0)
+  commentsCount    Int      @default(0)
+  likesGiven       Int      @default(0)
+  likesReceived    Int      @default(0)
+  lessonsCompleted Int      @default(0)
+  eventsAttended   Int      @default(0)
+  currentStreak    Int      @default(0)
+  longestStreak    Int      @default(0)
+  lastActiveDate   String?
+  updatedAt        DateTime
+}
+
+model workchannel {
+  id               String             @id
+  ownerUserId      String
+  name             String
+  kind             String             @default("channel")
+  createdAt        DateTime           @default(now())
+  workspacemessage workspacemessage[]
+
+  @@index([ownerUserId], map: "WorkChannel_ownerUserId_idx")
+}
+
+model workchecklistitem {
+  id        String   @id
+  itemId    String
+  title     String
+  done      Boolean  @default(false)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  workitem  workitem @relation(fields: [itemId], references: [id], onDelete: Cascade, map: "WorkChecklistItem_itemId_fkey")
+
+  @@index([itemId], map: "WorkChecklistItem_itemId_idx")
+}
+
+model workdoc {
+  id          String   @id
+  ownerUserId String
+  title       String
+  body        String   @default("") @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+
+  @@index([ownerUserId], map: "WorkDoc_ownerUserId_idx")
+}
+
+model workfolder {
+  id             String         @id
+  ownerUserId    String
+  spaceId        String
+  name           String
+  position       Int            @default(0)
+  createdAt      DateTime       @default(now())
+  workspacegroup workspacegroup @relation(fields: [spaceId], references: [id], onDelete: Cascade, map: "WorkFolder_spaceId_fkey")
+  worklist       worklist[]
+
+  @@index([ownerUserId], map: "WorkFolder_ownerUserId_idx")
+  @@index([spaceId], map: "WorkFolder_spaceId_idx")
+}
+
+model workgoal {
+  id            String          @id
+  ownerUserId   String
+  title         String
+  scope         String          @default("workspace")
+  period        String          @default("monthly")
+  targetDate    DateTime?
+  createdAt     DateTime        @default(now())
+  workkeyresult workkeyresult[]
+
+  @@index([ownerUserId], map: "WorkGoal_ownerUserId_idx")
+}
+
+model workitem {
+  id                String              @id
+  ownerUserId       String
+  projectId         String?
+  listId            String?
+  title             String
+  description       String              @default("") @db.Text
+  type              String              @default("task")
+  status            String              @default("todo")
+  priority          String              @default("normal")
+  dueAt             DateTime?
+  startAt           DateTime?
+  estimateHours     Float?
+  loggedHours       Float               @default(0)
+  tagsJson          String              @default("[]") @db.Text
+  assigneeId        String?
+  position          Int                 @default(0)
+  createdById       String
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime
+  timeentry         timeentry[]
+  workchecklistitem workchecklistitem[]
+  worklist          worklist?           @relation(fields: [listId], references: [id], map: "WorkItem_listId_fkey")
+  memberproject     memberproject?      @relation(fields: [projectId], references: [id], map: "WorkItem_projectId_fkey")
+  workitemcomment   workitemcomment[]
+
+  @@index([listId], map: "WorkItem_listId_idx")
+  @@index([ownerUserId, status], map: "WorkItem_ownerUserId_status_idx")
+  @@index([projectId], map: "WorkItem_projectId_idx")
+}
+
+model workitemcomment {
+  id         String   @id
+  itemId     String
+  authorId   String
+  authorName String
+  body       String   @db.Text
+  createdAt  DateTime @default(now())
+  workitem   workitem @relation(fields: [itemId], references: [id], onDelete: Cascade, map: "WorkItemComment_itemId_fkey")
+
+  @@index([itemId], map: "WorkItemComment_itemId_idx")
+}
+
+model workkeyresult {
+  id       String   @id
+  goalId   String
+  title    String
+  target   Float    @default(100)
+  current  Float    @default(0)
+  unit     String   @default("%")
+  position Int      @default(0)
+  workgoal workgoal @relation(fields: [goalId], references: [id], onDelete: Cascade, map: "WorkKeyResult_goalId_fkey")
+
+  @@index([goalId], map: "WorkKeyResult_goalId_idx")
+}
+
+model worklist {
+  id             String         @id
+  ownerUserId    String
+  spaceId        String
+  folderId       String?
+  name           String
+  defaultView    String         @default("list")
+  position       Int            @default(0)
+  createdAt      DateTime       @default(now())
+  workitem       workitem[]
+  workfolder     workfolder?    @relation(fields: [folderId], references: [id], map: "WorkList_folderId_fkey")
+  workspacegroup workspacegroup @relation(fields: [spaceId], references: [id], onDelete: Cascade, map: "WorkList_spaceId_fkey")
+
+  @@index([folderId], map: "WorkList_folderId_idx")
+  @@index([ownerUserId], map: "WorkList_ownerUserId_idx")
+  @@index([spaceId], map: "WorkList_spaceId_idx")
+}
+
+model workspacegroup {
+  id          String       @id
+  ownerUserId String
+  name        String
+  hue         Int          @default(250)
+  icon        String       @default("compass")
+  position    Int          @default(0)
+  createdAt   DateTime     @default(now())
+  workfolder  workfolder[]
+  worklist    worklist[]
+
+  @@index([ownerUserId], map: "WorkSpaceGroup_ownerUserId_idx")
+}
+
+model workspacemessage {
+  id            String       @id
+  ownerUserId   String
+  channelId     String?
+  authorId      String
+  authorName    String
+  authorIsStaff Boolean      @default(false)
+  body          String       @db.Text
+  createdAt     DateTime     @default(now())
+  workchannel   workchannel? @relation(fields: [channelId], references: [id], onDelete: Cascade, map: "WorkspaceMessage_channelId_fkey")
+
+  @@index([channelId], map: "WorkspaceMessage_channelId_idx")
+  @@index([ownerUserId, createdAt], map: "WorkspaceMessage_ownerUserId_createdAt_idx")
+}
+

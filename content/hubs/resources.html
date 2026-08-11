@@ -1,0 +1,216 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/">Quasar Academy</a> › <span>Resources</span></div>
+        <h1>Beginner resources for Lua, FiveM, QBCore, and ESX</h1>
+        <p class="lede">English stays the main language of the course. If you want Spanish, French, or German, use the language control in the navbar and the page will switch with the rest of the course. This page keeps the tools in one place so you do not have to hunt for them.</p>
+
+        <div class="hero-outcome">
+          <div><dt>Install first</dt><dd>VS Code, one FiveM IntelliSense extension, Lua Language Server, and GitHub Desktop.</dd></div>
+          <div><dt>Use later</dt><dd>Framework snippets, optional helpers, and deeper references once the basics feel normal.</dd></div>
+          <div><dt>Best rule</dt><dd>Do not install five tools that solve the same problem. Start small, then add only what you really use.</dd></div>
+          <div><dt>Good path</dt><dd>Editor → FiveM IntelliSense → Lua help → docs → first script → frameworks later.</dd></div>
+        </div>
+      </section>
+
+      <section class="callout callout--tip">
+        <header>Use the smallest useful setup</header>
+        <p>Install the first group now. Save the rest for the lesson that needs it.</p>
+      </section>
+
+      <section class="tldr-card">
+        <span class="tldr-card__chip">New owner guide</span>
+        <div class="tldr-card__body">
+          <p><a href="/school/resources/install-fivem-script">How to install a FiveM script</a> explains docs, dependencies, <code>fxmanifest.lua</code>, resource folders, <code>server.cfg</code>, txAdmin, OneSync, permissions, QBCore/ESX checks, clothes, peds, cars, and asset QA.</p>
+        </div>
+      </section>
+
+      <section id="install-first" data-resource-section="install-first">
+        <h2>Install first</h2>
+        <ul>
+          <li><a href="https://code.visualstudio.com/download" target="_blank" rel="noopener"><strong>Visual Studio Code</strong></a> for writing and organizing scripts.</li>
+          <li><a href="https://marketplace.visualstudio.com/items?itemName=overextended.cfxlua-vscode" target="_blank" rel="noopener"><strong>Cfx Lua IntelliSense</strong></a> for FiveM globals, natives, and autocomplete.</li>
+          <li><a href="https://marketplace.visualstudio.com/items?itemName=sumneko.lua" target="_blank" rel="noopener"><strong>Lua Language Server</strong></a> for Lua diagnostics and definitions.</li>
+          <li><a href="https://desktop.github.com/download/" target="_blank" rel="noopener"><strong>GitHub Desktop</strong></a> for saving working versions.</li>
+        </ul>
+      </section>
+
+      <section id="use-later" data-resource-section="use-later">
+        <h2>Use later</h2>
+        <ul>
+          <li><a href="https://marketplace.visualstudio.com/items?itemName=legendsSystems.fivem-qbcore-snippets" target="_blank" rel="noopener"><strong>QBCore snippets</strong></a> for boilerplate after you understand the pattern.</li>
+          <li><a href="https://marketplace.visualstudio.com/items?itemName=esx-framework.esx-legacy" target="_blank" rel="noopener"><strong>ESX Legacy snippets</strong></a> for ESX helper snippets.</li>
+          <li><a href="https://www.marketplace.visualstudio.com/itemdetails?itemName=esbenp.prettier-vscode" target="_blank" rel="noopener"><strong>Prettier</strong></a> for HTML, JSON, Markdown, and NUI files.</li>
+          <li><a href="/#lua-development"><strong>QU Lua bridge course</strong></a> for beginner Lua lessons rebuilt around FiveM logs.</li>
+        </ul>
+      </section>
+
+      <section id="official-docs" data-resource-section="official-docs">
+        <h2>Official docs</h2>
+        <ul>
+          <li><a href="https://docs.fivem.net/docs/" target="_blank" rel="noopener"><strong>FiveM docs</strong></a> for the official scripting manual.</li>
+          <li><a href="/"><strong>FiveM docs for dummies</strong></a> for a story-based classroom path.</li>
+          <li><a href="https://docs.fivem.net/natives/" target="_blank" rel="noopener"><strong>FiveM native reference</strong></a> for exact native names and sides.</li>
+          <li><a href="https://www.lua.org/manual/5.4/" target="_blank" rel="noopener"><strong>Lua 5.4 manual</strong></a> for the language rules.</li>
+        </ul>
+      </section>
+
+      <section id="sql-persistence" data-resource-section="sql-persistence">
+        <h2>SQL and persistence</h2>
+        <ul>
+          <li><a href="https://overextended.dev/oxmysql" target="_blank" rel="noopener"><strong>oxmysql docs</strong></a> for database queries from FiveM.</li>
+          <li><a href="https://mariadb.com/kb/en/a-mariadb-primer/" target="_blank" rel="noopener"><strong>MariaDB primer</strong></a> for database basics.</li>
+          <li><a href="https://www.adminer.org/" target="_blank" rel="noopener"><strong>Adminer</strong></a> for a small local database browser.</li>
+        </ul>
+        <div class="callout callout--warn">
+          <header>One SQL rule</header>
+          <p>Use <code>?</code> placeholders for player input. Never build SQL by joining strings.</p>
+        </div>
+      </section>
+
+      <section id="debug-deployment" data-resource-section="debug-deployment">
+        <h2>Debug and deployment</h2>
+        <ul>
+          <li><a href="/school/resources/error-catalog"><strong>Error catalog</strong></a> for searchable explanations of common Lua and FiveM console errors.</li>
+          <li><a href="https://txadm.in/" target="_blank" rel="noopener"><strong>txAdmin docs</strong></a> for server management.</li>
+          <li><a href="https://docs.fivem.net/docs/scripting-manual/debugging/" target="_blank" rel="noopener"><strong>FiveM debugging guide</strong></a> for reading errors.</li>
+          <li><a href="/school/lessons/debug-class"><strong>QU debug class</strong></a> for common beginner errors.</li>
+        </ul>
+        <div class="callout callout--tip">
+          <header>Common console errors decoded</header>
+          <p><code>attempt to index a nil value</code> means missing data. <code>No such export</code> means a dependency issue.</p>
+        </div>
+      </section>
+
+      <section id="framework-translation" data-resource-section="framework-translation">
+        <h2>Framework translation</h2>
+        <ul>
+          <li><a href="/school/resources/framework-matrix"><strong>Framework matrix</strong></a> for QBCore vs ESX vs ox_lib side by side: player, money, jobs, notify, UI, inventory, target, callbacks.</li>
+        </ul>
+        <div class="callout callout--tip">
+          <header>Tutorials and your stack</header>
+          <p>If a tutorial uses a different framework, the names change but the shape is usually the same. Use the matrix as a quick translator.</p>
+        </div>
+      </section>
+
+      <section id="lua-patterns" data-resource-note="lua-patterns">
+        <h2>Lua patterns the curriculum skims</h2>
+        <p>Four short references for patterns that appear in real scripts but are not given a full lesson. Read each card once, copy the snippet into a sandbox resource, and confirm the expected output before using them in production code.</p>
+        <div class="lesson-grid">
+          <article class="lesson-card lesson-card--static">
+            <div class="top"><span class="num">A</span><span class="status">pcall</span></div>
+            <h3>Protected calls with <code>pcall</code></h3>
+            <p>Wrap any call that can throw (oxmysql, JSON decode, third-party exports). <code>pcall</code> returns <code>ok, result</code> so a single bad row never kills the whole event.</p>
+            <figure class="code">
+              <header><span class="file">snippet.lua</span><span class="lang">Lua</span></header>
+<pre><code class="language-lua">local ok, decoded = pcall(json.decode, payload)
+if not ok then
+    print(('[QUIET][safe_json] decode failed: %s'):format(decoded))
+    return
+end</code></pre>
+            </figure>
+            <p class="meta-line"><a href="https://www.lua.org/manual/5.4/manual.html#pdf-pcall" target="_blank" rel="noopener">Lua manual: pcall</a></p>
+          </article>
+
+          <article class="lesson-card lesson-card--static">
+            <div class="top"><span class="num">B</span><span class="status">format</span></div>
+            <h3>Readable strings with <code>string.format</code></h3>
+            <p>Stop concatenating with <code>..</code> for logs. <code>string.format</code> gives you typed placeholders, padding, and decimal control. The lesson logger pattern <code>[QUIET][module][action]</code> assumes you use it.</p>
+            <figure class="code">
+              <header><span class="file">snippet.lua</span><span class="lang">Lua</span></header>
+<pre><code class="language-lua">local coords = GetEntityCoords(PlayerPedId())
+print(('[QUIET][demo][coords] x=%.2f y=%.2f z=%.2f'):format(coords.x, coords.y, coords.z))</code></pre>
+            </figure>
+            <p class="meta-line"><a href="https://www.lua.org/manual/5.4/manual.html#pdf-string.format" target="_blank" rel="noopener">Lua manual: string.format</a></p>
+          </article>
+
+          <article class="lesson-card lesson-card--static">
+            <div class="top"><span class="num">C</span><span class="status">json</span></div>
+            <h3>JSON encode and decode</h3>
+            <p>FiveM ships a global <code>json</code> table. Use it for statebag payloads, oxmysql JSON columns, and NUI messages. Always <code>pcall</code> decode; never trust untrusted strings.</p>
+            <figure class="code">
+              <header><span class="file">snippet.lua</span><span class="lang">Lua</span></header>
+<pre><code class="language-lua">local payload = json.encode({ id = 1, name = 'qu' })
+local ok, data = pcall(json.decode, payload)
+print(('[QUIET][demo][json] ok=%s name=%s'):format(tostring(ok), data and data.name or 'nil'))</code></pre>
+            </figure>
+            <p class="meta-line"><a href="https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/" target="_blank" rel="noopener">FiveM Lua runtime reference</a></p>
+          </article>
+
+          <article class="lesson-card lesson-card--static">
+            <div class="top"><span class="num">D</span><span class="status">i18n</span></div>
+            <h3>Localization with locale tables</h3>
+            <p>Hard-coded English breaks the moment a server runs in Spanish or French. Keep one <code>locales/<lang>.lua</code> per language and look up keys at call time. Falls back to English when a key is missing.</p>
+            <figure class="code">
+              <header><span class="file">snippet.lua</span><span class="lang">Lua</span></header>
+<pre><code class="language-lua">Locales = Locales or {}
+Locales.en = { welcome = 'Welcome, %s' }
+Locales.es = { welcome = 'Bienvenido, %s' }
+
+local function L(key, ...)
+    local lang = GetConvar('qu_locale', 'en')
+    local table = Locales[lang] or Locales.en
+    return (table[key] or Locales.en[key] or key):format(...)
+end</code></pre>
+            </figure>
+            <p class="meta-line"><a href="https://overextended.dev/ox_lib/Modules/Locale/Shared" target="_blank" rel="noopener">ox_lib Locale module</a></p>
+          </article>
+        </div>
+      </section>
+
+      <section id="script-templates" data-resource-section="script-templates">
+        <h2>Script templates</h2>
+        <ul>
+          <li><a href="/school/templates"><strong>Templates hub</strong></a> for copy-safe resource, event, SQL, entity, prop, vehicle, map QA, ox_target, and debug starters.</li>
+          <li><a href="/school/templates/resource-skeleton/fxmanifest.lua"><strong>Resource skeleton</strong></a> for the production-ready file shape.</li>
+          <li><a href="/school/templates/entity-registry/registry.lua"><strong>Entity registry</strong></a> for spawn, track, and cleanup patterns.</li>
+          <li><a href="/school/resources/script-planning"><strong>Script planning cheatsheet</strong></a> for Miro flow, file structure, server-first order, and first-script ideas.</li>
+        </ul>
+        <div class="callout callout--tip">
+          <header>Template rule</header>
+          <p>Run the template once. Match the log. Then change one rule.</p>
+        </div>
+      </section>
+
+      <section id="owner-operations" data-resource-section="owner-operations">
+        <h2>Server owner operations</h2>
+        <ul>
+          <li><a href="/school/server"><strong>Server owner path</strong></a> for concept, Miro architecture, server.cfg, txAdmin, assets, staff, and QA.</li>
+          <li><a href="https://docs.fivem.net/docs/resources/txAdmin/" target="_blank" rel="noopener"><strong>txAdmin docs</strong></a> for monitoring, live console, scheduled restarts, and player management.</li>
+        </ul>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/">← Back to the course</a>
+        <a class="next" href="/setup">Next: optional local setup →</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#install-first">Install first</a>
+        <a href="#use-later">Use later</a>
+        <a href="#official-docs">Official docs</a>
+        <a href="#sql-persistence">SQL and persistence</a>
+        <a href="#debug-deployment">Debug and deployment</a>
+        <a href="#framework-translation">Framework translation</a>
+        <a href="#lua-patterns">Lua patterns</a>
+        <a href="#script-templates">Script templates</a>
+        <a href="#owner-operations">Owner operations</a>
+      </nav>
+    </aside>
+  </div>
+  <footer class="qu-site-footer">
+    <div>
+      <a class="brand" href="/" aria-label="Quasar Academy home"><img src="/headlogo.png" alt="" aria-hidden="true"><strong>Quasar Academy</strong></a>
+      <p>Practical FiveM learning for builders, server owners, and developers.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/#paths">Paths</a>
+      <a href="/#server-development">Frameworks</a>
+      <a href="/school/resources">Resources</a>
+      <a href="/school/templates">Templates</a>
+    </nav>
+  </footer>
+

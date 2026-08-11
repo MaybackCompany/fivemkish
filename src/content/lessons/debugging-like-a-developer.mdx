@@ -1,0 +1,329 @@
+<LessonHero
+  title="Systematic debugging for production resources"
+  meta={[
+    { label: "You'll ship", value: "Structured logging in your scripts, a pcall wrapper for risky code, a repeatable read-locate-categorize-fix-test method, and the ability to read any FiveM error message." },
+    { label: "Time", value: "~40 minutes" },
+    { label: "You'll learn", value: "Logging with tags, F8 vs server console, pcall for error recovery, stack traces, the fix-one-thing-and-test method, common error categories, and how to decode any FiveM error message." },
+    { label: "Prereqs", value: <><a href="/lessons/functions">Functions</a> and <a href="/lessons/two-worlds">client vs server</a>.</> },
+  ]}
+>
+  Something will break. That is not a maybe, it is a certainty. The difference between a beginner and a developer is not that the developer writes perfect code. The difference is that the developer knows how to *read the error*, find the line, diagnose the category, and fix it calmly instead of changing code at random. This lesson teaches you that skill.
+</LessonHero>
+
+<LessonVideo loomId="4f755659c7c9485dbced6bfec40ffe0f" title="Understand how FiveM errors work" caption="Understand how FiveM errors actually work." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds tagged logging, a `pcall` wrapper, and a stack trace as a working FiveM resource named `qu_debugging_like_a_developer`. It is a client-side resource on purpose, so the output lands in F8, the in-game console. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes the code apart line by line, then hands you a repeatable method so you can read and fix any error you ever hit.
+</Callout>
+
+<Callout variant="fivem" title="The #1 debugging mistake">
+  Beginners see a red error line and immediately start changing code at random. Don't. Read the error first. It names the resource, the file, and the line. Fix that one spot, restart, and test. If it works, stop. If not, read the next error.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_debugging_like_a_developer
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_debugging_like_a_developer/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+local function log(message)
+    print('[qu_debugging_like_a_developer] ' .. message)
+end
+
+local function risky()
+    error('planned failure')
+end
+
+RegisterCommand('debugfail', function()
+    local ok, result = pcall(risky)
+
+    if ok then
+        log('risky() succeeded, returned: ' .. tostring(result))
+    else
+        log('risky() failed, error was: ' .. tostring(result))
+        log(debug.traceback('stack at point of failure', 2))
+    end
+end, false)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_debugging_like_a_developer
+    ```
+
+    Save. Because this folder is brand new, the running server does not know it exists yet, so run these two lines in the txAdmin Live Console, one at a time:
+
+    ```text
+    refresh
+    ensure qu_debugging_like_a_developer
+    ```
+
+    `refresh` rescans the `resources` folder so the server discovers your new folder. `ensure` then starts it (and on later edits, `ensure` restarts it). Use `restart qu_debugging_like_a_developer` only after the resource has already been started once in this session.
+
+    Now join the server, press F8 to open the in-game console, and run the test there:
+
+    ```text
+    /debugfail
+    ```
+
+    Because this is a `client_script`, the print lands in F8, not in txAdmin. You will see two lines:
+
+    <ExpectedOutput>
+      [qu_debugging_like_a_developer] risky() failed, error was: @qu_debugging_like_a_developer/client.lua:6: planned failure
+      [qu_debugging_like_a_developer] stack at point of failure
+      stack traceback:
+        [the exact frames here depend on your FiveM build; copy what F8 prints]
+    </ExpectedOutput>
+
+    The exact line number after `client.lua:` will match wherever the `error(...)` call sits in your file. In the code above that is line 6.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You typed `/debugfail` and instead of your server crashing, you got two calm, tagged lines telling you exactly what broke and where. That is the whole lesson in one sentence: a developer does not avoid errors, a developer catches them, reads them, and points at the failing line. Now take the code apart, then build the repeatable method so you can do that with any error, not just this one.
+
+### The tagged log helper
+
+```lua
+local function log(message)
+    print('[qu_debugging_like_a_developer] ' .. message)
+end
+```
+
+This is a tiny wrapper around `print`. It does one thing: it glues a tag, `[qu_debugging_like_a_developer]`, onto the front of every message before printing it. The `..` operator joins two strings end to end, so `'[tag] ' .. message` becomes one line.
+
+Why bother instead of calling `print` directly. On a real server, twenty resources are all printing into the same console at the same time. Raw `print('it worked')` lines are noise. You cannot tell which script said what. A tag turns the firehose into something you can filter. In F8 or txAdmin you can search for your tag and see only your own lines. Defining `log` once also means that if you later want to add a timestamp, route to a file, or silence logging in production, you change one function instead of fifty scattered prints. That is the difference between scattering `print` and having a logging habit.
+
+### Simulating a failure on purpose
+
+```lua
+local function risky()
+    error('planned failure')
+end
+```
+
+`risky` exists to break in a controlled way. The native `error('planned failure')` raises a Lua runtime error with the message you pass it. This is the same machinery that fires when your real code does something illegal, like indexing a `nil` value or calling a function that does not exist. The difference is that here you know exactly when and why it fires, so you can study the recovery without hunting a real bug first.
+
+There is a real distinction to lock in. `error('msg')` is you choosing to raise an error. A runtime error like `attempt to index a nil value` is the Lua engine raising one because your code did something it cannot do. Both produce the same kind of error object and both can be caught the same way. Learning to catch the planned one means you already know how to catch the surprise one.
+
+### pcall: the protected call
+
+```lua
+local ok, result = pcall(risky)
+```
+
+This is the heart of the lesson. `pcall` stands for *protected call*. You hand it a function, and it runs that function inside a safety net. Normally, an error inside `risky` would tear up the stack and dump a red `SCRIPT ERROR` into the console, possibly stopping whatever was running. Wrapped in `pcall`, the error is caught instead of thrown, and your script keeps running.
+
+`pcall` returns two values, and the order is a fixed contract you must memorize:
+
+- The **first** return value is a boolean, `ok`. It is `true` if the function ran clean to the end, and `false` if it raised an error.
+- The **second** return value depends on the first. If `ok` is `true`, it is whatever the function returned. If `ok` is `false`, it is the error message string.
+
+So `local ok, result = pcall(risky)` reads as: try to run `risky`, tell me whether it survived in `ok`, and put either its return value or its error message in `result`. Because `risky` always calls `error`, on this run `ok` comes back `false` and `result` holds the error string.
+
+<Callout variant="fivem" title="The single most common pcall mistake">
+  Beginners write `local result = pcall(risky)` with one variable and wonder why `result` is just `true` or `false`. That is because the *first* value is the boolean, not the result. You must capture both: `local ok, result = pcall(...)`. The success-or-failure flag always comes first.
+</Callout>
+
+### Reading the branch
+
+```lua
+if ok then
+    log('risky() succeeded, returned: ' .. tostring(result))
+else
+    log('risky() failed, error was: ' .. tostring(result))
+    log(debug.traceback('stack at point of failure', 2))
+end
+```
+
+Now you act on what `pcall` told you. If `ok` is `true`, the function succeeded and `result` is its return value. If `ok` is `false`, the function failed and `result` is the error message, so you log it and then print a stack trace. `tostring(result)` is there because `result` could be a non-string value in the general case, and `tostring` guarantees the `..` join never itself errors.
+
+This branch is the pattern you will reuse forever. Wrap the risky thing, check `ok`, and decide what to do on failure instead of letting the whole script die. In real code the `else` branch is where you show the player a friendly message, fall back to a default, or log enough detail to fix the bug later.
+
+### Reading the error message itself
+
+Look at what `result` actually contained:
+
+```text
+@qu_debugging_like_a_developer/client.lua:6: planned failure
+```
+
+Every Lua error message has the same anatomy, and once you can read this one you can read all of them. A real uncaught FiveM error looks almost identical, just with `SCRIPT ERROR:` in front, and in the live console it is usually prefixed with a bracketed resource tag as well:
+
+```text
+[    script:qu_debugging_like_a_developer] SCRIPT ERROR: @qu_debugging_like_a_developer/client.lua:6: planned failure
+```
+
+Read it left to right:
+
+- `[    script:qu_debugging_like_a_developer]` is the console's own resource tag, printed before every line that resource emits. It names the **resource** the same way the `@resource` segment does, just in the format the live console prints it in.
+- `@qu_debugging_like_a_developer` is the **resource** the error came from, this time inside the error string itself. When you see this in a console full of resources, this tells you which script to open.
+- `/client.lua` is the **file** inside that resource.
+- `:6` is the **line number**. This is the part that saves you. You do not guess where the bug is. The engine tells you. Open that file, go to line 6, and the failing call is right there.
+- `planned failure` is the **message**. For a real error it would say something like `attempt to index a nil value (field 'inventory')`, which tells you not just where but what went wrong. Many real messages end with a parenthetical like `(global 'MyVariable')` or `(field 'inventory')` naming the exact identifier that was nil, so you often do not even need to open the file to know which variable to check first.
+
+The instinct to build: when something breaks, do not panic and reread your whole file. Read the error, jump to `file:line`, and look at that exact line first. Ninety percent of bugs are sitting right where the engine points.
+
+### Common error categories
+
+Beyond `attempt to index a nil value`, a handful of error shapes cover most of what you will see. Learn to recognize the category, and you already know where to look:
+
+| Error text | What it means | What to check |
+|---|---|---|
+| `attempt to index a nil value` | A variable is nil when you expected a table/object | Did you define it? Did a function return nil? |
+| `attempt to call a nil value` | You're calling something as a function that isn't one | Is the function name spelled right? Is the resource that provides it running? |
+| `SCRIPT ERROR: citizen:/scripting/lua/scheduler.lua` | A thread crashed in the scheduler | An infinite loop or a non-yielding thread - check your `Wait()` calls |
+| `Could not find resource` | The resource folder is missing or spelled wrong | Check `resources/[category]/your_resource` - case matters |
+| `Invalid FXServer artifact` | Wrong artifact version or corrupt download | Re-download the latest build |
+
+### The stack traceback
+
+```lua
+log(debug.traceback('stack at point of failure', 2))
+```
+
+A single `file:line` tells you where the error fired. A **traceback** tells you the whole chain of calls that led there, newest at the top. `debug.traceback(message, level)` builds that chain as a string. The first argument is a label printed at the top so you know what you are looking at. The second argument, `2`, tells it how many frames to skip so the trace starts at the interesting code and not inside the traceback machinery itself.
+
+Read a traceback top to bottom as the answer to one question: how did we get here. Important detail for this lesson: because we call `debug.traceback` in the `else` branch, *after* `pcall` already caught and unwound the error, this trace shows the recovery path (the command we are running), not the original failing line. The failing line comes from the error message in `result` (`...client.lua:6: planned failure`). To capture a traceback that still includes the failing `risky`/`error` frames, you pass a handler that runs *before* the stack unwinds: `xpcall(risky, debug.traceback)`. We keep `pcall` here to stay simple, but know the difference. In a deep bug, the traceback is how you find that the bad value was not created where it exploded, it was passed in from three functions up. For a one-level failure like this lesson, the trace is short, but the skill of reading frames top down is the same at any depth.
+
+<Checkpoint question="pcall returns ok=false. Which variable holds the message that gets logged as 'error was: ...', and why is it never empty on failure?">
+  The **second** return value holds it. `pcall` returns the success boolean first and the error message second, so after `local ok, result = pcall(risky)` the variable `result` contains the string `@qu_debugging_like_a_developer/client.lua:6: planned failure`. It is never empty when the call fails, because the whole point of `error('planned failure')` is to produce that message. When the call succeeds, `result` instead holds whatever the function returned.
+</Checkpoint>
+
+### The fix-one-thing-and-test method
+
+Reading an error is only half the job. The other half is a discipline that keeps you from making things worse. Every error, planned or real, responds to the same seven-step loop:
+
+1. Read the error -> find the file and line
+2. Open that file at that line
+3. Understand what that line does
+4. Make ONE change
+5. Restart the resource (`restart my_resource`)
+6. Check if the error is gone
+7. If yes -> test the feature. If no -> read the new error, go to step 1
+
+Never change five things at once. If you fix the error but break something else, you won't know which change caused it. This is the loop that turns "poking at code" into an actual method: one hypothesis, one change, one restart, one check.
+
+### F8 versus the server console, and why it matters
+
+This resource is a `client_script`, so its `print` output goes to **F8**, the in-game console you open with the F8 key while connected. A `server_script` would print to the **txAdmin Live Console** instead. This is not a detail, it is the first thing to check when output goes missing.
+
+The rule is simple. Client code prints where the player is, so look in F8. Server code prints where the server is, so look in txAdmin. If you ran `/debugfail` and saw nothing, you were almost certainly looking in the wrong console. The lesson is client-side specifically so you build the habit of pressing F8 to read client output. When you debug a real bug, your very first question is always *which side is this code on*, because that decides which console will hold the answer.
+
+That question also narrows down *where the bug lives*, not just where to look. A client crash with no matching server error means the problem is in `client.lua`. A server crash with no client error means the problem is in `server.lua`. Both sides crashing at once usually means the problem is in `shared.lua`, or in an event that crosses the client-server boundary and carries a bad value with it.
+
+### When you're truly stuck
+
+1. **Read the error out loud** - it sounds obvious, but saying "my_resource client.lua line 42 tried to use MyVariable but it was nil" often makes the fix obvious
+2. **Comment out the breaking line** - if the error stops, the problem is that line. If it moves to the next line, the problem is upstream
+3. **Add a print statement** - `print('DEBUG: MyVariable is', MyVariable)` right before the crash line tells you what the value actually is
+4. **Check the official docs** - docs.fivem.net has every native and event documented
+5. **Check txAdmin Logs** - `txData/profile/logs/` has detailed server-side logs
+
+### When you reach for this pattern
+
+You will reach for `pcall`, tracebacks, and the fix-test loop constantly once you leave beginner territory. Three real cases:
+
+- **Calling code that might not exist.** Exports from other resources, JSON decoding of untrusted data, database calls that can time out. Wrap them in `pcall` so one flaky dependency does not take your whole script down.
+- **Turning a crash into a message.** Instead of a red `SCRIPT ERROR` and a dead feature, you catch the failure and show the player a clean "something went wrong, try again," while logging the real error for yourself.
+- **Finding a deep bug.** When an error fires far from where the bad value was born, `debug.traceback` is the map that walks you back up the call chain to the real cause, and the fix-one-thing-and-test loop is what keeps a multi-file bug hunt from turning into guesswork.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Resource qu_debugging_like_a_developer does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name. Case and underscores must match." },
+    { symptom: "Could not load resource qu_debugging_like_a_developer", fix: "Open fxmanifest.lua and fix the first quote, brace, or file name error the console reports." },
+    { symptom: "Nothing appears when you run /debugfail", fix: "This is client code, so the output is in F8, not txAdmin. Join the server, press F8 in-game, and run /debugfail there." },
+    { symptom: "The 'error was:' line shows nothing after the colon", fix: "You captured only one value from pcall, so result holds the boolean, not the message. Write local ok, result = pcall(risky) with both variables, since the error message is the second return value." },
+    { symptom: "attempt to call a nil value (global 'pcall')", fix: "pcall is lowercase and built into Lua. Check for a typo like Pcall or PCall. Lua is case sensitive." },
+    { symptom: "attempt to index a nil value (global 'ESX')", fix: "ESX framework not started before your resource. Add ensure es_extended before your resource in server.cfg." },
+    { symptom: "attempt to index a nil value (global 'QBCore')", fix: "QBCore not started or using the wrong export. Use local QBCore = exports['qb-core']:GetCoreObject()." },
+    { symptom: "Error on line 1, but the file has content", fix: "File encoding is wrong (UTF-8 BOM). Save the file as UTF-8 without BOM in your editor." },
+    { symptom: "Resource runs but nothing happens, no errors", fix: "This is a logic error - the code is valid but does the wrong thing. Add print statements to trace execution and find where behavior diverges from what you expect." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Write a tagged log helper so your lines stand out in a console full of resources.",
+    "Wrap risky code in pcall and read its two return values: ok first, then the result-or-error-message.",
+    "Branch on ok to recover from a failure instead of letting the whole script crash.",
+    "Read any Lua error line as resource tag, resource, file, line, and message (often with the exact nil identifier named), and jump straight to the failing line.",
+    "Recognize common error categories (nil index, nil call, scheduler crash, missing resource, bad artifact) before you start guessing.",
+    "Read a debug.traceback top to bottom to trace a deep failure back to its real cause.",
+    "Follow the fix-one-thing-test-repeat method instead of changing five things at once.",
+    "Know that client print lands in F8 and server print lands in txAdmin, and use which side crashed (client only, server only, or both) to narrow down where the bug lives.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Make `risky` fail with a *real* runtime error instead of a planned one, then prove `pcall` still catches it and that the error line still points at the right place. Replace the body of `risky` so it indexes a value that is `nil`:
+
+  ```lua
+  local function risky()
+      local player = nil
+      return player.name
+  end
+  ```
+
+  Restart `qu_debugging_like_a_developer`, join, press F8, and run `/debugfail`. Confirm `ok` is still `false` and that `result` now reads something like `attempt to index a nil value (local 'player')` with a `client.lua:` line number pointing at the `player.name` line. Then walk through the fix-one-thing-and-test method on it: read the error, open the line, make one change, restart, confirm the error is gone. You just proved the exact same catch-and-read workflow handles a surprise crash, not only an `error()` you wrote on purpose. That is the whole point: the skill transfers to every bug you will ever hit.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "Lua pcall and error reference", href: "https://www.lua.org/manual/5.4/manual.html#pdf-pcall" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

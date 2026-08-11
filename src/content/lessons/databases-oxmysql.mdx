@@ -1,0 +1,141 @@
+<LessonHero
+  title="FiveM databases, oxmysql, and SQL importing"
+  meta={[
+    { label: "You'll do", value: "Connect FiveM to MariaDB via oxmysql, import a script's SQL, and verify by booting the real script clean." },
+    { label: "Time", value: "~30 minutes" },
+    { label: "You need", value: "A local FiveM server, MariaDB installed (see the tools lesson), and HeidiSQL." },
+    { label: "You'll learn", value: "What a database is, why servers need them, the MariaDB → oxmysql → FiveM chain, the mysql_connection_string convar in both forms, importing SQL files, and the resource-install database workflow." },
+  ]}
+>
+  The server is the game world. The database is its memory. Without a database, players lose everything - money, vehicles, characters, houses - every time the server restarts. This lesson connects FiveM to MariaDB using oxmysql, the modern standard for database access.
+</LessonHero>
+
+<Prereq
+  items={[
+    "MariaDB is installed and running (see the tools-and-database lesson).",
+    "HeidiSQL is connected to MariaDB.",
+    "I can edit server.cfg and restart the server.",
+  ]}
+/>
+
+<Callout variant="fivem" title="The chain, in one picture">
+  Your Lua script → oxmysql (the connector) → MariaDB (the database) → HeidiSQL (your window into it). Each piece does one job. Your script asks oxmysql to save data. oxmysql translates that into SQL. MariaDB stores it. HeidiSQL lets you see it.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Create a database" outcome="An empty database is ready to receive tables.">
+    Open HeidiSQL, connect to MariaDB (Host: `127.0.0.1`, User: `root`, Port: `3306`). Right-click the server → **Create new** → **Database**. Name it `fivem_db`.
+
+    A database is a container for tables. It starts empty. Scripts create tables inside it when you import their SQL files.
+
+    <ExpectedOutput>
+      `fivem_db` appears in HeidiSQL's database list. It has no tables yet.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={2} title="Install oxmysql and connect" outcome="The server console says 'Connection Successful'.">
+    Place oxmysql in your resources folder, then add to server.cfg:
+
+    ```bash server.cfg
+ensure oxmysql
+
+set mysql_connection_string "mysql://root:YOUR_PASSWORD@127.0.0.1/fivem_db"
+set mysql_slow_query_warning 150
+    ```
+
+    The `mysql_connection_string` convar is how oxmysql reaches your database. Breaking down the URI form above:
+    - `root` - your MariaDB username
+    - `YOUR_PASSWORD` - your MariaDB password (leave empty if you didn't set one)
+    - `127.0.0.1` - where MariaDB lives (`localhost` = same machine)
+    - `fivem_db` - the database name you created in Step 1
+
+    There are two accepted forms of this convar. The URI form above is the common one. The **semicolon form** spells out each field by name and is easier to read:
+
+    ```bash server.cfg
+set mysql_connection_string "user=root;password=YOUR_PASSWORD;host=127.0.0.1;port=3306;database=fivem_db"
+    ```
+
+    Use the semicolon form when your password contains a special character. The oxmysql docs list characters to avoid inside the URI form's password: `; , / ? : @ & = + $ #`. If your root password contains any of those, the URI form can misparse and the connection fails. Either switch to the semicolon form (or change the password to plain letters and numbers).
+
+    Character encoding is not set in the connection string. oxmysql does not document a `?charset=` parameter here. You set the encoding on the database itself: create it as `utf8mb4` (for example `utf8mb4_unicode_ci`) so accented player names and emoji store correctly.
+
+    Restart the server. Watch the console for the magic line:
+    ```text
+    [oxmysql] Connection Successful
+    ```
+
+    <ExpectedOutput>
+      The console prints "Connection Successful." If it prints an error, check your password, database name, and that MariaDB is running.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={3} title="Understand SQL files" outcome="You know what a .sql file does and why scripts ship them.">
+    Most FiveM scripts include a `.sql` file. This file creates the tables the script needs.
+
+    Example `users.sql`:
+    ```sql
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    money INT DEFAULT 500,
+    job VARCHAR(50) DEFAULT 'unemployed'
+);
+    ```
+
+    This creates a table called `users` with four columns: `id`, `name`, `money`, and `job`. The table is the skeleton - rows of data fill it later. Without importing this file, the script's database queries will fail because the table doesn't exist.
+  </Step>
+
+  <Step num={4} title="Import an SQL file" outcome="New tables appear in HeidiSQL.">
+    In HeidiSQL:
+    1. Select your database (`fivem_db`) on the left
+    2. Click **File → Load SQL file** (or drag the `.sql` file into the query window)
+    3. Review the SQL - understand what tables it creates
+    4. Click **Execute** (the blue triangle)
+    5. Right-click the database → **Refresh**
+
+    New tables should appear. Common table names: `users`, `players`, `owned_vehicles`, `jobs`, `houses`, `ox_inventory`.
+
+    <ExpectedOutput>
+      After refresh, the database shows the new tables with their columns.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={5} title="Verify by booting the real script" outcome="The script that needs the database starts clean.">
+    An owner does not write a test query to prove the database works. You prove it the way you will do it for every install: import the script's `.sql`, then `ensure` the real script and watch the console.
+
+    Add the script below `oxmysql` in `server.cfg`, then in the txAdmin Live Console run `refresh` and `ensure the-script-name`. Read the console:
+
+    - A clean start line for the script, with no `[oxmysql] Connection Failed`, no `Access denied`, and no `Table '...' doesn't exist`, means the whole chain works: MariaDB is up, oxmysql reached it, and the tables the script needs are present.
+    - A `Table '...' doesn't exist` line means you skipped or misnamed the `.sql` import. Go back to Step 4 and import it into the right database.
+    - A `Connection Failed` or `Access denied` line means the `mysql_connection_string` is wrong. Recheck the user, password, host, and database name against what HeidiSQL connects with.
+
+    <ExpectedOutput>
+      The script prints its normal started line with no database errors above it. Its data now saves across restarts, which you confirm in game.
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## The database install workflow
+
+Every time you install a script that needs a database:
+
+1. **Read the README** - what framework? What dependencies?
+2. **Find the .sql file** - usually in the script's root folder or a `sql/` subfolder
+3. **Import it** - open HeidiSQL, select your database, load and execute the .sql
+4. **Check the tables appeared** - refresh and verify
+5. **Add ensure lines** - in server.cfg, AFTER the dependency's ensure line
+6. **Restart the server** - and watch the console for errors
+
+## Common failures
+
+| What you see | What it means | How to fix it |
+|---|---|---|
+| `[oxmysql] Connection Failed` | Wrong password, database name, or MariaDB not running | Check MariaDB is started. Verify the connection string matches your setup exactly |
+| `Unknown database 'fivem_db'` | The database doesn't exist | Create it in HeidiSQL first: right-click → Create new → Database |
+| `Table 'users' doesn't exist` | SQL file wasn't imported | Import the script's .sql file in HeidiSQL |
+| `Access denied for user 'root'` | Wrong password or MariaDB authentication settings | Reset MariaDB root password or check auth plugin settings |
+| SQL import fails: `Table already exists` | You already imported this file before | That's fine - the data is already there. You can skip this or drop and re-import |
+| `mysql_connection_string` has no effect | oxmysql not in server.cfg before scripts that need it | `ensure oxmysql` must come BEFORE any script that queries the database |
+

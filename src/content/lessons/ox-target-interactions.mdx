@@ -1,0 +1,450 @@
+<LessonHero
+  title="ox_target: &quot;press E to interact&quot;, done right"
+  meta={[
+    { label: "You'll learn", value: "addModel for peds and props -> addGlobalPlayer for other players -> addBoxZone for world regions -> canInteract -> the shared option schema" },
+    { label: "Time", value: "~25 minutes" },
+    { label: "Prereqs", value: <><a href="/lessons/ox-lib-notifications-ui">ox_lib</a> and <a href="/lessons/frameworks">Qbox</a>. ox_target installed after ox_lib, with OneSync enabled.</> },
+    { label: "Outcome", value: "A merchant ped, an ATM zone, and a server-validated $100 transfer request on other players, all using the same target system." },
+  ]}
+>
+  Most FiveM servers have things players can interact with: NPCs, doors, trunks, registers, ATMs. Before `ox_target`, building those interactions meant lots of repeated distance checks and prompt code. With `ox_target`, most of that becomes one small options table. `ox_target` is an Overextended community resource, the successor to qtarget and bt-target, not an official Cfx.re resource. This lesson teaches its one core pattern slowly, then uses it three different ways.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output.",
+    "I have ox_lib and ox_target installed, with ox_lib starting before ox_target.",
+    "My server uses OneSync, so the server can verify both players are nearby."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds three interactions in one working FiveM resource named `qu_ox_target_interactions`: a box zone, a merchant ped, and a give cash option on every other player. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes the options table apart field by field so you know why it works.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_ox_target_interactions
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout. This lesson has a client file (the interactions live where the player is) and a server file (giving cash is a server decision):
+
+    ```text
+resources/qu_ox_target_interactions/
+  fxmanifest.lua
+  client.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load and what to wait for.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+server_script 'server.lua'
+
+dependencies {
+    'ox_lib',
+    'ox_target',
+    '/onesync'
+}
+    ```
+
+    The canonical manifest key is the plural `dependencies { ... }` with a table. The singular `dependency 'ox_target'` is tolerated by FiveM, but the plural form is the form you should write and the form you will see in real resources. We list both `ox_lib` and `ox_target` because `ox_target` itself depends on `ox_lib` being running first. Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored, since Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the client code" outcome="Three interactions register the moment the resource starts.">
+    Open `client.lua` and paste this:
+
+    ```lua
+-- 1. A box zone over the ATM spot at Legion Square.
+exports.ox_target:addBoxZone({
+    coords = vec3(215.76, -810.12, 30.73),
+    size = vec3(2.0, 2.0, 2.0),
+    rotation = 0.0,
+    debug = true,
+    options = {
+        {
+            name = 'qu_atm_use',
+            icon = 'fa-solid fa-money-bill',
+            label = 'Use ATM',
+            distance = 2.0,
+            canInteract = function(entity, distance)
+                return distance <= 2.0
+            end,
+            onSelect = function()
+                print('[qu_ox_target_interactions] ATM used')
+            end
+        }
+    }
+})
+
+-- 2. A merchant ped: any ped using this model gets a Talk option.
+exports.ox_target:addModel('a_m_y_business_03', {
+    {
+        name = 'qu_merchant_talk',
+        icon = 'fa-solid fa-comment',
+        label = 'Talk to merchant',
+        distance = 2.5,
+        onSelect = function()
+            print('[qu_ox_target_interactions] merchant talked to')
+        end
+    }
+})
+
+-- 3. A give cash option on every OTHER player ped.
+exports.ox_target:addGlobalPlayer({
+    {
+        name = 'qu_give_cash',
+        icon = 'fa-solid fa-hand-holding-dollar',
+        label = 'Give $100',
+        distance = 2.0,
+        onSelect = function(data)
+            local serverId = GetPlayerServerId(NetworkGetPlayerIndexFromPed(data.entity))
+            TriggerServerEvent('qu_ox_target_interactions:giveCash', serverId)
+        end
+    }
+})
+    ```
+  </Step>
+
+  <Step num={5} title="Write the server code" outcome="The server fixes the amount, validates the target and distance, and rate-limits the request.">
+    Open `server.lua` and paste this:
+
+    ```lua
+local TRANSFER_AMOUNT = 100
+local MAX_DISTANCE = 3.0
+local lastRequestAt = {}
+
+RegisterNetEvent('qu_ox_target_interactions:giveCash', function(targetId)
+    local fromId = source
+    targetId = tonumber(targetId)
+
+    if not targetId or targetId == fromId or not GetPlayerName(targetId) then
+        print(('[qu_ox_target_interactions] rejected invalid target from %s'):format(fromId))
+        return
+    end
+
+    local now = os.time()
+    if now - (lastRequestAt[fromId] or 0) < 1 then
+        print(('[qu_ox_target_interactions] rate-limited %s'):format(fromId))
+        return
+    end
+    lastRequestAt[fromId] = now
+
+    local fromPed = GetPlayerPed(fromId)
+    local targetPed = GetPlayerPed(targetId)
+    if fromPed == 0 or targetPed == 0 then return end
+
+    local distance = #(GetEntityCoords(fromPed) - GetEntityCoords(targetPed))
+    if distance > MAX_DISTANCE then
+        print(('[qu_ox_target_interactions] rejected distant target from %s'):format(fromId))
+        return
+    end
+
+    -- Proof only. A real transfer must also read the sender's balance on the
+    -- server and use the installed framework's server-side money functions.
+    print(('[qu_ox_target_interactions] validated %s -> %s for $%s'):format(
+        fromId, targetId, TRANSFER_AMOUNT
+    ))
+end)
+
+AddEventHandler('playerDropped', function()
+    lastRequestAt[source] = nil
+end)
+    ```
+  </Step>
+
+  <Step num={6} title="Start and test it" outcome="The expected proof appears in the correct consoles.">
+    Open `server.cfg` and add this line. It must come after the lines that ensure `ox_lib` and `ox_target`:
+
+    ```text
+    ensure qu_ox_target_interactions
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_ox_target_interactions
+    ```
+
+    Join the server. You will see a translucent debug box floating at the ATM spot. Walk into it, aim at it, and select Use ATM. Then aim at any other player nearby and select Give $100.
+
+    <ExpectedOutput>
+      F8: [qu_ox_target_interactions] ATM used
+      txAdmin: [qu_ox_target_interactions] validated 1 -> 2 for $100
+    </ExpectedOutput>
+
+    The ATM line prints in F8 because `onSelect` runs on the client. The give cash line prints in the server console (and txAdmin's Live Console mirrors it) because that work was sent to the server. FiveM also forwards server prints back to the triggering player's F8, so you may see the give cash line there too. The numbers `1` and `2` are server ids, so they will match whoever is actually connected.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You selected an option and the right line appeared in the right console. Now take the code apart so the next time you wire an interaction you are deciding, not copying. The whole system rests on one idea: every `add*` function takes the same shape of option, and the option describes what the player sees and what happens when they pick it.
+
+### The shared option schema
+
+This is the table you will write hundreds of times. Every entry inside `options` supports the same fields, no matter which `add*` function you handed it to:
+
+- `name` is a unique id string for this option. It must be unique across your whole server, which is why we prefix ours with the resource name (`qu_atm_use`, not `use`). If two resources register the same `name`, the second one silently overwrites the first and you lose an interaction with no error.
+- `icon` is a Font Awesome class string, like `fa-solid fa-money-bill`. ox_target ships Font Awesome, so you pick from their free icon set. A wrong or misspelled class shows a blank square instead of an icon, which is the number one reason a new option looks broken.
+- `label` is the text the player reads in the eye menu, like `Use ATM`. This is the prompt, the human-facing half of the option.
+- `distance` is the maximum range in metres at which the option can be selected. ox_target uses it as a first cheap filter before it ever calls your `canInteract`.
+- `canInteract(entity, distance)` is an optional function that returns a boolean. ox_target calls it to decide whether to show the option at all. Return `true` to show it, `false` to hide it. `entity` is the thing being aimed at and `distance` is how far the player is from it. This is where gating lives: only show Open till if the player is a cashier, only show Lockpick if the door is locked.
+- `onSelect` is the function that runs when the player actually clicks the option. For a model or a player option it receives a `data` table whose `data.entity` is the entity that was targeted. This is the payload half of the option.
+
+<Checkpoint question="The same options table works for a box zone, a model, and every other player. What is the one field that behaves differently depending on which add* function you used?">
+  `onSelect` (and `canInteract`). For `addBoxZone` there is no specific entity, so `data.entity` is not meaningful and you usually ignore the argument. For `addModel` and `addGlobalPlayer` the player is aiming at a real entity, so ox_target hands you a `data` table and `data.entity` is the ped or prop they targeted. That entity is how you know which player to give cash to in option three. The fields are the same shape everywhere, but what the entity means depends on what you attached the option to.
+</Checkpoint>
+
+### addBoxZone: an interaction tied to a place
+
+```lua
+exports.ox_target:addBoxZone({
+    coords = vec3(215.76, -810.12, 30.73),
+    size = vec3(2.0, 2.0, 2.0),
+    rotation = 0.0,
+    debug = true,
+    options = { ... }
+})
+```
+
+A box zone is an invisible 3D box sitting in the world. When the player aims inside it, the options appear. The box is defined by three things:
+
+- `coords` is the centre point of the box, a `vec3` of world coordinates `(x, y, z)`. `vec3` is a built-in FiveM Lua global (the CfxLua runtime ships it); `vector3` is the same value, and the two are interchangeable. `vec3` is the shorter form Overextended resources tend to use.
+- `size` is a `vec3` of the box dimensions in metres along each axis: width, depth, height. `vec3(2.0, 2.0, 2.0)` is a two metre cube. A flat counter would be wide and shallow, like `vec3(2.0, 0.6, 1.2)`.
+- `rotation` spins the box around its vertical axis in degrees. `0.0` leaves it aligned to the world. You set this when the thing you are wrapping, a counter or a desk, sits at an angle.
+
+The field that makes placement possible is `debug = true`. With debug on, ox_target draws the box as a translucent shape you can see in game, so you can stand at the spot, read whether the box actually covers the ATM, and nudge the coords. Once it lines up, you set `debug = false` (or delete the line) for production, and the box becomes invisible while still working. Shipping with debug on is a common mistake that leaves coloured boxes all over a live server.
+
+### addModel: an interaction tied to a kind of thing
+
+```lua
+exports.ox_target:addModel('a_m_y_business_03', {
+    { name = 'qu_merchant_talk', ... }
+})
+```
+
+`addModel` attaches options to a model rather than a place. Every entity that uses model `a_m_y_business_03`, anywhere on the map, gets the Talk to merchant option. This is how you make a merchant ped: spawn that ped model somewhere, and because it shares the model, it inherits the interaction automatically. Note the argument order is different from `addBoxZone`: the model name comes first, then the options table comes second as its own argument, not wrapped inside a single options key. You can pass one model string or a table of model names to cover several at once.
+
+### addGlobalPlayer: an interaction tied to every other player
+
+```lua
+exports.ox_target:addGlobalPlayer({
+    {
+        name = 'qu_give_cash',
+        onSelect = function(data)
+            local serverId = GetPlayerServerId(NetworkGetPlayerIndexFromPed(data.entity))
+            TriggerServerEvent('qu_ox_target_interactions:giveCash', serverId)
+        end
+    }
+})
+```
+
+`addGlobalPlayer` attaches options to the ped of every other player, with no entity or model to name. This is the line that delivers the give cash outcome. The interesting work is in `onSelect`, and it is where the lesson becomes correct rather than convenient.
+
+When you aim at a player, `data.entity` is their ped, which is a local game handle that means nothing to the server. The server thinks in server ids, not ped handles. (One caveat: this is only true inside a client `onSelect` like ours. If you instead point an option at a `serverEvent`, ox_target replaces `data.entity` with the entity's network id, so the ped-to-index conversion below would no longer apply.) So you translate: `NetworkGetPlayerIndexFromPed` turns the ped into a local player index, and `GetPlayerServerId` turns that index into the server id the server understands. Giving someone cash is a server decision. The client therefore sends only the selected target id. It does not choose the amount, because a modified client could send any number it wanted.
+
+On the server, `RegisterNetEvent` receives that untrusted request. The `source` global is the player who sent it. The handler rejects a missing, disconnected, or self target, limits each sender to one request per second, and uses server-side coordinates to reject players more than three metres apart. The amount is the server constant `TRANSFER_AMOUNT`, never client input. This lesson deliberately stops at a validated print: it does not pretend money moved. A real implementation must next read the sender's balance on the server and call the installed framework's server-side debit and credit functions as one controlled operation.
+
+<Checkpoint question="Why does the give cash logic run on the server instead of finishing inside the client onSelect?">
+  Because money is authoritative state, and the client cannot be trusted with it. A client `onSelect` runs on the player's machine, which can be modified. The client may identify who was selected, but the server owns the amount, checks the target and distance, rate-limits the request, verifies the sender's balance, and applies the transfer. Moving code into a server event is not sufficient by itself; the checks inside that handler are what make the boundary useful.
+</Checkpoint>
+
+### addEntity: an interaction tied to one specific spawned entity
+
+`addBoxZone` ties an option to a *place*, and `addModel` ties it to a *kind of thing*. `addEntity` is the third axis: it ties an option to **one exact entity you already have a handle to**, and no other. Use it when you spawned a single ped, vehicle, or prop in code and want the interaction to live only on that one object, not on every other entity that happens to share its model.
+
+```lua
+-- You spawned this prop yourself and kept its handle in `myAtm`.
+local netId = NetworkGetNetworkIdFromEntity(myAtm)
+exports.ox_target:addEntity(netId, {
+    {
+        name = 'qu_single_atm',
+        icon = 'fa-solid fa-credit-card',
+        label = 'Use this ATM',
+        distance = 2.0,
+        onSelect = function(data)
+            print('[qu_ox_target_interactions] specific ATM used')
+        end
+    }
+})
+```
+
+The first argument is **not** the local entity handle. It is the network id, produced by `NetworkGetNetworkIdFromEntity(entity)`. The reason is that a raw entity handle is a number that is only valid on the machine that created it and only for as long as that entity exists, while the network id is the shared identifier every client and the server agree on. Passing the network id is what lets ox_target track the right object even as it streams in and out around the player. If you pass the bare handle some older guides show, the option will attach to the wrong entity or to nothing. The entity must already exist when you call `addEntity`; if you spawn it a frame later, register the option in the same code path right after the spawn returns a valid handle.
+
+### addGlobalOption: an option with no target at all
+
+There is a fourth registrar that is easy to confuse with the `addGlobalPlayer` you built in step four. `addGlobalPlayer` puts an option on *every other player's ped*. `addGlobalOption` puts an option that is **always available no matter what the player is aiming at**, with no entity behind it at all.
+
+```lua
+exports.ox_target:addGlobalOption({
+    {
+        name = 'qu_request_help',
+        icon = 'fa-solid fa-hands-helping',
+        label = 'Request help',
+        onSelect = function()
+            print('[qu_ox_target_interactions] help requested')
+        end
+    }
+})
+```
+
+Because there is no entity, `data.entity` is not meaningful here, exactly like `addBoxZone`. Reach for `addGlobalOption` only for actions that genuinely make sense everywhere, like opening a personal menu or calling EMS, because every global option you add appears on *every* target the player ever aims at and clutters the eye menu fast. A common mistake is using `addGlobalOption` when you meant `addGlobalPlayer`: the first shows your option on walls, vehicles, and the sky; the second shows it only when aiming at another player.
+
+### A round box is a sphere zone
+
+The ATM box in step four is a `addBoxZone`, but ox_target also ships `addSphereZone` for round areas, which is simpler when you do not care about rotation or exact edges. It takes a `radius` instead of a `size` and `rotation`:
+
+```lua
+exports.ox_target:addSphereZone({
+    coords = vec3(215.76, -810.12, 30.73),
+    radius = 1.5,
+    debug = true,
+    options = { --[[ same option shape as the box ]] }
+})
+```
+
+Everything else, the `options` table and the shared field schema, is identical to the box. Pick a box when you are wrapping something rectangular like a counter and want it aligned, and a sphere when a simple radius around a point is enough.
+
+<Checkpoint question="You spawn two identical clerk peds with model a_m_y_business_03, but only the one behind the counter should offer 'Open till'. addModel would put the option on both. Which registrar do you use, and what do you pass it?">
+  `addEntity`, passing the network id of just the counter clerk: `exports.ox_target:addEntity(NetworkGetNetworkIdFromEntity(counterPed), { ... })`. `addModel` attaches by model, so it cannot tell two peds of the same model apart, both would get the option. `addEntity` attaches to one exact entity, identified by its network id rather than its local handle, so only the ped you name gets it. You would still use `addModel` for an option that *should* appear on every clerk of that model, like 'Talk'.
+</Checkpoint>
+
+### Cleaning up: every add\* has a remove\*, and you owe the server one on stop
+
+The options you register do not vanish when your resource stops or restarts. ox_target keeps them until something removes them. That matters because each `add*` has a matching `remove*`, and forgetting to call it on shutdown is the quiet cause of duplicate options after a restart.
+
+```lua
+-- Each registrar has a mirror:
+exports.ox_target:removeGlobalOption('qu_request_help')
+exports.ox_target:removeModel('a_m_y_business_03', 'qu_merchant_talk')
+exports.ox_target:removeZone(zoneId)   -- zoneId is what addBoxZone/addSphereZone returned
+exports.ox_target:removeEntity(netId, 'qu_single_atm')
+```
+
+The field that makes zone removal possible is the return value: `addBoxZone` and `addSphereZone` hand back a zone id. Capture it (`local atmZone = exports.ox_target:addBoxZone({ ... })`) if you ever intend to remove that zone, because there is no other handle to it afterwards.
+
+The clean way to undo everything at once is the `onResourceStop` event. FiveM fires it for every resource that stops; you check whether the resource that stopped is yours, and if so you tear your options down:
+
+```lua
+AddEventHandler('onResourceStop', function(resource)
+    if resource ~= GetCurrentResourceName() then return end
+    exports.ox_target:removeModel('a_m_y_business_03', 'qu_merchant_talk')
+    exports.ox_target:removeGlobalPlayer('qu_give_cash')
+    -- remove any zones by the ids you captured, and any global options
+end)
+```
+
+Without this, here is what you see: you edit `client.lua`, run `restart qu_ox_target_interactions`, and now every ped of that model shows **two** Talk to merchant options, one from the old registration that was never cleaned up and one from the new load. The old debug box may also still float at the ATM. Adding an `onResourceStop` teardown removes the stale registrations the instant the resource stops, so the fresh load starts clean.
+
+<Callout variant="warn" title="Restart, not just save">
+  Saving `client.lua` does nothing on its own; the running resource keeps its old code and its old registrations. You restart in the server console with `restart qu_ox_target_interactions`. If you registered an `onResourceStop` teardown, that restart cleans up the old options before the new ones load. If you did not, the restart leaves the old options behind and you get the duplicate eye menu described above.
+</Callout>
+
+### disableTargeting: hide the whole eye menu during cutscenes
+
+Sometimes you want to switch the entire targeting system off for a moment, not remove individual options, for instance while a cutscene plays or a fullscreen NUI menu is open and aiming would be distracting. `disableTargeting` does that:
+
+```lua
+exports.ox_target:disableTargeting(true)   -- player can no longer open the eye menu
+-- ... cutscene or menu runs ...
+exports.ox_target:disableTargeting(false)  -- targeting works again
+```
+
+The single boolean argument is the state: `true` turns the eye menu off, `false` turns it back on. The trap is forgetting the `false` call: if your cutscene errors out before re-enabling, the player is left unable to interact with anything and it looks like ox_target is broken. Always re-enable in the same code path that disabled it, ideally with the re-enable guaranteed to run even on an early return.
+
+### When you reach for this pattern
+
+ox_target is the default answer any time a player should walk up to something and act on it. Three real cases:
+
+- **A fixed station.** Registers, ATMs, clothing stores, garage spawn points. These live at known coordinates, so `addBoxZone` is the tool, and `debug = true` is how you place the box exactly over the counter.
+- **A class of object or NPC.** Every shop clerk, every dumpster, every harvestable plant. Attach the option once with `addModel` and every entity of that model inherits it, however many you spawn.
+- **Player to player actions.** Give cash, show id, cuff, revive, search. These hang off `addGlobalPlayer`, and they almost always end in a `TriggerServerEvent`, because the interesting outcome is a change to shared state the server must own.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "No debug box appears at the ATM and aiming shows nothing", fix: "Either debug is false or the coords are wrong. Set debug = true and restart. If the box still does not show, your coords are not where you are standing. Stand at the spot and use a coords command to read your real position, then paste it into vec3." },
+    { symptom: "The option shows a blank square where the icon should be", fix: "The icon Font Awesome class is wrong. Use the full free class string like fa-solid fa-money-bill, not just money-bill. Check the spelling against the Font Awesome free icon list." },
+    { symptom: "The option never appears even though the box is visible", fix: "canInteract is returning false. Add a print inside it to see the distance value, or remove canInteract entirely to confirm the option itself is registered. A canInteract that always returns false silently hides the option with no error." },
+    { symptom: "Could not load resource qu_ox_target_interactions, or ox_target is nil", fix: "ox_lib or ox_target is not started before this resource. Put ensure ox_lib and ensure ox_target above ensure qu_ox_target_interactions in server.cfg, because ox_target depends on ox_lib." },
+    { symptom: "Give $100 prints nothing in txAdmin", fix: "The server event name in TriggerServerEvent must exactly match the name in RegisterNetEvent. Confirm both read qu_ox_target_interactions:giveCash, and that server.lua is listed as server_script in the manifest." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Write the shared ox_target option schema from memory: name, icon, label, distance, canInteract, and onSelect, and say what each field does.",
+    "Place an interaction at a fixed spot with addBoxZone, using debug = true to line the box up over the target.",
+    "Attach an interaction to a kind of entity with addModel so every ped or prop of that model inherits it.",
+    "Attach an interaction to every other player with addGlobalPlayer, and turn data.entity into a server id.",
+    "Explain why a give cash action must cross the network with TriggerServerEvent and finish on the server, not in the client onSelect.",
+    "List ox_lib then ox_target as dependencies so ox_target loads with what it needs.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Make the merchant interaction conditional and two-way. Right now any player can Talk to the merchant. Change it so the Talk option only appears when the player is on foot, and add a second option, Rob register, that only appears when the player is crouched. Use `canInteract` to gate each one:
+
+  ```lua
+  exports.ox_target:addModel('a_m_y_business_03', {
+      {
+          name = 'qu_merchant_talk',
+          icon = 'fa-solid fa-comment',
+          label = 'Talk to merchant',
+          distance = 2.5,
+          canInteract = function()
+              return not IsPedInAnyVehicle(PlayerPedId(), false)
+          end,
+          onSelect = function()
+              print('[qu_ox_target_interactions] merchant talked to')
+          end
+      },
+      {
+          name = 'qu_merchant_rob',
+          icon = 'fa-solid fa-mask',
+          label = 'Rob register',
+          distance = 2.5,
+          canInteract = function()
+              return IsPedDuckingOrCrouching(PlayerPedId())
+          end,
+          onSelect = function()
+              TriggerServerEvent('qu_ox_target_interactions:rob')
+          end
+      }
+  })
+  ```
+
+  Add a matching `RegisterNetEvent('qu_ox_target_interactions:rob', ...)` on the server that prints the robber's source. Restart, then confirm Talk shows while standing and Rob register shows only while crouched. You just used `canInteract` to drive which options a single entity exposes based on player state, the exact mechanism real jobs use to show the right actions to the right people.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "ox_target documentation (Overextended)", href: "https://overextended.dev/ox_target" },
+    { label: "Cfx.re: Secure your events", href: "https://docs.fivem.net/docs/developers/server-security/" },
+    { label: "Cfx.re: Network and local IDs", href: "https://docs.fivem.net/docs/scripting-manual/networking/ids/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" }
+  ]}
+/>
+

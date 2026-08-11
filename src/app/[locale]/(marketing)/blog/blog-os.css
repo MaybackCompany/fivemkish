@@ -1,0 +1,856 @@
+/* ============================================================
+   Blog OS — public blog design system (home + article reading)
+   Ported from docs/redesign/13-blog-os-spec.md onto the app's
+   electric-blue brand (accent hue 243 — purple is banned).
+
+   Scoping contract:
+   - Root element: <div class="blog-os">. Nothing here leaks out.
+   - Neutrals alias the app's landing tokens (--bg/--surface/--text...)
+     so both themes (dark default + cream light) flip via [data-theme]
+     exactly like the rest of the marketing shell.
+   - Accent tint recipes (soft/softer/glow) are the spec's oklch
+     formulas with hue 243, with light values under [data-theme="light"].
+   - Fonts: UI = Geist (--font-sans); article prose = Source Serif 4
+     (--font-article-serif, loaded by the article route); code/kbd =
+     Geist Mono (--font-mono).
+   - Motion: interactions <= 200ms, transform/opacity/color only.
+     ONE looping decorative effect per surface: the shimmer CTA sweep
+     (.btn-shimmer), removed under prefers-reduced-motion. The spec's
+     aurora / gradient-text / border-beam render as STATIC washes.
+   ============================================================ */
+
+.blog-os {
+  /* one-knob accent hue (spec 1.1) — design indigo */
+  --bos-h: 268;
+  --bos-accent-h: 268;
+
+  /* Self-contained design tokens (LIGHT default), decoupled from the dark
+     marketing shell so the blog reads as the editorial Blog OS product —
+     intentionally distinct from the orange site (locked grill decision). */
+  --bos-accent: oklch(0.51 0.19 var(--bos-h));
+  --bos-accent-strong: oklch(0.44 0.2 var(--bos-h));
+  --bos-accent-ink: oklch(0.99 0.005 var(--bos-h));
+  --bos-accent-soft: oklch(0.95 0.035 var(--bos-h));
+  --bos-accent-softer: oklch(0.975 0.018 var(--bos-h));
+  --bos-accent-glow: oklch(0.65 0.17 var(--bos-h) / 0.35);
+
+  /* neutrals — light (canonical site cream; sitewide one-canvas unify) */
+  --bos-bg: #F8F6EE;
+  --bos-bg-deep: #F3F0E8;
+  --bos-panel: #ffffff;
+  --bos-panel-2: oklch(0.985 0.003 265);
+  --bos-ink: oklch(0.22 0.018 268);
+  --bos-ink-2: oklch(0.38 0.02 266);
+  --bos-muted: oklch(0.52 0.022 265);
+  --bos-faint: oklch(0.68 0.018 265);
+  --bos-border: oklch(0.905 0.008 265);
+  --bos-border-soft: oklch(0.935 0.006 265);
+  --bos-hover: oklch(0.965 0.006 265);
+  --bos-neutral-soft: oklch(0.945 0.006 265);
+
+  /* status (light) */
+  --bos-ok: oklch(0.58 0.14 160);
+  --bos-ok-soft: oklch(0.95 0.045 160);
+  --bos-warn: oklch(0.62 0.13 75);
+  --bos-warn-soft: oklch(0.96 0.05 85);
+  --bos-bad: oklch(0.56 0.17 25);
+  --bos-bad-soft: oklch(0.95 0.035 25);
+  --bos-info: oklch(0.56 0.13 230);
+  --bos-info-soft: oklch(0.95 0.035 230);
+
+  /* fonts — Instrument Sans (UI) · Source Serif 4 (prose) · JetBrains Mono.
+     Override --font-sans/--font-mono within the blog subtree so the existing
+     component rules (which read var(--font-sans)) pick up the blog faces. */
+  --font-sans: var(--font-blog-sans), "Instrument Sans", "Helvetica Neue", Helvetica, sans-serif;
+  --font-mono: var(--font-blog-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --bos-sans: var(--font-sans);
+  --bos-mono: var(--font-mono);
+  --bos-serif: var(--font-blog-serif), "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  /* opaque light canvas over the dark marketing root */
+  background: var(--bos-bg);
+  color: var(--bos-ink);
+}
+
+/* DARK — the blog joins the site's canonical pure-black canvas (sitewide
+   one-canvas unify). Editorial character (serif prose, accent, panels) is
+   preserved; only the neutrals + the near-white "soft" tints flip to dark so
+   the reading surface is legible instead of light-on-light. */
+[data-theme="dark"] .blog-os {
+  --bos-bg: #000000;
+  --bos-bg-deep: #000000;
+  --bos-panel: #12141c;
+  --bos-panel-2: #1a1d27;
+  --bos-ink: #f2f3f6;
+  --bos-ink-2: #c3c8d2;
+  --bos-muted: #a4a9b4;
+  --bos-faint: #7e8593;
+  --bos-border: rgba(255, 255, 255, 0.1);
+  --bos-border-soft: rgba(255, 255, 255, 0.06);
+  --bos-hover: #1a1d27;
+  --bos-neutral-soft: #12141c;
+
+  /* near-white tints -> translucent so they read as dark chips, not white blocks */
+  --bos-accent-soft: oklch(0.62 0.17 var(--bos-h) / 0.18);
+  --bos-accent-softer: oklch(0.62 0.17 var(--bos-h) / 0.1);
+  --bos-ok-soft: oklch(0.74 0.15 160 / 0.16);
+  --bos-warn-soft: oklch(0.82 0.13 85 / 0.16);
+  --bos-bad-soft: oklch(0.66 0.2 25 / 0.16);
+  --bos-info-soft: oklch(0.62 0.16 230 / 0.16);
+}
+
+.blog-os ::selection { background: var(--bos-accent-soft); }
+.blog-os a:focus-visible,
+.blog-os button:focus-visible,
+.blog-os summary:focus-visible {
+  outline: 2px solid var(--bos-accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* content measure (spec .pub-wrap: 1180px) */
+.blog-os .pub-wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* ---------- shared primitives ---------- */
+
+/* accent pill badge (hero kicker, Featured flag, newsletter eyebrow) */
+.blog-os .bos-badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 12px;
+  border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  background: var(--bos-accent-soft); color: var(--bos-accent);
+  font-family: var(--font-sans);
+}
+
+/* author chip: avatar circle + name (spec AuthorChip) */
+.blog-os .author-chip { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.blog-os .author-chip .av {
+  width: 22px; height: 22px; border-radius: 99px; flex: none; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; letter-spacing: 0; color: #fff;
+  background: var(--bos-accent);
+}
+.blog-os .author-chip .av img { width: 100%; height: 100%; object-fit: cover; }
+.blog-os .author-chip .nm {
+  font-size: 12px; font-weight: 600; color: var(--bos-ink-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* buttons */
+.blog-os .bos-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 18px; border-radius: 99px;
+  font-size: 13.5px; font-weight: 600; font-family: var(--font-sans);
+  text-decoration: none; cursor: pointer;
+  background: var(--bos-panel); color: var(--bos-ink);
+  border: 1px solid var(--bos-border);
+  transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.14s;
+}
+.blog-os .bos-btn:hover { background: var(--bos-hover); border-color: var(--bos-faint); }
+.blog-os .bos-btn:active { transform: translateY(1px); }
+.blog-os .bos-btn.primary {
+  background: var(--bos-accent); border-color: var(--bos-accent); color: var(--bos-accent-ink);
+}
+.blog-os .bos-btn.primary:hover { background: var(--bos-accent-strong); border-color: var(--bos-accent-strong); }
+.blog-os .bos-btn.ghost { background: transparent; border-color: transparent; color: var(--bos-ink-2); }
+.blog-os .bos-btn.ghost:hover { background: var(--bos-hover); color: var(--bos-ink); }
+.blog-os .bos-btn.sm { height: 30px; padding: 0 13px; font-size: 12.5px; }
+
+/* shimmer CTA (spec .btn-shimmer) — the ONE looping decorative effect
+   per surface; sweep removed entirely under reduced motion. */
+.blog-os .btn-shimmer {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 46px; padding: 0 22px; border-radius: 12px; border: 0;
+  font-size: 14px; font-weight: 650; font-family: var(--font-sans);
+  cursor: pointer; text-decoration: none;
+  background: var(--bos-accent); color: var(--bos-accent-ink);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 4px 16px -6px var(--bos-accent-glow);
+  transition: transform 0.14s, box-shadow 0.14s, background-color 0.14s;
+}
+.blog-os .btn-shimmer:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 6px 22px -6px var(--bos-accent-glow);
+}
+.blog-os .btn-shimmer:active { transform: translateY(0); }
+.blog-os .btn-shimmer:disabled { opacity: 0.6; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .blog-os .btn-shimmer::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 38%, oklch(1 0 0 / 0.32) 50%, transparent 62%);
+    transform: translateX(-120%);
+    animation: bos-shimmer 3.2s linear infinite;
+  }
+  @keyframes bos-shimmer {
+    0% { transform: translateX(-120%); }
+    45%, 100% { transform: translateX(120%); }
+  }
+}
+
+/* newsletter input */
+.blog-os .bos-input {
+  height: 46px; width: 100%; padding: 0 16px; border-radius: 12px;
+  font-size: 14px; font-family: var(--font-sans);
+  background: var(--bos-bg-deep); color: var(--bos-ink);
+  border: 1px solid var(--bos-border);
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.blog-os .bos-input::placeholder { color: var(--bos-faint); }
+.blog-os .bos-input:focus-visible {
+  outline: none; border-color: var(--bos-accent);
+  box-shadow: 0 0 0 3px var(--bos-accent-soft);
+}
+
+/* border beam ring (spec .beam) — static at 210deg by default; opts into a
+   slow rotation under prefers-reduced-motion: no-preference (see motion block
+   at the foot of this file). The conic angle is a registered custom property
+   so it can be animated; browsers without @property fall back to 210deg. */
+.blog-os .beam { position: relative; }
+.blog-os .beam::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px;
+  background: conic-gradient(
+    from var(--bos-beam-angle, 210deg),
+    transparent 0 70%,
+    var(--bos-accent) 82%,
+    oklch(0.8 0.1 var(--bos-h)) 88%,
+    transparent 96%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* aurora wash (spec .aurora) — static, brand-blue hue family only
+   (h, h-60, h-20 per the porting notes; nothing drifts toward purple) */
+.blog-os .aurora { position: relative; isolation: isolate; }
+/* Hero glow removed per product decision: flat dark header, no aurora wash. */
+.blog-os .aurora::before { display: none; }
+
+/* gradient text (spec .gradient-text) — static gradient, stops clamped to
+   cyan->blue (h, h-45, h-15) so nothing lands purple. Longhands only:
+   a `background:` shorthand would reset background-clip. */
+/* Solid brand-blue, no gradient (removed the cyan->violet wash). */
+.blog-os .gradient-text {
+  color: var(--bos-accent);
+}
+
+/* ============================================================
+   BLOG HOME (spec section 2)
+   ============================================================ */
+
+.blog-os .idx-hero {
+  text-align: center; max-width: 680px; margin: 0 auto 52px; padding-top: 34px;
+  font-family: var(--font-sans);
+}
+.blog-os .idx-hero h1 {
+  font-size: clamp(32px, 5vw, 46px); font-weight: 760; letter-spacing: -0.035em;
+  line-height: 1.08; margin: 18px 0 14px; color: var(--bos-ink); text-wrap: pretty;
+}
+.blog-os .idx-hero p { font-size: 17px; color: var(--bos-muted); line-height: 1.6; margin: 0; }
+
+/* featured article card (spec 2.3) */
+.blog-os .feat-card {
+  display: grid; grid-template-columns: 1.15fr 1fr; overflow: hidden;
+  border-radius: 20px; background: var(--bos-panel);
+  border: 1px solid var(--bos-border-soft); text-decoration: none;
+  font-family: var(--font-sans);
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1), border-color 0.2s;
+}
+.blog-os .feat-card:hover { transform: translateY(-3px); border-color: var(--bos-faint); }
+.blog-os .feat-card .feat-cover { position: relative; min-height: 300px; }
+.blog-os .feat-card .feat-cover > img,
+.blog-os .feat-card .feat-cover > .cover-ph {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.blog-os .feat-card .feat-body {
+  display: flex; flex-direction: column; justify-content: center; gap: 14px;
+  padding: 34px 38px; min-width: 0;
+}
+.blog-os .feat-card h3 {
+  font-size: clamp(22px, 3vw, 27px); font-weight: 730; letter-spacing: -0.025em;
+  line-height: 1.2; color: var(--bos-ink); margin: 0; transition: color 0.14s;
+}
+.blog-os .feat-card:hover h3 { color: var(--bos-accent); }
+.blog-os .feat-card .ex {
+  font-size: 14.5px; line-height: 1.65; color: var(--bos-muted); margin: 0;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+@media (max-width: 860px) {
+  .blog-os .feat-card { grid-template-columns: 1fr; }
+  .blog-os .feat-card .feat-cover { aspect-ratio: 16 / 9; min-height: 0; }
+  .blog-os .feat-card .feat-body { padding: 24px; }
+}
+
+/* meta rows (cards + featured) */
+.blog-os .meta {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--bos-muted); font-family: var(--font-sans);
+}
+.blog-os .feat-card .meta { font-size: 12.5px; }
+.blog-os .meta .cat {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 650;
+  color: oklch(0.5 0.13 var(--cat-h, var(--bos-h)));
+}
+.blog-os .meta .cat .dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; flex: none; }
+
+/* trending strip (spec 2.4 — hollow rank numerals) */
+.blog-os .trend-head {
+  font-size: 21px; letter-spacing: -0.02em; font-weight: 700; color: var(--bos-ink);
+  margin: 0 0 18px; font-family: var(--font-sans);
+}
+.blog-os .trend-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+@media (max-width: 1000px) { .blog-os .trend-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .blog-os .trend-grid { grid-template-columns: 1fr; } }
+.blog-os .trend-card {
+  display: flex; align-items: flex-start; gap: 14px; padding: 18px;
+  border-radius: var(--r-lg); background: var(--bos-panel); border: 1px solid var(--bos-border-soft);
+  text-decoration: none; font-family: var(--font-sans);
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1), border-color 0.18s;
+}
+.blog-os .trend-card:hover { transform: translateY(-2px); border-color: var(--bos-faint); }
+.blog-os .trend-card .rank {
+  flex: none; font-size: 30px; font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+  color: var(--bos-accent-softer); -webkit-text-stroke: 1.2px var(--bos-accent);
+  font-variant-numeric: tabular-nums;
+}
+.blog-os .trend-card .t {
+  display: block; font-size: 14px; font-weight: 650; line-height: 1.35;
+  color: var(--bos-ink); transition: color 0.14s;
+}
+.blog-os .trend-card:hover .t { color: var(--bos-accent); }
+.blog-os .trend-card .v { display: block; font-size: 12px; color: var(--bos-muted); margin-top: 6px; }
+
+/* category filter pills (spec 2.5 — active = inverted ink, not accent) */
+.blog-os .cat-tab {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 15px;
+  border: 1px solid var(--bos-border-soft); background: var(--bos-panel); border-radius: 99px;
+  font-size: 13px; font-weight: 500; color: var(--bos-ink-2); text-decoration: none;
+  cursor: pointer; font-family: var(--font-sans);
+  transition: border-color 0.14s, color 0.14s, background-color 0.14s;
+}
+.blog-os .cat-tab:hover { border-color: var(--bos-faint); color: var(--bos-ink); }
+.blog-os .cat-tab[data-active="true"] {
+  background: var(--bos-ink); border-color: var(--bos-ink); color: var(--bos-bg); font-weight: 600;
+}
+
+/* latest grid */
+.blog-os .post-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 26px; }
+@media (max-width: 1000px) { .blog-os .post-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 680px) { .blog-os .post-grid { grid-template-columns: 1fr; } }
+
+/* post card anatomy (spec 2.6 — chromeless column, whole-card hover) */
+.blog-os .post-card {
+  display: flex; flex-direction: column; gap: 13px; min-width: 0;
+  text-align: left; text-decoration: none; font-family: var(--font-sans);
+}
+.blog-os .post-card h3 {
+  font-size: 18px; font-weight: 680; letter-spacing: -0.018em; line-height: 1.32;
+  color: var(--bos-ink); transition: color 0.14s; margin: 0;
+}
+.blog-os .post-card:hover h3 { color: var(--bos-accent); }
+.blog-os .post-card .ex {
+  font-size: 13.5px; line-height: 1.6; color: var(--bos-muted); margin: 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.blog-os .cover-zoom {
+  overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--bos-border-soft);
+  aspect-ratio: 16 / 10;
+}
+.blog-os .cover-zoom > img, .blog-os .cover-zoom > .cover-ph {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .blog-os .cover-zoom > * { transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1); }
+  .blog-os .post-card:hover .cover-zoom > * { transform: scale(1.04); }
+}
+
+/* branded cover placeholder (no stock images) */
+.blog-os .cover-ph {
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(80% 90% at 80% 0%, oklch(0.46 0.13 var(--cat-h, var(--bos-h)) / 0.4), transparent 60%),
+    linear-gradient(135deg, oklch(0.22 0.04 var(--cat-h, var(--bos-h))), oklch(0.29 0.09 var(--cat-h, var(--bos-h))));
+}
+.blog-os .cover-ph span {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: uppercase;
+  color: oklch(0.87 0.08 var(--cat-h, var(--bos-h)));
+  border: 1px solid oklch(0.62 0.13 var(--cat-h, var(--bos-h)) / 0.45);
+  border-radius: 99px; padding: 6px 14px;
+}
+
+/* newsletter band (spec 2.7) */
+.blog-os .newsletter-band {
+  border-radius: var(--r-xl); background: var(--bos-panel);
+  border: 1px solid var(--bos-border-soft); padding: 48px 24px; text-align: center;
+  font-family: var(--font-sans);
+}
+.blog-os .newsletter-band h2 {
+  font-size: clamp(24px, 3.4vw, 30px); font-weight: 750; letter-spacing: -0.028em;
+  margin: 14px 0 10px; color: var(--bos-ink);
+}
+.blog-os .newsletter-band .pitch {
+  font-size: 14.5px; color: var(--bos-muted); line-height: 1.65; margin: 0 auto 22px; max-width: 440px;
+}
+.blog-os .ok-badge {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px;
+  border-radius: 99px; font-size: 13px; font-weight: 600;
+  background: var(--bos-ok-soft); color: var(--bos-ok);
+}
+
+/* ============================================================
+   ARTICLE PAGE (spec section 3)
+   ============================================================ */
+
+/* reading progress — fixed 3px bar, fills via scaleX (compositor-safe) */
+.blog-os .read-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 200;
+  pointer-events: none; background: transparent;
+}
+.blog-os .read-progress > div {
+  height: 100%; background: var(--bos-accent);
+  transform-origin: 0 50%; transform: scaleX(0); will-change: transform;
+}
+
+/* centered article header */
+.blog-os .art-hero {
+  text-align: center; max-width: 760px; margin: 0 auto; padding: 40px 24px 0;
+  font-family: var(--font-sans);
+}
+.blog-os .art-hero .kicker {
+  display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  justify-content: center; font-size: 13px; color: var(--bos-muted);
+}
+.blog-os .art-hero h1 {
+  font-size: clamp(30px, 4.6vw, 44px); font-weight: 770; letter-spacing: -0.033em;
+  line-height: 1.1; margin: 18px 0 14px; color: var(--bos-ink); text-wrap: pretty;
+}
+.blog-os .art-hero .dek {
+  font-size: 17.5px; color: var(--bos-muted); line-height: 1.6; max-width: 580px; margin: 0 auto 22px;
+}
+.blog-os .art-hero .byline {
+  display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 13px; color: var(--bos-muted);
+}
+.blog-os .art-hero .byline .author-chip .av { width: 26px; height: 26px; font-size: 10.5px; }
+.blog-os .art-hero .byline .a…3521 tokens truncated…ansform: translateY(-2px); border-color: var(--bos-faint); }
+.blog-os .pn-card.next { text-align: right; }
+.blog-os .pn-card .k {
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0;
+  color: var(--bos-faint);
+}
+.blog-os .pn-card .t {
+  font-size: 14px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.35;
+  color: var(--bos-ink); transition: color 0.14s;
+}
+.blog-os .pn-card:hover .t { color: var(--bos-accent); }
+
+/* author bio card (E-E-A-T, spec 3.7) */
+.blog-os .author-card {
+  margin-top: 52px; padding: 26px; border-radius: var(--r-lg); display: flex; gap: 18px;
+  background: var(--bos-panel); border: 1px solid var(--bos-border-soft);
+  font-family: var(--font-sans);
+}
+.blog-os .author-card .avatar {
+  width: 56px; height: 56px; border-radius: 99px; flex: none; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: #fff; background: var(--bos-accent);
+}
+.blog-os .author-card .avatar img { width: 100%; height: 100%; object-fit: cover; }
+.blog-os .author-card .lbl {
+  font-size: 12px; color: var(--bos-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0;
+}
+.blog-os .author-card .nm { font-weight: 700; font-size: 17px; margin: 2px 0 4px; color: var(--bos-ink); }
+.blog-os .author-card .nm span { font-weight: 500; font-size: 13px; color: var(--bos-muted); }
+.blog-os .author-card .bio { font-size: 13.5px; color: var(--bos-ink-2); line-height: 1.6; }
+
+/* related — "Read this next" */
+.blog-os .related-head {
+  font-size: 21px; letter-spacing: -0.02em; font-weight: 700; color: var(--bos-ink);
+  margin: 0 0 18px; font-family: var(--font-sans);
+}
+.blog-os .related-grid { display: grid; gap: 14px; font-family: var(--font-sans); }
+@media (min-width: 640px) { .blog-os .related-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .blog-os .related-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; } }
+.blog-os .related-card {
+  display: block; padding: 16px 18px; border-radius: var(--r-lg); min-width: 0;
+  background: var(--bos-panel); border: 1px solid var(--bos-border-soft);
+  text-decoration: none;
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1), border-color 0.18s;
+}
+.blog-os .related-card:hover { transform: translateY(-2px); border-color: var(--bos-faint); }
+.blog-os .related-card .t {
+  font-size: 14.5px; font-weight: 650; letter-spacing: -0.01em; color: var(--bos-ink);
+  line-height: 1.35; transition: color 0.14s;
+}
+.blog-os .related-card:hover .t { color: var(--bos-accent); }
+.blog-os .related-card .m { font-size: 12px; color: var(--bos-muted); margin-top: 6px; }
+
+/* sticky CTA bar (spec show window: 900 < y < end - 700) */
+.blog-os .sticky-cta {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap;
+  padding: 12px 24px; border-top: 1px solid var(--bos-border-soft);
+  background: color-mix(in oklab, var(--bos-panel) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transform: translateY(110%); transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+  font-family: var(--font-sans);
+}
+.blog-os .sticky-cta.show { transform: none; }
+.blog-os .sticky-cta .hook { font-size: 13.5px; color: var(--bos-ink); }
+
+/* ---------- states: 404 ---------- */
+.blog-os .bos-404 {
+  text-align: center; max-width: 560px; margin: 0 auto; padding: 72px 24px 96px;
+  font-family: var(--font-sans);
+}
+.blog-os .bos-404 .code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--bos-accent);
+}
+.blog-os .bos-404 h1 {
+  font-size: clamp(28px, 4.4vw, 40px); font-weight: 760; letter-spacing: -0.03em;
+  line-height: 1.1; margin: 14px 0 12px; color: var(--bos-ink);
+}
+.blog-os .bos-404 p { font-size: 15px; color: var(--bos-muted); line-height: 1.6; margin: 0 0 26px; }
+.blog-os .bos-404 .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* ============================================================
+   Editor block shortcodes (:::quote / :::stat / :::note /
+   :::warn / :::cta) — rendered inside .article-body.
+   ============================================================ */
+
+.blog-os .article-body .bx-quote {
+  margin: 2em 0;
+  padding: 1.4em 1.6em;
+  border-left: 3px solid var(--bos-accent);
+  background: var(--bos-panel);
+  border-radius: 0 12px 12px 0;
+}
+.blog-os .article-body .bx-quote-text p {
+  margin: 0;
+  font-family: var(--bos-serif);
+  font-size: 1.25em;
+  line-height: 1.5;
+  color: var(--bos-ink);
+}
+.blog-os .article-body .bx-quote-author {
+  display: block;
+  margin-top: 0.8em;
+  font-size: 0.82em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--bos-muted);
+}
+
+.blog-os .article-body .bx-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 2em 0;
+  padding: 1.1em 1.4em;
+  background: var(--bos-accent-softer);
+  border: 1px solid var(--bos-border-soft);
+  border-radius: 12px;
+}
+.blog-os .article-body .bx-stat-value {
+  font-size: 2em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--bos-accent);
+  font-variant-numeric: tabular-nums;
+}
+.blog-os .article-body .bx-stat-label { color: var(--bos-ink-2); font-size: 0.95em; }
+
+.blog-os .article-body .bx-note,
+.blog-os .article-body .bx-warn {
+  margin: 2em 0;
+  padding: 1.1em 1.4em;
+  border-radius: 12px;
+  border: 1px solid var(--bos-border-soft);
+  background: var(--bos-info-soft);
+}
+.blog-os .article-body .bx-warn { background: var(--bos-warn-soft); }
+.blog-os .article-body .bx-box-title {
+  display: block;
+  margin-bottom: 0.4em;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--bos-info);
+}
+.blog-os .article-body .bx-warn .bx-box-title { color: var(--bos-warn); }
+.blog-os .article-body .bx-note p,
+.blog-os .article-body .bx-warn p { margin: 0; font-size: 0.97em; }
+
+.blog-os .article-body .bx-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 2.4em 0;
+  padding: 1.4em 1.6em;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--bos-accent) 35%, transparent);
+  background: var(--bos-accent-softer);
+}
+.blog-os .article-body .bx-cta-text { flex: 1 1 240px; }
+.blog-os .article-body .bx-cta-text p { margin: 0; font-weight: 500; color: var(--bos-ink); }
+.blog-os .article-body .bx-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.7em 1.3em;
+  border-radius: 10px;
+  background: var(--bos-accent);
+  color: var(--bos-accent-ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms;
+}
+.blog-os .article-body .bx-cta-btn:hover { background: var(--bos-accent-strong); }
+
+.blog-os .article-body .bx-stat,
+.blog-os .article-body .bx-cta {
+  background: color-mix(in oklab, var(--bos-accent) 7%, var(--bos-panel));
+}
+.blog-os .article-body .bx-note {
+  background: color-mix(in oklab, var(--bos-info) 9%, var(--bos-panel));
+}
+.blog-os .article-body .bx-warn {
+  background: color-mix(in oklab, var(--bos-warn) 11%, var(--bos-panel));
+}
+
+/* ============================================================
+   Sticky purchase bar on articles (per-article CTA).
+   ============================================================ */
+
+.blog-os .art-stickybar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: color-mix(in oklab, var(--bos-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--bos-border-soft);
+  transform: translateY(110%);
+  transition: transform 200ms ease-out;
+}
+.blog-os .art-stickybar[data-shown="true"] { transform: none; }
+.blog-os .art-stickybar .sb-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--bos-ink-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blog-os .art-stickybar .sb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--bos-accent);
+  color: var(--bos-accent-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms;
+}
+.blog-os .art-stickybar .sb-btn:hover { background: var(--bos-accent-strong); }
+.blog-os .art-stickybar .sb-close {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--bos-border-soft);
+  background: transparent;
+  color: var(--bos-muted);
+  cursor: pointer;
+}
+.blog-os .art-stickybar .sb-close:hover { color: var(--bos-ink); }
+@media (max-width: 560px) {
+  .blog-os .art-stickybar .sb-text { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blog-os .art-stickybar { transition: none; }
+}
+
+/* ============================================================
+   Conversion blocks (additive — pricing / lead magnet / steps),
+   testimonial marquee, and opt-in decorative motion.
+   On-brand contract: every hue stays in the blue family (no purple),
+   motion is transform/opacity/angle only, and every loop is gated by
+   prefers-reduced-motion so the reduced experience matches the prior
+   frozen design exactly.
+   ============================================================ */
+
+/* multi-step flow — numbered circles joined by a vertical rail (spec .blk-steps) */
+.blog-os .blk-steps {
+  margin: 2.2em 0; font-family: var(--font-sans); display: flex; flex-direction: column;
+}
+.blog-os .blk-steps .step { display: flex; gap: 16px; position: relative; padding-bottom: 22px; }
+.blog-os .blk-steps .step::before {
+  content: ""; position: absolute; left: 13px; top: 30px; bottom: 0; width: 2px; background: var(--bos-border);
+}
+.blog-os .blk-steps .step:last-child { padding-bottom: 0; }
+.blog-os .blk-steps .step:last-child::before { display: none; }
+.blog-os .blk-steps .n {
+  width: 28px; height: 28px; border-radius: 99px; flex: none;
+  background: var(--bos-accent); color: var(--bos-accent-ink); font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.blog-os .blk-steps .t { font-weight: 650; font-size: 15.5px; letter-spacing: -0.01em; padding-top: 3px; color: var(--bos-ink); }
+.blog-os .blk-steps .d { font-size: 14px; color: var(--bos-ink-2); line-height: 1.6; margin-top: 3px; }
+
+/* pricing CTA — three-tier value ladder inside a static beam ring (spec .blk-pricing) */
+.blog-os .blk-pricing {
+  position: relative; margin: 2.6em 0; padding: 30px 28px; border-radius: var(--r-xl);
+  background: var(--bos-panel); border: 1px solid var(--bos-border-soft); font-family: var(--font-sans);
+}
+.blog-os .blk-pricing .pr-head { text-align: center; }
+.blog-os .blk-pricing .pr-head h3 { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; margin: 10px 0 4px; color: var(--bos-ink); }
+.blog-os .blk-pricing .pr-head p { font-size: 13.5px; color: var(--bos-muted); margin: 0; }
+.blog-os .blk-pricing .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+@media (max-width: 720px) { .blog-os .blk-pricing .tiers { grid-template-columns: 1fr; } }
+.blog-os .blk-pricing .tier {
+  position: relative; border: 1px solid var(--bos-border-soft); border-radius: var(--r-lg);
+  padding: 18px; display: flex; flex-direction: column; gap: 8px; background: var(--bos-panel);
+}
+.blog-os .blk-pricing .tier.hot { border-color: var(--bos-accent); background: var(--bos-accent-softer); }
+.blog-os .blk-pricing .tier .nm { font-weight: 650; font-size: 13.5px; color: var(--bos-ink); }
+.blog-os .blk-pricing .tier .pr { font-size: 30px; font-weight: 750; letter-spacing: -0.03em; color: var(--bos-ink); }
+.blog-os .blk-pricing .tier .pr small { font-size: 12.5px; font-weight: 500; color: var(--bos-muted); letter-spacing: 0; }
+.blog-os .blk-pricing .tier ul { margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--bos-ink-2); display: flex; flex-direction: column; gap: 5px; }
+.blog-os .blk-pricing .tier ul li { display: flex; gap: 7px; align-items: baseline; }
+.blog-os .blk-pricing .tier ul li::before { content: "\2713"; color: var(--bos-ok); font-weight: 700; font-size: 11px; }
+.blog-os .blk-pricing .flag {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+  background: var(--bos-accent); color: var(--bos-accent-ink);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 2px 9px; border-radius: 99px; white-space: nowrap;
+}
+
+/* lead magnet — gradient capture card (blue family, never purple) */
+.blog-os .blk-magnet {
+  margin: 2.6em 0; border-radius: var(--r-xl); padding: 28px; font-family: var(--font-sans);
+  display: grid; grid-template-columns: 1.3fr 1fr; gap: 26px; align-items: center;
+  color: oklch(0.97 0.01 var(--bos-h));
+  background: linear-gradient(135deg, oklch(0.3 0.08 var(--bos-h)), oklch(0.42 0.13 var(--bos-h)));
+}
+@media (max-width: 720px) { .blog-os .blk-magnet { grid-template-columns: 1fr; } }
+.blog-os .blk-magnet .mg-badge {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 99px;
+  font-size: 11px; font-weight: 700; background: oklch(1 0 0 / 0.16); color: #fff; margin-bottom: 12px;
+}
+.blog-os .blk-magnet h4 { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 6px; }
+.blog-os .blk-magnet .sub { font-size: 13.5px; line-height: 1.6; opacity: 0.85; margin: 0; }
+.blog-os .blk-magnet form { display: flex; flex-direction: column; gap: 9px; }
+.blog-os .blk-magnet input {
+  height: 44px; border-radius: 10px; border: 1px solid oklch(1 0 0 / 0.22);
+  background: oklch(1 0 0 / 0.1); padding: 0 14px; font-size: 14px; color: #fff; font-family: var(--font-sans);
+}
+.blog-os .blk-magnet input::placeholder { color: oklch(1 0 0 / 0.55); }
+.blog-os .blk-magnet input:focus-visible { outline: none; border-color: oklch(1 0 0 / 0.6); box-shadow: 0 0 0 3px oklch(1 0 0 / 0.14); }
+.blog-os .blk-magnet .mg-btn {
+  height: 44px; border-radius: 10px; border: 0; font-size: 14px; font-weight: 700; cursor: pointer;
+  background: #fff; color: oklch(0.3 0.09 var(--bos-h)); font-family: var(--font-sans);
+  transition: transform 0.14s, opacity 0.14s;
+}
+.blog-os .blk-magnet .mg-btn:hover { transform: translateY(-1px); }
+.blog-os .blk-magnet .mg-btn:disabled { opacity: 0.6; cursor: default; }
+.blog-os .blk-magnet .consent { font-size: 11px; opacity: 0.7; display: flex; gap: 7px; align-items: flex-start; line-height: 1.45; }
+.blog-os .blk-magnet .consent input { width: 14px; height: 14px; flex: none; margin: 1px 0 0; }
+.blog-os .blk-magnet .mg-done { text-align: center; padding: 8px 0; }
+.blog-os .blk-magnet .mg-done .big { font-size: 30px; line-height: 1; }
+.blog-os .blk-magnet .mg-done .h { font-weight: 700; font-size: 15px; margin-top: 6px; }
+.blog-os .blk-magnet .mg-done .s { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+/* number ticker (stat callouts) — count-up enhancement applied client-side;
+   the static number is the SSR fallback, so no-JS / reduced-motion shows it as-is */
+.blog-os .blk-fact .big[data-ticking="true"],
+.blog-os .article-body .bx-stat-value[data-ticking="true"] { font-variant-numeric: tabular-nums; }
+
+/* testimonial marquee (spec .marquee) */
+.blog-os .marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.blog-os .marquee-track { display: flex; gap: 16px; width: max-content; }
+.blog-os .mq-card {
+  width: 320px; flex: none; padding: 20px 22px; border-radius: var(--r-lg);
+  background: var(--bos-panel); border: 1px solid var(--bos-border-soft); font-family: var(--font-sans);
+}
+.blog-os .mq-card .q { font-size: 14px; line-height: 1.6; color: var(--bos-ink); margin: 0 0 14px; }
+.blog-os .mq-card .by { display: flex; align-items: center; gap: 10px; }
+.blog-os .mq-card .by .av {
+  width: 32px; height: 32px; border-radius: 99px; flex: none; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--bos-accent);
+}
+.blog-os .mq-card .by .nm { font-size: 12.5px; font-weight: 650; color: var(--bos-ink); display: block; }
+.blog-os .mq-card .by .role { font-size: 11.5px; color: var(--bos-muted); display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* marquee scroll */
+  .blog-os .marquee-track { animation: bos-marquee 46s linear infinite; }
+  .blog-os .marquee:hover .marquee-track { animation-play-state: paused; }
+  @keyframes bos-marquee { to { transform: translateX(calc(-50% - 8px)); } }
+
+  /* gentle aurora drift (translate only — hue unchanged) */
+  .blog-os .aurora::before { animation: bos-aurora-drift 22s ease-in-out infinite alternate; }
+  @keyframes bos-aurora-drift { to { transform: translate3d(3%, -2%, 0) scale(1.05); } }
+
+  /* slow border-beam rotation (angle only — same blue conic stops) */
+  @property --bos-beam-angle { syntax: "<angle>"; initial-value: 210deg; inherits: false; }
+  .blog-os .beam::before { animation: bos-beam-rotate 7s linear infinite; }
+  @keyframes bos-beam-rotate { from { --bos-beam-angle: 210deg; } to { --bos-beam-angle: 570deg; } }
+}
+
+/* topic hub — "Browse by topic": hub side of the hub-and-spoke internal links.
+   Reuses panel/border/accent tokens so it matches the post + trend cards. */
+.blog-os .hub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 1000px) { .blog-os .hub-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .blog-os .hub-grid { grid-template-columns: 1fr; } }
+.blog-os .hub-card {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  padding: 20px 22px 18px; border-radius: var(--r-lg); background: var(--bos-panel);
+  border: 1px solid var(--bos-border-soft); font-family: var(--font-sans); text-decoration: none;
+  transition: border-color 0.14s, transform 0.14s;
+}
+.blog-os .hub-card:hover { border-color: var(--bos-faint); transform: translateY(-2px); }
+.blog-os .hub-card .hc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.blog-os .hub-card h3 {
+  font-size: 16px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.3;
+  color: var(--bos-ink); margin: 0;
+}
+.blog-os .hub-card .hc-count { flex: none; font-size: 12px; font-weight: 600; color: var(--bos-muted); white-space: nowrap; }
+.blog-os .hub-card .hc-blurb { font-size: 13.5px; line-height: 1.6; color: var(--bos-muted); margin: 0; }
+.blog-os .hub-card .hc-link {
+  margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 650;
+  color: var(--bos-accent); display: inline-flex; align-items: center; gap: 6px;
+}
+.blog-os .hub-card:hover .hc-link { text-decoration: underline; }
+.blog-os .hub-card .hc-link .arw { transition: transform 0.14s; }
+@media (prefers-reduced-motion: no-preference) {
+  .blog-os .hub-card:hover .hc-link .arw { transform: translateX(3px); }
+}
+
+/* marquee card as a link (real half of the topic strip navigates to a pillar) */
+.blog-os a.mq-card { text-decoration: none; transition: border-color 0.14s, transform 0.14s; }
+.blog-os a.mq-card:hover { border-color: var(--bos-faint); transform: translateY(-2px); }
+.blog-os a.mq-card:hover .nm { color: var(--bos-accent); }
+

@@ -1,0 +1,310 @@
+<LessonHero
+  title="State bags: concepts and basic usage"
+  meta={[
+    { label: "You'll build", value: "A qu_state_bags resource that sets a player's mood from a command, reads it back with a change handler and directly via LocalPlayer.state, and mirrors the same pattern onto a vehicle entity." },
+    { label: "You'll learn", value: "Entity state, Player state, and GlobalState; who can write each; how to react to changes with AddStateBagChangeHandler or read LocalPlayer.state directly; and when to reach for a database instead" },
+    { label: "Time", value: "~25 minutes" },
+    { label: "Prereqs", value: <><a href="/lessons/trigger-server-client-event">Events</a> and <a href="/lessons/trust-and-authority">trust and authority</a></> },
+    { label: "Outcome", value: "You can replace ad-hoc broadcast events with state bags, pick the right scope (entity vs player vs global), and know when state belongs in a database instead" },
+  ]}
+>
+  A **state bag** is a shared sticky note the network keeps in sync for you. Half the time you reach for `TriggerClientEvent` (an event that pushes data to clients), what you really want is one of these. It is a key/value blob stuck to an entity, a player, or the whole server. Set the value once on the server and every client sees it. Hook a handler and you get told the moment it changes.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a working FiveM resource named `qu_state_bags`. You set a value on the server, it replicates to every client, and a change handler on the client reads it back. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line and teaches the other two scopes the title promises.
+</Callout>
+
+<Callout variant="fivem" title="OneSync must be on">
+  State bags require state awareness (OneSync). Confirm your server profile has OneSync enabled before testing. If you manage `server.cfg` yourself, use the current `onesync on` setting supported by your artifact and perform a full server restart after changing it.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_state_bags
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_state_bags/
+  fxmanifest.lua
+  server.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+client_script 'client.lua'
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `server.lua` and paste this:
+
+    ```lua
+RegisterCommand('setmood', function(src, args)
+    local mood = args[1] or 'calm'
+    Player(src).state:set('mood', mood, true)
+    print('[qu_state_bags] set mood ' .. mood .. ' on player ' .. src)
+end, false)
+    ```
+
+    Open `client.lua` and paste this:
+
+    ```lua
+local myBagName = ('player:%s'):format(GetPlayerServerId(PlayerId()))
+
+AddStateBagChangeHandler('mood', myBagName, function(bagName, key, value)
+    print('[qu_state_bags] my mood is now ' .. tostring(value))
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_state_bags
+    ```
+
+    Save. Then, in the txAdmin Live Console (or the FXServer console window), run:
+
+    ```text
+    ensure qu_state_bags
+    ```
+
+    `ensure` starts the resource if it is not running yet and restarts it if it is, so it is the safe command for a resource you just added.
+
+    Join the server so you are a real player, then run this in the in-game chat box:
+
+    ```text
+    /setmood focused
+    ```
+
+    <ExpectedOutput>
+      Server: [qu_state_bags] set mood focused on player 1
+F8: [qu_state_bags] my mood is now focused
+    </ExpectedOutput>
+
+    Your server slot may be a different number than `1`. The point is the same line appears on both sides: the server set it, the client received it.
+  </Step>
+
+  <Step num={6} title="Read the bag directly with LocalPlayer.state" outcome="You can read your own mood on demand, without waiting for a change handler.">
+    Sometimes you do not want to react to a change, you just want the current value right now, for example inside a command or a HUD draw loop. `LocalPlayer.state` is a shortcut for "my own player state bag" that you can read like a plain table, no handler needed. Add this to `client.lua`:
+
+    ```lua
+RegisterCommand('mymood', function()
+    print('[qu_state_bags] my mood right now is ' .. tostring(LocalPlayer.state.mood))
+end, false)
+    ```
+
+    Run `ensure qu_state_bags` again to pick up the change, then in chat run `/setmood happy` followed by `/mymood`. The change handler from Step 5 still fires the moment `/setmood` runs; `/mymood` is a separate way to check the same value on demand, whenever you need it, without waiting for anything to change.
+
+    <ExpectedOutput>
+    F8: [qu_state_bags] my mood is now happy
+F8: [qu_state_bags] my mood right now is happy
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+<StateSync
+  clients={3}
+  state="job = police"
+  note="A state bag replicates a value from its owner to everyone who can see it; readers never set it."
+/>
+
+## How it works
+
+You set one value on the server, and a totally different machine, the client, printed it back. You sent zero events to make that happen. That is the whole promise of a state bag. Here is the deal: understand how that value crossed the network once, and the exact same three lines unlock entity state and global state too.
+
+### What a state bag actually is
+
+A state bag is a **key/value store bolted onto something the engine already syncs across the network**: a player, an entity, or the server itself. You write `Player(src).state:set('mood', 'focused', true)`, FiveM stores `mood = "focused"` against that player, and it copies the value out to whoever can see it.
+
+The big difference from an event: an event fires once and is gone. A state bag holds the current value for as long as its owner exists. But this is live network state, not saved-to-disk memory. When the owner leaves, the state goes with it. So it does not replace MariaDB or the KVS for anything that must survive a restart.
+
+There are three scopes, and picking the right one is the real skill here. Scope just means where the bag lives and who gets the copy:
+
+- **`Entity(handle).state`** belongs to a specific entity: a vehicle, a ped, a prop. The value travels with that entity. A common use is an engine-on flag or a locked flag on a car. When the entity is deleted, its bag goes with it.
+- **`Player(serverId).state`** belongs to a player slot. Use it for player-level facts that should follow the person rather than their current body: a job, a stress level, an admin duty flag. This is what you built.
+- **`GlobalState`** belongs to the whole server. There is exactly one, shared by everyone. Use it for world facts: the current weather, whether a heist is active, a server-wide event timer.
+
+The rule of thumb: scope the data to the thing it describes. A car door does not belong on a player, and the weather does not belong on a car.
+
+### The server line, argument by argument
+
+```lua
+Player(src).state:set('mood', mood, true)
+```
+
+`Player(src)` finds the player by their **server id**, the slot number you saw printed as `1`. `src` comes from the command handler, just like in the events lessons: it is the player who typed the command. `.state` is that player's bag. `:set(...)` writes one key into it. Read the three arguments left to right:
+
+- `'mood'` is the **key**, the name of the slot you are writing. You read it back later by this exact name.
+- `mood` is the **value**, here whatever word the player typed. Values can be strings, numbers, booleans, or whole tables, so `{ level = 3, color = 'red' }` works just as well. One catch: `args[1]` is raw player input, and players type whatever they want. So for any state that hands out power (a job, an admin flag) you validate it or lock down who can set it on the server. Never trust the argument as-is.
+- `true` is the **replicate flag**. Server-set state already replicates by default, so leaving the third argument off would still send it to clients. Passing `true` just makes the intent obvious. Pass `false` to keep that write server-only.
+
+You can read state the same way you write it, including on the server: `Player(src).state.mood` returns the current value directly, no query needed. That is how you would build a toggle command that flips a boolean based on what it already is, for example `local onDuty = Player(src).state.onDuty or false` followed by `Player(src).state:set('onDuty', not onDuty, true)`.
+
+### The client handler, argument by argument
+
+```lua
+local myBagName = ('player:%s'):format(GetPlayerServerId(PlayerId()))
+
+AddStateBagChangeHandler('mood', myBagName, function(bagName, key, value)
+    print('[qu_state_bags] my mood is now ' .. tostring(value))
+end)
+```
+
+`AddStateBagChangeHandler` says "run this function whenever a matching bag changes." It takes three arguments:
+
+- First, `'mood'`, is the **key filter**: only changes to a key named `mood` wake this handler up. Pass `nil` and you would hear about every key on every matching bag instead.
+- Second, `myBagName`, is the **bag filter**: which bag to watch. Player bags are named `player:<serverId>`, so building that name from your own server ID points the handler at your bag and nobody else's. Only pass `nil` when you actually want to watch every matching bag.
+- Third is the **callback**, the function FiveM runs when a change fires. It hands you `bagName`, `key`, and `value`. `bagName` is a string like `player:1`, where `1` is the server id whose bag changed. `value` is the new value. The full native signature is `(bagName, key, value, reserved, replicated)`; the three-argument form above is valid, and you just leave the trailing `reserved` and `replicated` parameters off when you do not need them.
+
+Learn the bag name shape, because it repeats across scopes: a player bag is `player:<serverId>`, an entity bag is `entity:<netId>`, and global state is just `global`. Want every player bag? Pass `nil` and sort out each bag yourself inside the callback. Want only your own? Build the exact name like we did here. It is simpler and it never mixes up server IDs, local player indexes, and not-found values.
+
+There is a second, common way to filter: pass `nil` as the bag filter so the handler wakes up for every matching bag, then use `GetPlayerFromStateBagName(bagName)` inside the callback to find out which player it was:
+
+```lua
+-- Watches EVERY player's mood, not just your own
+AddStateBagChangeHandler('mood', nil, function(bagName, key, value)
+    local playerId = GetPlayerFromStateBagName(bagName)
+    if playerId == 0 then return end -- not a player bag, ignore
+
+    print(('[qu_state_bags] player %s mood is now %s'):format(playerId, value))
+end)
+```
+
+`GetPlayerFromStateBagName` returns the player's server id, or `0` if the bag does not belong to a player at all. Reach for this shape when a script needs to watch a key across every connected player, like syncing job changes to everyone's HUD, instead of just your own bag.
+
+<Checkpoint question="Why does this handler build `player:<serverId>` instead of comparing a resolved player value with `PlayerId()`?">
+  A server ID, a client-local player index, and a state-bag name are three different identifiers. Building the exact bag name from `GetPlayerServerId(PlayerId())` lets FiveM filter before the callback runs and avoids ambiguous conversions. The result is one handler for exactly this client's player bag.
+</Checkpoint>
+
+### When you reach for a state bag instead of an event
+
+Use a state bag when "what is the value right now?" has to be answerable by anyone who asks, including the player who joined ten seconds ago. Three concrete cases:
+
+- **A flag that must survive.** A player goes on admin duty. With an event you would have to re-broadcast the flag every time someone new connects. With `Player(src).state:set('onDuty', true, true)` you set it once and every present and future client can read it.
+- **A property of a thing, synced for free.** A vehicle's locked status. Put it on `Entity(veh).state` and every client that can see the car knows whether it is locked, without you tracking which clients to message.
+- **A world fact.** A server-wide heist is active. `GlobalState:set('heistActive', true, true)` flips one switch and every script, on every client, can branch on `GlobalState.heistActive`.
+
+If instead you only need a one-time "do this now" with no value worth remembering, an event is still the right tool. State bags are for state. Events are for moments.
+
+### Entity state in practice: a vehicle
+
+The same three lines work on a vehicle instead of a player. Wire up a server event that spawns a car and stamps state onto it the moment it exists:
+
+```lua
+-- server.lua
+RegisterNetEvent('qu_state_bags:spawnVehicle', function(model)
+    local src = source
+    local coords = GetEntityCoords(GetPlayerPed(src))
+    local veh = CreateVehicleServerSetter(model, 'automobile', coords.x, coords.y, coords.z, 0.0)
+
+    Entity(veh).state:set('locked', true, true)
+    Entity(veh).state:set('owner', src, true)
+end)
+```
+
+Any client that can see the car can now read `Entity(veh).state.locked` to decide whether a player can open the door, or `Entity(veh).state.owner` to check who spawned it, with no database query for something this temporary. When the entity is deleted, its bag goes with it. The bag name shape is `entity:<netId>` if you ever need an exact filter for `AddStateBagChangeHandler`, the same pattern you used for `player:<serverId>` earlier.
+
+## State bags vs a database
+
+| State bags | A database |
+|---|---|
+| Live, in-memory state | Permanent storage on disk |
+| Gone when the resource or server restarts | Survives restarts |
+| Good for: mood, duty status, vehicle lock, current activity | Good for: money, inventory, houses, characters |
+| Fast reads, no query round trip | Slower (disk and network), but durable |
+
+Use both. The database holds whatever has to survive a restart. State bags hold the live, right-now status, so your scripts are not hammering the database every second to ask a question the network already knows the answer to.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Resource qu_state_bags does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name." },
+    { symptom: "Server prints set mood but F8 shows nothing", fix: "Confirm the third argument of :set is true (or omitted for the server default), OneSync is enabled, and myBagName uses GetPlayerServerId(PlayerId())." },
+    { symptom: "F8 prints other players' moods", fix: "Your bag filter is nil or built from the wrong ID type. Filter with ('player:%s'):format(GetPlayerServerId(PlayerId()))." },
+    { symptom: "Nothing replicates even with the true flag", fix: "State bags need OneSync. Confirm `set onesync on` is in server.cfg, then restart the server, not just the resource." },
+    { symptom: "F8 never opens or shows no output", fix: "You must be joined as a real player. The change handler runs on the client, so connect to the server first, then read F8." },
+    { symptom: "attempt to index a nil value (local 'playerState' or similar)", fix: "The player disconnected or the server id is stale. Confirm the player is still connected before reading or writing their state." },
+    { symptom: "The value comes back nil even though you set it", fix: "Keys are case-sensitive: mood, Mood, and MOOD are three different keys. Double-check the exact spelling you used in :set matches the read." },
+    { symptom: "A handler meant for players also fires for entity or global bags", fix: "If you pass nil as the bag filter, filter inside the callback with GetPlayerFromStateBagName(bagName) and return early when it is 0." },
+    { symptom: "The value is gone after a restart, even though it worked before", fix: "State bags are in-memory only and do not survive a restart. Reload anything that must persist from a database on player join instead." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain what a state bag is: a replicated key/value store on a player, entity, or the whole server, and how it differs from a fire-and-forget event.",
+    "Name the three scopes and pick the right one: Entity(handle).state for a thing, Player(serverId).state for a person, GlobalState for the world.",
+    "Set a value with Player(src).state:set(key, value, true) and explain that the third argument is the replicated flag that pushes it to clients.",
+    "Read AddStateBagChangeHandler's three arguments: a key filter, a bag filter where nil means all bags, and a callback that receives bagName, key, and value.",
+    "Build an exact player:<serverId> bag filter to react only to the local player's bag without mixing ID types.",
+    "Read your own state on demand with LocalPlayer.state.<key>, without waiting for a change handler.",
+    "Watch every player's bag with a nil filter plus GetPlayerFromStateBagName(bagName), instead of one exact player:<serverId> filter.",
+    "Explain when a state bag is the right tool versus a database: live network state that dies with its owner, not permanent storage.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Promote the mood from a player fact to a world fact. Add a second command, `/serverstatus`, that writes to GlobalState instead of a player, and a second handler that reads it on every client:
+
+  ```lua
+  -- server.lua
+  RegisterCommand('serverstatus', function(_, args)
+      local status = args[1] or 'calm'
+      GlobalState.serverStatus = status
+      print('[qu_state_bags] server status is now ' .. status)
+  end, true)
+  ```
+
+  ```lua
+  -- client.lua
+  AddStateBagChangeHandler('serverStatus', 'global', function(bagName, key, value)
+      print('[qu_state_bags] world status changed to ' .. tostring(value))
+  end)
+  ```
+
+  Restart `qu_state_bags`, run `serverstatus busy` from txAdmin Live Console, and confirm every connected client prints the new status, with no per-player guard needed. The command is ACE-restricted because a world-wide status is server authority, not something every player should set. Notice you passed `'global'` as the bag filter instead of `nil`, which narrows the handler to the server-wide bag.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM state bags guide", href: "https://docs.fivem.net/docs/scripting-manual/networking/state-bags/" },
+    { label: "AddStateBagChangeHandler native", href: "https://docs.fivem.net/natives/?_0x5BA35AAF" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" }
+  ]}
+/>
+

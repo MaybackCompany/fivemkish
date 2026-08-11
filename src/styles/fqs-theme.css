@@ -1,0 +1,36 @@
+/* ============================================================
+   FiveM-School-look theme TEST (reversible, opt-in).
+
+   Scope: `.fqs-theme` — applied ONLY to member + admin section roots
+   behind NEXT_PUBLIC_FQS_THEME=1 (see src/lib/theme-flags.ts). It is
+   never applied to the landing, checkout, or blog.
+
+   What it does: brings the FiveM School's editorial typography pairing
+   (Space Grotesk headings + Instrument Sans body) into the member area
+   while keeping our own brand accent + OKLCH tokens and our navbar. It
+   is typography-led on purpose: low-risk and fully reversible — unset
+   the flag and the class disappears, returning the default Geist look.
+   No raw hex, no purple, no layout changes.
+   ============================================================ */
+
+.fqs-theme {
+  /* Body text -> Instrument Sans (loaded globally as --font-fqs-body, applied
+     only here). Tailwind's font-sans utility reads --font-sans, so this swaps
+     body type for the whole member/admin subtree without touching other areas. */
+  --font-sans: var(--font-fqs-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Editorial display headings (Space Grotesk is already loaded site-wide as
+   --font-display-src). Tighter tracking matches the School's headline rhythm. */
+.fqs-theme :is(h1, h2, h3, h4, h5),
+.fqs-theme .font-display {
+  font-family: var(--font-display-src), var(--font-fqs-body), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Slightly calmer body rhythm so long-form member copy reads like the School. */
+.fqs-theme p,
+.fqs-theme li {
+  letter-spacing: -0.003em;
+}
+

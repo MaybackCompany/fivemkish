@@ -1,0 +1,175 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson" data-lesson-id="setup">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/">Quasar Academy</a> › <span>Optional local setup</span></div>
+        <h1>Move from the website to a real FiveM dev setup</h1>
+        <p class="lede">This page is optional. The website itself should teach the ideas from zero. Use this page later, when you want to take the scripts you learned here and practice them on a real local FiveM server.</p>
+
+        <div class="hero-outcome">
+          <div><dt>You'll build</dt><dd>A working local dev setup with a <code>resources/[local]/qu_hello</code> folder ready for real-server practice.</dd></div>
+          <div><dt>Time</dt><dd>45 to 90 minutes if this is your first time. Slow is normal.</dd></div>
+          <div><dt>You need</dt><dd>A machine where you can install software, internet, and permission to create a local practice folder.</dd></div>
+          <div><dt>Goal</dt><dd>You know where <code>server.cfg</code> and your resource folders live, and you understand the difference between the server console and the F8 client console.</dd></div>
+        </div>
+      </section>
+
+      <section class="prereq" data-lesson="setup">
+        <h2>Before you start</h2>
+        <p>If you are only reading the website lessons right now, you can skip this page and come back later. Use it when you want local practice.</p>
+        <ul>
+          <li><label><input type="checkbox" data-id="later"> I understand this setup page is optional, not a blocker for learning the website material</label></li>
+          <li><label><input type="checkbox" data-id="space"> I have disk space for a local server folder when I am ready to practice</label></li>
+          <li><label><input type="checkbox" data-id="editor"> I can install VS Code and a small FiveM-first extension stack</label></li>
+          <li><label><input type="checkbox" data-id="patience"> I am treating setup as part of the course, not as a side quest</label></li>
+        </ul>
+      </section>
+
+      <section class="callout callout--tip">
+        <header>Beginner rule</header>
+        <p>If this page takes longer than expected, that does not mean you are behind. Setup always feels slow the first time. The win condition is not speed. The win condition is: when you do decide to practice locally, you know exactly where things are.</p>
+      </section>
+
+      <section class="step" id="step-1">
+        <header><span class="step-num">Step 1</span><h2>Install your editor first</h2></header>
+        <p class="step-outcome">Outcome: you can open folders, edit FiveM Lua files, and get auto-complete, snippets, formatting, and syntax help made for FiveM work.</p>
+        <div class="step-body">
+          <ol>
+            <li>Install VS Code.</li>
+            <li>Install the core FiveM extensions below, not just one random Lua extension.</li>
+            <li>Turn on line numbers if they are off.</li>
+            <li>Create a folder somewhere easy to find, for example <code>C:\fivem-dev\</code>.</li>
+          </ol>
+          <p>That folder will hold your local server and your practice resources when you are ready. Keep it simple. Do not bury it inside Downloads.</p>
+
+          <div class="callout callout--fivem">
+            <header>Beginner setup rule</header>
+            <p>For FiveM, use a small stack that understands CFX Lua, natives, and your framework. Skip the clutter. The list below keeps only the tools that are mandatory or genuinely useful.</p>
+          </div>
+
+          <h3>Install first: the core FiveM stack</h3>
+          <ul>
+            <li><a href="https://marketplace.visualstudio.com/items?itemName=overextended.cfxlua-vscode" target="_blank" rel="noopener"><strong>Cfx Lua IntelliSense</strong></a> is the main FiveM extension to install. It adds CFX runtime globals, native definitions, and FiveM-aware IntelliSense.</li>
+            <li><a href="https://marketplace.visualstudio.com/items?itemName=sumneko.lua" target="_blank" rel="noopener"><strong>Lua Language Server (Sumneko Lua)</strong></a> gives you Lua autocomplete, linting, definitions, and cleaner error checking. The Cfx extension depends on this, but it is still worth knowing by name.</li>
+            <li><a href="https://www.marketplace.visualstudio.com/itemdetails?itemName=esbenp.prettier-vscode" target="_blank" rel="noopener"><strong>Prettier - Code formatter</strong></a> keeps HTML, JSON, Markdown, and web-side files readable and consistent.</li>
+          </ul>
+
+          <h3>Install if you use these frameworks</h3>
+          <ul>
+            <li><a href="https://marketplace.visualstudio.com/items?itemName=esx-framework.esx-legacy" target="_blank" rel="noopener"><strong>ESX Legacy Snippets</strong></a> if you are writing ESX resources and want official ESX snippet help.</li>
+            <li><a href="https://marketplace.visualstudio.com/items?itemName=legendsSystems.fivem-qbcore-snippets" target="_blank" rel="noopener"><strong>FiveM QBCore Snippets</strong></a> if you are writing QBCore resources and want common QB patterns generated faster.</li>
+          </ul>
+
+          <div class="callout callout--tip">
+            <header>Good to use</header>
+            <p>Turn on VS Code’s built-in <strong>Auto Save</strong> in settings instead of installing another autosave extension. If you are starting from zero, install the core stack first, then add ESX or QBCore snippets only if that is the framework you are actually studying.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-2">
+        <header><span class="step-num">Step 2</span><h2>Create a local FiveM server folder</h2></header>
+        <p class="step-outcome">Outcome: you have one folder that contains your local server files and the config file that starts everything.</p>
+        <div class="step-body">
+          <p>Follow the official FiveM server setup guide and stop when you have a local server that can start. The important thing is not memorising every setup detail. The important thing is understanding the folder layout.</p>
+          <figure class="code">
+            <header><span>Typical local structure</span></header>
+            <pre><code class="language-bash">C:\fivem-dev\
+  server\
+    server.cfg
+    resources\
+      [local]\
+        qu_hello\</code></pre>
+          </figure>
+          <p><code>server.cfg</code> is the file the server reads when it starts. <code>resources/</code> is where scripts live. <code>[local]</code> is a common folder for your own work, separate from downloaded resources.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-3">
+        <header><span class="step-num">Step 3</span><h2>Make the first resource folder now</h2></header>
+        <p class="step-outcome">Outcome: Lesson 01 starts with a real folder already on disk.</p>
+        <div class="step-body">
+          <p>Create these three things before you write any code:</p>
+          <figure class="code">
+            <header><span>Starter skeleton</span></header>
+            <pre><code class="language-bash">resources/[local]/qu_hello/
+resources/[local]/qu_hello/fxmanifest.lua
+resources/[local]/qu_hello/server.lua</code></pre>
+          </figure>
+          <p>You do not need working code yet. This step is just about knowing where your first lesson will live.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-4">
+        <header><span class="step-num">Step 4</span><h2>Learn the two consoles</h2></header>
+        <p class="step-outcome">Outcome: you know where server messages appear and where client messages appear.</p>
+        <div class="step-body">
+          <ul>
+            <li><strong>Server console:</strong> the txAdmin live console or the FXServer window. This is where <code>print</code> from server scripts shows up.</li>
+            <li><strong>F8 console:</strong> inside the FiveM game client. This is where <code>print</code> from client scripts shows up.</li>
+          </ul>
+          <p>This distinction matters for the rest of the course. If a lesson says “check the server console,” it does not mean F8. If it says “check F8,” it does not mean txAdmin.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-5">
+        <header><span class="step-num">Step 5</span><h2>Optional reality check</h2></header>
+        <p class="step-outcome">Outcome: if you choose to run a local server later, you already know what the loop will look like.</p>
+        <div class="step-body">
+          <ol>
+            <li>Start your local server.</li>
+            <li>Join it with FiveM.</li>
+            <li>Open F8.</li>
+            <li>Confirm the server console is updating while the server is running.</li>
+          </ol>
+          <p>You do not need this step to understand the website lessons. It only matters once you decide to practice on a live local server.</p>
+        </div>
+      </section>
+
+      <section class="checkpoint" id="checkpoint-setup">
+        <header><span class="chip">Recap</span><h3>Ready for Lesson 01?</h3></header>
+        <p>You are ready for local practice when these are true:</p>
+        <div class="self-check">
+          <details open>
+            <summary>The five green lights</summary>
+            <ul>
+              <li>I know where <code>server.cfg</code> lives.</li>
+              <li>I know where my <code>resources/[local]</code> folder lives.</li>
+              <li>I can start the server without guessing.</li>
+              <li>I know which console is server and which is client.</li>
+              <li>I already created <code>qu_hello</code> on disk.</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <section class="cheatsheet">
+        <h2>Cheat sheet: absolute-zero vocabulary</h2>
+        <dl>
+          <div><dt><code>server.cfg</code></dt><dd>The main config file your local server reads at startup.</dd></div>
+          <div><dt><code>resources/</code></dt><dd>The folder where FiveM resources live.</dd></div>
+          <div><dt><code>[local]</code></dt><dd>A common folder name for your own practice scripts.</dd></div>
+          <div><dt>Server console</dt><dd>Logs from server-side scripts and server startup.</dd></div>
+          <div><dt>F8 console</dt><dd>Logs from client-side scripts inside the game.</dd></div>
+          <div><dt>Resource</dt><dd>A folder that FiveM can run as a script package.</dd></div>
+        </dl>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/starter-kit">← Back to the browser starter</a>
+        <a class="next" href="/school/lessons/first-line-of-lua">Next: back to the lesson path →</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#step-1">1 · Install the editor</a>
+        <a href="#step-2">2 · Create the server folder</a>
+        <a href="#step-3">3 · Make qu_hello</a>
+        <a href="#step-4">4 · Learn the two consoles</a>
+        <a href="#step-5">5 · Optional reality check</a>
+        <a href="#checkpoint-setup">Checkpoint</a>
+      </nav>
+    </aside>
+  </div>
+

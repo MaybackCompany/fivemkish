@@ -1,0 +1,614 @@
+<LessonHero
+  title="Spawning entities safely"
+  meta={[
+    { label: "You'll ship", value: "A client resource that loads a model, spawns a prop in front of you, tracks it in a registry table, auto-deletes it after 30 seconds, and clears everything on command and on restart." },
+    { label: "Time", value: "~25 minutes" },
+    { label: "You'll learn", value: "What an entity is, the model load lifecycle, the CreateObject argument list, the registry-and-cleanup pattern, and how the same shape extends to peds and vehicles." },
+    { label: "Prereqs", value: "Comfortable with tables, the client/server split, and registering commands." },
+  ]}
+>
+  Everything you see in the game world -- every car, every pedestrian, every traffic cone -- is an **entity**. In this lesson you learn how to create one from code, track it in a table, and delete it cleanly so it never lingers in the world. This is the foundation every prop, NPC, and vehicle spawner is built on.
+</LessonHero>
+<LessonVideo src="/lesson-videos/clase-4.mp4" caption="Quasar School: the ped system (part 1)." />
+
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds model load, `CreateObject`, a registry table, and clean deletion as a working client resource named `qu_spawning_entities_safely`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line so you can spawn anything, not just this one box.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_spawning_entities_safely
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_spawning_entities_safely/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which file to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is the only Lua runtime now, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+local objects = {}
+
+local function loadModel(model)
+    if not IsModelInCdimage(model) or not IsModelValid(model) then
+        return false
+    end
+
+    RequestModel(model)
+    local deadline = GetGameTimer() + 5000
+    while not HasModelLoaded(model) do
+        if GetGameTimer() > deadline then return false end
+        Wait(0)
+    end
+    return true
+end
+
+RegisterCommand('spawnbox', function()
+    local model = joaat('prop_boxpile_07d')
+    if not loadModel(model) then
+        print('[qu_spawning_entities_safely] model is invalid or timed out')
+        return
+    end
+
+    local coords = GetEntityCoords(PlayerPedId())
+    local object = CreateObject(model, coords.x + 2.0, coords.y, coords.z, false, false, false)
+    objects[object] = true
+    SetModelAsNoLongerNeeded(model)
+    print('[qu_spawning_entities_safely] spawned object ' .. object)
+
+    SetTimeout(30000, function()
+        if DoesEntityExist(object) then
+            DeleteEntity(object)
+            objects[object] = nil
+            print('[qu_spawning_entities_safely] timeout deleted object ' .. object)
+        end
+    end)
+end, false)
+
+RegisterCommand('clearboxes', function()
+    local count = 0
+    for object in pairs(objects) do
+        if DoesEntityExist(object) then DeleteEntity(object) end
+        objects[object] = nil
+        count = count + 1
+    end
+    print('[qu_spawning_entities_safely] registry cleared, removed ' .. count)
+end, false)
+
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    for object in pairs(objects) do
+        if DoesEntityExist(object) then DeleteEntity(object) end
+    end
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the F8 client console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_spawning_entities_safely
+    ```
+
+    Save, then run in the txAdmin Live Console:
+
+    ```text
+    restart qu_spawning_entities_safely
+    ```
+
+    Now join the server, open the F8 console, and run this test. Spawn one box, spawn a second, then clear them. Watch a box appear two metres in front of you each time:
+
+    ```text
+    spawnbox
+    spawnbox
+    clearboxes
+    ```
+
+    Then spawn one more box and **do not** clear it. Wait 30 seconds and watch it delete itself.
+
+    <ExpectedOutput>
+[qu_spawning_entities_safely] spawned object 73
+[qu_spawning_entities_safely] spawned object 122
+[qu_spawning_entities_safely] registry cleared, removed 2
+[qu_spawning_entities_safely] spawned object 145
+[qu_spawning_entities_safely] timeout deleted object 145
+    </ExpectedOutput>
+
+    The handle numbers (73, 122, 145) will differ on your machine. They are runtime handles the game hands out, not fixed IDs. What matters is that every spawn prints a handle, `clearboxes` reports how many it removed, and an uncleared box prints its own `timeout deleted` line about half a minute later.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You spawned a box, cleared it, and watched a stray one delete itself. Now take the code apart so the next time you need a prop, an NPC, or a parked car you are deciding, not copying. The whole file is built from three ideas stacked on top of each other: load a model, create an entity from it, and never lose track of what you created.
+
+### Loading the model before you spawn
+
+```lua
+local model = joaat('prop_boxpile_07d')
+if not loadModel(model) then return end
+```
+
+A model in GTA is an asset on disk: a mesh, textures, and usually collision data. You cannot place one until the client has loaded it. The helper first rejects a name that is not a valid CD image model, then requests it, yields while it loads, and stops after five seconds instead of trapping the client in an endless loop.
+
+`joaat('prop_boxpile_07d')` turns the model **name** into a **hash**. The game does not look entities up by readable string names at runtime; it looks them up by a number called a joaat hash (the name comes from Jenkins one-at-a-time, the hashing algorithm Rockstar uses). `joaat` is the FiveM helper that computes that number for you from the string. You will also see `GetHashKey('prop_boxpile_07d')` in older code. It does the exact same thing and returns the exact same number. `joaat` is the newer, shorter name; prefer it, but treat the two as interchangeable.
+
+`RequestModel(model)` asks the engine to stream that model in. It does not block and it does not finish instantly. It just files the request and returns.
+
+`RequestModel` is a request, not a guarantee. `HasModelLoaded` flips to `true` only when streaming finishes. `Wait(0)` yields each pass so the engine can continue loading. The deadline handles the other failure mode: an invalid or unavailable model must not leave a command waiting forever. A tight loop with no `Wait` freezes the client; an unbounded yielding loop does not freeze it, but it can leave that command stuck indefinitely.
+
+### Creating the object
+
+```lua
+local coords = GetEntityCoords(PlayerPedId())
+local object = CreateObject(model, coords.x + 2.0, coords.y, coords.z, false, false, false)
+```
+
+`PlayerPedId()` is your character's entity handle, and `GetEntityCoords` returns its position as a vector with `.x`, `.y`, and `.z` fields. You read your own position so you can spawn the box near yourself instead of at some fixed corner of the map.
+
+The `coords.x + 2.0` is deliberate. If you spawned at exactly `coords.x, coords.y, coords.z` the box would appear inside your character, which looks broken and can shove you. Adding 2.0 to the x coordinate offsets the spawn two metres to the side so it lands in front of you where you can see it. Coordinates in GTA are in metres.
+
+`CreateObject` is the native that actually places the prop and returns its **entity handle**, the number you saw printed. Read its arguments in order:
+
+- `model` is the loaded hash from step one.
+- `coords.x + 2.0, coords.y, coords.z` is where to place it.
+- the first `false` is **isNetwork**. `false` means this prop is local to your client only; other players will not see it. Pass `true` to register it with the network so everyone sees the same object.
+- the second `false` is **netMissionEntity** (also called registerAsNetworked or the script-host flag). It only matters when the object is networked; it controls whether the object is treated as a mission entity that survives ownership changes. For a local prop it stays `false`.
+- the last `false` is **doorFlag**, a niche flag for door objects. Leave it `false` for ordinary props.
+
+The original draft passed `true, true` for the first two flags, which networks the prop to every player. For a single-player teaching proof that is overkill and makes the entity behave differently than the lesson claims, so this version keeps it local with `false, false`. The line in **When you reach for this pattern** below tells you exactly when to flip them.
+
+### Freeing the model
+
+```lua
+SetModelAsNoLongerNeeded(model)
+```
+
+Once the object exists in the world, the engine no longer needs your reserved copy of the model in memory. `SetModelAsNoLongerNeeded` tells it you are done with that asset so it can be unloaded when nothing else is using it. This does not delete the object you just spawned; the object holds its own reference. Skipping this line will not break a single spawn, but a spawner that runs hundreds of times and never frees its models slowly leaks memory. Call it every time, right after the spawn succeeds.
+
+### The registry and why it exists
+
+```lua
+objects[object] = true
+```
+
+This one line is what the lesson title is really about. `objects` is a plain Lua table declared at the top of the file. Every time you spawn, you record the new handle as a key. The value `true` is just a marker; you only care that the key exists. Now `objects` is a live list of everything this resource has created and has not yet deleted.
+
+Why bother? Because a handle is the only way to delete an entity later, and the moment `spawnbox` returns, that local `object` variable is gone. Without a registry you would have spawned a box you can never reference again, which means you can never clean it up. Tracking handles in a table is the difference between a spawner and a litter machine.
+
+```lua
+for object in pairs(objects) do
+    if DoesEntityExist(object) then DeleteEntity(object) end
+    objects[object] = nil
+    count = count + 1
+end
+```
+
+`clearboxes` walks the registry and deletes each tracked entity. Two details carry the safety:
+
+- `DoesEntityExist(object)` guards every `DeleteEntity`. An entity can already be gone for reasons outside your control: the timeout fired, another resource removed it, the area streamed out. Calling `DeleteEntity` on a handle that no longer points at anything is asking for trouble. The guard means you only delete what is genuinely still there.
+- `objects[object] = nil` removes the key from the table after handling it. If you deleted the entity but left the handle in the registry, the next clear would try to delete a dead handle, and your registry would grow forever with ghosts.
+
+### Auto-delete and restart cleanup
+
+```lua
+SetTimeout(30000, function()
+    if DoesEntityExist(object) then
+        DeleteEntity(object)
+        objects[object] = nil
+        print('[qu_spawning_entities_safely] timeout deleted object ' .. object)
+    end
+end)
+```
+
+`SetTimeout(30000, fn)` is a FiveM helper that runs `fn` once after 30000 milliseconds. It is the resource's safety net: even if you never type `clearboxes`, every box removes itself after 30 seconds. Notice the same `DoesEntityExist` guard, because by the time the timeout fires you may have already cleared that box by hand; the guard stops a double delete. This timeout branch is half the point of the lesson, which is why the expected output above shows its `timeout deleted object` line.
+
+```lua
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    for object in pairs(objects) do
+        if DoesEntityExist(object) then DeleteEntity(object) end
+    end
+end)
+```
+
+`onResourceStop` fires for every resource that stops, so the first line checks the stopping resource is this one with `GetCurrentResourceName()` and bails out otherwise. When it is your resource, the handler sweeps the registry and deletes whatever is still alive. This is the line that makes the lesson "safe": without it, every time you restart the resource during development, the boxes you already spawned would be orphaned in the world with no script left tracking them, and only a full server restart would clear them. Cleaning up on stop means a restart is always a clean slate.
+
+<Checkpoint question="Why does the code track handles in the objects table instead of just deleting the prop right after CreateObject?">
+  Because spawning and deleting happen at different moments, and the handle is the only reference you have to the entity. The `spawnbox` handler finishes the instant the box appears, and its local `object` variable disappears with it. The box, however, stays in the world. `clearboxes`, the 30-second timeout, and `onResourceStop` all run later and need a way to find every box that is still out there. Storing each handle as a key in `objects` keeps a live list across those separate moments, so any of them can loop the table, guard with `DoesEntityExist`, and delete cleanly. Delete-immediately would defeat the purpose; the whole point is a prop that exists for a while and is still tracked.
+</Checkpoint>
+
+### Entity handle versus network id
+
+The number you printed is an **entity handle**: a runtime reference that is only valid on the client that created it, only while the entity exists. It is not a stable id and it is not shared. If you spawn the box as networked (the first `CreateObject` flag set to `true`), the entity also gets a **network id** that every client agrees on, which you read with `NetworkGetNetworkIdFromEntity(object)`. Other clients then turn that network id back into their own local handle. For this lesson the box is local, so there is no network id and no other player sees it. Keep the distinction straight: handles are local and per-client, network ids are the shared identity that crosses the wire.
+
+### The same shape for peds and vehicles
+
+Props are the gentlest entity to start with, but `CreateObject` is one of three siblings. Peds and vehicles load their models the exact same way and only differ in the create call:
+
+```lua
+-- A pedestrian: CreatePed(pedType, model, x, y, z, heading, isNetwork, scriptHostPed)
+local model = joaat('a_m_y_business_03')
+RequestModel(model)
+while not HasModelLoaded(model) do Wait(0) end
+local ped = CreatePed(4, model, coords.x + 2.0, coords.y, coords.z, 0.0, false, false)
+SetModelAsNoLongerNeeded(model)
+
+-- A vehicle: CreateVehicle(model, x, y, z, heading, isNetwork, netMissionEntity)
+local model = joaat('adder')
+RequestModel(model)
+while not HasModelLoaded(model) do Wait(0) end
+local veh = CreateVehicle(model, coords.x + 4.0, coords.y, coords.z, 90.0, false, false)
+SetModelAsNoLongerNeeded(model)
+```
+
+`CreatePed` takes a `pedType` as its first argument; `4` is the conventional civilian value (it maps to `PED_TYPE_CIVMALE`). In practice FiveM ignores this argument and assigns the ped type from the model anyway, so any value works and `4` is just the customary choice. `CreateVehicle` takes a `heading` in degrees so the car faces a direction. Everything else is identical: same load loop, same `SetModelAsNoLongerNeeded`, same idea of tracking the returned handle in a registry and deleting it the same way. Learn the prop and you have learned all three.
+
+### Driving the spawn from a server command
+
+So far you typed `spawnbox` and the client spawned the prop itself. Real ped systems work differently: a player runs a command, the **server** decides whether they are allowed and where, then tells the client to do the spawn. The native `CreatePed` only exists on the client (it touches the local game world), so the server cannot call it directly. The server's job is to validate, then hand off.
+
+Add a tiny server file to the same resource. First update `fxmanifest.lua` so the resource has a server side too:
+
+```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+server_script 'server.lua'
+```
+
+Then create `server.lua`:
+
+```lua
+local Framework = GetConvar('qu:framework', 'standalone')
+local ESX, QBCore
+
+if Framework == 'esx' then
+    ESX = exports['es_extended']:getSharedObject()
+elseif Framework == 'qbcore' then
+    QBCore = exports['qb-core']:GetCoreObject()
+end
+
+local function getCharName(src)
+    if Framework == 'esx' and ESX then
+        local xPlayer = ESX.GetPlayerFromId(src)
+        return xPlayer and xPlayer.getName() or nil
+    elseif Framework == 'qbcore' and QBCore then
+        local player = QBCore.Functions.GetPlayer(src)
+        return player and player.PlayerData.charinfo.firstname or nil
+    end
+    return 'Player' .. src
+end
+
+RegisterCommand('spawnnpc', function(source, args)
+    if source == 0 then
+        print('[qu_spawning_entities_safely] run /spawnnpc in-game, not from the server console')
+        return
+    end
+
+    local model = args[1]
+    if not model then
+        print('[qu_spawning_entities_safely] usage: /spawnnpc [pedModel]')
+        return
+    end
+
+    local name = getCharName(source)
+    print(('[qu_spawning_entities_safely] %s requested ped %s'):format(name, model))
+    TriggerClientEvent('qu:spawnNpc', source, model)
+end, true)
+```
+
+Now add the matching handler at the bottom of `client.lua`, so the client actually spawns when the server says to:
+
+```lua
+RegisterNetEvent('qu:spawnNpc', function(modelName)
+    local model = joaat(modelName)
+    if not loadModel(model) then
+        print('[qu_spawning_entities_safely] ped model invalid or timed out: ' .. modelName)
+        return
+    end
+
+    local coords = GetEntityCoords(PlayerPedId())
+    local ped = CreatePed(4, model, coords.x + 2.0, coords.y, coords.z, 0.0, false, false)
+    objects[ped] = true
+    SetModelAsNoLongerNeeded(model)
+    print('[qu_spawning_entities_safely] spawned ped ' .. ped)
+end)
+```
+
+Restart the resource from the **txAdmin Live Console**:
+
+```text
+restart qu_spawning_entities_safely
+```
+
+Then join the server and run this in the **F8 client console** (not the server console, because it is a player command):
+
+```text
+spawnnpc a_m_y_business_03
+```
+
+<ExpectedOutput>
+[qu_spawning_entities_safely] PlayerName requested ped a_m_y_business_03   (server console)
+[qu_spawning_entities_safely] spawned ped 218   (F8 client console)
+</ExpectedOutput>
+
+Walk the path. `source` is the server id of the player who ran the command; `args[1]` is the word they typed after it. `source == 0` means the command came from the server console, where there is no player and no ped to spawn near, so you reject it. The `RegisterCommand` third argument is `true` here, marking the …1192 tokens truncated…oth: the registry for clean teardown now, the database for persistence later.
+</Callout>
+
+### When you reach for this pattern
+
+Registry-tracked spawning is not a beginner toy you leave behind. It is the backbone of real resources:
+
+- **Placeable props.** A furniture system, a sign placer, a crime-scene markers tool. Players spawn objects, the resource tracks them, and a clear or a restart never litters the map.
+- **Job and event vehicles.** A mechanic that spawns a tow truck, a heist that spawns getaway cars. You hold the handles so you can despawn them when the job ends. For these you set the first `CreateObject`/`CreateVehicle` flag to `true` so every player sees the same entity, and you usually spawn from the server for shared ownership.
+- **NPC encounters.** A shopkeeper, a quest giver, a wave of enemies. Spawn with `CreatePed`, register the handles, and tear them down when the scene is over so peds never pile up.
+
+The discipline is always the same: load, create, register, guard, delete on stop. Once that loop is muscle memory you can spawn anything in GTA without leaking it into the world.
+
+### Persisting an entity choice: a server command + SQL
+
+Everything above spawns an entity *into the world* and tracks it *in memory*. But a registry table only lives as long as the resource runs. The moment the resource restarts, or the player reconnects, that knowledge is gone. The other half of "spawning safely" is the part that survives a restart: store the *decision* (which model a player should be) in the database, then re-apply it whenever they come back. The classic first build for this is a **ped system** -- an admin gives a player a saved character model, and that model sticks across reconnects.
+
+This flips the lesson in three ways, and each one is worth naming before you read the code:
+
+- **It runs on the server, not the client.** The command that grants a ped, and the database write, both belong on the server, because the server is the only place that can be trusted with "who is allowed to change whose appearance" and is the only place that talks to the database. The client never touches SQL.
+- **The command takes arguments.** `RegisterCommand` hands your callback `source` and `args`. `source` is the server ID of the player who typed it (`0` means the server console). `args` is a list of the words after the command, so `/addped 3 cop s_m_y_cop_01` arrives as `args[1] = "3"`, `args[2] = "cop"`, `args[3] = "s_m_y_cop_01"`. Every one of those is an *untrusted string typed by a person*, so you validate before you trust.
+- **The model change happens back on the client.** Only the client can call `SetPlayerModel` on its own character. So the flow is: client types command -> server validates and writes SQL -> server triggers a client event -> client loads the model and swaps its own ped. The model-load loop you already learned is reused verbatim on the client side.
+
+#### Build the server side: `server.lua`
+
+First, the database needs a table to hold each saved ped. Run this once in your SQL tool (HeidiSQL, the txAdmin database tab, or the `mysql` CLI) against your server's database:
+
+```sql
+CREATE TABLE IF NOT EXISTS qu_player_peds (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    identifier  VARCHAR(60) NOT NULL,
+    ped_name    VARCHAR(50) NOT NULL,
+    ped_model   VARCHAR(50) NOT NULL,
+    UNIQUE KEY uniq_player_ped (identifier, ped_name)
+);
+```
+
+The `UNIQUE KEY` means a given player cannot have two saved peds under the same name; re-adding the same name updates it instead of duplicating. Now the server resource. This assumes you already wired oxmysql with `server_script '@oxmysql/lib/MySQL.lua'` and a `dependencies { 'oxmysql' }` block in your `fxmanifest.lua` (the same wiring you used in the oxmysql lesson).
+
+```lua
+local function getLicense(src)
+    return GetPlayerIdentifierByType(src, 'license')
+end
+
+RegisterCommand('addped', function(source, args)
+    -- source 0 is the server console; this command needs a real player to target
+    if source == 0 then
+        print('[qu_player_peds] run /addped in-game, not the server console')
+        return
+    end
+
+    local targetId = tonumber(args[1])
+    local pedName = args[2]
+    local pedModel = args[3]
+
+    if not targetId or not pedName or not pedModel then
+        print('[qu_player_peds] usage: /addped [serverId] [name] [model]')
+        return
+    end
+
+    local identifier = getLicense(targetId)
+    if not identifier then
+        print('[qu_player_peds] no license for server id ' .. targetId .. ' (are they connected?)')
+        return
+    end
+
+    MySQL.insert.await(
+        'INSERT INTO qu_player_peds (identifier, ped_name, ped_model) VALUES (?, ?, ?) '
+        .. 'ON DUPLICATE KEY UPDATE ped_model = VALUES(ped_model)',
+        { identifier, pedName, pedModel }
+    )
+    print('[qu_player_peds] saved ped "' .. pedName .. '" (' .. pedModel .. ') for ' .. identifier)
+end, true) -- restricted = true: state-changing admin command, gate it with ACE
+
+RegisterCommand('useped', function(source, args)
+    local pedName = args[1]
+    if not pedName then
+        print('[qu_player_peds] usage: /useped [name]')
+        return
+    end
+
+    local identifier = getLicense(source)
+    if not identifier then return end
+
+    local row = MySQL.single.await(
+        'SELECT ped_model FROM qu_player_peds WHERE identifier = ? AND ped_name = ?',
+        { identifier, pedName }
+    )
+
+    if not row then
+        print('[qu_player_peds] no saved ped named "' .. pedName .. '" for you')
+        return
+    end
+
+    TriggerClientEvent('qu_player_peds:applyModel', source, row.ped_model)
+end, false) -- a player changing their own saved appearance is allowed for everyone
+```
+
+#### Build the client side: `client.lua`
+
+The client only ever receives a *model name string the server already approved*, then runs the exact model-load loop from the top of this lesson before swapping its own ped:
+
+```lua
+RegisterNetEvent('qu_player_peds:applyModel', function(pedModel)
+    local model = joaat(pedModel)
+    if not IsModelInCdimage(model) or not IsModelValid(model) then
+        print('[qu_player_peds] invalid model: ' .. tostring(pedModel))
+        return
+    end
+
+    RequestModel(model)
+    local deadline = GetGameTimer() + 5000
+    while not HasModelLoaded(model) do
+        if GetGameTimer() > deadline then
+            print('[qu_player_peds] model timed out: ' .. pedModel)
+            return
+        end
+        Wait(0)
+    end
+
+    SetPlayerModel(PlayerId(), model)
+    SetPedDefaultComponentVariation(PlayerPedId())
+    SetModelAsNoLongerNeeded(model)
+    print('[qu_player_peds] now playing as ' .. pedModel)
+end)
+```
+
+List both files in the manifest (`server_script` for `server.lua` plus the oxmysql import, `client_script` for `client.lua`), `ensure` the resource, then in the **server console** grant yourself ACE so the restricted `/addped` is allowed -- `add_principal identifier.license:<your-license> group.admin` and `add_ace group.admin command.addped allow`. Join the server, open **F8**, run `/addped <your-server-id> cop s_m_y_cop_01`, then `/useped cop`, and watch your character become a cop. Reconnect and run `/useped cop` again -- it still works, because the choice lives in the database, not in memory.
+
+#### How this half works -- and the why behind every guard
+
+- **Why the identifier, not the server ID.** A server ID like `3` is recycled the instant a player leaves; the next person to join might be `3`. You key the row on `GetPlayerIdentifierByType(src, 'license')` -- the platform-independent Rockstar license hash -- so the saved ped follows the *person* across sessions, not the slot. (`getplayeridentifiers` is **not** a console command; the natives are `GetPlayerIdentifier`, `GetPlayerIdentifierByType`, and `GetNumPlayerIdentifiers`.) For permanent records Cfx.re now recommends the `fivem:` identifier since `license` can change when someone switches Rockstar accounts, but `license` remains the most common anchor in framework code.
+- **Why `?` placeholders, never string concatenation.** Every value in the SQL goes through a `?` and the values array. `args[2]` is text a player typed; if you spliced it straight into the query string with `..`, a crafted name could rewrite your statement. That is SQL injection. The `?` placeholder makes oxmysql send the value as *data*, never as part of the command, so it cannot break out. This is non-negotiable on any query that touches user input.
+- **Why `restricted = true` on `/addped` but `false` on `/useped`.** `RegisterCommand`'s third argument is the restricted flag. `/addped` changes another player's saved state, so it is an admin action and must be gated behind ACE (`true`) -- only principals you explicitly allow can run it, and the server console always bypasses the gate. `/useped` only lets a player re-apply *their own* already-approved ped, so it is safe to leave open (`false`). The rule of thumb: any command that changes state someone else can see, or that an admin should control, is `true`.
+- **Why the server writes and the client applies.** The server is the authority: it decides who may grant a ped and it owns the database connection. The client cannot be trusted to tell the server "I'm allowed to be a cop now," so the client never writes SQL and never picks the model -- it only receives a model name the server already looked up and approved, then renders it. This is the server-authority rule that every money, item, and appearance system lives by.
+- **Why the model-load loop reappears on the client.** Changing your ped is still "spawn an entity from a model": you `joaat` the name, `RequestModel`, wait in a bounded `Wait(0)` loop until `HasModelLoaded`, then `SetModelAsNoLongerNeeded` once you are done. `SetPlayerModel` swaps your character to that model, and `SetPedDefaultComponentVariation` gives the fresh ped its default clothing so it does not spawn as an untextured dummy. Same lifecycle you learned at the top -- only the create call (`SetPlayerModel` instead of `CreateObject`) differs.
+
+<Callout variant="warn" title="Server-authority is the whole point">
+  The unsafe version of a ped system lets the *client* tell the server which model to apply, or splices a typed ped name straight into the SQL with `..`. Both hand control to the player. Always do the lookup and the permission check on the server, pass only an approved value to the client, and feed every user-supplied value through a `?` placeholder. If a command changes state that other players see, register it with `restricted = true` and gate it with ACE.
+</Callout>
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Resource qu_spawning_entities_safely does not exist", fix: "The folder is not inside resources, or the ensure line spells the name differently. Match the folder name exactly." },
+    { symptom: "Could not load resource qu_spawning_entities_safely", fix: "Open fxmanifest.lua and fix the first quote, brace, or file name error the console reports. The manifest must list client.lua." },
+    { symptom: "The box never appears but no error prints", fix: "You skipped the load loop, or removed the Wait(0) inside it. CreateObject ran before the model finished streaming. Keep the while not HasModelLoaded(model) do Wait(0) end line exactly as written." },
+    { symptom: "spawnbox prints nothing in F8", fix: "This is a client_script, so its print lands in the F8 client console, not txAdmin. Join the server, press F8, and run the command there." },
+    { symptom: "/addped types fine but nothing is saved and no error shows", fix: "You registered /addped with restricted = true (correct) but have not granted yourself ACE. In the server console run add_principal identifier.license:<your-license> group.admin and add_ace group.admin command.addped allow, or test from the server console which always bypasses ACE." },
+    { symptom: "attempt to index a nil value (global 'MySQL')", fix: "The @oxmysql/lib/MySQL.lua line is missing from fxmanifest.lua or oxmysql is not started before this resource. Add the server_script import and a dependencies { 'oxmysql' } block." },
+    { symptom: "/useped does nothing and prints land in the server console, not F8", fix: "server.lua runs as a server_script, so its print goes to the txAdmin Live Console / server console, not F8. The client-side qu_player_peds:applyModel print is the one that lands in F8. Check both consoles." },
+    { symptom: "no license for server id X", fix: "GetPlayerIdentifierByType(src, 'license') returned nil because that server ID is not a connected player. Use the player's current server ID from the txAdmin Players list, and remember IDs are recycled when players leave." },
+    { symptom: "Boxes stay in the world after you restart the resource", fix: "The onResourceStop handler is missing or the GetCurrentResourceName check is wrong. Without it, a restart orphans every box you already spawned." },
+    { symptom: "attempt to perform arithmetic on a nil value", fix: "The concatenation print ran against a handle that is nil. Make sure object comes from CreateObject and that you print it on the same line you spawn it." },
+    { symptom: "spawnnpc says you do not have permission", fix: "The command is registered restricted (third arg true), so a normal player needs the ACE permission, or run it from the server console which bypasses the check. Grant it with an add_ace line in server.cfg for testing." },
+    { symptom: "attempt to index a nil value (global 'MySQL')", fix: "The server_script '@oxmysql/lib/MySQL.lua' line is missing from fxmanifest.lua, or oxmysql is not started. Add that line plus the dependencies { 'oxmysql' } block so oxmysql loads first." },
+    { symptom: "spawnnpc spawns nothing and the F8 console is silent", fix: "The server received the command but the client never got the event. Check the event name matches exactly on both sides (qu:spawnNpc) and that the client RegisterNetEvent handler is present in client.lua." },
+    { symptom: "no license identifier for source", fix: "You called GetPlayerIdentifierByType from a context where source is 0 (the server console) or the player has disconnected. The command guards source == 0 already; make sure you are running it in-game as a connected player." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Run the model load lifecycle: joaat the name, RequestModel, then wait in a Wait(0) loop until HasModelLoaded is true.",
+    "Call CreateObject and read all of its arguments, including what the isNetwork, netMissionEntity, and door flags do.",
+    "Explain why SetModelAsNoLongerNeeded is called after the spawn and what leaks if you skip it.",
+    "Track spawned handles in a registry table and explain why a handle you do not store is a handle you can never delete.",
+    "Guard every DeleteEntity with DoesEntityExist, and clean up on onResourceStop so a restart never orphans entities.",
+    "Translate the same pattern to CreatePed and CreateVehicle.",
+    "Persist an entity choice in SQL with a server-side command that validates source and args, keys rows on the player's license identifier, and uses ? placeholders.",
+    "Apply a model on the client only after the server approves it, using TriggerClientEvent, the same model-load loop, SetPlayerModel, and SetPedDefaultComponentVariation -- and explain why state-changing commands are registered restricted = true.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Extend the spawner so it can place a parked car as well as a box, and prove your cleanup tracks both. Add a `spawncar` command that loads the `adder` model, calls `CreateVehicle` four metres in front of you, and records the returned handle in the **same** `objects` registry:
+
+  ```lua
+  RegisterCommand('spawncar', function()
+      local model = joaat('adder')
+      RequestModel(model)
+      while not HasModelLoaded(model) do Wait(0) end
+
+      local coords = GetEntityCoords(PlayerPedId())
+      local veh = CreateVehicle(model, coords.x + 4.0, coords.y, coords.z, 90.0, false, false)
+      objects[veh] = true
+      SetModelAsNoLongerNeeded(model)
+      print('[qu_spawning_entities_safely] spawned vehicle ' .. veh)
+  end, false)
+  ```
+
+  Restart the resource, spawn one box and one car, then run `clearboxes`. Because both handles live in the same registry, the single clear loop deletes both and reports `removed 2`. That is the payoff of the pattern: one registry, one cleanup path, no matter how many entity types you add.
+</Exercise>
+
+<Exercise>
+  Extend the ped system with a read-back command so a player can see every ped saved to their account. Add a `/mypeds` command to `server.lua` that looks up the caller's license, selects **all** their rows (note: `MySQL.query.await` returns a list of rows, unlike `MySQL.single.await` which returns one), and triggers a client event that prints each name and model in F8:
+
+  ```lua
+  RegisterCommand('mypeds', function(source)
+      local identifier = GetPlayerIdentifierByType(source, 'license')
+      if not identifier then return end
+
+      local rows = MySQL.query.await(
+          'SELECT ped_name, ped_model FROM qu_player_peds WHERE identifier = ?',
+          { identifier }
+      )
+      TriggerClientEvent('qu_player_peds:listPeds', source, rows or {})
+  end, false)
+  ```
+
+  Then add the matching `RegisterNetEvent('qu_player_peds:listPeds', function(rows) ... end)` on the client that loops `rows` and prints `ped_name | ped_model` for each. Save two peds with `/addped`, run `/mypeds`, and confirm both appear in F8. You just proved you understand why a list query returns a table of tables (you index `row.ped_name` inside a loop) while a single-row lookup hands you one row directly -- and that this read path, like every other, runs the lookup on the server and only ships approved data to the client.
+</Exercise>
+
+<Exercise>
+  Right now the database row stores `0.0, 0.0, 0.0` for position because the server never learns where the ped actually spawned. Fix that by sending the real coordinates back. Modify the client `qu:spawnNpc` handler so that after `CreatePed` succeeds it fires a server event with the spawn position:
+
+  ```lua
+  TriggerServerEvent('qu:pedPlaced', modelName, coords.x + 2.0, coords.y, coords.z)
+  ```
+
+  Then on the server, register `qu:pedPlaced` and move the `MySQL.insert.await` call into it, using the real `x, y, z` it receives instead of the `0.0` stubs. Restart the resource, run `spawnnpc a_m_y_business_03` in F8, and confirm the new row in HeidiSQL holds your actual coordinates, not zeros.
+
+  One trap to reason about: the server event arguments come from the client, so they are **not trusted**. A malicious client could send absurd coordinates. For this teaching record that is acceptable, but note in a comment that a production system would clamp or validate the position server-side before storing it. That single habit -- treat every value the client sends as a claim, not a fact -- is the line between a spawner and an exploit.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM CreateObject native", href: "https://docs.fivem.net/natives/?_0x509D5878EB39E842" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" },
+    { label: "FiveM SetPlayerModel native", href: "https://docs.fivem.net/natives/?_0x00A1CADD00108836" },
+    { label: "FiveM GetPlayerIdentifierByType native", href: "https://docs.fivem.net/natives/?_0xA61C8FCAF90C0782" },
+    { label: "oxmysql documentation", href: "https://overextended.dev/oxmysql" }
+  ]}
+/>
+

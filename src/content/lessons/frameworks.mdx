@@ -1,0 +1,612 @@
+<LessonHero
+  title="Framework integration: QBCore, Qbox, ESX"
+  meta={[
+    { label: "You'll learn", value: "What a framework is -> how the player object looks in each one -> the export vs event style of getting a framework reference -> money and job basics -> load events -> the ox_lib tools you will use most days" },
+    { label: "Time", value: "~55 minutes" },
+    { label: "Prereqs", value: "Module 04 complete. A test server with any of ESX / QBCore / Qbox installed. ox_lib resource running." },
+    { label: "Outcome", value: "You can read and compare scripts written for ESX, QBCore, and Qbox, detect which one is running, and build a resource that gets a player, gives them real money, and reads their job on all three." },
+  ]}
+>
+  Real FiveM servers usually run a *framework*. A framework answers the same boring questions for every script: who is this player, how much money do they have, what job are they on, what inventory do they carry. This lesson reads like a translation guide. Learn the idea once, then see how ESX, QBCore, and Qbox spell it. Then you build a script that actually acts on it: getting a player, changing their money, and reading their job, the same three moves in three dialects.
+</LessonHero>
+
+<LessonVideo loomId="759a72a2569649dd8bfc9fb30357bec5" title="Build a drug script with ox_lib" caption="Cruze builds a framework script with ox_lib, step by step." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output.",
+    "I know my server runs exactly one of ESX, QBCore, or Qbox for the money/job build later in this lesson, and I can restart it."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds two small FiveM resources. First, `qu_frameworks`, which detects which framework is running and prints it through an `ox_lib` call. Then, further down, `qu_framework_talk`, which uses that detection to get a real player object, give them money, and read their job on all three frameworks. Follow the folder names, file names, code, restart commands, and expected outputs exactly. Then the next section turns detection into the real prize: a side-by-side translation guide for the player object, money, and jobs across all three frameworks.
+</Callout>
+
+## The frameworks at a glance
+
+A framework gives your scripts a basic structure so you do not build everything from scratch. Each one has its own docs and its own way of spelling the same ideas. Bookmark the one your server actually runs.
+
+A few facts to keep straight:
+
+- Qbox calls itself a QBCore successor and keeps a QB compatibility bridge. ESX Legacy and QBCore stay separate ecosystems.
+- `ox_lib` is optional utility code, not a requirement of ESX or QBCore.
+- The maintained 2026 `ox_lib`, `oxmysql`, `ox_target`, and `ox_inventory` repos live under **Community Ox**. They are community resources, not Cfx.re platform features.
+
+<TechLinks ids={["esx", "qbox", "qbcore", "ox_lib"]} />
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_frameworks
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_frameworks/
+  fxmanifest.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+shared_script '@ox_lib/init.lua'
+server_script 'server.lua'
+
+dependencies {
+    'ox_lib'
+}
+    ```
+
+    The canonical manifest key is the plural `dependencies { 'ox_lib' }`. The singular `dependency 'ox_lib'` is still tolerated, but show the plural so it reads the same as every modern resource. Older tutorials add a `lua54 'yes'` line; as of June 2025 that is deprecated and ignored, because Lua 5.4 is now the only Lua runtime. Leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `server.lua` and paste this:
+
+    ```lua
+local function detectFramework()
+    if GetResourceState('qbx_core') == 'started' then return 'qbox' end
+    if GetResourceState('qb-core') == 'started' then return 'qbcore' end
+    if GetResourceState('es_extended') == 'started' then return 'esx' end
+    return 'none'
+end
+
+RegisterCommand('fwprobe', function()
+    local fw = detectFramework()
+    lib.print.info(('[qu_frameworks] detected framework: %s'):format(fw))
+end, true)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line, after the line that ensures `ox_lib`:
+
+    ```text
+    ensure qu_frameworks
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_frameworks
+    ```
+
+    Run this test from the txAdmin Live Console:
+
+    ```text
+    fwprobe
+    ```
+
+    <ExpectedOutput>
+      [qu_frameworks] detected framework: none
+    </ExpectedOutput>
+
+    On a bare practice server with no framework installed, the answer is `none`, and that is the correct, passing result. It means your detection works and correctly found nothing running. Install ESX, QBCore, or Qbox and ensure it before `qu_frameworks`, restart, and the same command prints `esx`, `qbcore`, or `qbox` instead. You will see why below.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You ran it and a line appeared. Detection is the easy half. The framework name is what matters: once you know which one is running, you know how to ask it who the player is, how much money they have, and what job they are on. Take the code apart first, then learn the three idioms you read every day.
+
+### What GetResourceState actually returns
+
+```lua
+if GetResourceState('es_extended') == 'started' then return 'esx' end
+```
+
+`GetResourceState` is a FiveM *native* - a built-in function the game server itself provides (not a framework export or an ox_lib call), so it works the same on every server. You hand it a resource name as a string and it returns that resource's lifecycle state. The documented states are `missing`, `started`, `starting`, `stopped`, `stopping`, `uninitialized`, and `unknown`. Only `started` means the framework is live and its exports are callable.
+
+The probe checks in order: `qbx_core` (Qbox), then `qb-core` (QBCore), then `es_extended` (ESX). It returns the first one that is `started`. On a server with none of them, every check fails and the function returns `none`. That is why a bare practice server prints `none`. Nothing is wrong; there is simply no framework in the `started` state to find.
+
+The resource names are the real folder names each framework ships under, and they are easy to mix up:
+
+- **ESX Legacy** runs under `es_extended`.
+- **QBCore** runs under `qb-core` (with a hyphen).
+- **Qbox** runs under `qbx_core` (with an underscore and an x).
+
+If you check the wrong string, detection silently returns `none` even though the framework is running. Match the folder name exactly.
+
+There is a second reason the order matters, not just spelling: some Qbox servers also run a `qb-core` compatibility shim so older resources keep working, so both `qbx_core` and `qb-core` can report `started` at the same time. Check `qbx_core` first, exactly as `detectFramework` does above, or a Qbox server misreads as QBCore and the rest of your script reads player data through the wrong framework's paths.
+
+<Checkpoint question="On a Qbox server that also runs a qb-core compatibility shim, why does checking qbx_core before qb-core matter?">
+  Because `GetResourceState` would return `'started'` for both `qbx_core` and `qb-core` on that server. If you checked `qb-core` first, the script would decide the framework is QBCore and then try to call `exports['qb-core']:GetCoreObject()` and read job and money through QBCore's paths, when it should be using Qbox's `exports.qbx_core:GetPlayer`. The two are close cousins but not identical, and the resource that defines the *real* player data is `qbx_core`. Checking the more specific resource first makes the branch land on the framework that actually owns the player, not the shim that happens to be running beside it.
+</Checkpoint>
+
+### Why the ox_lib dependency earns its place
+
+A common mistake is declaring `ox_lib` as a dependency but never calling it, which is dead weight. Here the print goes through it on purpose:
+
+```lua
+lib.print.info(('[qu_frameworks] detected framework: %s'):format(fw))
+```
+
+`lib` is the global that `@ox_lib/init.lua` injects into your resource. The `shared_script '@ox_lib/init.lua'` line in the manifest is what loads it, and the `dependencies { 'ox_lib' }` line is what guarantees `ox_lib` starts first so `lib` exists by the time your code runs. `lib.print.info` is `ox_lib`'s leveled logger: it prints with an `[info]` tag and respects a per-resource log-level convar, so you can silence debug noise in production without deleting print lines. The `('...'):format(fw)` part is Lua string formatting, where `%s` is replaced by the value of `fw`. That is the same as writing `'... ' .. fw`, just cleaner when you have several values.
+
+That single call is your first real `ox_lib` usage. The library also gives you the things you will reach for constantly: `lib.notify` for on-screen toasts, `lib.callback` for clean client to server request and response, `lib.registerContext` and `lib.showContext` for menus, `lib.progressBar` for timed actions, and `lib.callback.register` on the server. Every modern framework script you read leans on these instead of reinventing them.
+
+### Getting the framework: export style vs event style
+
+Before you can read money or a job, you need a reference to the framework itself. There are two historical ways to get one, and knowing both is what lets you read old and new scripts.
+
+```lua
+-- The EXPORT style (modern, preferred everywhere in 2026)
+local ESX = exports['es_extended']:getSharedObject()
+local QBCore = exports['qb-core']:GetCoreObject()
+```
+
+An **export** is a function one resource publishes for other resources to call. `exports['es_extended']` reaches into the running `es_extended` resource and `:getSharedObject()` calls the function it published under that name. You get back the big `ESX` table on the spot. QBCore does the identical thing with `:GetCoreObject()`. This is a direct, synchronous call: you ask, you receive, on the same line.
+
+```lua
+-- The EVENT style (older ESX scripts you will still meet in the wild)
+ESX = nil
+TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end) -- legacy recognition only
+```
+
+You will see this event pattern in old tutorials. Current ESX Legacy code should use the export or its supported import; do not assume the old event exists on a current install. Recognize it for migration work, then replace it. Qbox uses exports rather than a shared-object event.
+
+The mental model: **export is a phone call, event is a letter.** A phone call gives you the answer while you wait. A letter gets answered later, when the other side gets around to reading it. For grabbing the framework object, you want the phone call.
+
+### The translation guide: player, money, job
+
+The framework name you detected tells you which dialect to speak. Everything here depends on one move first: turning a server id into a player object. Get that call right and the rest is just reading fields.
+
+#### First, get the player object
+
+You cannot read money or a job until you hold the player object. Each framework gives it to you a little differently, but the shape is the same: feed it the player's server id, get back a table you read from. Here are the three calls side by side.
+
+<MockTable
+  head={["Framework", "Get the object", "What you get back"]}
+  rows={[
+    ["ESX Legacy", "ESX.GetPlayerFromId(src)", "xPlayer (nil if not loaded)"],
+    ["QBCore", "QBCore.Functions.GetPlayer(src)", "Player (nil if not loaded)"],
+    ["Qbox", "exports.qbx_core:GetPlayer(src)", "player (nil if not loaded)"],
+  ]}
+  caption="The single call that turns a server id into a player object. src is the server-side source."
+/>
+
+Read it as one idea in three spellings. ESX grabs the shared object first, then calls `GetPlayerFromId`. QBCore grabs the core object, then calls `Functions.GetPlayer`. Qbox exposes the native `exports.qbx_core:GetPlayer(src)` getter and separately provides a QB compatibility surface for older resources. In every case `src` is the server-side `source`, and the return value can be `nil` until the character has loaded. Always keep a nil guard before reading the object: indexing a `nil` player object is the most common framework crash you will hit, `attempt to index a nil value`, and guarding for it is the difference between a script that survives a busy server and one that errors every time someone joins.
+
+Here is each call on its own, with the line that proves you got a real object. These three blocks are illustrative: they only run on a server that actually has that framework installed and a player loaded, so do not expect them to print on the bare practice server from the Build it section.
+
+```lua
+-- ESX Legacy (server side)
+local ESX = exports['es_extended']:getSharedObject()
+local xPlayer = ESX.GetPlayerFromId(src)
+print(xPlayer.getName())                  -- proves the object exists
+```
+
+```lua
+-- QBCore (server side)
+local QBCore = exports['qb-core']:GetCoreObject()
+local Player = QBCore.Functions.GetPlayer(src)
+print(Player.PlayerData.charinfo.firstname) -- the character's first name; proves the object loaded
+```
+
+```lua
+-- Qbox (server side)
+local player = exports.qbx_core:GetPlayer(src)
+print(player.PlayerData.charinfo.firstname) -- same field in Qbox; proves the object loaded
+```
+
+That getter is the spine of the build further down this lesson, which turns this one call into a full framework-agnostic resource that gets the player, gives them real money, and reads their job on all three. Here you just need to recognize the call; in "Build it: talk to the framework for real" below, you build the whole thing.
+
+Once you hold the object, reading money and job is the same job in each one. Here is the full pattern.
+
+<Callout variant="warn" title="Security: never ship an unvalidated giveCash event">
+  Any client can trigger a `RegisterNetEvent` handler. These giveCash snippets are illustrative of the money API only - never ship a net event that hands out money without server-side checks (who is allowed, how much, how often). An unvalidated giveCash event is a classic money-duplication exploit.
+</Callout>
+
+**ESX Legacy.** You grab the shared object, then ask it for a player by server id. The player object is usually called `xPlayer`.
+
+```lua
+local ESX = exports['es_extended']:getSharedObject()
+
+RegisterNetEvent('myscript:giveCash', function()
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    local cash = xPlayer.getAccount('money').money -- cash on hand (getMoney() also works but ESX docs mark it backwards-compat only)
+    xPlayer.addMoney(500)                     -- add 500 cash
+    local job = xPlayer.job.name              -- e.g. 'police'
+    print(('%s has $%d, job %s'):format(GetPlayerName(src), cash, job))
+end)
+```
+
+**QBCore.** You grab the core object, get the player, then read a `PlayerData` table. Money lives in `PlayerData.money`, a table keyed by account.
+
+```lua
+local QBCore = exports['qb-core']:GetCoreObject()
+
+RegisterNetEvent('myscript:giveCash', function()
+    local src = source
+    local Player = QBCore.Functions.GetPlayer(src)
+    local cash = Player.PlayerData.money.cash   -- cash account
+    Player.Functions.AddMoney('cash', 500)
+    local job = Player.PlayerData.job.name       -- e.g. 'police'
+    print(('%s has $%d, job %s'):format(GetPlayerName(src), cash, job))
+end)
+```
+
+**Qbox.** Qbox is a newer, ox-native fork of QBCore, so the shape is nearly identical to QBCore on purpose. The modern entry point is the `exports.qbx_core` getter, and the same `PlayerData` layout applies.
+
+```lua
+RegisterNetEvent('myscript:giveCash', function()
+    local src = source
+    local player = exports.qbx_core:GetPlayer(src)
+    local cash = player.PlayerData.money.cash
+    exports.qbx_core:AddMoney(src, 'cash', 500, 'qu_frameworks example')
+    local job = player.PlayerData.job.name
+    print(('%s has $%d, job %s'):format(GetPlayerName(src), cash, job))
+end)
+```
+
+<Callout variant="fivem" title="ESX: the legacy shortcut vs the current API">
+  You will still see `xPlayer.addMoney(100)` and `xPlayer.removeMoney(100)` in older ESX Legacy scripts, and the block above uses the shortcut too. Those are backwards-compatibility shortcuts for the `money` account. `addAccountMoney('money', ...)` and `removeAccountMoney('money', ...)` are the current API, so write those in new code. Qbox's `AddMoney` export also accepts a trailing reason string for its audit log, which is why the Qbox call above ends with `'qu_frameworks example'`.
+</Callout>
+
+Notice the shape of `job` above too: ESX reads it off `xPlayer.job.name`, a plain data field, but ESX Legacy also exposes a `getJob()` function that returns the same table, so `xPlayer.getJob().name` works identically and is what you will see in the build further down this lesson. QBCore and Qbox only expose job as data, `Player.PlayerData.job.name`, with no getter.
+
+Read those three side by side and the pattern is clear. Every framework gives you a way to turn a server id into a player object, a way to read and change money, and a `job` field. The verbs differ (`getMoney` vs `PlayerData.money.cash`), but the questions are the same four every time: who, how much money, what job, what inventory. Once you internalize the questions, learning a new framework is just looking up its spelling.
+
+### Load events: why you wait
+
+There is a trap here that bites every beginner. The player object does not exist the instant a player connects. The framework has to pull their character from the database, build the object, and hand it to the client. If your client code asks for the player object too early, it gets `nil`. So each framework fires a load event the moment the player is ready, and you do your setup inside it.
+
+- **ESX Legacy:** the client event `esx:playerLoaded` (it hands you the `xPlayer` data), plus the server-side `esx:playerLoaded`.
+- **QBCore:** the client event `QBCore:Client:OnPlayerLoaded`, and server-side `QBCore:Server:OnPlayerLoaded`.
+- **Qbox:** keeps QBCore's `QBCore:Client:OnPlayerLoaded` (and server-side `QBCore:Server:OnPlayerLoaded`) for compatibility, and reuses much of the same event surface; its own events use a lowercase `qbx_core:` prefix, and it also exposes ox-style state for player data.
+
+```lua
+-- ESX client: only safe to read the player after this fires
+RegisterNetEvent('esx:playerLoaded', function(xPlayer)
+    print('Player is ready, job is ' .. xPlayer.job.name)
+end)
+```
+
+The mental model: connecting and being loaded are two different moments, exactly like registering a command and running it are two different moments. You register a handler for the load event up front, and the framework runs it later, once the character is actually in the world. Reading money or job before that event is the number one cause of `attempt to index a nil value` in framework scripts.
+
+<Checkpoint question="A teammate says their ESX script keeps erroring with 'attempt to index a nil value (local xPlayer)' right when a player joins. What is almost certainly wrong, and what is the fix?">
+  They are calling `ESX.GetPlayerFromId(src)` (or reading `xPlayer` on the client) before the framework has built the player object, so it returns `nil` and indexing it throws. The fix is to move the code inside the load event. On the client, wrap it in `RegisterNetEvent('esx:playerLoaded', function(xPlayer) ... end)` and use the `xPlayer` the event hands you. On the server, only call `ESX.GetPlayerFromId(src)` after the player is loaded (inside the server `esx:playerLoaded`, or in response to an event the client only triggers after it is loaded). Connecting is not the same moment as being loaded; you must wait for the load event before the player object exists.
+</Checkpoint>
+
+### When you reach for this pattern
+
+Framework detection plus the translation idioms is the foundation under almost every script you will write or read on a real server:
+
+- **Writing a framework-agnostic script.** You detect the framework once at startup, then branch your money and job calls so the same resource runs on ESX, QBCore, and Qbox. This is how published scripts support every framework from one download.
+- **Reading someone else's resource.** When you open a script and see `exports['qb-core']:GetCoreObject()` you instantly know it is QBCore and you know where money and job live. The translation guide is a reading skill as much as a writing one.
+- **Debugging on a live server.** A quick `fwprobe`-style command tells you what framework an unfamiliar server is actually running before you start guessing.
+
+## Build it: talk to the framework for real
+
+Detecting the framework is the easy half. The next move is using it: getting one player's object, changing their money, and reading their job. That is one idea in disguise, no matter which framework answers.
+
+A plain FiveM resource knows almost nothing about a player. It can read a ped with `PlayerPedId`, but it has no idea that ped is "John, a cop, with $4,200 in the bank." That knowledge lives in the framework. So every framework hands your script a **getter**: you pass it a server id, and it hands back a **player object**, a table that holds that player's money, job, identifier, and a set of functions to change them.
+
+```text
+your script              framework                database
+-----------              ---------                --------
+GetPlayer(source)  --->  look up player    --->   read row
+                   <---  player object (table)
+
+Player.addMoney(100) --> framework updates --->   write row
+```
+
+The whole skill is three moves, in this order:
+
+1. Get a reference to the framework itself (the "core object" or its exports).
+2. Use it to get the **player object** for one `source`.
+3. Call functions on that player object to read or change money and job.
+
+Every framework follows that exact shape. Only the names change. That is why, once you can read one, you can read all three.
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_framework_talk
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout. Everything here is server side, because money and job live on the server, never on the client.
+
+    ```text
+resources/qu_framework_talk/
+  fxmanifest.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM loads your one server file.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+    ```
+
+    No `lua54` line: Lua 5.4 is the only runtime now, so that directive is deprecated and ignored. We are deliberately not adding a `dependencies { }` block yet. The detection code in the next step handles a framework that has not loaded, so the script will not crash even if it starts in the wrong order.
+  </Step>
+
+  <Step num={4} title="Write the detect-and-act code" outcome="The topic is now runnable code that works on whichever framework you run.">
+    Open `server.lua` and paste this. It detects the framework once, then a `/fwtest` command gets the player, gives $100, and prints the job.
+
+    ```lua
+-- Detect the framework ONCE when the resource starts.
+-- GetResourceState returns 'started' only for a resource that is actually running.
+local Framework = nil
+local FrameworkName = 'none'
+
+if GetResourceState('es_extended') == 'started' then
+    Framework = exports['es_extended']:getSharedObject()
+    FrameworkName = 'esx'
+elseif GetResourceState('qbx_core') == 'started' then
+    FrameworkName = 'qbox'
+elseif GetResourceState('qb-core') == 'started' then
+    Framework = exports['qb-core']:GetCoreObject()
+    FrameworkName = 'qbcore'
+end
+
+-- `%s` is a placeholder: :format(FrameworkName) drops the value of
+-- FrameworkName into the %s slot, so this prints e.g. "...framework: esx".
+print(('[qu_framework_talk] detected framework: %s'):format(FrameworkName))
+
+RegisterCommand('fwtest', function(source)
+    local src = source
+    if src == 0 then
+        print('[qu_framework_talk] run this in-game, not from the console (it needs a real player)')
+        return
+    end
+
+    if FrameworkName == 'esx' then
+        local xPlayer = Framework.GetPlayerFromId(src)
+        if not xPlayer then return end
+        xPlayer.addAccountMoney('money', 100) -- 'money' is the cash account; reason is optional
+        print(('[qu_framework_talk] ESX gave $100, job is %s'):format(xPlayer.getJob().name))
+
+    elseif FrameworkName == 'qbcore' then
+        local Player = Framework.Functions.GetPlayer(src)
+        if not Player then return end
+        Player.Functions.AddMoney('cash', 100, 'qu_framework_talk test')
+        print(('[qu_framework_talk] QBCore gave $100, job is %s'):format(Player.PlayerData.job.name))
+
+    elseif FrameworkName == 'qbox' then
+        local Player = exports.qbx_core:GetPlayer(src)
+        if not Player then return end
+        exports.qbx_core:AddMoney(src, 'cash', 100, 'qu_framework_talk test')
+        print(('[qu_framework_talk] Qbox gave $100, job is %s'):format(Player.PlayerData.job.name))
+
+    else
+        print('[qu_framework_talk] no supported framework is running on this server')
+    end
+end, true)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in txAdmin and the player's cash goes up.">
+    Open `server.cfg` and make sure this line is **below** your framework's `ensure` line, so the framework starts first:
+
+    ```cfg
+    ensure es_extended       # or qb-core, or qbx_core (only one of these)
+    ensure qu_framework_talk
+    add_ace group.admin command.fwtest allow
+    ```
+
+    <Callout variant="warn" title="Why this command is locked down">
+      `/fwtest` gives a player $100. The `true` as the last argument to `RegisterCommand` marks the command **restricted**, and `add_ace group.admin command.fwtest allow` grants it only to the admin ACE group. Without both, ANY connected player could run `/fwtest` and print/grant themselves money. Any command that changes money, items, or permissions must be restricted server-side and gated by an ACE -- never trust that a command is hidden just because players do not know its name.
+    </Callout>
+
+    Save, then in the txAdmin Live Console run:
+
+    ```text
+    restart qu_framework_talk
+    ```
+
+    The moment it restarts, the detection line prints. On an ESX server you see:
+
+    <ExpectedOutput>
+      [qu_framework_talk] detected framework: esx
+    </ExpectedOutput>
+
+    Now connect to your own server and spawn in as a character (you must be fully loaded in the world, not on the loading screen). Join with the same account that is a txAdmin administrator, so the command has both a real player AND the `command.fwtest` ACE permission. Then press the **F8** key to open the in-game console (a black overlay at the top of the FiveM window), click into it, and type the command and press Enter:
+
+    ```text
+    /fwtest
+    ```
+
+    Watch txAdmin. The exact line depends on which framework you run; on an ESX server with the default unemployed job you see (illustrative -- your framework's wording will differ):
+
+    <ExpectedOutput>
+      [qu_framework_talk] ESX gave $100, job is unemployed
+    </ExpectedOutput>
+
+    On QBCore the line reads `QBCore gave $100, job is unemployed`; on Qbox, `Qbox gave $100, job is unemployed`. `unemployed` is the default job on all three (it is the documented default in QBCore/Qbox PlayerData and ESX's default job). The real, framework-independent proof is two things together: (1) the printed line names your framework, and (2) your in-game cash goes UP by exactly $100 from whatever it was before. Note the starting balance first, run /fwtest, then re-check -- the delta is the proof, not any specific total, because each server configures its own starting cash.
+  </Step>
+</StepGroup>
+
+### A side by side: the same action in three frameworks
+
+Here is the whole job, give $100 and read the job name, lined up so you can see the dialects against each other. Same shape, different words.
+
+<Mockup app="The same two actions, three frameworks">
+```lua
+-- ============ ESX ============
+local ESX = exports['es_extended']:getSharedObject()
+local xPlayer = ESX.GetPlayerFromId(src)
+xPlayer.addAccountMoney('money', 100)       -- give $100 (cash account)
+local job = xPlayer.getJob().name           -- read job (via function)
+
+-- ============ QBCore ============
+local QBCore = exports['qb-core']:GetCoreObject()
+local Player = QBCore.Functions.GetPlayer(src)
+Player.Functions.AddMoney('cash', 100)      -- give $100 (cash account)
+local job = Player.PlayerData.job.name      -- read job (plain data)
+
+-- ============ Qbox ============
+local Player = exports.qbx_core:GetPlayer(src)
+exports.qbx_core:AddMoney(src, 'cash', 100, 'example')
+local job = Player.PlayerData.job.name      -- read job (plain data)
+```
+</Mockup>
+
+Read top to bottom and the family resemblance is obvious. Every framework: get the core (or its export), get the player, change money, read job. The table below is the same comparison as a lookup you can keep open while you script.
+
+<MockTable
+  head={["Task", "ESX", "QBCore", "Qbox"]}
+  rows={[
+    ["Get the framework", "exports['es_extended']:getSharedObject()", "exports['qb-core']:GetCoreObject()", "exports.qbx_core (no core table)"],
+    ["Get the player", "ESX.GetPlayerFromId(src)", "QBCore.Functions.GetPlayer(src)", "exports.qbx_core:GetPlayer(src)"],
+    ["Player object name", "xPlayer", "Player", "Player"],
+    ["Give $100", "xPlayer.addAccountMoney('money', 100)", "Player.Functions.AddMoney('cash', 100)", "exports.qbx_core:AddMoney(src, 'cash', 100, reason)"],
+    ["Take $100", "xPlayer.removeAccountMoney('money', 100)", "Player.Functions.RemoveMoney('cash', 100)", "exports.qbx_core:RemoveMoney(src, 'cash', 100, reason)"],
+    ["Read job name", "xPlayer.getJob().name", "Player.PlayerData.job.name", "Player.PlayerData.job.name"],
+    ["Money model", "named accounts such as money/bank", "configured types such as cash/bank", "configured types such as cash/bank"],
+  ]}
+  caption="The same two actions across all three frameworks. Same shape, different names."
+/>
+
+### Where getting the player object shows up
+
+Getting the player object is the opening move of nearly every server-side feature you will ever build:
+
+- **Any shop, job, or reward.** Selling fish, paying a mechanic, a daily login bonus: all of them start with `GetPlayer(source)` and end with `AddMoney` or `RemoveMoney`.
+- **Any job-gated action.** A police-only `/cuff`, a mechanic-only repair: you read `job.name` and compare it before letting the action run.
+- **Any script meant to be shared or sold.** The detect-then-branch wrapper is what makes a script "framework agnostic." It is the difference between code that works on one server and code that works on thousands.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "attempt to index a nil value (global 'lib')", fix: "The @ox_lib/init.lua shared_script line is missing or ox_lib is not started. Add the shared_script line and ensure ox_lib before qu_frameworks in server.cfg." },
+    { symptom: "Resource qu_frameworks does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name." },
+    { symptom: "Could not load resource qu_frameworks", fix: "Open fxmanifest.lua and fix the first quote, brace, or file name error the console reports. Confirm the dependencies block uses curly braces." },
+    { symptom: "fwprobe always prints none even though a framework is running", fix: "Check the resource name string matches the real folder: es_extended for ESX, qb-core for QBCore, qbx_core for Qbox. A typo silently falls through to none." },
+    { symptom: "The command does nothing when a player runs it in chat", fix: "The restricted flag is true, so only the server console may run it. Run fwprobe from the txAdmin Live Console, not the in-game chat box (press T)." },
+    { symptom: "attempt to index a nil value (global 'ESX')", fix: "The framework object is nil because the framework had not started when you grabbed it, or the resource name is misspelled. Confirm the framework is ensured ABOVE qu_framework_talk in server.cfg, and that the detection branch matched your framework (check the 'detected framework' print line)." },
+    { symptom: "detected framework: none (in qu_framework_talk)", fix: "GetResourceState found no es_extended, qbx_core, or qb-core in the 'started' state. Run the resource list in txAdmin and confirm your framework is actually running and spelled exactly as the code checks it." },
+    { symptom: "attempt to index a nil value (local 'Player' / 'xPlayer')", fix: "GetPlayer returned nil, usually because the source has no loaded character yet. Run /fwtest in-game after you are fully spawned, and keep the 'if not Player then return end' guard so a half-loaded player cannot crash the handler." },
+    { symptom: "Job prints but money does not change on QBCore or Qbox", fix: "You probably added to the wrong account. AddMoney needs a money type first: AddMoney('cash', 100) moves pocket cash, AddMoney('bank', 100) moves the bank balance. Check which account you are reading in-game." },
+    { symptom: "Qbox server prints 'detected framework: qbcore'", fix: "A qb-core compatibility resource is running alongside qbx_core and your detection checked qb-core first. Keep the qbx_core check ABOVE the qb-core check so the more specific framework wins." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain what a framework gives you: a player object, money, job, and inventory behind one shared object.",
+    "Detect the active framework with GetResourceState, and explain why started is the state that matters, why a bare server prints none, and why qbx_core must be checked before qb-core.",
+    "Get the framework object the export way (getSharedObject / GetCoreObject) and recognize the older ESX event way when you read old scripts.",
+    "Get the player object from a source in ESX, QBCore, and Qbox, and guard against the nil it returns for an unloaded player.",
+    "Read and write the player + money + job idiom in ESX (ESX.GetPlayerFromId, addAccountMoney, the getJob() function or the .job data field), QBCore (GetCoreObject, PlayerData.money), and Qbox (qbx_core getter), knowing ESX uses named accounts while QBCore and Qbox split cash and bank.",
+    "Wait for the correct load event (esx:playerLoaded, QBCore:Client:OnPlayerLoaded) before touching the player object, and recognize the nil-index error you get when you do not.",
+    "Use a real ox_lib call (lib.print.info) and name the everyday ox_lib tools: lib.notify, lib.callback, lib.progressBar, lib.registerContext.",
+    "Write a detect-then-branch wrapper with GetResourceState so one script serves all three frameworks, then act on it: get the player, give real money, and read their job.",
+    "Distinguish the three ecosystems without treating one framework as an automatic drop-in replacement for another.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Turn the probe into a real framework-agnostic money reader. Add a `mymoney` command that detects the framework, gets the player who ran it, reads their cash, and prints it. Branch on the detected framework so the same command works on ESX and QBCore or Qbox:
+
+  ```lua
+  RegisterCommand('mymoney', function(src)
+      if src == 0 then
+          lib.print.warn('[qu_frameworks] run this in-game, not from the console')
+          return
+      end
+      local fw = detectFramework()
+      local cash
+      if fw == 'esx' then
+          local ESX = exports['es_extended']:getSharedObject()
+          cash = ESX.GetPlayerFromId(src).getMoney()
+      elseif fw == 'qbcore' then
+          cash = exports['qb-core']:GetCoreObject().Functions.GetPlayer(src).PlayerData.money.cash
+      elseif fw == 'qbox' then
+          cash = exports.qbx_core:GetPlayer(src).PlayerData.money.cash
+      else
+          lib.print.warn('[qu_frameworks] no framework detected')
+          return
+      end
+      lib.print.info(('[qu_frameworks] %s has $%d'):format(GetPlayerName(src), cash))
+  end, false)
+  ```
+
+  Restart `qu_frameworks`, join the server, and run `/mymoney` from the chat box (press T) (this one is unrestricted because a real player triggers it). Confirm it prints your name and your cash on hand. You just wrote one command that speaks all three dialects, which is exactly how published scripts stay framework-agnostic.
+</Exercise>
+
+<Exercise>
+  Build a restricted job-gated test command, `/paycop`, that pays a fixed server-defined amount only when the active job is `police`. Do not accept the reward amount from the player.
+
+  ```lua
+  local PAYCOP_AMOUNT = 100
+
+  RegisterCommand('paycop', function(source)
+      local src = source
+
+      -- 1. Get the player object for your framework (reuse the branch from qu_framework_talk).
+      -- 2. Read their job name into a variable called jobName.
+      -- 3. if jobName ~= 'police' then print a 'not a cop' line and return.
+      -- 4. Otherwise add PAYCOP_AMOUNT through the server framework API.
+  end, true)
+  ```
+
+  Grant only your admin group the `command.paycop` ACE while testing. Test once as unemployed, where it refuses, and once as police. In a real payroll feature, entitlement, amount, cooldown, and duty all come from server-held state; a job name alone is not enough.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "ESX Legacy documentation", href: "https://documentation.esx-framework.org/" },
+    { label: "ESX commands and player functions", href: "https://docs.esx-framework.org/en/esx_core/es_extended/commands" },
+    { label: "Qbox documentation", href: "https://docs.qbox.re/" },
+    { label: "Qbox qbx_core exports", href: "https://docs.qbox.re/resources/qbx_core/" },
+    { label: "QBCore server function reference", href: "https://docs.qbcore.org/qbcore-documentation/qb-core/server-function-reference" },
+    { label: "Community Ox ox_lib documentation", href: "https://coxdocs.dev/ox_lib" },
+    { label: "Community Ox ox_lib repository", href: "https://github.com/communityox/ox_lib" },
+    { label: "FiveM GetResourceState native", href: "https://docs.fivem.net/natives/?_0x4039B485" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/" }
+  ]}
+/>
+

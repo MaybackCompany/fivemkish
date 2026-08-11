@@ -1,0 +1,358 @@
+<LessonHero
+  title="Capstone: a mini bank, step by step"
+  meta={[
+    { label: "You'll build", value: "qu_bank: one balance table in MariaDB and one server file that runs /bank deposit, withdraw, and balance." },
+    { label: "Time", value: "About 60 minutes if you have never used oxmysql before." },
+    { label: "Prereqs", value: "Lessons 14 (events), 15 (callbacks), and 16 (ox_lib menus)." },
+    { label: "Outcome", value: "A server-only ledger demo that rejects invalid amounts and a withdraw larger than the stored balance." },
+  ]}
+>
+  By the end of this lesson you will run a server-console `/bank` command that changes a practice ledger in MariaDB. This is not yet a framework bank: it does not remove pocket cash on deposit or grant pocket cash on withdrawal. It isolates the database rule so you can prove validation before connecting it to real money.
+</LessonHero>
+
+<LessonVideo loomId="cd89f7885d564617bb886d16649de125" title="ATM robbery with ox_lib" caption="Cruze builds an ATM robbery with ox_lib, the same server-authority pattern." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I have oxmysql installed and a MariaDB database connection string set in server.cfg.",
+    "I can read txAdmin Live Console output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds the database half of a server-authoritative bank as a working resource named `qu_bank`. Follow the folder names, file names, SQL, code, restart command, and expected output exactly. The final section also names the framework money and concurrency work still required before this pattern is production-ready.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_bank
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_bank/
+  fxmanifest.lua
+  server.lua
+    ```
+
+    This is a server-only resource. There is no client file and no NUI, so there is no F8 output to read. Every line you see will land in the txAdmin Live Console.
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script '@oxmysql/lib/MySQL.lua'
+server_script 'server.lua'
+
+dependencies {
+    'oxmysql'
+}
+    ```
+
+    Notice there is no `lua54 'yes'` line. As of June 2025 that directive is deprecated and ignored, since Lua 5.4 is now the only Lua runtime. The `dependencies { 'oxmysql' }` block is the canonical plural form: it tells the server to start oxmysql before `qu_bank`, so the `@oxmysql/lib/MySQL.lua` import resolves. You may see the singular `dependency 'oxmysql'` in older code; it is tolerated, but the plural block is the form to learn.
+  </Step>
+
+  <Step num={4} title="Create the balance table" outcome="The database has one row per player, keyed so it cannot duplicate.">
+    Run this SQL in your database before starting the resource. oxmysql works with both MySQL and MariaDB; MariaDB is the most common choice for FiveM servers and benchmarks fastest in oxmysql's own tests:
+
+    ```sql
+CREATE TABLE IF NOT EXISTS qu_bank_accounts (
+  citizenid VARCHAR(64) NOT NULL,
+  balance INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (citizenid)
+);
+    ```
+
+    The table keys on a character id, not an auto-increment row id. QBCore and Qbox call that value `citizenid`; ESX uses its active character `identifier` instead. The primary key makes one ledger row per active character id.
+  </Step>
+
+  <Step num={5} title="Write the lesson code" outcome="The /bank command runs deposit, withdraw, and balance on the server.">
+    Open `server.lua` and paste this:
+
+    ```lua
+-- For the lesson we use one fixed account so you can test from the console.
+-- In a real server this comes from the player's framework identity.
+local TEST_CITIZEN = 'ABC12345'
+
+-- Read the balance, creating the account at 0 on first touch.
+local function getBalance(citizenid)
+    local row = MySQL.single.await(
+        'SELECT balance FROM qu_bank_accounts WHERE citizenid = ?',
+        { citizenid }
+    )
+    if not row then
+        MySQL.insert.await(
+            'INSERT INTO qu_bank_accounts (citizenid, balance) VALUES (?, ?)',
+            { citizenid, 0 }
+        )
+        return 0
+    end
+    return row.balance
+end
+
+RegisterCommand('bank', function(source, args)
+    local action = args[1]
+    local amount = tonumber(args[2])
+    local citizenid = TEST_CITIZEN
+
+    if action ~= 'balance' and (not amount or amount <= 0 or amount ~= math.floor(amount)) then
+        print('[qu_bank] amount must be a positive whole number')
+        return
+    end
+
+    local balance = getBalance(citizenid)
+
+    if action == 'balance' then
+        print('[qu_bank] balance for ' .. citizenid .. ' is ' .. balance)
+
+    elseif action == 'deposit' then
+        local newBalance = balance + amount
+        MySQL.update.await(
+            'UPDATE qu_bank_accounts SET balance = ? WHERE citizenid = ?',
+            { newBalance, citizenid }
+        )
+        print('[qu_bank] deposited ' .. amount .. ', balance now ' .. newBalance)
+
+    elseif action == 'withdraw' then
+        if amount > balance then
+            print('[qu_bank] REJECTED withdraw of ' .. amount .. ', balance is only ' .. balance)
+            return
+        end
+        local newBalance = balance - amount
+        MySQL.update.await(
+            'UPDATE qu_bank_accounts SET balance = ? WHERE citizenid = ?',
+            { newBalance, citizenid }
+        )
+        print('[qu_bank] withdrew ' .. amount .. ', balance now ' .. newBalance)
+
+    else
+        print('[qu_bank] usage: bank deposit|withdraw|balance <amount>')
+    end
+end, true)
+    ```
+  </Step>
+
+  <Step num={6} title="Start and test it" outcome="The expected proof appears in the txAdmin console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_bank
+    ```
+
+    Save. If this is the first time you are starting the resource this session, type `ensure qu_bank` in the txAdmin Live Console to start it. After any later edit to the files, use `restart qu_bank` to reload it:
+
+    ```text
+    ensure qu_bank
+    ```
+
+    Now run these four commands in order, from the txAdmin Live Console:
+
+    ```text
+    bank balance
+    bank deposit 100
+    bank withdraw 250
+    bank withdraw 40
+    ```
+
+    <ExpectedOutput>
+      [qu_bank] balance for ABC12345 is 0
+[qu_bank] deposited 100, balance now 100
+[qu_bank] REJECTED withdraw of 250, balance is only 100
+[qu_bank] withdrew 40, balance now 60
+    </ExpectedOutput>
+
+    The third line is the whole point. You asked to withdraw 250 from a balance of 100, and the server said no. The balance never went negative, and the fourth line proves the account still works afterward.
+  </Step>
+</StepGroup>
+
+<EventFlow
+  direction="toServer"
+  event="qu_bank:deposit"
+  payload="amount"
+  validate
+  note="The client asks to deposit; the server checks the amount and owns the balance. Never trust a client-sent number."
+/>
+
+## How it works
+
+You ran it and the practice ledger refused an over-withdraw. Now take the code apart so you understand where the stored truth lives and what must be added before this becomes a real economy feature.
+
+### Why the balance lives only on the server
+
+In FiveM, a `client_script` runs inside every player's own game, on their own machine. A `server_script` runs once, on the box you control. The single most important security rule in the whole platform follows from that split: never trust a number the client sends you, only trust what the server decides.
+
+If the balance lived on the client, a cheater would edit it to a billion and you could not stop them, because they own that machine. So the balance lives in the database, which only the server can read and write. The client is allowed to *ask* for a deposit or a withdraw, but the server is the one that checks the rules and changes the number. That is what "server authority" means, and it is the reason this lesson is the capstone.
+
+In this lesson the restricted command runs from the console, so you are testing the ledger half directly. A finished feature also needs a trusted source for each move. A deposit must remove the same amount from server-held cash, a withdrawal must add the same amount through the framework, and both changes need failure handling. Never expose this practice deposit as an unrestricted player event.
+
+### The reject-if-larger check
+
+```lua
+if amount > balance then
+    print('[qu_bank] REJECTED withdraw of ' .. amount .. ', balance is only ' .. balance)
+    return
+end
+```
+
+This is the guard that stops the practice ledger going negative. Before the ledger changes, the server compares the requested `amount` against the stored `balance`. If the request is too big, it returns before the `UPDATE`. Production code must additionally make the check-and-update atomic so two simultaneous withdrawals cannot both pass after reading the same old balance.
+
+Notice the order: read the real balance first, then check, then write. If you checked against a number the client sent instead of the number the server read, you would have rebuilt the exact hole you were trying to close. The check is only worth anything because it runs against server-owned data.
+
+### MySQL.single, insert, and update with .await
+
+```lua
+local row = MySQL.single.await(
+    'SELECT balance FROM qu_bank_accounts WHERE citizenid = ?',
+    { citizenid }
+)
+```
+
+`MySQL` here is the oxmysql library. The maintained 2026 repository is under Community Ox; it is not an official Cfx.re component. The three calls you used each do one job:
+
+- `MySQL.single` returns one row, or `nil` if nothing matched.
+- `MySQL.insert` runs an INSERT and returns the new row's auto-increment id.
+- `MySQL.update` runs an UPDATE and returns how many rows changed.
+
+The `.await` on the end is the part worth slowing down on. A database query takes time, and you do not want to freeze the whole server while it runs. So oxmysql runs the query in the background. The `.await` suffix says: pause *this* command handler until the result comes back, then hand me the value and continue. The rest of the server keeps running the whole time. Without `.await` you would use a callback instead, passing a function that fires later with the result, and your code would read out of order. `.await` lets you write the query as a straight line and read the result on the very next line, which is far easier to reason about.
+
+One rule comes with `.await`: it only works inside a coroutine. A FiveM command handler already runs inside one, so you are fine here. If you ever call `.await` at the top level of a file, outside any thread or handler, you will get an error, because there is no coroutine to pause. When that happens, wrap the call in `Citizen.CreateThread(function() ... end)`.
+
+The `?` marks in the SQL are placeholders. The real values come from the table in the second argument, like `{ citizenid }`. Always pass values this way. Never glue a player's input straight into the SQL string, or you open the door to SQL injection.
+
+### Why one row per player beats a generic table
+
+```sql
+PRIMARY KEY (citizenid)
+```
+
+The table keys on `citizenid` and stores exactly one balance per player. Compare that to a generic log table with an auto-increment `id` that just appends a row every time something happens. With the per-player design, reading a balance is one lookup by `citizenid`, and there is physically no way to end up with two conflicting balances for the same person, because the primary key forbids a duplicate. That guarantee is doing real work: it is the database enforcing "one account per player" for you, even if your code has a bug.
+
+This is also why you would reach for an upsert in a fuller version. An upsert only detects duplicates because the character id is unique. This lesson keeps SELECT, INSERT, and UPDATE separate so each operation is visible, but that is not an atomic transfer design. Concurrent writes require a conditional update or transaction/locking strategy, and a two-account transfer must succeed or fail as one unit.
+
+<Checkpoint question="A player edits their game memory and sends the server a withdraw request for 1,000,000 from an account holding 50. Why do they still get nothing?">
+  Because the amount lives on the client, but the balance and the decision live on the server. The server reads the real balance (50) from its own database, compares the requested 1,000,000 against it, sees the request is larger, prints a rejection, and returns before any UPDATE runs. The player can lie about how much they want, but they cannot touch the number the server reads, so the check always runs against the truth. The only thing the client controls is the request, never the answer.
+</Checkpoint>
+
+### When you reach for this pattern
+
+This read, check, then write shape is the backbone of every economy feature you will ever build in FiveM. Three real cases:
+
+- **Any money transfer.** Paychecks, shop purchases, player to player transfers. Each one reads a balance, checks a rule (enough funds, valid target), then writes. Skip the check and you have a money printer.
+- **Limited inventory or stock.** A shop with five of an item left does the same dance: read the count, refuse if zero, then decrement. The item count is your balance.
+- **Cooldowns and limits.** A heist a player may run once an hour reads the last-run time, checks it is old enough, then writes the new time. Same pattern, different number.
+
+In every one of these, the rule is the same: the server reads its own data, decides, and only then writes. The client asks. It never decides.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Resource qu_bank does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name, qu_bank." },
+    { symptom: "Failed to execute query ... near 'qu_bank_accounts'", fix: "You started the resource before running the CREATE TABLE SQL. Run the SQL from step 4, then restart qu_bank." },
+    { symptom: "No such export oxmysql ... or MySQL is nil", fix: "oxmysql is not started before qu_bank. Confirm ensure oxmysql comes before ensure qu_bank in server.cfg, and that the dependencies block names oxmysql." },
+    { symptom: "Connection refused / unable to connect to the database", fix: "Your MariaDB connection string is wrong or the server is not running. Check the mysql_connection_string convar in server.cfg points at a live MariaDB instance." },
+    { symptom: "amount must be a positive whole number", fix: "Pass a positive integer, such as bank deposit 100. Zero, negative, fractional, and missing amounts are rejected before any query runs." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain why a balance must live on the server, and why the client may only request a change, never make one.",
+    "Write a reject-if-larger check that reads the real balance first, then refuses an over-withdraw before any write runs.",
+    "Use MySQL.single, MySQL.insert, and MySQL.update with .await, and explain that .await pauses the handler until the query returns and only works inside a coroutine.",
+    "Design a one-row-per-player balance table keyed on citizenid, and say why that primary key prevents duplicate accounts and enables a safe upsert.",
+    "Pass values through ? placeholders instead of concatenating user input into SQL.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Add a `transfer` action so a player can move money to another account, with the server enforcing every rule. Extend the command to accept `bank transfer &lt;toCitizenid&gt; &lt;amount&gt;`:
+
+  Because the command's opening guard runs `tonumber(args[2])` on every non-`balance` action, a transfer (where `args[2]` is the target id, not a number) is rejected before this branch runs. Add `transfer` to the guard exemption first, the same way `balance` is exempt:
+
+  ```lua
+  -- change the top-level guard so transfer is not blocked by the amount check
+  if action ~= 'balance' and action ~= 'transfer' and (not amount or amount <= 0 or amount ~= math.floor(amount)) then
+      print('[qu_bank] amount must be a positive whole number')
+      return
+  end
+  ```
+
+  ```lua
+  elseif action == 'transfer' then
+      local target = args[2]
+      local moveAmount = tonumber(args[3]) or 0
+      if moveAmount <= 0 or moveAmount ~= math.floor(moveAmount) then
+          print('[qu_bank] transfer amount must be a positive whole number')
+          return
+      end
+      if moveAmount > balance then
+          print('[qu_bank] REJECTED transfer of ' .. moveAmount .. ', balance is only ' .. balance)
+          return
+      end
+      local targetBalance = getBalance(target)
+      MySQL.update.await('UPDATE qu_bank_accounts SET balance = ? WHERE citizenid = ?', { balance - moveAmount, citizenid })
+      MySQL.update.await('UPDATE qu_bank_accounts SET balance = ? WHERE citizenid = ?', { targetBalance + moveAmount, target })
+      print('[qu_bank] transferred ' .. moveAmount .. ' to ' .. target)
+  ```
+
+  Restart `qu_bank`, run `bank deposit 200`, then `bank transfer XYZ99999 250` and confirm it is rejected, then `bank transfer XYZ99999 50` and confirm both balances move. Notice you added two server-side checks: the amount must be positive, and it cannot exceed the balance. A real transfer also needs the two updates to succeed or fail together as a transaction, which is the next thing to learn after this.
+</Exercise>
+
+## Connecting it to real money (ESX and QBCore)
+
+The ledger above is deliberately standalone so you could prove the validation rule in isolation. To make `/bank` move a player's **actual** pocket cash and bank balance, you stop storing your own balance and instead read and write the **framework's** money. The server-authority rule does not change: the server reads the real balance, validates, then moves it. Only the storage moves from your table to the framework.
+
+Detect the framework once, then branch. Both blocks below run **server-side** and validate before moving anything:
+
+```lua
+-- ESX (es_extended) deposit: cash -> bank, validated on the server
+local xPlayer = ESX.GetPlayerFromId(src)          -- ESX.Player is the modern accessor
+if not xPlayer then return end
+local cash = xPlayer.getAccount('money').money     -- 'money' is the cash account in ESX
+if amount > 0 and cash >= amount then
+    xPlayer.removeAccountMoney('money', amount)
+    xPlayer.addAccountMoney('bank', amount)
+end
+```
+
+```lua
+-- QBCore deposit: cash -> bank, validated on the server
+local Player = QBCore.Functions.GetPlayer(src)
+if not Player then return end
+local cash = Player.Functions.GetMoney('cash')     -- QBCore money types: cash, bank, crypto
+if amount > 0 and cash >= amount then
+    Player.Functions.RemoveMoney('cash', amount, 'bank-deposit')
+    Player.Functions.AddMoney('bank', amount, 'bank-deposit')
+end
+```
+
+The validation is identical to your ledger: positive amount, sufficient balance, decided on the server, never trusting a number the client sent. Withdraw is the mirror image (check `bank >= amount`, then `RemoveMoney('bank', ...)` and `AddMoney('cash', ...)`). The full Quasar School banking project wraps this in a NUI front-end with deposit, withdraw, and transfer, but the rule never changes: **the server is the only place a balance moves.** Reach for a real database table (the pattern above) only when you need balances the framework does not already track.
+
+<Refs
+  items={[
+    { label: "Community Ox oxmysql documentation", href: "https://coxdocs.dev/oxmysql" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM events and server authority", href: "https://docs.fivem.net/docs/scripting-manual/working-with-events/triggering-events/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

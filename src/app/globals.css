@@ -1,0 +1,1134 @@
+@import '../styles/tokens.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn-tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* =================================================================
+   FiveM Coach Design Token Bridge
+   Brand palette source of truth: src/styles/tokens.css.
+   This file maps canonical tokens into shadcn/Tailwind utilities and
+   owns app-only tokens that do not exist in tokens.css.
+   ================================================================= */
+
+:root {
+  /* Handwritten annotation font. --font-hand-src is the next/font Caveat
+     variable on <html>; every .hand-note / .ppk__note consumer reads
+     --font-hand. Without this mapping they silently fell back to Geist. */
+  --font-hand: var(--font-hand-src), "Caveat", "Segoe Script", cursive;
+
+  /* shadcn/Tailwind bridge */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-mute);
+  --primary: var(--orange);
+  --primary-foreground: var(--orange-fg);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --input: var(--border-strong);
+  --ring: var(--orange);
+  --accent: var(--orange);
+  --accent-foreground: var(--orange-fg);
+  --brand: var(--orange);
+  --brand-hover: var(--orange-hi);
+  --brand-foreground: var(--orange-fg);
+  --brand-soft: var(--orange-soft);
+  --brand-border: var(--orange-ring);
+  --brand-glow: var(--orange-ring);
+
+  /* App-only semantic tokens */
+  --info: oklch(0.51 0.16 220);
+  --info-foreground: oklch(1 0 0);
+  --overlay: oklch(0.15 0.02 70 / 0.5);
+
+  /* Level badge colors (gamification) — brand-aligned warm ramp:
+     neutral gray → amber/warn → orange → orange-hi → gold. No blue/purple/pink. */
+  --level-1: oklch(0.58 0.01 70);      /* neutral gray */
+  --level-2: oklch(0.66 0.06 75);      /* warm gray */
+  --level-3: oklch(0.74 0.11 80);      /* soft amber */
+  --level-4: oklch(0.78 0.14 80);      /* amber */
+  --level-5: oklch(0.72 0.16 70);      /* deep amber */
+  --level-6: oklch(0.68 0.18 60);      /* orange */
+  --level-7: oklch(0.65 0.19 55);      /* orange-hi */
+  --level-8: oklch(0.74 0.17 75);      /* bright orange-gold */
+  --level-9: oklch(0.82 0.16 90);      /* gold */
+
+  /* Charts (shadcn) */
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+
+  /* Radius */
+  --radius: 0.625rem;
+
+  /* Sidebar (shadcn) */
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.21 0.02 70);
+  --sidebar-primary: oklch(0.21 0.02 70);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.95 0.005 80);
+  --sidebar-accent-foreground: oklch(0.21 0.02 70);
+  --sidebar-border: oklch(0.90 0.005 80);
+  --sidebar-ring: oklch(0.75 0.16 70);
+}
+
+.dark {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-mute);
+
+  --primary: var(--orange);
+  --primary-foreground: var(--orange-fg);
+
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+
+  --input: var(--border-strong);
+  --ring: var(--orange);
+  --accent: var(--orange);
+  --accent-foreground: var(--orange-fg);
+  --brand: var(--orange);
+  --brand-hover: var(--orange-hi);
+  --brand-foreground: var(--orange-fg);
+  --brand-soft: var(--orange-soft);
+  --brand-border: var(--orange-ring);
+  --brand-glow: var(--orange-ring);
+
+  --info: oklch(0.72 0.14 220);
+  --info-foreground: oklch(0.16 0.04 220);
+  --overlay: oklch(0.10 0.012 70 / 0.6);
+
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+
+  --chart-1: oklch(0.78 0.16 70);
+  --chart-2: oklch(0.65 0.10 70);
+  --chart-3: oklch(0.55 0.08 70);
+  --chart-4: oklch(0.45 0.05 70);
+  --chart-5: oklch(0.35 0.03 70);
+
+  --sidebar: oklch(0.245 0.013 70);
+  --sidebar-foreground: oklch(0.94 0.008 80);
+  --sidebar-primary: oklch(0.78 0.16 70);
+  --sidebar-primary-foreground: oklch(0.18 0.02 70);
+  --sidebar-accent: oklch(0.28 0.013 70);
+  --sidebar-accent-foreground: oklch(0.94 0.008 80);
+  --sidebar-border: oklch(0.94 0.008 80 / 12%);
+  --sidebar-ring: oklch(0.78 0.16 70);
+}
+
+/* -----------------------------------------------------------------
+   2b. Brand Shell — theme-invariant warm-brown surface for navbar/footer
+   Always-on dark canvas so the amber logo and brand reads through
+   regardless of the user's light/dark preference. Children inherit a
+   re-scoped palette so existing utilities (text-foreground, bg-secondary,
+   border-border, etc.) automatically map to shell-appropriate values.
+   ----------------------------------------------------------------- */
+/* Hand-drawn guidance note ("start here" / "click here"). Pairs with
+   src/components/HandNote.tsx; accent-colored, decorative (aria-hidden). */
+.hand-note {
+  display: inline-flex; align-items: flex-start; gap: 4px;
+  color: var(--brand, var(--accent));
+  pointer-events: none;
+  user-select: none;
+}
+.hand-note__text {
+  font-family: var(--font-hand);
+  font-size: 18px; font-weight: 600; line-height: 1;
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+.hand-note__arrow { margin-top: 9px; flex: none; }
+
+/* App navbar scope. In DARK theme it pins the cool near-black ramp that
+   matches the landing nav. In LIGHT theme it inherits the page tokens, so
+   the bar is light like the rest of the app (a forced-dark bar on a light
+   page read as a broken theme). */
+[data-theme="dark"] .brand-shell {
+  /* Cool near-black ramp matching the landing nav (was a warm hue-70 amber
+     ramp that read as brown next to the electric-blue brand). */
+  --bg-deep: oklch(0.14 0.008 250);
+  --bg: oklch(0.17 0.01 250);
+  --surface: oklch(0.205 0.01 250);
+  --surface-2: oklch(0.235 0.01 250);
+  --surface-3: oklch(0.285 0.012 250);
+  --text: oklch(0.94 0.005 250);
+  --text-mute: oklch(0.74 0.008 250);
+  --text-dim: oklch(0.56 0.008 250);
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-mute);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --primary: var(--orange);
+  --primary-foreground: var(--orange-fg);
+  --border: var(--border-strong);
+  --input: var(--border-strong);
+  /* Orange accent reserved for primary CTA only */
+  --accent: var(--orange);
+  --accent-hover: var(--orange-hi);
+  --accent-foreground: var(--orange-fg);
+  --brand: var(--orange);
+  --brand-hover: var(--orange-hi);
+  --brand-foreground: var(--orange-fg);
+  --brand-soft: var(--orange-soft);
+  --brand-border: var(--orange-ring);
+  --brand-glow: var(--orange-ring);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-brand-glow: var(--brand-glow);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .brand-shell .brand-shell-link {
+  color: oklch(0.94 0.005 250) !important;
+}
+
+[data-theme="dark"] .brand-shell .brand-shell-link:hover {
+  color: oklch(0.985 0.003 250) !important;
+}
+
+[data-theme="dark"] .brand-shell .brand-shell-label {
+  color: oklch(0.74 0.008 250) !important;
+}
+
+.brand-shell .brand-shell-profile-cue {
+  background: color-mix(in oklab, var(--brand) 14%, var(--background));
+  border-color: color-mix(in oklab, var(--brand) 36%, transparent);
+  color: oklch(0.94 0.008 80) !important;
+}
+
+.brand-shell-light {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-mute);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --primary: var(--orange);
+  --primary-foreground: var(--orange-fg);
+  --border: var(--border-strong);
+  --input: var(--border-strong);
+  --accent: var(--orange);
+  --accent-hover: var(--orange-hi);
+  --accent-foreground: var(--orange-fg);
+  --brand: var(--orange);
+  --brand-hover: var(--orange-hi);
+  --brand-foreground: var(--orange-fg);
+  --brand-soft: var(--orange-soft);
+  --brand-border: var(--orange-ring);
+  --brand-glow: var(--orange-ring);
+  color-scheme: light;
+}
+
+/* -----------------------------------------------------------------
+   2c. Academy Marketing Dark Mode Guardrails
+   Some landing sections use art-directed OKLCH literals for the light
+   mockup. These overrides keep the page readable when the global theme
+   switches to dark without rewriting every visual component at once.
+   ----------------------------------------------------------------- */
+.dark .academy-page {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .academy-page section:not(.brand-shell) {
+  background-color: var(--background) !important;
+  color: var(--foreground);
+}
+
+/* Light surfaces (L 0.8-0.99) → dark card. Broad first-decimal match.
+   Also covers translucent variants `bg-white/N` (e.g. bg-white/56, bg-white/72). */
+.dark .academy-page .bg-white,
+.dark .academy-page [class*="bg-white/"],
+.dark .academy-page [class*="bg-[oklch(0.8"],
+.dark .academy-page [class*="bg-[oklch(0.9"] {
+  background-color: var(--card) !important;
+}
+
+/* Dark text (L 0.0-0.4) → light foreground. Broad first-decimal match.
+   Specific muted/accent overrides below restore intent for mid-L tokens. */
+.dark .academy-page [class*="text-[oklch(0.0"],
+.dark .academy-page [class*="text-[oklch(0.1"],
+.dark .academy-page [class*="text-[oklch(0.2"],
+.dark .academy-page [class*="text-[oklch(0.3"],
+.dark .academy-page [class*="text-[oklch(0.4"] {
+  color: var(--foreground) !important;
+}
+
+/* Muted greys (low chroma 0.018-0.04, mid lightness) → muted-foreground. */
+.dark .academy-page [class*="text-[oklch(0.42_0.018"],
+.dark .academy-page [class*="text-[oklch(0.43_0.018"],
+.dark .academy-page [class*="text-[oklch(0.44_0.018"],
+.dark .academy-page [class*="text-[oklch(0.45_0.018"],
+.dark .academy-page [class*="text-[oklch(0.46_0.018"],
+.dark .academy-page [class*="text-[oklch(0.48_0.018"],
+.dark .academy-page [class*="text-[oklch(0.50_0.018"],
+.dark .academy-page [class*="text-[oklch(0.5"],
+.dark .academy-page [class*="text-[oklch(0.6"] {
+  color: var(--muted-foreground) !important;
+}
+
+/* Amber/warm accent text (hue 68-70, chroma >0.08) stays amber via accent token. */
+.dark .academy-page [class*="text-[oklch(0.42_0.11_70"],
+.dark .academy-page [class*="text-[oklch(0.42_0.10_70"] {
+  color: var(--accent) !important;
+}
+
+/* Green accent text (hue 140-150, chroma ≥0.08) → success token. */
+.dark .academy-page [class*="text-[oklch(0.30_0.10_145"],
+.dark .academy-page [class*="text-[oklch(0.35_0.10_145"],
+.dark .academy-page [class*="text-[oklch(0.50_0.17_145"] {
+  color: var(--success) !important;
+}
+
+/* Blue accent text (hue 230-250, chroma ≥0.06) → info token. */
+.dark .academy-page [class*="text-[oklch(0.28_0.08_238"],
+.dark .academy-page [class*="text-[oklch(0.35_0.10_238"],
+.dark .academy-page [class*="text-[oklch(0.36_0.10_238"] {
+  color: var(--info) !important;
+}
+
+/* Tinted light backgrounds (L 0.9+, chroma ≥0.06) → color-mixed dark tint
+   so green/amber/blue badges keep semantic color without going neutral grey. */
+.dark .academy-page [class*="bg-[oklch(0.92_0.08_145"],
+.dark .academy-page [class*="bg-[oklch(0.96_0.08_145"] {
+  background-color: color-mix(in oklch, var(--card) 70%, var(--success) 30%) !important;
+}
+.dark .academy-page [class*="bg-[oklch(0.93_0.08_70"],
+.dark .academy-page [class*="bg-[oklch(0.92_0.08_70"] {
+  background-color: color-mix(in oklch, var(--card) 70%, var(--accent) 30%) !important;
+}
+
+/* Accent buttons in dark mode: --primary stays cream (L 0.94) and --accent
+   shifts to amber (L 0.78), giving ~1.74:1 contrast on `bg-accent text-primary`.
+   Force text on solid amber CTAs (token + art-directed literals at L 0.72-0.78,
+   hue 68-70) to use accent-foreground. Exact-class only — translucent variants
+   like `bg-accent/10` or `bg-[oklch(0.72_0.17_68/0.10)]` composite to dark
+   brown and still need light text. */
+.dark .academy-page .bg-accent,
+.dark .academy-page .bg-accent *,
+.dark .academy-page [class~="bg-[oklch(0.72_0.17_68)]"],
+.dark .academy-page [class~="bg-[oklch(0.72_0.17_68)]"] *,
+.dark .academy-page [class~="bg-[oklch(0.76_0.17_68)]"],
+.dark .academy-page [class~="bg-[oklch(0.76_0.17_68)]"] *,
+.dark .academy-page [class~="bg-[oklch(0.78_0.16_70)]"],
+.dark .academy-page [class~="bg-[oklch(0.78_0.16_70)]"] * {
+  color: var(--accent-foreground) !important;
+}
+
+/* Hex literal pink (#b83452, L ~0.55) on dark bg fails contrast.
+   Lift to a brighter rose so the "Enterprise" pill stays readable. */
+.dark .academy-page [class*="text-[#b83452"],
+.dark .academy-page [class*="text-[#B83452"] {
+  color: oklch(0.78 0.14 14) !important;
+}
+
+/* Light borders (L 0.8-0.9) → dark border token. */
+.dark .academy-page [class*="border-[oklch(0.8"],
+.dark .academy-page [class*="border-[oklch(0.9"] {
+  border-color: var(--border) !important;
+}
+
+/* Light rings → dark border. */
+.dark .academy-page [class*="ring-[oklch(0.8"],
+.dark .academy-page [class*="ring-[oklch(0.9"] {
+  --tw-ring-color: var(--border) !important;
+}
+
+/* Already-dark literals (L 0.1-0.2) → unify on card to match dark surface. */
+.dark .academy-page [class*="bg-[oklch(0.1"],
+.dark .academy-page [class*="bg-[oklch(0.2"] {
+  background-color: var(--card) !important;
+}
+
+/* Light gradient backgrounds (radial/linear with L 0.9+ stops) → solid dark card.
+   Class strings like `bg-[radial-gradient(...,oklch(0.99...),oklch(0.965...))]`
+   slip past `bg-[oklch(0.9` prefix match. Override the full background shorthand
+   so background-image is wiped along with color. */
+.dark .academy-page [class*="bg-[radial-gradient"][class*="oklch(0.9"],
+.dark .academy-page [class*="bg-[linear-gradient"][class*="oklch(0.9"],
+.dark .academy-page [class*="bg-[radial-gradient"][class*="oklch(0.8"],
+.dark .academy-page [class*="bg-[linear-gradient"][class*="oklch(0.8"] {
+  background: var(--card) !important;
+}
+
+/* Form controls always sit on background with foreground text. */
+.dark .academy-page input,
+.dark .academy-page textarea,
+.dark .academy-page select {
+  background-color: var(--background) !important;
+  border-color: var(--input) !important;
+  color: var(--foreground) !important;
+}
+
+.dark .academy-page input::placeholder,
+.dark .academy-page textarea::placeholder {
+  color: var(--muted-foreground) !important;
+  opacity: 0.7;
+}
+
+/* -----------------------------------------------------------------
+   3. Fluid Typography Scale
+   Base: ~14px at 320px → ~16px at 1280px
+   ----------------------------------------------------------------- */
+:root {
+  --text-2xs: clamp(0.5625rem, 0.53rem + 0.1vw, 0.625rem);      /* 9–10px */
+  --text-xs: clamp(0.6875rem, 0.65rem + 0.12vw, 0.75rem);       /* 11–12px */
+  --text-sm: clamp(0.75rem, 0.7rem + 0.16vw, 0.8125rem);        /* 12–13px */
+  --text-base: clamp(0.875rem, 0.83rem + 0.21vw, 1rem);          /* 14–16px */
+  --text-lg: clamp(1rem, 0.94rem + 0.26vw, 1.125rem);            /* 16–18px */
+  --text-xl: clamp(1.125rem, 1.04rem + 0.42vw, 1.3125rem);       /* 18–21px */
+  --text-2xl: clamp(1.375rem, 1.25rem + 0.63vw, 1.6875rem);      /* 22–27px */
+  --text-3xl: clamp(1.75rem, 1.56rem + 0.94vw, 2.25rem);         /* 28–36px */
+  --text-4xl: clamp(2.125rem, 1.85rem + 1.36vw, 2.8125rem);      /* 34–45px */
+}
+
+/* -----------------------------------------------------------------
+   4. Fluid Spacing Scale
+   ----------------------------------------------------------------- */
+:root {
+  --space-xs: clamp(0.25rem, 0.2rem + 0.12vw, 0.375rem);        /* 4–6px */
+  --space-sm: clamp(0.5rem, 0.45rem + 0.21vw, 0.75rem);         /* 8–12px */
+  --space-md: clamp(0.75rem, 0.65rem + 0.42vw, 1.25rem);        /* 12–20px */
+  --space-lg: clamp(1rem, 0.85rem + 0.63vw, 1.75rem);           /* 16–28px */
+  --space-xl: clamp(1.5rem, 1.25rem + 1.04vw, 2.75rem);         /* 24–44px */
+  --space-2xl: clamp(2rem, 1.6rem + 1.67vw, 4rem);              /* 32–64px */
+  --space-3xl: clamp(3rem, 2.4rem + 2.5vw, 6rem);               /* 48–96px */
+}
+
+/* -----------------------------------------------------------------
+   5. Miscellaneous tokens
+   ----------------------------------------------------------------- */
+:root {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px 0 oklch(0.15 0 0 / 0.08), 0 0 0 1px oklch(0.15 0 0 / 0.03);
+  --shadow-md: 0 5px 12px -2px oklch(0.15 0 0 / 0.12), 0 1px 3px -1px oklch(0.15 0 0 / 0.08), 0 0 0 1px oklch(0.15 0 0 / 0.04);
+  --shadow-lg: 0 12px 24px -4px oklch(0.15 0 0 / 0.15), 0 4px 8px -3px oklch(0.15 0 0 / 0.1), 0 0 0 1px oklch(0.15 0 0 / 0.05);
+
+  --transition-fast: 100ms ease;
+  --transition-base: 150ms ease;
+  --transition-slow: 300ms ease;
+}
+
+/* -----------------------------------------------------------------
+   6. Tailwind CSS 4 @theme inline — maps tokens to utilities
+   ----------------------------------------------------------------- */
+@theme inline {
+  /* Colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-brand-glow: var(--brand-glow);
+  --color-overlay: var(--overlay);
+
+  /* Typography — display/header utilities read the SAME Geist stack as
+     tokens.css (which is imported above, so --font-sans is already defined by
+     the time this @theme block resolves). Space Grotesk was remove…680 tokens truncated…rm: scale(0.9) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* -----------------------------------------------------------------
+   Pricing animations
+   ----------------------------------------------------------------- */
+@keyframes nudgeBounce {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.7; transform: translateY(4px); }
+}
+
+@keyframes nudgeFade {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes decisionPulse {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes guideDrift {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes priceReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes charSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes savingsPop {
+  0% { transform: scale(0.8); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes contentSwap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Pricing card entrance */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* CTA mouse-click pulse */
+@keyframes clickPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.18) translateY(-1px); opacity: 1; }
+}
+
+/* Scoreboard tally bump — fires when the count increments. */
+@keyframes scoreboardPulse {
+  0%   { transform: scale(0.7);  opacity: 0.6; }
+  60%  { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
+/* CTA shimmer (accent variant only) */
+.ps-cta--accent {
+  position: relative;
+  overflow: hidden;
+}
+.ps-cta--accent::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.15) 50%, transparent 100%);
+  animation: ctaShimmer 5s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+@keyframes ctaShimmer {
+  0% { left: -100%; }
+  25% { left: 160%; }
+  100% { left: 160%; }
+}
+
+/* Save badge pop */
+.ps-save {
+  animation: savePop 350ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes savePop {
+  0% { opacity: 0; transform: scale(0.7); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Context dot pulse */
+.ps-pulse-dot {
+  animation: ctxPulse 2s ease-in-out infinite;
+}
+@keyframes ctxPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.7); }
+}
+
+/* Pricing card hover lift */
+.ps-card {
+  transition: border-color 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Reduced-motion suppression intentionally DISABLED (animate to all users). */
+
+/* -----------------------------------------------------------------
+   8. Base Styles
+   ----------------------------------------------------------------- */
+body {
+  font-family: var(--font-sans), "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+/* -----------------------------------------------------------------
+   9. Focus styles — Skool-style ring
+   ----------------------------------------------------------------- */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* -----------------------------------------------------------------
+   10. Global transitions (with reduced-motion guard)
+   ----------------------------------------------------------------- */
+/* Transitions enabled for ALL users (was gated behind no-preference). */
+a,
+button {
+  transition: color var(--transition-base), background-color var(--transition-base),
+    border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+/* Universal reduced-motion kill intentionally DISABLED (animate to all users). */
+
+/* -----------------------------------------------------------------
+   11. Utility classes
+   ----------------------------------------------------------------- */
+
+.event-color-1 {
+  background-color: var(--event-1-bg);
+  color: var(--event-1-text);
+  border-color: var(--event-1-border);
+}
+
+.event-color-2 {
+  background-color: var(--event-2-bg);
+  color: var(--event-2-text);
+  border-color: var(--event-2-border);
+}
+
+.event-color-3 {
+  background-color: var(--event-3-bg);
+  color: var(--event-3-text);
+  border-color: var(--event-3-border);
+}
+
+.event-color-4 {
+  background-color: var(--event-4-bg);
+  color: var(--event-4-text);
+  border-color: var(--event-4-border);
+}
+
+.event-color-5 {
+  background-color: var(--event-5-bg);
+  color: var(--event-5-text);
+  border-color: var(--event-5-border);
+}
+
+.event-color-6 {
+  background-color: var(--event-6-bg);
+  color: var(--event-6-text);
+  border-color: var(--event-6-border);
+}
+
+/* Magic UI ShineBorder — animated shine sweep around a border */
+@keyframes shine {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+.animate-shine {
+  animation: shine var(--duration, 14s) infinite linear;
+}
+/* Motion for everyone: reduced-motion suppression intentionally removed across
+   the marketing surfaces (matches landing-v2's reveal note). Windows defaults
+   OS animations off far more often than macOS, which made the site read as
+   static/broken for a large share of visitors. */
+
+/* Skip link target — first main element receives focus */
+main:first-of-type {
+  scroll-margin-top: 4rem;
+}
+
+/* Smooth anchor scroll for marquee pillar links */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Lenis smooth scrolling (LenisProvider). When Lenis is active it drives scroll
+   in JS, so native scroll-behavior must be off to avoid fighting it. The .lenis
+   classes are only present on desktop, non-reduced-motion sessions. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Anchor sections clear the sticky DualMarqueeNav + LandingNav stack */
+section[id] {
+  scroll-margin-top: 7rem;
+}
+
+/* Scrollbar hide */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrollbar-hide {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* MEDVi Clinical CTA Physics */
+.btn-clinical {
+  transition: transform 160ms ease-out, background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out !important;
+}
+.btn-clinical:active {
+  transform: scale(0.97) !important;
+}
+
+/* -----------------------------------------------------------------
+   12. Hero page-load stagger animation
+   ----------------------------------------------------------------- */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-stagger {
+  opacity: 0;
+  animation: hero-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--stagger, 0) * 0.15s);
+}
+
+/* Motion for everyone: hero stagger plays regardless of OS reduce-motion. */
+
+/* -----------------------------------------------------------------
+   13. Logo slider infinite scroll
+   ----------------------------------------------------------------- */
+@keyframes scroll-logos {
+  0% {
+    transform: translateX(0) translateZ(0);
+  }
+  100% {
+    transform: translateX(-50%) translateZ(0);
+  }
+}
+
+.scroll-logos-anim {
+  animation: scroll-logos 25s linear infinite;
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.hover-pause:hover .scroll-logos-anim {
+  animation-play-state: paused;
+}
+
+/* Motion for everyone: the logo marquee scrolls regardless of OS reduce-motion. */
+
+/* ── Pillar tab transitions ── */
+@keyframes pillar-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-pillar-in {
+  animation: pillar-fade-in 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Entrepreneur visual animations ── */
+@keyframes bounce-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.animate-bounce-gentle {
+  animation: bounce-gentle 3s ease-in-out infinite;
+}
+@keyframes new-sale {
+  0%, 70%, 100% { transform: translateY(-20px); opacity: 0; }
+  10%, 60% { transform: translateY(0); opacity: 1; }
+}
+.animate-new-sale {
+  animation: new-sale 6s ease-in-out infinite;
+}
+
+/* Motion for everyone: pillar/bounce/new-sale animations always play. */
+
+@keyframes mystery-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes fadeSlideIn {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideRightIn {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateX(0);
+  }
+}
+
+@keyframes testimonialIn {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-element {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(12px);
+  animation: fadeSlideIn 500ms ease forwards;
+}
+
+.animate-slide-right {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateX(28px);
+  animation: slideRightIn 650ms ease forwards;
+}
+
+.animate-testimonial {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(18px) scale(0.98);
+  animation: testimonialIn 520ms ease forwards;
+}
+
+.animate-delay-100 { animation-delay: 100ms; }
+.animate-delay-200 { animation-delay: 200ms; }
+.animate-delay-300 { animation-delay: 300ms; }
+.animate-delay-400 { animation-delay: 400ms; }
+.animate-delay-500 { animation-delay: 500ms; }
+.animate-delay-600 { animation-delay: 600ms; }
+.animate-delay-700 { animation-delay: 700ms; }
+.animate-delay-800 { animation-delay: 800ms; }
+.animate-delay-900 { animation-delay: 900ms; }
+.animate-delay-1000 { animation-delay: 1000ms; }
+.animate-delay-1200 { animation-delay: 1200ms; }
+.animate-delay-1400 { animation-delay: 1400ms; }
+
+.custom-checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--brand);
+}
+
+/* Reduced motion: these reveals start at opacity:0, so without a fallback the
+   content would never appear for users who suppress animation. Show it as-is. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-element,
+  .animate-slide-right,
+  .animate-testimonial {
+    animation: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Motion for everyone: element/slide/testimonial reveals always play. */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ============================================================
+   .brand-aurora-bg — reusable landing-style background utility.
+   Apply to any page shell outside .lv2-root to get the same
+   3-layer aurora (bg overlay + brand radial glow + photo) that
+   the landing page uses. Dark-mode shows it; light-mode hides it
+   to respect the warm-cream light palette (mirrors landing-v2.css).
+   Uses only canonical token vars — no raw hex / no purple.
+   ============================================================ */
+.brand-aurora-bg {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+}
+.brand-aurora-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Hidden by default; shown only in dark context (matches the landing, which
+     is dark-only). The shells that use this force `.dark` so it always shows. */
+  display: none;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--background) 82%, transparent) 0%,
+      color-mix(in oklab, var(--background) 92%, transparent) 100%
+    ),
+    radial-gradient(
+      circle at 50% 12%,
+      color-mix(in oklab, var(--brand, var(--accent)) 9%, transparent),
+      transparent 42%
+    ),
+    url('/images/banners/quasar-signup-bg.jpg');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+.dark .brand-aurora-bg::before,
+.brand-aurora-bg.dark::before {
+  display: block;
+}
+
+/* ============================================================
+   .brand-accent — electric-blue accent scope (DESIGN.md).
+   Drop on any subtree OUTSIDE the landing (.lv2-root) that must
+   render in the electric-blue brand instead of the app's orange —
+   e.g. the lead-capture / mystery-offer modals. Overrides only the
+   accent family; neutrals (bg/card/text/border) keep flowing from
+   the active [data-theme] so the surface stays theme-correct.
+   ============================================================ */
+.brand-accent {
+  --accent:            oklch(0.6950 0.1650 256);
+  --accent-hover:      oklch(0.7350 0.1600 256);
+  --accent-foreground: oklch(1 0 0);
+  --ring:              oklch(0.6950 0.1650 256);
+  --brand:             oklch(0.6950 0.1650 256);
+}
+[data-theme="light"] .brand-accent {
+  --accent:            oklch(0.5500 0.1620 258);
+  --accent-hover:      oklch(0.5000 0.1500 260);
+  --accent-foreground: oklch(1 0 0);
+  --ring:              oklch(0.5500 0.1620 258);
+  --brand:             oklch(0.5500 0.1620 258);
+}
+
+/* ============================================================
+   Sitewide dark backdrop — the landing canvas, defined ONCE.
+   It lives on <body> itself as a fixed background-image: the
+   back-most paint layer, so a separate z-index:-1 element can't be
+   covered by body's own opaque background-color (which was the bug).
+   Every page whose root is transparent in dark (the rule below)
+   shows the same pure-black + faint banner + blue top-glow.
+   Replaces the old per-scope `.lv2-root::before`, the blog/learn
+   `:has()` overrides, and the `.dc-bg-landing` opt-in.
+   Light mode: untouched (pages keep their cream surface).
+   ============================================================ */
+[data-theme="dark"] body {
+  background-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.92) 100%),
+    radial-gradient(
+      circle at 50% 12%,
+      color-mix(in oklab, oklch(0.5 0.17 250) 9%, transparent),
+      transparent 42%
+    ),
+    url("/images/banners/quasar-signup-bg.jpg");
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+/* In dark, opaque page roots go transparent so the backdrop shows behind them
+   (cards/panels keep their own fills). One rule covers every surface:
+   - scope shells: data-surface=app, the DC reskin, admin (crmx), the blog, and the
+     FiveM School editorial surface (.fqs: guides, lessons, hubs, toolbox — its inner
+     `.fqs` wrapper otherwise paints an opaque var(--bg) charcoal over the banner; the
+     outer `.fqs.dark-canvas` was already transparent)
+   - any full-viewport `min-h-screen bg-background` wrapper (checkout, onboarding,
+     claim-access, and the interior shells) — no per-page class needed
+   - marketing section bands that paint `bg-background` (for/*, compare/*, library)
+   `~=` matches the exact `bg-background` token only, so translucent `bg-background/80`
+   overlays and bg-card/bg-secondary panels keep their fills. Content blocks (code,
+   callouts, tables) keep their own opaque fills and float over the banner. */
+[data-theme="dark"] [data-surface="app"],
+[data-theme="dark"] .dc-surface,
+[data-theme="dark"] .crmx,
+[data-theme="dark"] .crmx-shell,
+[data-theme="dark"] .fqs,
+[data-theme="dark"] .blog-os,
+[data-theme="dark"] .min-h-screen.bg-background,
+[data-theme="dark"] .lv2-root [class~="bg-background"] {
+  background: transparent !important;
+}
+
+/* ============================================================
+   Route progress: slim, non-blocking top loading bar.
+   Replaces the old full-screen "Loading next page..." overlay.
+   Transform-only (GPU). A bar sweeps left→right while the next
+   route streams in; content underneath stays visible & usable.
+   ============================================================ */
+@keyframes routeProgressSweep {
+  0%   { transform: translateX(-100%) scaleX(0.35); }
+  50%  { transform: translateX(0%)    scaleX(0.55); }
+  100% { transform: translateX(110%)  scaleX(0.35); }
+}
+.route-progress-bar {
+  transform-origin: left center;
+  will-change: transform;
+  animation: routeProgressSweep 1100ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+/* Motion for everyone: the route progress bar sweeps regardless of OS pref. */
+
+/* ── Lesson guide (SOP) typography ──────────────────────────────
+   No @tailwindcss/typography plugin is installed, so `prose` classes
+   are inert and guide HTML fell back to the reset (a dense wall with
+   no list markers or spacing). This scopes real reading rhythm to the
+   classroom guide panel only. */
+.lesson-guide { color: var(--foreground); font-size: 15px; line-height: 1.7; }
+.lesson-guide > .prose { max-width: none; }
+/* Lede: the first paragraph is the lesson's thesis line. */
+.lesson-guide p:first-child { font-size: 17px; line-height: 1.55; font-weight: 600; color: var(--foreground); margin: 0 0 1.5rem; }
+.lesson-guide p:first-child strong { font-weight: 700; }
+/* Section headers (Before you start / What you'll do / Watch out for / Done when). */
+.lesson-guide h1, .lesson-guide h2, .lesson-guide h3, .lesson-guide h4 {
+  margin: 2rem 0 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border);
+  font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent);
+}
+.lesson-guide h1:first-child, .lesson-guide h2:first-child,
+.lesson-guide h3:first-child, .lesson-guide h4:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.lesson-guide p { margin: 0 0 1rem; color: var(--foreground); }
+.lesson-guide ul, .lesson-guide ol { margin: 0 0 1rem; padding-left: 1.35rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.lesson-guide ul { list-style: disc; }
+.lesson-guide ol { list-style: decimal; }
+.lesson-guide li { line-height: 1.6; padding-left: 0.25rem; }
+.lesson-guide li::marker { color: var(--muted-foreground); }
+.lesson-guide a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.lesson-guide code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em;
+  background: color-mix(in oklch, var(--accent) 12%, transparent); color: var(--foreground);
+  padding: 0.1em 0.4em; border-radius: 5px; white-space: nowrap;
+}
+.lesson-guide strong { color: var(--foreground); font-weight: 700; }
+

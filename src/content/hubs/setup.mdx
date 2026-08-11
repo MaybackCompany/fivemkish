@@ -1,0 +1,130 @@
+<LessonHero
+  crumbs="Optional local setup"
+  title="Move from the website to a real FiveM dev setup"
+  meta={[
+    { label: "You'll build", value: "A working local dev setup with a resources/[local]/qu_hello folder ready for real-server practice." },
+    { label: "Time", value: "45 to 90 minutes if this is your first time. Slow is normal." },
+    { label: "You need", value: "A machine where you can install software, internet, and permission to create a local practice folder." },
+    { label: "Goal", value: "You know where server.cfg and your resource folders live, and you understand the difference between the server console and the F8 client console." },
+  ]}
+>
+  This page is optional. The website itself should teach the ideas from zero. Use this page later, when you want to take the scripts you learned here and practice them on a real local FiveM server.
+</LessonHero>
+
+<LinkCardGrid>
+  <LinkCard href="https://marketplace.visualstudio.com/items?itemName=ihyajb.cfxlua-intellisense" title="Cfx Lua IntelliSense" desc="is the main FiveM extension to install. It adds CFX runtime globals, native definitions, and FiveM-aware IntelliSense." eyebrow="Setup tool" />
+  <LinkCard href="https://marketplace.visualstudio.com/items?itemName=sumneko.lua" title="Lua Language Server (Sumneko Lua)" desc="gives you Lua autocomplete, linting, definitions, and cleaner error checking. The Cfx extension depends on this, but it is still worth knowing by name." eyebrow="Setup tool" />
+  <LinkCard href="https://www.marketplace.visualstudio.com/itemdetails?itemName=esbenp.prettier-vscode" title="Prettier - Code formatter" desc="keeps HTML, JSON, Markdown, and web-side files readable and consistent." eyebrow="Setup tool" />
+  <LinkCard href="https://marketplace.visualstudio.com/items?itemName=esx-framework.esx-legacy" title="ESX Legacy Snippets" desc="if you are writing ESX resources and want official ESX snippet help." eyebrow="Setup tool" />
+  <LinkCard href="https://marketplace.visualstudio.com/items?itemName=legendsSystems.fivem-qbcore-snippets" title="FiveM QBCore Snippets" desc="if you are writing QBCore resources and want common QB patterns generated faster." eyebrow="Setup tool" />
+</LinkCardGrid>
+
+<Prereq
+  items={[
+    "I understand this setup page is optional, not a blocker for learning the website material",
+    "I have disk space for a local server folder when I am ready to practice",
+    "I can install VS Code and a small FiveM-first extension stack",
+    "I am treating setup as part of the course, not as a side quest",
+  ]}
+/>
+
+<Callout variant="tip" title="Beginner rule">
+  If this page takes longer than expected, that does not mean you are behind. Setup always feels slow the first time. The win condition is not speed. The win condition is: when you do decide to practice locally, you know exactly where things are.
+</Callout>
+
+<StepGroup>
+  <Step num={1} title="Install your editor first" outcome="you can open folders, edit FiveM Lua files, and get auto-complete, snippets, formatting, and syntax help made for FiveM work.">
+      1. Install VS Code.
+      2. Install the core FiveM extensions below, not just one random Lua extension.
+      3. Turn on line numbers if they are off.
+      4. Create a folder somewhere easy to find, for example `C:\fivem-dev\`.
+
+      That folder will hold your local server and your practice resources when you are ready. Keep it simple. Do not bury it inside Downloads.
+
+      <Callout variant="fivem" title="Beginner setup rule">
+        For FiveM, use a small stack that understands CFX Lua, natives, and your framework. Skip the clutter. The list below keeps only the tools that are mandatory or genuinely useful.
+      </Callout>
+
+      ### Install first: the core FiveM stack
+
+      - [**Cfx Lua IntelliSense**](https://marketplace.visualstudio.com/items?itemName=ihyajb.cfxlua-intellisense) is the main FiveM extension to install. It adds CFX runtime globals, native definitions, and FiveM-aware IntelliSense.
+      - [**Lua Language Server (Sumneko Lua)**](https://marketplace.visualstudio.com/items?itemName=sumneko.lua) gives you Lua autocomplete, linting, definitions, and cleaner error checking. The Cfx extension depends on this, but it is still worth knowing by name.
+      - [**Prettier - Code formatter**](https://www.marketplace.visualstudio.com/itemdetails?itemName=esbenp.prettier-vscode) keeps HTML, JSON, Markdown, and web-side files readable and consistent.
+
+      ### Install if you use these frameworks
+
+      - [**ESX Legacy Snippets**](https://marketplace.visualstudio.com/items?itemName=esx-framework.esx-legacy) if you are writing ESX resources and want official ESX snippet help.
+      - [**FiveM QBCore Snippets**](https://marketplace.visualstudio.com/items?itemName=legendsSystems.fivem-qbcore-snippets) if you are writing QBCore resources and want common QB patterns generated faster.
+
+      <Callout variant="tip" title="Good to use">
+        Turn on VS Code’s built-in **Auto Save** in settings instead of installing another autosave extension. If you are starting from zero, install the core stack first, then add ESX or QBCore snippets only if that is the framework you are actually studying.
+      </Callout>
+  </Step>
+
+  <Step num={2} title="Create a local FiveM server folder" outcome="you have one folder that contains your local server files and the config file that starts everything.">
+      Follow the official FiveM server setup guide and stop when you have a local server that can start. The important thing is not memorising every setup detail. The important thing is understanding the folder layout.
+
+      ```bash
+      C:\fivem-dev\
+        server\
+          server.cfg
+          resources\
+            [local]\
+              qu_hello\
+      ```
+
+      `server.cfg` is the file the server reads when it starts. `resources/` is where scripts live. `[local]` is a common folder for your own work, separate from downloaded resources.
+  </Step>
+
+  <Step num={3} title="Make the first resource folder now" outcome="Lesson 01 starts with a real folder already on disk.">
+      Create these three things before you write any code:
+
+      ```bash
+      resources/[local]/qu_hello/
+      resources/[local]/qu_hello/fxmanifest.lua
+      resources/[local]/qu_hello/server.lua
+      ```
+
+      You do not need working code yet. This step is just about knowing where your first lesson will live.
+  </Step>
+
+  <Step num={4} title="Learn the two consoles" outcome="you know where server messages appear and where client messages appear.">
+      - **Server console:** the txAdmin live console or the FXServer window. This is where `print` from server scripts shows up.
+      - **F8 console:** inside the FiveM game client. This is where `print` from client scripts shows up.
+
+      This distinction matters for the rest of the course. If a lesson says “check the server console,” it does not mean F8. If it says “check F8,” it does not mean txAdmin.
+  </Step>
+
+  <Step num={5} title="Optional reality check" outcome="if you choose to run a local server later, you already know what the loop will look like.">
+      1. Start your local server.
+      2. Join it with FiveM.
+      3. Open F8.
+      4. Confirm the server console is updating while the server is running.
+
+      You do not need this step to understand the website lessons. It only matters once you decide to practice on a live local server.
+  </Step>
+</StepGroup>
+
+<Checkpoint question="Ready for Lesson 01?">
+  You are ready for local practice when these are true:
+
+  <Callout variant="info" title="The five green lights">
+    - I know where `server.cfg` lives.
+    - I know where my `resources/[local]` folder lives.
+    - I can start the server without guessing.
+    - I know which console is server and which is client.
+    - I already created `qu_hello` on disk.
+  </Callout>
+</Checkpoint>
+
+<Cheatsheet title="Cheat sheet: absolute-zero vocabulary"
+  rows={[
+    { cmd: "server.cfg", desc: "The main config file your local server reads at startup." },
+    { cmd: "resources/", desc: "The folder where FiveM resources live." },
+    { cmd: "[local]", desc: "A common folder name for your own practice scripts." },
+    { cmd: "Server console", desc: "Logs from server-side scripts and server startup." },
+    { cmd: "F8 console", desc: "Logs from client-side scripts inside the game." },
+    { cmd: "Resource", desc: "A folder that FiveM can run as a script package." },
+  ]}
+/>
+

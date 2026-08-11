@@ -1,0 +1,249 @@
+<LessonHero
+  title="Who's in charge? Trust and authority"
+  meta={[
+    { label: "You'll learn", value: "Who should decide what -> how to spot trust mistakes -> the basic request/response pattern used by safe features" },
+    { label: "Time", value: "~20 minutes" },
+    { label: "Prereqs", value: <><a href="/lessons/two-worlds">Two worlds</a> and <a href="/lessons/natives-toolbox">natives</a> complete.</> },
+    { label: "Outcome", value: "You can read a FiveM script and instantly spot where the server is trusting the client, and where it shouldn't." },
+  ]}
+>
+  This is one of the most important lessons in the whole course. If this rule clicks, many FiveM security ideas stop feeling complicated. If it does not click, even a small script can become easy to exploit. The rule is short: **the client asks, the server decides**.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a client request with a server-decided reward as a working FiveM resource named `qu_trust_and_authority`. The client begs for 999999. The server ignores that number and pays a fixed 100. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart and shows you why this single pattern is the foundation of every safe feature you will ever write.
+</Callout>
+
+<Callout variant="tip" title="This proof does not move real money">
+  The demo sends a server-decided number back for display only. A real reward must mutate the framework or database balance on the server, then send the resulting balance or confirmation to the client. A client print saying "paid" is not proof that durable money changed.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_trust_and_authority
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_trust_and_authority/
+  fxmanifest.lua
+  server.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+server_script 'server.lua'
+    ```
+
+    There is no `lua54 'yes'` line here. As of June 2025 that directive is deprecated and ignored: Lua 5.4 is the only Lua runtime now, so you leave it out. This resource has a client file and a server file because the whole lesson is about the line between them.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `server.lua` and paste this:
+
+    ```lua
+RegisterNetEvent('qu_trust_and_authority:claim', function(clientAmount)
+    local src = source
+    print('[qu_trust_and_authority] player ' .. src .. ' asked for ' .. tostring(clientAmount) .. ', ignoring it')
+
+    local reward = 100
+    TriggerClientEvent('qu_trust_and_authority:paid', src, reward)
+end)
+    ```
+
+    Open `client.lua` and paste this:
+
+    ```lua
+RegisterCommand('claimreward', function()
+    TriggerServerEvent('qu_trust_and_authority:claim', 999999)
+end, false)
+
+RegisterNetEvent('qu_trust_and_authority:paid', function(amount)
+    print('[qu_trust_and_authority] server paid ' .. amount)
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_trust_and_authority
+    ```
+
+    Save. Because this folder is brand new, the server has not indexed it yet, so you cannot `restart` it directly. In your server console (the FXServer window, or the txAdmin Live Console), run these two commands in order:
+
+    ```text
+    refresh
+    ensure qu_trust_and_authority
+    ```
+
+    `refresh` makes the server scan the resources folder and discover the new files. `ensure` then starts the resource. After this first start, editing the code and running `restart qu_trust_and_authority` will work for reloads.
+
+    Join the server, then run this in the chat box (press T):
+
+    ```text
+    /claimreward
+    ```
+
+    The first line prints in your **server console** (the FXServer window or the txAdmin Live Console). The second line prints in the **FiveM client F8 console** on your own machine (open it in-game by pressing F8):
+
+    <ExpectedOutput>
+      Server console: [qu_trust_and_authority] player 1 asked for 999999, ignoring it
+F8 console: [qu_trust_and_authority] server paid 100
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## How it works
+
+You just watched the client demand 999999 and the server hand back exactly 100. That gap, between what the client asked for and what it actually got, is the entire lesson. Everything below explains why that gap is the most valuable line of defense you have, and how to build it on purpose in every feature you write.
+
+### The round trip, line by line
+
+The proof crossed the network twice. Walk it in the order the values travel.
+
+```lua
+RegisterCommand('claimreward', function()
+    TriggerServerEvent('qu_trust_and_authority:claim', 999999)
+end, false)
+```
+
+On the client, `RegisterCommand` wires the typed `/claimreward` to a handler. The `false` restricted flag means any connected player may run it, which is correct here: claiming a reward is a player action, not an admin one. Inside the handler, `TriggerServerEvent` is the jump from the player's machine to the server. It names an event, `qu_trust_and_authority:claim`, and ships one argument across the wire: the number `999999`. That number is the client's *request*. It is not a fact. It is a wish.
+
+```lua
+RegisterNetEvent('qu_trust_and_authority:claim', function(clientAmount)
+    local src = source
+```
+
+On the server, `RegisterNetEvent` listens for that named event. The word **Net** is the important part: it opts in to receiving the event across the network. The first thing the handler does is copy `source` into `src`. FiveM stamps `source` with the connection that sent the event, so the client cannot substitute another source argument. That identifies the connection only; it does not prove permission, identity ownership, proximity, or that the requested action is valid. Capture it immediately because raw `source` is unsafe to reuse after yielding.
+
+```lua
+    local reward = 100
+    TriggerClientEvent('qu_trust_and_authority:paid', src, reward)
+end)
+```
+
+Here is the whole point of the lesson in two lines. The server does not add `clientAmount` to anything. It does not trust it. It computes the reward itself, a flat 100, and sends that back with `TriggerClientEvent`. The second argument, `src`, is the target: send this only to the player who asked. The print line above logs the gap so you can see the attack and the defense in one screen.
+
+```lua
+RegisterNetEvent('qu_trust_and_authority:paid', function(amount)
+    print('[qu_trust_and_authority] server paid ' .. amount)
+end)
+```
+
+Back on the client, a second `RegisterNetEvent` catches the server's reply and prints it. The client never got to decide the payout. It only got to ask, and then find out the answer.
+
+### Why every client argument is attacker-controlled
+
+The number `999999` was hardcoded in the file you wrote, so it feels harmless. It is not. Picture a real player. They have full control of their own game and their own files. They can edit `client.lua`, or run an injected script, and replace `999999` with any value they like. They can call `TriggerServerEvent('qu_trust_and_authority:claim', 50000000)` from a menu they built. Nothing on their machine stops them, because their machine is theirs.
+
+So the rule to burn in: **every argument that arrives in a `RegisterNetEvent` handler is attacker-controlled.** The amount, the item name, the price, the coordinates, the target player ID, all of it. A client can send any value, any type, at any time, as often as it wants. The server is the only place that runs code the player cannot touch. That is what makes the server, and only the server, an authority.
+
+This is why the demo prints the client's number before throwing it away. You are looking at a forged request, `999999`, sitting right next to the server's honest answer, `100`. The server read the request, logged it, and refused it. That refusal is the feature.
+
+<Checkpoint question="A player edits their client to send 50000000 instead of 999999. How much does this server pay, and why?">
+  Still 100. The server handler never reads `clientAmount` to decide the payout. It computes `local reward = 100` itself and sends that. The client's number only reaches the `print`, which logs it and discards it. Changing the client value changes the *request* the server logs, never the *reward* the server pays. That is server-authoritative design: the client's input has zero influence on the outcome that matters. The day you do write `TriggerClientEvent(..., src, clientAmount)`, you have handed the player a money printer.
+</Checkpoint>
+
+### The general rule: validate, do not trust
+
+A fixed 100 is the simplest possible server decision. Real features need a value that varies, but the principle never changes: the server treats client input as an *untrusted request* and decides the real answer from data only the server holds. There are three moves you will reach for constantly.
+
+- **Allow-lists.** The client sends an item name. Do not act on the string. Check it against a server-side table of valid items first, and reject anything not on the list. The client picks *from* your options. It does not invent them.
+- **Range validation.** If the feature genuinely lets the player choose a quantity, parse it as a number and reject values outside the server's allowed range. Do not turn an impossible request into a valid purchase unless that behavior is intentional.
+- **Ownership checks.** The client asks to sell a vehicle by its plate. Before paying, the server looks up whether *that* player owns *that* vehicle in its own database. The client does not get to assert ownership. The server confirms it.
+
+Notice the shape is identical every time. The client names what it wants. The server, holding the real state, decides whether and how much. In this lesson the decision was a constant. In your features it will be a lookup or a calculation. The trust boundary is exactly the same.
+
+### Server-authoritative vs client-authoritative
+
+A piece of game state is **server-authoritative** when the server decides the accepted value and the client only requests or displays it. Anything a player can gain by lying must be checked by the server: money, inventory, job, owned property, admin status, and movement rules. Some GTA entity state is network-owned by clients, so this does not mean every position originates on the server; it means the server validates the action and never grants value solely because a client reported it.
+
+Some state can safely live on the client, the things a player gains nothing by faking: which animation is playing on their own ped, a local camera angle, a UI preference. The test is simple. Ask, what does a cheater win if they lie about this? If the answer is anything of value, that state belongs on the server, and the server must compute it from its own data, exactly as you just did with the reward.
+
+### When you reach for this pattern
+
+You reach for client-asks-server-decides any time a player action changes shared state that other players or the economy depend on. Selling an item, completing a job, buying from a shop, claiming a reward, transferring money. The flow is always the three steps you built: the client fires a net event to request, the server validates against its own truth and computes the outcome, the server fires a net event back with the result. This lesson is the smallest honest version of that loop.
+
+It is also the prereq for the next two lessons. **Trigger a server-to-client event** is this same round trip with a real payload and a target. **Teleport validation** is this rule applied to coordinates: the client asks to move, and the server checks the request is legal, a known location, a reachable distance, before it allows the move. Both lessons assume the reflex you are building right now: when client data arrives, validate it, do not trust it.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "I added clientAmount to the payout to 'help' the player", fix: "That is the exact anti-pattern this lesson exists to prevent. The moment the payout depends on the client number, a player edits their file and pays themselves millions. The server must compute reward from its own data, never from clientAmount." },
+    { symptom: "F8: server paid 999999", fix: "You sent clientAmount instead of reward in TriggerClientEvent. Send the server-decided value: TriggerClientEvent('qu_trust_and_authority:paid', src, reward). If the client's number ever reaches the payout, the trust boundary is broken." },
+    { symptom: "attempt to concatenate a nil value (global 'source')", fix: "You used source outside the net event handler, or after a Wait that cleared it. Capture local src = source on the first line of the handler and use src everywhere after." },
+    { symptom: "The server logs the claim but the F8 line never appears", fix: "The reply event name must match on both sides. The server fires qu_trust_and_authority:paid and the client must RegisterNetEvent the same string. A typo on either side drops the reply silently." },
+    { symptom: "/claimreward does nothing", fix: "The command is registered on the client, so you must run it in the in-game chat box (press T) as a connected player, not in the server console. Confirm the resource started with restart qu_trust_and_authority." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "State the rule out loud: the client asks, the server decides, and explain why the demo pays 100 while the client begged for 999999.",
+    "Treat every argument arriving in a RegisterNetEvent handler as attacker-controlled, because the player owns the machine that sent it.",
+    "Capture local src = source on the first line of a server net handler, and know that it identifies the sending connection but does not replace authorization or state validation.",
+    "Compute an outcome from server-held data instead of from client input, and name the three tools: allow-lists, range clamps, ownership checks.",
+    "Decide which game state must be server-authoritative by asking what a cheater wins if they lie about it.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Attack your own resource, then watch it hold. First confirm the defense works as written: open `client.lua`, change `999999` to `50000000`, restart `qu_trust_and_authority`, run `/claimreward`, and confirm the F8 line still reads `server paid 100`. The server did not flinch, because it never read your number.
+
+  Now feel the failure mode so you never ship it. On the server, temporarily change the reply to trust the client:
+
+  ```lua
+  TriggerClientEvent('qu_trust_and_authority:paid', src, clientAmount)
+  ```
+
+  Restart, run `/claimreward`, and watch F8 print `server paid 50000000`. The demo still only prints, but it proves the trust failure. Revert the reply to `reward`, then validate the diagnostic input without using it for payout:
+
+  ```lua
+  if type(clientAmount) ~= 'number' or clientAmount < 1 or clientAmount > 100 then
+      print(('[qu_trust_and_authority] rejected invalid amount from %d'):format(src))
+  end
+  local reward = 100 -- still derived from the server's rule
+  ```
+
+  Validation can reject malformed input, but it must not turn attacker-controlled input into authoritative money. In a real resource, derive `reward` from server-held mission state, an allow-listed reward table, and a one-time completion record.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM RegisterNetEvent reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/RegisterNetEvent/" },
+    { label: "FiveM TriggerClientEvent reference", href: "https://docs.fivem.net/docs/scripting-manual/working-with-events/triggering-events/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" }
+  ]}
+/>
+

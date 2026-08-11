@@ -1,0 +1,409 @@
+<LessonHero
+  title="Server-authoritative banking with an audit log"
+  meta={[
+    { label: "You'll ship", value: "qu_audit_bank: two MariaDB tables and one server file where the real player triggers a deposit or withdraw, and every transaction writes an audit row." },
+    { label: "Time", value: "~50 minutes" },
+    { label: "You'll learn", value: "Resolve source to the active character -> validate an intent -> update a practice balance -> append an audit row -> understand the transaction work still required" },
+    { label: "Prereqs", value: "SQL from zero (oxmysql, parameterized queries) and the mini bank capstone (server-held balance, reject-if-larger) complete." },
+  ]}
+>
+  The mini bank proved the server owns the practice balance. This lesson adds an audit record and resolves the connected player to the framework's active character id. It is still a teaching ledger, not a drop-in replacement for framework cash: a deposit is restricted to administrators, and production code must make the balance write and audit insert one atomic transaction.
+</LessonHero>
+<LessonVideo src="/lesson-videos/clase-7.mp4" caption="Quasar School: the banking system, comprehensive." />
+
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I have oxmysql installed and a MariaDB connection string set in server.cfg.",
+    "I can read txAdmin Live Console output.",
+    "I can join my own server so a command has a real player source."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a server-authoritative practice ledger with an audit trail as a working FiveM resource named `qu_audit_bank`. It is server-only: there is no client file and no NUI, so there is no F8 output. Every line lands in the txAdmin Live Console. Follow the folder names, file names, SQL, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line.
+</Callout>
+
+<Callout variant="danger" title="The two writes are not yet atomic">
+  The example writes the balance and then the audit row as two visible steps. A process or database failure between them can leave a changed balance with no audit row, and two simultaneous requests can race after reading the same balance. Use this to learn the data flow. Before production, put the money change and audit record behind a transaction or a serialized account service, and use an atomic balance condition for withdrawals.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_audit_bank
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_audit_bank/
+  fxmanifest.lua
+  server.lua
+    ```
+
+    This is a server-only resource. There is no client file and no NUI, so there is no F8 output to read. You will drive it with commands that you run from your own in-game chat, because a command typed in chat by a connected player carries a real player `source`, and the `source` is the heart of this lesson.
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script '@oxmysql/lib/MySQL.lua'
+server_script 'server.lua'
+
+dependencies {
+    'oxmysql'
+}
+    ```
+
+    There is no `lua54 'yes'` line. As of June 2025 that directive is deprecated and ignored, since Lua 5.4 is the only Lua runtime. The `dependencies { 'oxmysql' }` block is the canonical plural form and tells the server to start oxmysql before `qu_audit_bank`, so the `@oxmysql/lib/MySQL.lua` import resolves.
+  </Step>
+
+  <Step num={4} title="Create the two tables" outcome="The database has one balance per player and one append-only audit log.">
+    A bank with a record needs two tables, not one. You run this SQL once in a database client connected to the same MariaDB database your `mysql_connection_string` in `server.cfg` points at. Use whatever client you have: HeidiSQL or DBeaver on Windows, or the database/SQL tab some panels expose. Open a new query window, paste both statements, and execute. oxmysql speaks to MariaDB, the recommended engine for FiveM in 2026:
+
+    ```sql
+CREATE TABLE IF NOT EXISTS qu_audit_balances (
+  citizenid VARCHAR(64) NOT NULL,
+  balance INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (citizenid)
+);
+
+CREATE TABLE IF NOT EXISTS qu_audit_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  citizenid VARCHAR(64) NOT NULL,
+  source INT NOT NULL,
+  action VARCHAR(32) NOT NULL,
+  amount INT NOT NULL,
+  balance_before INT NOT NULL,
+  balance_after INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+    ```
+
+    The balances table keys on `citizenid`: one row per player, and the primary key forbids a duplicate. The audit log is the opposite shape on purpose. It keys on an `AUTO_INCREMENT` id and is append-only, so every transaction adds a new row and nothing is ever overwritten. The `created_at` column fills itself in with the server time on every insert, so you never pass a timestamp by hand.
+  </Step>
+
+  <Step num={5} title="Write the lesson code" outcome="A real player's intent flows through a server event into a balance change plus an audit row.">
+    Open `server.lua` and paste this:
+
+    ```lua
+-- Resolve the active character id. A server source is only a temporary slot;
+-- never use it as the durable account key.
+local function citizenIdFor(source)
+    if GetResourceState('qbx_core') == 'started' then
+        local player = exports.qbx_core:GetPlayer(source)
+        return player and player.PlayerData.citizenid
+    elseif GetResourceState('qb-core') == 'started' then
+        local core = exports['qb-core']:GetCoreObject()
+        local player = core.Functions.GetPlayer(source)
+        return player and player.PlayerData.citizenid
+    elseif GetResourceState('es_extended') == 'started' then
+        local esx = exports.es_extended:getSharedObject()
+        local player = esx.GetPlayerFromId(source)
+        return player and player.identifier
+    end
+end
+
+-- Read the balance, creating the account at 0 on first touch.
+local function getBalance(citizenid)
+    local row = MySQL.single.await(
+        'SELECT balance FROM qu_audit_balances WHERE citizenid = ?',
+        { citizenid }
+    )
+    if not row then
+        MySQL.insert.await(
+            'INSERT INTO qu_audit_balances (citizenid, balance) VALUES (?, ?)',
+            { citizenid, 0 }
+        )
+        return 0
+    end
+    return row.balance
+end
+
+-- The single trusted path. Every money move on the server goes through here.
+-- This is a same-runtime handler fired by AddEventHandler below, so the player
+-- is passed in explicitly as `src` (the magic `source` is only populated for a
+-- real client -> server net event, which this is not).
+AddEventHandler('qu_audit_bank:request', function(src, action, amount)
+    local citizenid = citizenIdFor(src)
+    if not citizenid then
+        print('[qu_audit_bank] REJECTED: no loaded framework character for source ' .. src)
+        return
+    end
+
+    -- Validate the intent. The client may only ask to deposit or withdraw a
+    -- positive whole number. It never sends a balance.
+    amount = tonumber(amount)
+    if action ~= 'deposit' and action ~= 'withdraw' then return end
+    if not amount or amount <= 0 or amount ~= math.floor(amount) then
+        print('[qu_audit_bank] REJECTED bad amount from source ' .. src)
+        return
+    end
+
+    -- This demo has no cash account to debit, so only an administrator may
+    -- create ledger value with /deposit. A real ATM would remove framework
+    -- cash here and continue only if that server-side removal succeeded.
+    if action == 'deposit' and not IsPlayerAceAllowed(src, 'qu_audit_bank.deposit') then
+        print('[qu_audit_bank] REJECTED unauthorized deposit from source ' .. src)
+        return
+    end
+
+    local balanceBefore = getBalance(citizenid)
+    local balanceAfter
+
+    if action == 'deposit' then
+        balanceAfter = balanceBefore + amount
+    else -- withdraw
+        if amount > balanceBefore then
+            print('[qu_audit_bank] REJECTED withdraw of ' .. amount .. ', balance is only ' .. balanceBefore)
+            return
+        end
+        balanceAfter = balanceBefore - amount
+    end
+
+    -- One safe UPDATE applies the change the server computed.
+    MySQL.update.await(
+        'UPDATE qu_audit_balances SET balance = ? WHERE citizenid = ?',
+        { balanceAfter, citizenid }
+    )
+
+    -- One INSERT records the transaction. This runs for every action.
+    MySQL.insert.await(
+        'INSERT INTO qu_audit_log (citizenid, source, action, amount, balance_before, balance_after) VALUES (?, ?, ?, ?, ?, ?)',
+        { citizenid, src, action, amount, balanceBefore, balanceAfter }
+    )
+
+    print('[qu_audit_bank] ' .. action .. ' ' .. amount ..
+        ' for ' .. citizenid .. ': ' .. balanceBefore .. ' -> ' .. balanceAfter)
+end)
+
+-- Thin commands so you can fire the request as a real player from chat.
+-- These commands are registered in a server_script, so their handlers run on
+-- the server, where RegisterCommand hands you the player's server id as the
+-- first argument. We pass that trusted source into the same-runtime event with
+-- TriggerEvent (the correct same-runtime call; TriggerServerEvent is client-only).
+RegisterCommand('deposit', function(source, args)
+    TriggerEvent('qu_audit_bank:request', source, 'deposit', args[1])
+end, false)
+
+RegisterCommand('withdraw', function(source, args)
+    TriggerEvent('qu_audit_bank:request', source, 'withdraw', args[1])
+end, false)
+
+-- Print the last few audit rows so you can read the trail.
+RegisterCommand('auditlog', function()
+    local rows = MySQL.query.await(
+        'SELECT id, citizenid, source, action, amount, balance_before, balance_after FROM qu_audit_log ORDER BY id DESC LIMIT 5',
+        {}
+    )
+    for i = #rows, 1, -1 do
+        local r = rows[i]
+        print('[qu_audit_bank] #' .. r.id .. ' src=' .. r.source ..
+            ' ' .. r.action .. ' ' .. r.amount ..
+            ' (' .. r.balance_before .. ' -> ' .. r.balance_after .. ')')
+    end
+end, true)
+    ```
+  </Step>
+
+  <Step num={6} title="Start, join, and test it" outcome="The expected proof appears in the txAdmin Live Console.">
+    Open `server.cfg` and add these lines. The ACE lets txAdmin administrators use the demo deposit; ordinary players cannot mint ledger value:
+
+    ```text
+    ensure qu_audit_bank
+    add_ace group.admin qu_audit_bank.deposit allow
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_audit_bank
+    ```
+
+    Join with a loaded framework character and a txAdmin administrator account. Run `deposit` and `withdraw` from your in-game chat box (press T). The handler performs the explicit deposit ACE check. `auditlog` is registered as a restricted command (the `true` you passed to `RegisterCommand`), which means a normal player needs the `command.auditlog` ACE to run it. We never grant that ACE to anyone, so type `auditlog` in the txAdmin Live Console instead: the server console runs as the system principal that is allowed every ACE, so it bypasses the restriction. A player who types `/auditlog` in chat is silently denied, which is exactly what you want for an admin-only command:
+
+    ```text
+    /deposit 100
+    /withdraw 250
+    /withdraw 40
+    ```
+
+    Then in the txAdmin Live Console:
+
+    ```text
+    auditlog
+    ```
+
+    <ExpectedOutput>
+      [qu_audit_bank] deposit 100 for ABC12345: 0 -> 100
+[qu_audit_bank] REJECTED withdraw of 250, balance is only 100
+[qu_audit_bank] withdraw 40 for ABC12345: 100 -> 60
+[qu_audit_bank] #1 src=1 deposit 100 (0 -> 100)
+[qu_audit_bank] #2 src=1 withdraw 40 (100 -> 60)
+    </ExpectedOutput>
+
+    Your source number and character id will differ from the sample. QBCore/Qbox print the active `citizenid`; ESX prints the active character `identifier`. The rejected withdraw never reaches the transaction log because no balance moved.
+  </Step>
+</StepGroup>
+
+<EventFlow
+  direction="toServer"
+  event="qu_bank:transfer"
+  payload="amount, target"
+  validate
+  note="Every money move is a server-side transaction the client can only request, never perform."
+/>
+
+## How it works
+
+You ran it as a real player, the server moved your money, and a permanent record appeared. Now take the code apart so you understand the three things that make this different from a number on a screen: where `source` comes from, why the client can only send an intent, and why the audit row is written on the same trip as the balance change.
+
+### source is the server's proof of who asked
+
+```lua
+RegisterCommand('deposit', function(source, args)
+    TriggerEvent('qu_audit_bank:request', source, 'deposit', args[1])
+end, false)
+
+AddEventHandler('qu_audit_bank:request', function(src, action, amount)
+    local citizenid = citizenIdFor(src)
+```
+
+The mini bank ran from the console, where there is no real player. Here `RegisterCommand` hands the server handler the connection's current server slot as `source`. The client cannot choose a different sender slot for that command, but `source` is not a durable identity: it is reused after disconnects. `citizenIdFor` therefore resolves the slot through the active framework player and returns QBCore/Qbox `citizenid` or the ESX character `identifier`.
+
+Because everything happens in one runtime, the command passes `source` explicitly into the handler with `TriggerEvent`. The same-runtime handler receives it as `src`, resolves the loaded character, and rejects the request if no framework player exists. The player typed the amount; they did not supply the durable character key.
+
+### The client sends an intent, never a balance
+
+```lua
+amount = tonumber(amount)
+if action ~= 'deposit' and action ~= 'withdraw' then return end
+if not amount or amount <= 0 or amount ~= math.floor(amount) then
+    print('[qu_audit_bank] REJECTED bad amount from source ' .. src)
+    return
+end
+```
+
+Look at what crosses the wire from the client: an `action` string and an `amount`. That is the entire intent. The client is saying "I would like to deposit 100." It is not saying "my balance is now 100," and it has no way to. The server never reads a balance from the request, so there is nothing the client can lie about that touches the truth.
+
+Because the intent is untrusted, the server validates it at the boundary before acting. The `action` must be exactly `deposit` or `withdraw`. The `amount` must be a number, must be positive, and must be a whole number, so `withdraw -500` (a deposit in disguise), `deposit 0`, and `deposit 10.5` are all refused before any query runs. This is the same edge-validation rule you follow with `?` placeholders: distrust input the moment it arrives, and only let clean values past the gate.
+
+### Read, decide, write, in that order
+
+```lua
+local balanceBefore = getBalance(citizenid)
+local balanceAfter
+
+if action == 'deposit' then
+    balanceAfter = balanceBefore + amount
+else -- withdraw
+    if amount > balanceBefore then
+        print('[qu_audit_bank] REJECTED withdraw of ' .. amount .. ', balance is only ' .. balanceBefore)
+        return
+    end
+    balanceAfter = balanceBefore - amount
+end
+
+MySQL.update.await(
+    'UPDATE qu_audit_balances SET balance = ? WHERE citizenid = ?',
+    { balanceAfter, citizenid }
+)
+```
+
+The server reads the real `balanceBefore` from its own table, decides the `balanceAfter` itself, then writes it in a single UPDATE. The reject-if-larger check sits between the read and the write, comparing the requested `amount` against the balance the server just read, never against anything the client sent. A withdraw bigger than the balance prints a rejection and returns before the UPDATE, so the balance never goes negative.
+
+Notice the deposit and withdraw both end at the same UPDATE and reuse the same computed `balanceAfter`. That prevents two formulas inside this handler. It does not make the UPDATE and following audit INSERT atomic; the production warning above still applies.
+
+### The audit row is written on every action, on the same trip
+
+```lua
+MySQL.insert.await(
+    'INSERT INTO qu_audit_log (citizenid, source, action, amount, balance_before, balance_after) VALUES (?, ?, ?, ?, ?, ?)',
+    { citizenid, src, action, amount, balanceBefore, balanceAfter }
+)
+```
+
+This INSERT is the lesson. Immediately after the balance changes, the server appends one row to the append-only log: who (`citizenid` and the player's `src`, stored in the `source` column), what (`action`), how much (`amount`), and the balance on both sides of the move (`balance_before`, `balance_after`). The `created_at` timestamp fills itself in from `DEFAULT CURRENT_TIMESTAMP`, so you do not pass it.
+
+Two details matter. First, the INSERT runs for every successful action, not just some, so the log is complete: any balance the table holds can be reconstructed by replaying the rows. Second, it sits below both rejection `return`s on purpose. A rejected withdraw never moved money, so it never writes an audit row. The log records transactions, not attempts. If you also wanted to record refused attempts for fraud review, you would add a separate INSERT before each `return`, with its own action like `withdraw_rejected`.
+
+<Checkpoint question="A player runs /withdraw 1000000 while holding 50. What does the audit log show afterward, and why?">
+  Nothing new. The amount is the only thing the player typed; the identity, the balance, and the decision all live on the server. Because the command is registered in a server_script, `RegisterCommand` hands the handler the player's real server slot as `source`, which it passes into the request. The handler derives the `citizenid` from that trusted `src`, reads the true balance of 50 from its own table, sees the requested 1,000,000 is larger, prints a rejection, and `return`s before either the UPDATE or the audit INSERT runs. No money moved, so no row is logged. The player can type any amount, but they cannot touch the balance the server reads, cannot forge the slot the server assigns, and cannot reach the INSERT. The only thing they control is the request, never the record.
+</Checkpoint>
+
+### When you reach for this pattern
+
+A server-owned balance plus an append-only audit log is the shape every economy a server admin will ever have to answer for. Three real cases:
+
+- **Money disputes.** A player claims a shop charged them twice. With an audit log you read the two rows, see the two `balance_before -> balance_after` steps, and settle it in seconds instead of guessing. Without it, you have only the current number and no history.
+- **Catching exploits.** A balance that jumps from 200 to nine million between two rows is a hole in some other resource. The audit log is where that jump becomes visible, because every legitimate change leaves a small, explainable step.
+- **Reversals and refunds.** Because the log records `balance_before` for every move, you can undo a bad transaction by writing the inverse, and that reversal is itself a logged row. The trail stays honest even when you correct it.
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "source is nil or attempt to concatenate a nil value (source)", fix: "You ran deposit or withdraw from the server console instead of in-game. The console has no player, so RegisterCommand passes source as 0 or nil. Join the server and run the commands from your chat box (press T), so the command callback carries a real player source." },
+    { symptom: "The balance changes but qu_audit_log stays empty", fix: "The audit INSERT is above a return, or you only wired it into one branch. It must run after the UPDATE for both deposit and withdraw, below every rejection return, so every successful move writes a row." },
+    { symptom: "Unknown column 'created_at' or it inserts a wrong time", fix: "You added created_at to the INSERT column list. Leave it out. The DEFAULT CURRENT_TIMESTAMP on the column fills it in with server time; passing it by hand defeats the point." },
+    { symptom: "A player deposits a negative number and gains money", fix: "Your validation is missing or runs after the math. Check amount > 0 and amount == math.floor(amount) at the top of the handler, before you compute balanceAfter, so withdraw -500 and deposit 10.5 are refused at the boundary." },
+    { symptom: "balance_after in the log does not match the stored balance", fix: "You computed the logged value separately from the value you UPDATE. Compute balanceAfter once, write it in the single UPDATE, and log that same variable, so the row can never disagree with the table." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Register a command in a server_script and read the trusted player source the server hands you in the command callback, then pass it into your handler explicitly.",
+    "Accept only an intent (action plus a bounded, positive, whole amount) from the client, and validate it at the boundary before any query runs.",
+    "Read the real balance, decide the new balance on the server, and apply it in a single safe UPDATE that the client cannot influence.",
+    "Write one append-only audit row for every successful transaction, capturing citizenid, source, action, amount, balance_before, balance_after, and an automatic timestamp.",
+    "Read the audit trail back to settle disputes, spot exploits, and reverse a bad transaction with an honest logged inverse.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Right now a rejected withdraw vanishes without a trace, which is exactly the attempt a server admin most wants to see. Add a second audit action that records refused withdrawals, so the log captures attempts as well as transactions. Replace the withdraw rejection branch with a logged version:
+
+  ```lua
+  if amount > balanceBefore then
+      MySQL.insert.await(
+          'INSERT INTO qu_audit_log (citizenid, source, action, amount, balance_before, balance_after) VALUES (?, ?, ?, ?, ?, ?)',
+          { citizenid, src, 'withdraw_rejected', amount, balanceBefore, balanceBefore }
+      )
+      print('[qu_audit_bank] REJECTED withdraw of ' .. amount .. ', balance is only ' .. balanceBefore)
+      return
+  end
+  ```
+
+  Restart `qu_audit_bank`, join the server, run `/deposit 100` then `/withdraw 250`, and then run `auditlog` in the console. Confirm a `withdraw_rejected` row now appears with `balance_before` equal to `balance_after` (no money moved), alongside the real deposit. Notice the rejected row logs the same `src` the server trusts, so a player spamming oversized withdrawals leaves a visible pattern you can act on. You just turned the audit log from a record of money moved into a record of intent, which is what real fraud review needs.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "Community Ox oxmysql documentation", href: "https://coxdocs.dev/oxmysql" },
+    { label: "FiveM RegisterCommand and the server-side source argument", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/RegisterCommand/" },
+    { label: "FiveM triggering events (TriggerEvent is the same-runtime call; TriggerServerEvent is client-only)", href: "https://docs.fivem.net/docs/scripting-manual/working-with-events/triggering-events/" },
+    { label: "MariaDB CURRENT_TIMESTAMP and TIMESTAMP", href: "https://mariadb.com/kb/en/timestamp/" },
+    { label: "Qbox qbx_core server exports (GetPlayer, PlayerData.citizenid)", href: "https://docs.qbox.re/resources/qbx_core/exports/server" },
+    { label: "QBCore PlayerData (citizenid)", href: "https://docs.qbcore.org/qbcore-documentation/qb-core/player-data" },
+    { label: "ESX server xPlayer (identifier) and GetPlayerFromId", href: "https://docs.esx-framework.org/en/esx_core/es_extended/server/xplayer" }
+  ]}
+/>
+

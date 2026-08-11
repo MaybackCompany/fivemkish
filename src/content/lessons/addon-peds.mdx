@@ -1,0 +1,72 @@
+<LessonHero
+  title="Stream add-on peds and custom characters"
+  meta={[
+    { label: "You'll build", value: "An add-on ped resource with custom model, textures, and peds.meta, ready to spawn by model name." },
+    { label: "Time", value: "~20 minutes" },
+    { label: "You need", value: "A local FiveM server, an add-on ped download (.yft/.ytd files), and basic fxmanifest knowledge." },
+    { label: "You'll learn", value: "Ped asset types, the ped streaming pattern, registering peds.meta, and spawning a custom ped by model name with a trainer." },
+  ]}
+>
+  Custom peds bring your server to life - police officers, shopkeepers, gang members, unique NPCs. The streaming pattern is simpler than vehicles (fewer metadata files), but there is one rule that trips people up: without a registered `peds.meta`, the ped commonly spawns invisible or T-posed and loses its component variations.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I have read the add-on vehicles lesson - peds follow a simpler pattern.",
+    "I have an add-on ped download (folder with .yft/.ytd).",
+    "I can create and restart resources.",
+  ]}
+/>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Prepare the resource" outcome="The ped files are in the right place.">
+    ```text
+resources/my_ped/
+  fxmanifest.lua
+  peds.meta
+  stream/
+    ped_model.yft
+    ped_model.ytd
+    ped_model.ydd
+    ```
+
+    Ped files typically include the model (`.yft`), the textures (`.ytd`), and often a drawable dictionary (`.ydd`). The reliable, documented add-on method also needs a `peds.meta` registered in the manifest. A bare `.yft`/`.ytd` sometimes loads, but without `peds.meta` the ped commonly spawns invisible or T-posed and is missing its component variations. Register `peds.meta` unless you are replacing a GTA ped by exact model name.
+  </Step>
+
+  <Step num={2} title="Write fxmanifest and register the ped" outcome="The ped model is streamed and known to the game.">
+    ```lua fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+
+files {
+    'peds.meta',
+    'stream/*.yft',
+    'stream/*.ytd',
+    'stream/*.ydd',
+}
+
+data_file 'PED_METADATA_FILE' 'peds.meta'
+    ```
+
+    The `stream/` files auto-register and `PED_METADATA_FILE` registers `peds.meta`, so the game knows about your ped's model and its component variations. The model name is the `.yft` filename without its extension (for example `ped_model.yft` gives the model name `ped_model`).
+  </Step>
+
+  <Step num={3} title="Spawn and test" outcome="The ped appears in-game.">
+    Spawn and test the ped with a trainer or an in-game admin menu, using the model name from your `.yft` file (for example `ped_model`). No code needed.
+
+    <ExpectedOutput>
+      A custom ped spawns in front of you with the correct model and textures.
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## Common failures
+
+| Exact error | Cause | Fix |
+|---|---|---|
+| Ped invisible, T-posed, or missing variations | No `peds.meta` registered (the usual cause), or the model name doesn't match the `.yft` file | Add `data_file 'PED_METADATA_FILE' 'peds.meta'` and confirm the model name matches the filename without extension: `ped_model.yft` -> `ped_model` |
+| Trainer or menu can't find the model name | The name typed does not match the `.yft` filename | Model names are case-sensitive. Use the exact filename without extension |
+| Model shows as solid white (no textures) | The `.ytd` texture file is missing from `stream/` | Put the pack's `.ytd` in `stream/` alongside the `.yft` |
+

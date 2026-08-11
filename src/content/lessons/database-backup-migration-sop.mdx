@@ -1,0 +1,209 @@
+<LessonHero
+ crumbs="Module A3 · Operate & secure"
+ title="Database backups and migrations"
+ meta={[
+ { label: "You'll build", value: "A backup routine and a safe migration habit so a bad change or a crash never costs you player data." },
+ { label: "Time", value: "~25 minutes." },
+ { label: "You need", value: "MariaDB running, HeidiSQL connected, and a database your server uses." },
+ { label: "You'll learn", value: "Why backups matter -> how to dump and automate it on a schedule -> safe schema migrations -> a restore test you actually run" },
+ ]}
+>
+ Your players' money, vehicles, and characters live in one database. One bad migration, one crash, or one mistyped DELETE, and it is gone. The only thing that saves you is a backup you have actually tested. CRUD lessons teach you to write data. This one teaches you to never lose it.
+</LessonHero>
+
+<Prereq
+ items={[
+ "MariaDB is running and HeidiSQL connects to it.",
+ "I know which database my server uses (often 'fivem').",
+ "I can stop and start the server safely."
+ ]}
+/>
+
+<Callout variant="danger" title="A backup you never restored is a guess">
+ The only real backup is one you have restored at least once. Untested backups fail at the worst possible moment. Run the restore test in this lesson before you ever need it for real.
+</Callout>
+
+## The routine
+
+<StepGroup>
+ <Step num={1} title="Take a full dump on a schedule" outcome="You have a recent, complete copy of the database.">
+ A **dump** is one file that holds the whole database. Export the database to a `.sql` file on a schedule. Daily is right for an active server.
+
+ In HeidiSQL: right-click the database, choose Export database as SQL, and save it to a file with today's date in the name. The command line does the same thing.
+
+ Run the command below on the machine where MariaDB is installed. On Linux that is a shell. On Windows, open **Command Prompt** (search `cmd`), NOT PowerShell, because that is where the `mariadb-dump` program lives and where the `>` redirection writes a clean file. Make sure the MariaDB `bin` folder is on your PATH.
+
+ ```bash
+ mariadb-dump -u root -p fivem > fivem-2026-07-02.sql
+ ```
+
+ <Callout variant="warn" title="On Windows, use Command Prompt, not PowerShell">
+  PowerShell handles `>` and `<` differently: `<` is reserved and errors outright, and `>` writes the file as UTF-16, which corrupts a SQL dump so it will not import. Use Command Prompt (cmd.exe) for every dump and restore one-liner in this lesson. If you must stay in PowerShell, avoid redirection: dump with `mariadb-dump --result-file=fivem-2026-07-02.sql fivem` and restore with `mariadb -u root -p fivem_restore_test -e "source fivem-2026-07-02.sql"`.
+ </Callout>
+
+ Here is what each part means. `-u root` is the database username. Use your own DB user, not always `root`. `-p` makes it prompt you for that user's password. Type the password when asked. Nothing shows on screen as you type, and that is normal. `fivem` is the database name to back up, so use yours. `> fivem-2026-07-02.sql` writes the dump into a file with today's date in the current folder.
+
+ On a MariaDB box the dump program is `mariadb-dump` (the tools were renamed in MariaDB 10.5). The old `mysqldump` name still works, because MariaDB ships it as an alias of the same binary. If `mysqldump` says `command not found`, just use `mariadb-dump`. They take the same flags.
+
+ **To make daily backups real instead of a good intention, put the command on a schedule.** On Linux you do that with **cron**, the built-in job scheduler you edit with `crontab -e`. This line dumps every night at 4am:
+
+ ```bash
+ 0 4 * * * /usr/bin/mariadb-dump --defaults-extra-file=/root/.mariadb-backup.cnf --single-transaction --routines fivem > /backups/fivem-$(date +\%F).sql
+ ```
+
+ Read it left to right. `0 4 * * *` is the cron schedule, meaning minute 0 of hour 4, every day. `--defaults-extra-file=...` points at a credentials file so no password is typed on the line. `--single-transaction` takes a consistent snapshot without blocking your players' writes (a consistent snapshot for InnoDB tables, which framework tables are by default). `--routines` includes stored procedures and functions. `fivem` is the database. `> /backups/fivem-$(date +\%F).sql` writes to a dated file. The backslash in `\%F` is required, because cron treats a bare `%` as a newline. Escaping it lets `date +%F` insert today's date as YYYY-MM-DD.
+
+ The line above uses a dedicated `backup_user`. For your very first backups it is fine to use `root`; a read-only backup user is the production habit. To create one, run this once in an interactive MariaDB session:
+
+ ```sql
+ CREATE USER 'backup_user'@'localhost' IDENTIFIED BY 'a-strong-password';
+ GRANT SELECT, LOCK TABLES, SHOW VIEW, EVENT, TRIGGER ON *.* TO 'backup_user'@'localhost';
+ ```
+
+ Keep the password out of the command. Put the backup user's credentials in a plain-text option file at `/root/.mariadb-backup.cnf` in MariaDB option-file format (the `[mariadb-dump]` group is read by `mariadb-dump`, which also reads `[client]`):
+
+ ```ini
+ [mariadb-dump]
+ user=backup_user
+ password=your-backup-user-password
+ ```
+
+ Then lock the file down so only its owner can read it:
+
+ ```bash
+ chmod 600 /root/.mariadb-backup.cnf
+ ```
+
+ Never put a password directly in a cron line or in your command history. On Windows, use Task Scheduler to run the same dump on a schedule:
+
+ 1. Open Task Scheduler and choose **Create Basic Task**. Give it a name like "MariaDB daily backup".
+ 2. Set the trigger to **Daily** at `04:00`.
+ 3. For the action pick **Start a program**, set the program to `cmd` and the arguments to a full backup command, for example `/c "mariadb-dump --defaults-extra-file=C:\backups\mariadb-backup.cnf --single-transaction --routines fivem > C:\backups\fivem-backup.sql"`.
+
+ Point `--defaults-extra-file` at a protected `.cnf` in `C:\backups\` so the password never sits in the task itself. txAdmin only schedules server restarts and events, not general operating-system scripts, so do not rely on it to run a backup.
+ </Step>
+
+ <Step num={2} title="Store backups off the server box" outcome="A server failure does not take the backups with it.">
+ Copy your dumps somewhere other than the server machine. Another disk, or a private cloud bucket, both work. A backup that dies with the server is not a backup.
+ </Step>
+
+ <Step num={3} title="Migrate schema safely" outcome="Adding columns or tables never destroys existing data.">
+ A **migration** is a change to the shape of the database, like adding a column. Three rules keep migrations safe. Take a fresh dump first. Run the change on a throwaway copy before you run it for real. Prefer additive changes like `ADD COLUMN` over destructive ones. Never run an untested `ALTER` or `DROP` against live data.
+
+ First build the copy from your latest dump and run the migration there. On Windows, run these in Command Prompt (cmd.exe) so the `<` redirect works:
+
+ ```bash
+ mariadb -u root -p -e "CREATE DATABASE fivem_migrate_test;"
+ mariadb -u root -p fivem_migrate_test < fivem-2026-07-02.sql
+ mariadb -u root -p fivem_migrate_test -e "ALTER TABLE players ADD COLUMN bank INT NOT NULL DEFAULT 0;"
+ ```
+
+ Only once that runs clean on the copy do you touch production. Stop the resources that write to the affected tables (from the txAdmin Resources page), or schedule the migration right after a restart announcement, so your scripts cannot race the migration. Then run the change. Bring the resources back only after you have checked the result.
+
+ ```sql
+ ALTER TABLE players ADD COLUMN bank INT NOT NULL DEFAULT 0;
+ ```
+ </Step>
+
+ <Step num={4} title="Run a restore test" outcome="You have proven you can bring data back.">
+ Make a throwaway database and import a dump into it. This is the step everyone skips, and the step everyone regrets skipping.
+
+ Run these in Command Prompt (cmd.exe) on Windows, so the `<` redirect works:
+
+ ```bash
+ mariadb -u root -p -e "CREATE DATABASE fivem_restore_test;"
+ mariadb -u root -p fivem_restore_test < fivem-2026-07-02.sql
+ ```
+
+ Prefer a GUI? HeidiSQL does the same restore: right-click the session, choose **Create new > Database** and name it `fivem_restore_test`, then use **File > Run SQL file**, pick the dump, and run it against that test database.
+
+ Do not eyeball it. Prove the restore by comparing the row count of one table between production and the restore.
+
+ Open an interactive client session:
+
+ ```bash
+ mariadb -u root -p
+ ```
+
+ It prompts for your password, then shows a `MariaDB [(none)]>` prompt. Type each query there and press Enter:
+
+ ```sql
+ SELECT COUNT(*) FROM fivem.players;
+ SELECT COUNT(*) FROM fivem_restore_test.players;
+ ```
+
+ The interactive client prints a boxed table like this. The number 1487 is only an example. Yours will be your own row count.
+
+ <ExpectedOutput>
+ +----------+
+ | COUNT(*) |
+ +----------+
+ | 1487 |
+ +----------+
+ +----------+
+ | COUNT(*) |
+ +----------+
+ | 1487 |
+ +----------+
+ </ExpectedOutput>
+
+ Note: if you instead run these with the `-e "..."` flag from the shell, as in the exercise below, the client prints plain tab-separated output. You get a `COUNT(*)` header line, then the number, instead of the boxed table. The value is the same. Only the formatting differs.
+
+ **The two counts must match.** If they differ, the dump is incomplete or the import errored, and that backup is not safe to rely on.
+ </Step>
+</StepGroup>
+
+## Common mistakes
+
+<FailureList
+ items={[
+ { symptom: "Lost data after a crash", fix: "Restore the latest dump. If you have none, this is the lesson; start daily backups now." },
+ { symptom: "A migration wiped a column", fix: "Restore from the pre-migration dump you took in step 3. Always dump before ALTER/DROP." },
+ { symptom: "Backups are on the same machine that died", fix: "Move dumps off-box (another disk or a private bucket) going forward." },
+ { symptom: "Backup file imports with errors, or is 0 bytes", fix: "Run the dump command manually and read the error. Common causes: wrong password, disk full, or MariaDB not running. Run the restore test regularly so you catch this early, not at the worst moment." },
+ { symptom: "Restore fails with 'table already exists'", fix: "mariadb-dump includes DROP TABLE statements by default (--add-drop-table is on), so this usually means the dump was made with --skip-add-drop-table or is a partial dump. Fix it by dropping the test database and re-importing, or by dumping again without any skip flags." },
+ { symptom: "Dump is slow on a big database", fix: "There is no built-in timeout; it just takes a while on a large database. To speed a spot check, back up individual tables: mariadb-dump fivem players > players.sql." },
+ { symptom: "Can't find the backup when you need it", fix: "Name every backup with the date, like fivem-2026-06-19.sql, and keep them all in ONE folder, like C:\\backups\\." },
+ { symptom: "ERROR 1045 (28000): Access denied for user", fix: "Wrong username or password. Re-check the -u value and retype the password at the -p prompt; for cron, check the credentials in your .cnf file." },
+ { symptom: "ERROR 1049 (42000): Unknown database", fix: "You tried to import into a database that does not exist yet. Run the CREATE DATABASE step first, then import." },
+ ]}
+/>
+
+## What you can do now
+
+<Recap
+ items={[
+ "Dump the full database on a schedule with mariadb-dump (or HeidiSQL), automated via cron or Task Scheduler.",
+ "Store backups off the server machine.",
+ "Run every migration on a throwaway copy first, stop writes before a live ALTER, and prefer additive changes.",
+ "Run a restore test and compare row counts so a backup is proven, not assumed."
+ ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+ Run one full backup-and-restore-test cycle on your own database, end to end, and report the numbers.
+
+ 1. Take a dated dump of your live database with `mariadb-dump`.
+ 2. Create `fivem_restore_test`, import the dump into it.
+ 3. Pick one table that actually has rows on your server, for example `players` or `users`, and run `SELECT COUNT(*)` against both the live database and the restore.
+
+ ```bash
+ mariadb-dump -u root -p fivem > fivem-test.sql
+ mariadb -u root -p -e "CREATE DATABASE fivem_restore_test;"
+ mariadb -u root -p fivem_restore_test < fivem-test.sql
+ mariadb -u root -p -e "SELECT COUNT(*) FROM fivem.players;"
+ mariadb -u root -p -e "SELECT COUNT(*) FROM fivem_restore_test.players;"
+ ```
+
+ The two counts must match exactly. Write down both numbers. If they match, you have a backup you have actually restored, which is the only kind that counts. When you are done, drop the test database with `DROP DATABASE fivem_restore_test;` so it does not sit around getting stale.
+</Exercise>
+
+<Refs
+ items={[
+ { label: "MariaDB · mariadb-dump", href: "https://mariadb.com/kb/en/mariadb-dump/" },
+ { label: "HeidiSQL · help", href: "https://www.heidisql.com/help.php" }
+ ]}
+/>
+

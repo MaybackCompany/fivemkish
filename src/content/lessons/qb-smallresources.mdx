@@ -1,0 +1,98 @@
+<LessonHero
+ crumbs="Module A4 · Frameworks and admin commands"
+ title="Configure qb-smallresources"
+ meta={[
+ { label: "You'll do", value: "Find qb-smallresources, understand which small features it controls, and edit one config file to change a behaviour, all without writing code." },
+ { label: "Time", value: "~12 minutes" },
+ { label: "You need", value: "A QBCore server you can restart, a text editor like VS Code, and the ability to read your txAdmin Live Console." },
+ { label: "You'll learn", value: "What qb-smallresources bundles -> where each feature's config lives -> how to toggle one safely -> what it does NOT include (so you stop hunting in the wrong file)." },
+ ]}
+>
+ On a QBCore server, a surprising number of small behaviours all live in one resource: `qb-smallresources`. Drinking a water bottle, the way a weapon draws, seatbelt, cruise control, removing default GTA cops, pointing animations. When a new owner asks "where do I turn X on or off," the answer is very often "a config file inside qb-smallresources." This lesson shows you what it holds and how to edit it.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I run QBCore and can find my resources/ folder.",
+ "I can restart a single resource from the txAdmin console.",
+ "I can open and edit a config.lua-style file in a text editor."
+ ]}
+/>
+
+<Callout variant="fivem" title="It is a bundle, not one setting">
+ `qb-smallresources` is a collection of many small features. Each feature has its own file, usually under a `config/` folder, named after what it does. You do not edit one giant config. You open the file for the feature you want to change.
+</Callout>
+
+## What qb-smallresources actually controls
+
+`qb-smallresources` ships with QBCore and depends on `qb-core`. It bundles small quality-of-life and world features so you do not install a separate script for each one. The current resource includes:
+
+| Area | Examples of what it controls |
+|------|------------------------------|
+| Consumables | Food and drink items (sandwich, water, tosti) and their hunger, thirst, and drunk effects |
+| Weapons | Draw animations, recoil tweaks, and stopping weapons from dropping on death |
+| World cleanup | Removing default GTA police, emergency NPCs, and the wanted-star system |
+| Vehicles | Removing GTA ambient vehicles and turning the engine on when you enter |
+| Player utility | Seatbelt, cruise control, parachute, armor, binoculars as useable items |
+| Animations | Pointing, crouch, prone, tackle, hostage taking, race harness |
+| Presence and effects | Discord rich presence, fireworks, firearm spawn-rate tuning, HUD element removal |
+
+The exact file list changes between versions, but the rule holds: **one feature, one file, named after the feature.**
+
+## What it does NOT control (stop looking here)
+
+This is the part that saves you an hour. New owners assume everything small lives in `qb-smallresources`. Several common things do not:
+
+<Callout variant="warn" title="These are not in qb-smallresources">
+ - **Hands up** is not part of qb-smallresources. On most QBCore servers the raise-hands behaviour comes from `qb-core` keybinds or your police / inventory script, not this resource.
+ - **AFK kick**, **anti combat-log**, **death and respawn handling**, and **ammo labels** are also not here. They live in `qb-core`, `qb-policejob`, `qb-ambulancejob`, or dedicated scripts.
+
+ If you cannot find a setting in qb-smallresources, it is almost always in the script that owns that system. Search the feature name across your whole `resources/` folder before assuming.
+</Callout>
+
+## Find it and read the config
+
+<StepGroup>
+ <Step num={1} title="Open the resource" outcome="You can see the config folder and its per-feature files.">
+ In your `resources/` folder, open `qb-smallresources`. Look for a `config/` folder (older versions keep a single `config.lua` at the root). Inside you will see files named for each feature, for example `consumables.lua`, `weapons.lua`, `vehicles.lua`.
+
+ Open one and read it before changing anything. Every value has a name that tells you what it does.
+ </Step>
+
+ <Step num={2} title="Change one value" outcome="You made a single, reversible edit.">
+ Pick something low-risk. For example, in the vehicles config there is usually a toggle for auto-starting the engine when you enter a car. Change its `true` or `false` value, and save.
+
+ Edit **one thing at a time**. If the server misbehaves after a restart, you know exactly which line caused it.
+ </Step>
+
+ <Step num={3} title="Restart just this resource" outcome="The change is live without a full reboot.">
+ In the txAdmin Live Console, run:
+
+ ```text
+ restart qb-smallresources
+ ```
+
+ Watch the console for a clean start with no red lines. Then test the behaviour in game. If it errors, open the file again, fix the value, and restart once more.
+ </Step>
+</StepGroup>
+
+<Callout variant="fivem" title="Consumables link to items">
+ A food or drink is two parts. The **item** is defined in `qb-core/shared/items.lua` (see the items lesson). The **effect** when a player uses it (how much hunger or thirst it restores) is set in the qb-smallresources consumables config. To add a new snack you touch both: define the item, then give it an effect here.
+</Callout>
+
+## Common mistakes
+
+| Mistake | Fix |
+|---------|-----|
+| Editing the wrong file for a feature | One feature, one file. Match the file name to the behaviour before editing. |
+| Restarting `qb-core` instead of `qb-smallresources` | Restart the resource you edited. `restart qb-smallresources`. |
+| Hunting for hands up / AFK kick here | They are not in qb-smallresources. Search the feature name across all of `resources/`. |
+| Changing many values at once | Change one, restart, test. Batch edits hide which line broke. |
+| Adding a consumable item but no effect | Define the item in `qb-core/shared/items.lua`, then set its effect in the consumables config. Both parts are required. |
+
+## Where to go next
+
+- Add the items your consumables use in [Creating items for ox and qs inventory](/lessons/creating-items-ox-qs-inventory).
+- Set who may run admin commands in [FiveM ACE permissions and principals](/lessons/ace-permissions).
+- Manage and update installed resources in [Installing and managing scripts](/lessons/install-a-script-walkthrough).
+

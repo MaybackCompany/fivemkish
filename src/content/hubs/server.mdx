@@ -1,0 +1,76 @@
+<LessonHero
+  crumbs="Server path"
+  title="Choose how you will run a FiveM server."
+  meta={[
+    { label: "Owner first outcome", value: "A toolkit, one-page concept, stack decision, and launch-proof checklist." },
+    { label: "Developer first outcome", value: "A local test server and a clear bridge into your first Lua resource." },
+    { label: "Hosting rule", value: "Hosted or local is a decision. Do not mix instructions blindly." },
+    { label: "Duration", value: "10-15 minutes to choose a route." },
+    { label: "Prerequisites", value: "Know whether you are owning operations, writing scripts, or setting up hosting today." },
+    { label: "Pass condition", value: "You have selected one route and opened its first proof lesson." },
+  ]}
+>
+  Start with the decision that matches your role and hosting plan. Owners need a safe operating path. Developers need a local test loop. Hosted teams need panel, database, and rollback proof before installing scripts.
+</LessonHero>
+
+Start here
+
+Do not install 80 resources first. Pick the path below, finish each proof artifact, then move to the next card.
+
+- **I own the server:** start with tools, concept, stack, staff, and QA.
+- **I write scripts:** finish Track 0 local setup, then go to your first Lua resource.
+- **I use hosting:** follow the hosted panel proof path before resource installs.
+- **I am unsure:** choose local if learning alone, hosted if staff or testers need access now.
+
+## Decision page: owner vs developer, hosted vs local
+
+Pick the route that matches what you are responsible for today. You can switch later, but the first proof step should be clear.
+
+<LinkCardGrid>
+  <LinkCard href="/school/server/tools-artifacts" title="I want to run a server, not code first" desc="Start here if you are buying scripts, hiring developers, managing staff, or preparing launch." eyebrow="Owner" />
+  <LinkCard href="/school/lessons/install-fivem-client" title="I want to build scripts from zero" desc="Start with local Track 0 so you can connect, restart resources, and read console output before Lua." eyebrow="Developer" />
+  <LinkCard href="/school/server/goodleaf-hosting" title="I have a hosting panel or Goodleaf VPS" desc="Use the hosted path if staff or testers need remote access now. Prove files, database, txAdmin, and direct connect." eyebrow="Hosted" />
+  <LinkCard href="/school/lessons/artifacts-txadmin" title="I am learning alone on my PC" desc="Use local Track 0 if your goal is fast learning, safe mistakes, and a private script test loop." eyebrow="Local" />
+</LinkCardGrid>
+
+## Which one should you choose?
+
+| Your situation | Choose | Why | Expected proof |
+| --- | --- | --- | --- |
+| You are a non-coder owner planning a public city. | Owner path | You need scope, budget, staff, QA, and rollback before deep code. | `server-brief.md` and `launch-report.md`. |
+| You want to learn Lua and make resources. | Track 0 local setup | You need a server you can break safely while learning. | `connect localhost` works and console is clean. |
+| You already have Goodleaf or another hosting panel. | Hosted lab | Your main risk is panel paths, database credentials, and remote file placement. | txAdmin `status` and HeidiSQL DB proof. |
+| You have staff waiting to test this week. | Hosted plus owner path | Staff need remote access, but you still need concept, permissions, and QA. | Direct connect from another PC and staff permission test. |
+| You bought scripts but no server exists yet. | Owner path, then hosted or local | Scripts are not the foundation. Tools, DB, framework, and rollback are. | Artifact pin, stack decision, and one script tested. |
+
+## Run: server operations
+
+Seven lessons plus one hosted setup video lab. Each ends with a working artifact you can show your staff.
+
+<LinkCardGrid>
+  <LinkCard href="/school/server/tools-artifacts" title="Tools and pinned artifacts" desc="Install VS Code, archive tool, WinSCP, MariaDB, HeidiSQL, Cfx.re key, and artifact pin notes." eyebrow="01" />
+  <LinkCard href="/school/server/goodleaf-hosting" title="Goodleaf VPS full setup" desc="Follow the hosted setup flow: Goodleaf VPS, MariaDB, server files, direct connect, and Quasar Multi-Character." eyebrow="Video" />
+  <LinkCard href="/school/server/concept-scope" title="Concept and scope" desc="Write the server promise, first-hour loop, must-have-now list, later list, budget, and dependency risks." eyebrow="02" />
+  <LinkCard href="/school/server/stack-dependencies" title="Stack and dependencies" desc="Choose QBCore or ESX. Map MariaDB, oxmysql, inventory, target, phone, jobs, and garages." eyebrow="03" />
+  <LinkCard href="/school/server/txadmin-server-cfg" title="txAdmin and server.cfg" desc="Use txAdmin, read server.cfg, understand ensure order, and restart resources safely." eyebrow="04" />
+  <LinkCard href="/school/server/resources-assets" title="Resources and assets" desc="Inspect manifests, config files, vectors, stream folders, vehicles, peds, maps, and FPS risk." eyebrow="05" />
+  <LinkCard href="/school/resources/install-fivem-script" title="Install any FiveM script" desc="Read provider docs, check dependencies, organize resources, write server.cfg order, and test in txAdmin." eyebrow="Guide" />
+  <LinkCard href="/school/server/staff-permissions" title="Staff and permissions" desc="Map txAdmin roles, ACE permissions, test accounts, least privilege, and revoke steps." eyebrow="06" />
+  <LinkCard href="/school/server/qa-launch" title="QA and launch" desc="Run launch rehearsal with owner/developer roles, pass/fail gates, backup restore, rollback, and support escalation." eyebrow="07" />
+</LinkCardGrid>
+
+## How to use this path
+
+1. Choose the route above: owner, developer, hosted, or local.
+2. Open the first lesson for that route.
+3. Complete the artifact exactly: checklist, brief, stack decision, backup, permission test, or launch report.
+4. Collect proof in txAdmin, F8, HeidiSQL, file manager, or screenshots.
+5. Move to the next lesson only when the pass condition is met.
+
+## References
+
+- [Cfx.re setting up a server](https://docs.fivem.net/docs/server-manual/setting-up-a-server/)
+- [FiveM Windows artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/)
+- [FiveM Linux artifacts](https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/)
+- [Cfx.re support](https://support.cfx.re/hc/en-us)
+

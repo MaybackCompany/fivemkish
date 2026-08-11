@@ -1,0 +1,746 @@
+/* ============================================================
+   Blog OS — ported block styles (integrator layer)
+   ------------------------------------------------------------
+   CSS for every block class the four porting groups introduced that
+   was NOT already present in blog-os.css, plus the per-block settings
+   envelope written by BlockRenderer (data-spacing / data-bg / data-anim
+   and device-visibility).
+
+   Scoping contract: EVERY selector is scoped under
+   :where(.blog-os, .blogos) so the rules apply on both the public blog
+   shell (<div class="blog-os">) and the admin editor canvas
+   (<div class="blogos">) and never leak into the rest of the app.
+   :where() keeps the scope at zero specificity so the block classes win
+   on their own.
+
+   Tokens: --bos-* only (accent / ink / panel / muted / border family).
+   Radii ~14px, 1px var(--bos-border), var(--bos-panel) surfaces, accent
+   var(--bos-accent) — matching the design's article.css visual style.
+   Motion: transform/opacity only, <=200ms, gated behind
+   prefers-reduced-motion: no-preference.
+   ============================================================ */
+
+:where(.blog-os, .blogos) {
+  --blk-radius: 14px;
+  --blk-radius-sm: 10px;
+}
+
+/* ============================================================
+   Per-block settings envelope (BlockRenderer wrapper)
+   ============================================================ */
+
+/* spacing above each block */
+:where(.blog-os, .blogos) .blk-wrap[data-spacing="s"] { margin-top: 1.1em; }
+:where(.blog-os, .blogos) .blk-wrap[data-spacing="m"] { margin-top: 2em; }
+:where(.blog-os, .blogos) .blk-wrap[data-spacing="l"] { margin-top: 3em; }
+:where(.blog-os, .blogos) .blk-wrap[data-spacing="xl"] { margin-top: 4.2em; }
+:where(.blog-os, .blogos) .blk-wrap:first-child { margin-top: 0; }
+
+/* background treatment */
+:where(.blog-os, .blogos) .blk-wrap[data-bg="tint"] {
+  background: var(--bos-accent-softer);
+  border: 1px solid var(--bos-accent-soft);
+  border-radius: var(--blk-radius);
+  padding: 22px 24px;
+}
+:where(.blog-os, .blogos) .blk-wrap[data-bg="card"] {
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border);
+  border-radius: var(--blk-radius);
+  padding: 22px 24px;
+}
+
+/* device visibility */
+@media (max-width: 720px) {
+  :where(.blog-os, .blogos) .blk-wrap.blk-hide-mobile { display: none; }
+}
+@media (min-width: 721px) {
+  :where(.blog-os, .blogos) .blk-wrap.blk-hide-desktop { display: none; }
+}
+
+/* entrance animation — transform/opacity only, motion-gated */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.blog-os, .blogos) .blk-wrap[data-anim="blurfade"] {
+    animation: blk-blurfade 0.2s ease-out both;
+  }
+  :where(.blog-os, .blogos) .blk-wrap[data-anim="rise"] {
+    animation: blk-rise 0.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  @keyframes blk-blurfade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes blk-rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* ============================================================
+   STRUCTURE — gallery, video, code language tag
+   ============================================================ */
+
+/* image gallery — responsive figure grid (default) + scroll-snap carousel */
+:where(.blog-os, .blogos) .blk-gallery {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  font-family: var(--bos-sans);
+}
+:where(.blog-os, .blogos) .blk-gallery figure { margin: 0; min-width: 0; }
+:where(.blog-os, .blogos) .blk-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--blk-radius);
+  border: 1px solid var(--bos-border-soft);
+}
+:where(.blog-os, .blogos) .blk-gallery figcaption {
+  font-size: 12.5px;
+  color: var(--bos-muted);
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+/* carousel variant — horizontal scroll-snap rail */
+:where(.blog-os, .blogos) .blk-gallery.carousel {
+  display: flex;
+  grid-template-columns: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0;
+  -webkit-overflow-scrolling: touch;
+}
+:where(.blog-os, .blogos) .blk-gallery.carousel figure {
+  flex: 0 0 min(78%, 480px);
+  scroll-snap-align: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.blog-os, .blogos) .blk-gallery.carousel { scroll-behavior: smooth; }
+}
+/* grid variant is the default; the explicit class keeps parity with the model */
+:where(.blog-os, .blogos) .blk-gallery.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+/* video embed — 16/9 responsive frame wrapping the iframe/video */
+:where(.blog-os, .blogos) .blk-video { margin: 0; font-family: var(--bos-sans); }
+:where(.blog-os, .blogos) .blk-video .frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: var(--blk-radius);
+  overflow: hidden;
+  border: 1px solid var(--bos-border-soft);
+  background: var(--bos-bg-deep);
+}
+:where(.blog-os, .blogos) .blk-video .frame iframe,
+:where(.blog-os, .blogos) .blk-video .frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+:where(.blog-os, .blogos) .blk-video figcaption {
+  font-size: 12.5px;
+  color: var(--bos-muted);
+  text-align: center;
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+/* code block — small uppercase language tag, top-left of the <pre>.
+   Pairs with the existing .code-copy chip (top-right). The block adds
+   top padding so the label clears the first code line. */
+:where(.blog-os, .blogos) .blk-code-lang {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-family: var(--bos-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bos-faint);
+}
+:where(.blog-os, .blogos) .article-body pre:has(.blk-code-lang) { padding-top: 34px; }
+
+/* ============================================================
+   EDITORIAL — stat, timeline, before/after
+   ============================================================ */
+
+/* statistic — accent-tinted card, big accent number + caption */
+:where(.blog-os, .blogos) .blk-stat {
+  margin: 0;
+  padding: 26px 28px;
+  border-radius: var(--blk-radius);
+  background: var(--bos-accent-softer);
+  border: 1px solid var(--bos-accent-soft);
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  font-family: var(--bos-sans);
+}
+:where(.blog-os, .blogos) .blk-stat .big {
+  font-size: 52px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  color: var(--bos-accent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+:where(.blog-os, .blogos) .blk-stat .lab {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--bos-ink-2);
+  max-width: 46ch;
+}
+@media (max-width: 560px) {
+  :where(.blog-os, .blogos) .blk-stat { flex-direction: column; gap: 8px; }
+  :where(.blog-os, .blogos) .blk-stat .big { font-size: 42px; }
+}
+
+/* timeline — vertical rail of dated milestones (echoes .blk-steps rail) */
+:where(.blog-os, .blogos) .blk-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--bos-sans);
+  display: flex;
+  flex-direction: column;
+}
+:where(.blog-os, .blogos) .blk-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding-bottom: 22px;
+}
+:where(.blog-os, .blogos) .blk-timeline-item::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 16px;
+  bottom: 0;
+  width: 2px;
+  background: var(--bos-border);
+}
+:where(.blog-os, .blogos) .blk-timeline-item:last-child { padding-bottom: 0; }
+:where(.blog-os, .blogos) .blk-timeline-item:last-child::before { display: none; }
+:where(.blog-os, .blogos) .blk-timeline-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: var(--bos-accent);
+  box-shadow: 0 0 0 3px var(--bos-accent-softer);
+}
+:where(.blog-os, .blogos) .blk-timeline-body { min-width: 0; }
+:where(.blog-os, .blogos) .blk-timeline-date {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bos-accent);
+}
+:where(.blog-os, .blogos) .blk-timeline-title {
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--bos-ink);
+  margin: 3px 0 0;
+}
+:where(.blog-os, .blogos) .blk-timeline-detail {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--bos-ink-2);
+  margin: 3px 0 0;
+}
+
+/* before / after — two columns of checked/crossed items */
+:where(.blog-os, .blogos) .blk-beforeafter {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  font-family: var(--bos-sans);
+}
+@media (max-width: 560px) {
+  :where(.blog-os, .blogos) .blk-beforeafter { grid-template-columns: 1fr; }
+}
+:where(.blog-os, .blogos) .blk-beforeafter-col {
+  border: 1px solid var(--bos-border-soft);
+  border-radius: var(--blk-radius);
+  padding: 18px 20px;
+  background: var(--bos-panel);
+}
+:where(.blog-os, .blogos) .blk-beforeafter-before { background: var(--bos-bad-soft); border-color: oklch(from var(--bos-bad) l c h / 0.2); }
+:where(.blog-os, .blogos) .blk-beforeafter-after { background: var(--bos-ok-soft); border-color: oklch(from var(--bos-ok) l c h / 0.2); }
+:where(.blog-os, .blogos) .blk-beforeafter-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+}
+:where(.blog-os, .blogos) .blk-beforeafter-before .blk-beforeafter-label { color: var(--bos-bad); }
+:where(.blog-os, .blogos) .blk-beforeafter-after .blk-beforeafter-label { color: var(--bos-ok); }
+:where(.blog-os, .blogos) .blk-beforeafter-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+:where(.blog-os, .blogos) .blk-beforeafter-col li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bos-ink-2);
+}
+:where(.blog-os, .blogos) .blk-beforeafter-mark { flex: none; margin-top: 1px; }
+:where(.blog-os, .blogos) .blk-beforeafter-before .blk-beforeafter-mark { color: var(--bos-bad); }
+:where(.blog-os, .blogos) .blk-beforeafter-after .blk-beforeafter-mark { color: var(--bos-ok); }
+
+/* ============================================================
+   CONVERSION — product cards, comparison, pros/cons, exit, banner
+   ============================================================ */
+
+/* product cards — 2/3-up tile grid */
+:where(.blog-os, .blogos) .blk-productcards {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  font-family: var(--bos-sans);
+}
+:where(.blog-os, .blogos) .blk-productcards[data-count="2"] { grid-template-columns: repeat(2, 1fr); }
+:where(.blog-os, .blogos) .blk-productcards[data-count="3"] { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 640px) {
+  :where(.blog-os, .blogos) .blk-productcards,
+  :where(.blog-os, .blogos) .blk-productcards[data-count="2"],
+  :where(.blog-os, .blogos) .blk-productcards[data-count="3"] { grid-template-columns: 1fr; }
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 20px;
+  border-radius: var(--blk-radius);
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border-soft);
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1), border-color 0.18s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.blog-os, .blogos) .blk-productcards .pc-card:hover { transform: translateY(-2px); }
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-card:hover { border-color: var(--bos-faint); }
+:where(.blog-os, .blogos) .blk-productcards .pc-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--bos-accent-soft);
+  color: var(--bos-accent);
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-title {
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--bos-ink);
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-price {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--bos-ink);
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--bos-ink-2);
+  margin: 0;
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-cta {
+  margin-top: auto;
+  padding-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--bos-accent);
+  text-decoration: none;
+}
+:where(.blog-os, .blogos) .blk-productcards .pc-cta:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* comparison table */
+:where(.blog-os, .blogos) .blk-comparison {
+  margin: 0;
+  font-family: var(--bos-sans);
+  border: 1px solid var(--bos-border-soft);
+  border-radius: var(--blk-radius);
+  overflow: hidden;
+}
+:where(.blog-os, .blogos) .blk-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+:where(.blog-os, .blogos) .blk-comparison th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  color: var(--bos-muted);
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bos-border);
+  background: var(--bos-panel-2);
+}
+:where(.blog-os, .blogos) .blk-comparison th[scope="row"] {
+  text-transform: none;
+  font-size: 13.5px;
+  color: var(--bos-ink);
+  background: var(--bos-panel);
+}
+:where(.blog-os, .blogos) .blk-comparison td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--bos-border-soft);
+  vertical-align: middle;
+  color: var(--bos-ink-2);
+}
+:where(.blog-os, .blogos) .blk-comparison tr:last-child th,
+:where(.blog-os, .blogos) .blk-comparison tr:last-child td { border-bottom: none; }
+:where(.blog-os, .blogos) .blk-comparison .cmp-bool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:where(.blog-os, .blogos) .blk-comparison .cmp-bool.yes { color: var(--bos-ok); }
+:where(.blog-os, .blogos) .blk-comparison .cmp-bool.no { color: var(--bos-faint); }
+
+/* pros & cons — two columns */
+:where(.blog-os, .blogos) .blk-proscons {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  font-family: var(--bos-sans);
+}
+@media (max-width: 560px) {
+  :where(.blog-os, .blogos) .blk-proscons { grid-template-columns: 1fr; }
+}
+:where(.blog-os, .blogos) .blk-proscons .pc-col {
+  border: 1px solid var(--bos-border-soft);
+  border-radius: var(--blk-radius);
+  padding: 18px 20px;
+  background: var(--bos-panel);
+}
+:where(.blog-os, .blogos) .blk-proscons .pc-col.pros { background: var(--bos-ok-soft); border-color: oklch(from var(--bos-ok) l c h / 0.2); }
+:where(.blog-os, .blogos) .blk-proscons .pc-col.cons { background: var(--bos-bad-soft); border-color: oklch(from var(--bos-bad) l c h / 0.2); }
+:where(.blog-os, .blogos) .blk-proscons .pc-head {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+}
+:where(.blog-os, .blogos) .blk-proscons .pc-col.pros .pc-head { color: var(--bos-ok); }
+:where(.blog-os, .blogos) .blk-proscons .pc-col.cons .pc-head { color: var(--bos-bad); }
+:where(.blog-os, .blogos) .blk-proscons .pc-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+:where(.blog-os, .blogos) .blk-proscons .pc-col li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bos-ink-2);
+}
+:where(.blog-os, .blogos) .blk-proscons .pc-mark { flex: none; margin-top: 1px; }
+:where(.blog-os, .blogos) .blk-proscons .pc-col.pros .pc-mark { color: var(--bos-ok); }
+:where(.blog-os, .blogos) .blk-proscons .pc-col.cons .pc-mark { color: var(--bos-bad); }
+
+/* exit-intent modal */
+:where(.blog-os, .blogos) .blk-exit {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: oklch(0.2 0.02 var(--bos-h) / 0.5);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  font-family: var(--bos-sans);
+}
+:where(.blog-os, .blogos) .blk-exit .exit-card {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 32px 30px 30px;
+  border-radius: 18px;
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border);
+  box-shadow: 0 24px 60px -20px oklch(0.2 0.02 var(--bos-h) / 0.45);
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.blog-os, .blogos) .blk-exit .exit-card { animation: blk-exit-in 0.2s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  @keyframes blk-exit-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
+:where(.blog-os, .blogos) .blk-exit .exit-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--bos-border-soft);
+  background: transparent;
+  color: var(--bos-muted);
+  cursor: pointer;
+  transition: color 0.14s, border-color 0.14s;
+}
+:where(.blog-os, .blogos) .blk-exit .exit-close:hover { color: var(--bos-ink); border-color: var(--bos-faint); }
+:where(.blog-os, .blogos) .blk-exit .exit-title {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--bos-ink);
+  margin: 0 0 8px;
+}
+:where(.blog-os, .blogos) .blk-exit .exit-offer {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--bos-muted);
+  margin: 0 0 22px;
+}
+
+/* inline banner — slim mid-article strip */
+:where(.blog-os, .blogos) .blk-banner {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--blk-radius);
+  background: var(--bos-accent-softer);
+  border: 1px solid var(--bos-accent-soft);
+  font-family: var(--bos-sans);
+}
+:where(.blog-os, .blogos) .blk-banner .bn-icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--bos-accent);
+}
+:where(.blog-os, .blogos) .blk-banner .bn-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--bos-ink);
+}
+:where(.blog-os, .blogos) .blk-banner .bn-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  background: var(--bos-accent);
+  color: var(--bos-accent-ink);
+  transition: background-color 0.14s, transform 0.14s;
+}
+:where(.blog-os, .blogos) .blk-banner .bn-cta:hover { background: var(--bos-accent-strong); }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.blog-os, .blogos) .blk-banner .bn-cta:active { transform: translateY(1px); }
+}
+@media (max-width: 560px) {
+  :where(.blog-os, .blogos) .blk-banner { flex-wrap: wrap; }
+}
+
+/* ============================================================
+   PROOF & LAYOUT — bento, logos, case study
+   ============================================================ */
+
+/* bento grid — asymmetric feature tiles (design BentoDemo) */
+:where(.blog-os, .blogos) .blk-bento {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  font-family: var(--bos-sans);
+}
+@media (min-width: 720px) {
+  :where(.blog-os, .blogos) .blk-bento { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 480px) {
+  :where(.blog-os, .blogos) .blk-bento { grid-template-columns: 1fr; }
+}
+:where(.blog-os, .blogos) .bento-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 18px 20px;
+  min-height: 150px;
+  border-radius: var(--blk-radius);
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border-soft);
+}
+:where(.blog-os, .blogos) .bento-wide { grid-column: span 2; }
+:where(.blog-os, .blogos) .bento-tall { grid-row: span 2; }
+@media (max-width: 480px) {
+  :where(.blog-os, .blogos) .bento-wide,
+  :where(.blog-os, .blogos) .bento-tall { grid-column: auto; grid-row: auto; }
+}
+/* hero tile — gradient wash + gradient-text headline (mirrors design) */
+:where(.blog-os, .blogos) .bento-hero {
+  grid-column: span 2;
+  grid-row: span 2;
+  min-height: 200px;
+  background: linear-gradient(160deg, var(--bos-accent-softer), var(--bos-panel));
+  border-color: var(--bos-accent-soft);
+}
+@media (max-width: 480px) {
+  :where(.blog-os, .blogos) .bento-hero { grid-column: auto; grid-row: auto; }
+}
+:where(.blog-os, .blogos) .bento-hero .bento-title {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  background-image: linear-gradient(
+    90deg,
+    var(--bos-accent),
+    oklch(0.72 0.13 calc(var(--bos-h) - 45)),
+    oklch(0.62 0.16 calc(var(--bos-h) - 15))
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* accent modifiers (BentoTile.accent union) — left edge tint in the blue family */
+:where(.blog-os, .blogos) .bento-indigo { border-left: 3px solid oklch(0.55 0.17 275); }
+:where(.blog-os, .blogos) .bento-emerald { border-left: 3px solid var(--bos-ok); }
+:where(.blog-os, .blogos) .bento-amber { border-left: 3px solid var(--bos-warn); }
+:where(.blog-os, .blogos) .bento-blue { border-left: 3px solid var(--bos-info); }
+:where(.blog-os, .blogos) .bento-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--bos-ink);
+}
+:where(.blog-os, .blogos) .bento-body {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--bos-muted);
+  margin: 0;
+}
+
+/* logo cloud — pill chips (wrapped in the reused .marquee track) */
+:where(.blog-os, .blogos) .blk-logos { margin: 0; font-family: var(--bos-sans); }
+:where(.blog-os, .blogos) .logo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bos-ink-2);
+  white-space: nowrap;
+}
+:where(.blog-os, .blogos) .logo-chip img {
+  height: 20px;
+  width: auto;
+  display: block;
+}
+
+/* case study card — result headline + metric + pull quote + link */
+:where(.blog-os, .blogos) .blk-casestudy {
+  margin: 0;
+  padding: 26px 28px;
+  border-radius: var(--blk-radius);
+  background: var(--bos-panel);
+  border: 1px solid var(--bos-border);
+  font-family: var(--bos-sans);
+}
+:where(.blog-os, .blogos) .cs-metric {
+  font-size: 40px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--bos-accent);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 10px;
+}
+:where(.blog-os, .blogos) .cs-result {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--bos-ink);
+  margin: 0;
+}
+:where(.blog-os, .blogos) .cs-quote {
+  margin: 14px 0 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--bos-border);
+  font-family: var(--bos-serif);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.55;
+  color: var(--bos-ink-2);
+}
+:where(.blog-os, .blogos) .cs-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--bos-accent);
+  text-decoration: none;
+}
+:where(.blog-os, .blogos) .cs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+

@@ -1,0 +1,628 @@
+<LessonHero
+  crumbs="Frameworks"
+  title="Create and edit jobs in your framework"
+  meta={[
+    { label: "You'll do", value: "Pick your framework - QBCore, ESX Legacy, or Qbox - then open its jobs storage, read the job and grade fields, add a new job, assign it to a player with /setjob, and restart the right resource so the change applies." },
+    { label: "Time", value: "~15-20 minutes for your framework's section." },
+    { label: "You need", value: "A running QBCore, ESX Legacy, or Qbox server you can edit and restart. QBCore and Qbox need a text editor on your server files; ESX needs a database client (HeidiSQL or DBeaver) connected to your fivem database." },
+    { label: "Result", value: "A new job that shows up in game, with ranks and paychecks you chose, in whichever framework you run." },
+  ]}
+>
+  A **job** is a role a player can hold, like `police` or `mechanic`. Every job has **grades**, the ranks inside it, like Recruit or Chief. All three frameworks share that idea, but they store jobs differently: **QBCore** and **Qbox** keep every job in one Lua file, **ESX** keeps jobs as rows in your SQL database. Jump to the section below that matches your framework. Each one is self-contained: how storage works, the exact fields, adding a job end to end, and assigning it to a player.
+</LessonHero>
+
+## Watch
+
+<YouTube id="OZCpgsSWQe4" title="FiveM Job Center Script from 0" caption="Cruze: building a job system from scratch." />
+
+<Prereq
+  items={[
+    "I have a working QBCore, ESX Legacy, or Qbox server (whichever framework I run) installed and starting cleanly.",
+    "I can open and save text files inside my server's resources folder (QBCore/Qbox), or connect a database client like HeidiSQL/DBeaver to my fivem database (ESX).",
+    "I can run a server command or restart a single resource from the console or txAdmin.",
+    "I have admin permission in game to test the /setjob command.",
+  ]}
+/>
+
+<Callout variant="fivem" title="One concept, three storage systems">
+  Read only the section for the framework you actually run. QBCore stores jobs in `qb-core/shared/jobs.lua` with string grade keys like `['0']`. Qbox stores jobs in `qbx_core/shared/jobs.lua` too, but with plain number grade keys like `[0]` - copying a QBCore job straight into Qbox breaks it. ESX stores jobs as rows in two SQL tables, `jobs` and `job_grades`, and has no jobs file at all. All three need a restart of the core resource (never a dependent script) before a change shows up in game.
+</Callout>
+
+## QBCore jobs
+
+<Callout variant="fivem" title="One file, one restart">
+  Every QBCore job lives in `qb-core/shared/jobs.lua`. When you change a job, you must **restart the `qb-core` resource**, not just the script that uses the job. Restarting a dependent script does not reload the jobs table. Only `qb-core` restarting (or a full server restart) reloads it.
+</Callout>
+
+### How the job system works
+
+Jobs live in `qb-core/shared/jobs.lua`. Inside that file is one Lua table named `QBCore.Shared.Jobs`. A **Lua table** is a list of values you can look up by a key. Here the key is the **job name** and the value is the job's settings.
+
+Each job is keyed by a unique **job name**. The job name is lowercase with no spaces, like `police` or `unemployed`. It is the internal id that scripts and commands use. It is not the pretty name players see. The pretty name is a separate field called `label`.
+
+Each job holds a `label`, some optional flags, and a list of **grades**. A grade is a rank inside the job, such as Recruit at the bottom or Chief at the top.
+
+**The whole job system is one table in one file: `QBCore.Shared.Jobs` in `qb-core/shared/jobs.lua`.**
+
+Near the top of the file there is a single switch that controls duty state at login. **Duty** means whether a player is clocked in for work. On duty, off duty.
+
+```lua
+QBCore.Shared.ForceJobDefaultDutyAtLogin = true
+```
+
+| Value | Behaviour |
+|-------|-----------|
+| `true`  | Every time a player logs in, their duty state is forced to that job's `defaultDuty` value. |
+| `false` | The duty state is restored from the database, whatever it was when they last saved. |
+
+### The job structure
+
+Here is the shape of one job. Read it top to bottom, then the field tables below explain each line.
+
+```lua
+jobname = {
+    label = 'Display Name',   -- shown in UI / menus
+    type = 'leo',             -- OPTIONAL: groups jobs (leo, ems, mechanic, ...)
+    defaultDuty = true,       -- starting duty state for this job
+    offDutyPay = false,       -- true = player still gets paid while off duty
+    grades = {
+        ['0'] = { name = 'Rank Name', payment = 50 },
+        ['1'] = { name = 'Higher Rank', isboss = true, payment = 150 },
+    },
+},
+```
+
+#### Job fields
+
+These are the settings on the job itself.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `label` | Yes | Human-readable name shown in menus, paychecks, and the like. This is what players see. |
+| `type` | No | Groups the job so other scripts can detect it. Common values are `leo` for police, `ems` for medical, and `mechanic`. Leave it off for normal civilian jobs. |
+| `defaultDuty` | Yes | Whether the player starts **on duty** (`true`) or **off duty** (`false`). |
+| `offDutyPay` | Yes | Whether the player still gets paid while off duty. `false` means no pay off duty. |
+| `grades` | Yes | The table of ranks for this job. See the grade fields below. |
+
+#### Grade fields
+
+These are the settings inside each grade. A **grade** is one rank, like Officer or Sergeant.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| key `['0']`, `['1']`, ... | Yes | The grade **level** written as a string in quotes. Start at `'0'` and count up with no gaps. |
+| `name` | Yes | The display name of the rank, like `Recruit` or `Chief`. |
+| `payment` | Yes | The paycheck amount for that rank. |
+| `isboss` | No | `true` marks the rank as a boss. A boss gets the boss menu: hiring, firing, and society funds (the job's shared bank balance). |
+
+<Callout variant="fivem" title="Grade keys are strings, not numbers">
+  Grade keys must be **strings** in quotes: `['0']`, `['1']`, `['2']`. Not bare numbers like `[0]`. Always quote them, always start at `'0'`, and never skip a number. A gap or an unquoted key breaks grade lookups.
+</Callout>
+
+<Callout variant="fivem" title="Boss menu and society bank need a resource">
+  Setting `isboss = true` on a grade only **flags** that rank as a boss. It does not, on its own, give anyone a working boss menu. The actual hire and fire menu, and the society bank (the job's shared funds), come from a separate **management resource** you install and configure. A common QBCore setup is `qb-management` for the society accounts plus `qb-banking` for the money side; some servers use an ox-based society system instead. Without one of those installed, `isboss = true` does nothing visible in game. Flag the rank here, then install the management resource to make the menu real.
+</Callout>
+
+### Add a new job
+
+This is the full path from editing the file to seeing the job in game. Follow it in order.
+
+<StepGroup>
+  <Step num={1} title="Open the jobs file" outcome="qb-core/shared/jobs.lua is open in your editor.">
+    Find your server's resources, open the `qb-core` resource, then open `shared/jobs.lua`. The full path is:
+
+    ```text
+    qb-core/shared/jobs.lua
+    ```
+
+    Inside you will see `QBCore.Shared.Jobs = { ... }` with every job listed between the braces. You will add your new job inside those braces.
+  </Step>
+
+  <Step num={2} title="Add your job entry" outcome="A new job with grades sits inside the QBCore.Shared.Jobs table.">
+    Add a new entry inside `QBCore.Shared.Jobs = { ... }`. Here is a fishing job with three grades, from Deckhand up to a boss-level Captain:
+
+    ```lua
+    fisher = {
+        label = 'Fisherman',
+        defaultDuty = true,
+        offDutyPay = false,
+        grades = {
+            ['0'] = { name = 'Deckhand', payment = 50 },
+            ['1'] = { name = 'Fisher', payment = 75 },
+            ['2'] = { name = 'Captain', isboss = true, payment = 125 },
+        },
+    },
+    ```
+
+    The job name here is `fisher`. The `label` is `Fisherman`, which is what players see. The grades start at `'0'` and count up to `'2'` with no gaps. The top grade has `isboss = true`, so the Captain gets the boss menu.
+  </Step>
+
+  <Step num={3} title="Save and restart qb-core" outcome="The new job is loaded and ready to assign.">
+    Save the file. Then **restart the `qb-core` resource**. From the server console you can run:
+
+    ```text
+    restart qb-core
+    ```
+
+    Or use the **Restart Resource** action in txAdmin and pick `qb-core`. A full server restart also works.
+
+    Editing jobs while the server is live and only restarting a dependent script will **not** reload the table. The `qb-core` resource itself must restart.
+
+    <ExpectedOutput>
+    Stopping resource qb-core
+    Started resource qb-core
+    </ExpectedOutput>
+
+    Wording varies by build. The point is `qb-core` stops and starts again with no red errors.
+  </Step>
+
+  <Step num={4} title="Assign the job in game" outcome="A player is in your new job at the grade you chose.">
+    Join the server. As an admin, use the `/setjob` command in the chat box. The shape is:
+
+    ```text
+    /setjob [id] [jobname] [grade]
+    ```
+
+    `[id]` is the player's server id. `[jobname]` is the job name from the file. `[grade]` is the grade level as a number. For example, this puts player 1 into the police job at grade 4, which is Chief:
+
+    ```text
+    /setjob 1 police 4
+    ```
+
+    To assign your new fishing job at the top grade, you would run `/setjob 1 fisher 2`.
+  </Step>
+</StepGroup>
+
+### Assign a job from code
+
+You can also set a job inside your own script. First get the player, then call `SetJob` with the job name and grade number:
+
+```lua
+local Player = QBCore.Functions.GetPlayer(source)
+Player.Functions.SetJob('police', 4)
+```
+
+`QBCore.Functions.GetPlayer(source)` looks up the player by their server id. `Player.Functions.SetJob('police', 4)` sets that player to the `police` job at grade `4`.
+
+### Example job list
+
+This is an illustrative config so you can see how real jobs are shaped. Your own `jobs.lua` will look similar.
+
+#### Civilian and starter jobs (single grade)
+
+| Job name | Label | Default Duty | Off-Duty Pay | Grade 0 | Pay |
+|----------|-------|:---:|:---:|---------|----:|
+| `unemployed` | Civilian | yes | no | Freelancer | 10 |
+| `bus` | Bus | yes | no | Driver | 50 |
+| `trucker` | Trucker | yes | no | Driver | 50 |
+| `tow` | Towing | yes | no | Driver | 50 |
+| `garbage` | Garbage | yes | no | Collector | 50 |
+
+#### `police` Law Enforcement (type: `leo`)
+
+| Grade | Name | Boss | Pay |
+|:---:|------|:---:|----:|
+| 0 | Recruit | | 50 |
+| 1 | Officer | | 75 |
+| 2 | Sergeant | | 100 |
+| 3 | Lieutenant | | 125 |
+| 4 | Chief | yes | 150 |
+
+#### `ambulance` EMS (type: `ems`)
+
+| Grade | Name | Boss | Pay |
+|:---:|------|:---:|----:|
+| 0 | Recruit | | 50 |
+| 1 | Paramedic | | 75 |
+| 2 | Doctor | | 100 |
+| 3 | Surgeon | | 125 |
+| 4 | Chief | yes | 150 |
+
+#### `mechanic` LS Customs (type: `mechanic`)
+
+| Grade | Name | Boss | Pay |
+|:---:|------|:---:|----:|
+| 0 | Recruit | | 50 |
+| 1 | Novice | | 75 |
+| 2 | Experienced | | 100 |
+| 3 | Advanced | | 125 |
+| 4 | Manager | yes | 150 |
+
+Boss-enabled grades unlock the boss menu (hire and fire, society funds). Jobs with a `type` are detected by other scripts through that type, not the job name. Every example job here uses `defaultDuty = true` and `offDutyPay = false`.
+
+## ESX Legacy jobs
+
+<Callout variant="fivem" title="ESX jobs live in the database, not a file">
+  If you came from QBCore, forget `jobs.lua`. There is no jobs file to edit in ESX. Jobs are **rows** in two SQL tables: `jobs` and `job_grades`. You add or change a job by inserting or updating rows, then restarting `es_extended` so the server reloads the tables. This is the single most important thing to understand about ESX jobs.
+</Callout>
+
+### The two tables
+
+ESX keeps every job in two tables in your `fivem` database. A **table** is a grid of rows and columns, like a spreadsheet sheet.
+
+The `jobs` table holds one row per job. It is the short list of what jobs exist.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `name` | string | The internal job id. Lowercase, no spaces, for example `police`. Code uses this. |
+| `label` | string | The display name shown to players, for example `Police`. |
+| `whitelisted` | number | `1` if only whitelisted players may take the job, `0` for open. Defaults to `0`, so you can leave it out of a basic insert. |
+| `type` | string | A category tag (for example `civ`). Defaults to `'civ'`, so you can leave it out of a basic insert. |
+
+(`SELECT * FROM jobs` shows all four columns. For a simple job you only need to set `name` and `label`; ESX fills `whitelisted` and `type` with their defaults.)
+
+The `job_grades` table holds one row per **grade** (rank) inside a job. A job with three ranks has three rows here.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | number | Auto-numbered primary key. ESX fills it in for you, so leave it out of your inserts. |
+| `job_name` | string | Which job this grade belongs to. Must match a `name` in the `jobs` table exactly. |
+| `grade` | number | The rank level. Starts at `0` and goes up with no gaps: `0`, `1`, `2`. |
+| `name` | string | The internal grade id, for example `recruit`. Lowercase, no spaces. |
+| `label` | string | The display name of the rank, for example `Recruit`. |
+| `salary` | number | The paycheck amount paid for this grade. |
+| `skin_male` | text | Uniform outfit for male peds, stored as JSON. This column is NOT NULL, so always provide a value; use `{}` if you do not set one. |
+| `skin_female` | text | Uniform outfit for female peds, stored as JSON. This column is NOT NULL, so always provide a value; use `{}` if you do not set one. |
+
+**A job needs at least one row in `jobs` and one row in `job_grades`. A job with no grades is broken.**
+
+### See the jobs you already have
+
+Before adding anything, look at what is there. Open your database client, select your `fivem` database, and run these.
+
+```sql
+SELECT * FROM jobs;
+SELECT * FROM job_grades ORDER BY job_name, grade;
+```
+
+The first query lists every job. The second lists every grade, sorted so each job's ranks appear together. Most fresh ESX installs ship with `unemployed`, `police`, and a few others. Read these rows so you copy the same shape when you add your own.
+
+### Add a new job
+
+You add a job in two steps: one row in `jobs`, then one row per grade in `job_grades`. Here is a full example: a fishing job with three grades.
+
+First, add the job itself.
+
+```sql
+INSERT INTO jobs (name, label) VALUES
+  ('fisher', 'Fisherman');
+```
+
+Then add its grades. **Grades must start at `0` and rise with no gaps.**
+
+```sql
+INSERT INTO job_grades (job_name, grade, name, label, salary, skin_male, skin_female) VALUES
+  ('fisher', 0, 'deckhand', 'Deckhand', 50,  '{}', '{}'),
+  ('fisher', 1, 'fisher',   'Fisher',   75,  '{}', '{}'),
+  ('fisher', 2, 'captain',  'Captain',  125, '{}', '{}');
+```
+
+Notice `job_name` is `'fisher'` in every grade row. It must match the `name` you put in the `jobs` table, character for character. If they do not match, the grades belong to no job and nothing works.
+
+After the inserts, restart so ESX reloads the tables.
+
+```
+restart es_extended
+```
+
+Run that in your server console (or use txAdmin's restart action). ESX reads the `jobs` and `job_grades` tables when it starts, so **changes do not apply until you restart `es_extended`**. Editing the database while the server runs changes nothing on its own.
+
+<ExpectedOutput>
+[ script:es_extended] Loaded job "fisher" with 3 grades
+</ExpectedOutput>
+
+Exact wording varies by ESX version (illustrative). What matters: no SQL error in your database client, and no red error mentioning `fisher` in the server console after restart.
+
+### Edit or remove a job
+
+To change a job, update its rows. To change the Fisher salary, for example:
+
+```sql
+UPDATE job_grades SET salary = 90 WHERE job_name = 'fisher' AND grade = 1;
+```
+
+To add a higher grade later, insert the next number with no gap. The job already has `0`, `1`, `2`, so the next one is `3`.
+
+```sql
+INSERT INTO job_grades (job_name, grade, name, label, salary, skin_male, skin_female) VALUES
+  ('fisher', 3, 'fleet_owner', 'Fleet Owner', 200, '{}', '{}');
+```
+
+To delete a job, remove its grades first, then the job row. Delete grades first because they point at the job.
+
+```sql
+DELETE FROM job_grades WHERE job_name = 'fisher';
+DELETE FROM jobs WHERE name = 'fisher';
+```
+
+Restart `es_extended` after any of these so the server reloads.
+
+### Whitelist a job
+
+Some jobs should not be open to anyone who walks in. Police is the classic example: you want an admin or a boss to hand it out, not let any player self-assign it. The `jobs` table already has the switch for this, the `whitelisted` column.
+
+Set `whitelisted = 1` to make a job whitelist-only. Set it back to `0` to reopen it.
+
+```sql
+UPDATE jobs SET whitelisted = 1 WHERE name = 'police';
+```
+
+Restart `es_extended` so ESX reloads the flag. Now a player only gets that job when an admin or the job's boss assigns it to them, through `/setjob` or the in-game boss menu. There is no self-service route into a whitelisted job. You add the player by assigning the job, exactly as in the next section, the flag just blocks every other path in.
+
+### Assign a job to a player
+
+Once the job exists in the tables and you have restarted, you can put a player in it.
+
+In game, as an admin, use the built-in command. The form is `/setjob [id] [job] [grade]`, where `id` is the player's server id.
+
+```
+/setjob 1 fisher 2
+```
+
+That puts player `1` in the `fisher` job at grade `2`, the Captain. The player keeps this job after they reconnect, because ESX saves it to the database.
+
+In code, do the same from a server script. First get the core object and the player, then call `setJob`. **`getSharedObject` is the modern way to get the ESX core object**, the table that holds every ESX function.
+
+```lua
+local ESX = exports['es_extended']:getSharedObject()
+
+-- somewhere on the server, with a valid player server id in `source`
+local xPlayer = ESX.GetPlayerFromId(source)
+xPlayer.setJob('fisher', 2)
+```
+
+`ESX.GetPlayerFromId(source)` returns the **xPlayer** object, ESX's wrapper around one online player. `xPlayer.setJob(name, grade)` changes that player's job. The first argument is the job `name` from the `jobs` table, the second is the `grade` number from `job_grades`.
+
+Older ESX guides get the core a different way, with an event. The export form above is the current recommendation, but you may still see this:
+
+```lua
+-- older legacy pattern, still works on some servers
+ESX = nil
+TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
+```
+
+To read a player's current job, call `getJob`. It returns a table.
+
+```lua
+local job = xPlayer.getJob()
+-- job.name       -> 'fisher'
+-- job.grade      -> 2
+-- job.label      -> 'Fisherman'
+-- job.grade_name -> 'captain'
+-- job.grade_label, job.grade_salary and more are also available
+```
+
+That is how other scripts check who is police, who is a boss, and so on: they read `xPlayer.getJob().name` and `xPlayer.getJob().grade`.
+
+## Qbox jobs
+
+<Callout variant="fivem" title="Qbox is not old QBCore. The job shape is different.">
+  Qbox is a modern fork of QBCore built on the **ox** resources (`ox_lib`, `ox_inventory`). The jobs file looks similar to QBCore but one thing changed and it trips everyone up. In old QBCore, grade keys are **strings**: `['0']`. In Qbox, grade keys are plain **numbers**: `[0]`. If you copy a QBCore job straight into Qbox with `['0']` keys, grade lookups break. Always use number keys in Qbox.
+</Callout>
+
+### Where jobs live
+
+Every job is defined in one file:
+
+```text
+qbx_core/shared/jobs.lua
+```
+
+That file holds one big Lua table. Each entry in the table is one job. The **key** is the job name, a short lowercase id with no spaces, like `police`. The **value** is a table describing that job: a label, a few flags, and the list of grades.
+
+**The job name (the table key) is the id every other script uses. The label is only the pretty name shown on screen.** A bank script checks the job name `police`, not the label `LSPD`.
+
+### Job structure
+
+Here is the shape of one job, with every field named:
+
+```lua
+['police'] = {
+    label = 'LSPD',          -- pretty name shown in menus and paychecks
+    type = 'leo',            -- OPTIONAL: groups jobs (leo, ems, mechanic, ...)
+    defaultDuty = true,      -- start on duty (true) or off duty (false)
+    offDutyPay = false,      -- still get paid while off duty?
+    grades = {
+        [0] = { name = 'Recruit', payment = 50 },
+        [1] = { name = 'Officer', payment = 75 },
+        [2] = { name = 'Sergeant', payment = 100 },
+        [3] = { name = 'Lieutenant', payment = 125 },
+        [4] = { name = 'Chief', isboss = true, bankAuth = true, payment = 150 },
+    },
+}
+```
+
+#### Job fields
+
+| Field | Required | What it does |
+|-------|----------|--------------|
+| `label` | Yes | The human name shown in menus, paychecks, and HUDs. Can have spaces and capitals. |
+| `type` | No | Tags the job into a category. Other scripts read this to find police (`leo`), EMS (`ems`), or mechanics (`mechanic`). Leave it out for normal civilian jobs. |
+| `defaultDuty` | Yes | `true` means the player is on duty the moment they take the job. `false` means they start off duty. **Duty** is the on or off shift switch that controls pay and job powers. |
+| `offDutyPay` | Yes | `true` keeps paychecks coming while the player is off duty. `false` stops pay until they clock back on. |
+| `grades` | Yes | The table of ranks for this job. See below. |
+
+#### Grade fields
+
+A **grade** is one rank inside the job. The grade key is the rank level as a number.
+
+| Field | Required | What it does |
+|-------|----------|--------------|
+| key `[0]`, `[1]`... | Yes | The rank level, written as a plain number. **Start at `[0]` and count up with no gaps.** |
+| `name` | Yes | The display name of the rank, like `Officer`. |
+| `payment` | Yes | The paycheck amount for that rank. |
+| `isboss` | No | `true` marks this rank as a boss. A boss rank unlocks the boss menu: hire, fire, and manage the job. |
+| `bankAuth` | No | `true` lets this rank touch the job's shared bank account (society funds). Usually set on the same rank as `isboss`. |
+
+<Callout variant="fivem" title="The one rule that breaks Qbox jobs">
+  Grade keys are **numbers** in Qbox: `[0]`, `[1]`, `[2]`. They are not strings, so do **not** write `['0']`. Start at `[0]`, and do not skip a number. A grades table that jumps from `[0]` to `[2]` leaves a hole, and a player at the missing grade has no rank data.
+</Callout>
+
+### Add a new job
+
+<StepGroup>
+  <Step num={1} title="Open the jobs file" outcome="qbx_core/shared/jobs.lua is open in your editor.">
+    Find your Qbox install, open the `qbx_core` resource folder, then open `shared/jobs.lua`.
+
+    ```text
+    resources/[qbx]/qbx_core/shared/jobs.lua
+    ```
+
+    The exact parent folder depends on how you installed Qbox. The file path inside `qbx_core` is always `shared/jobs.lua`.
+  </Step>
+
+  <Step num={2} title="Add your job to the table" outcome="A new fisher job with three grades sits inside the jobs table.">
+    Add a new entry anywhere inside the big jobs table. Here is a fishing job with three ranks. The third rank is the boss.
+
+    ```lua
+    ['fisher'] = {
+        label = 'Fisherman',
+        defaultDuty = true,
+        offDutyPay = false,
+        grades = {
+            [0] = { name = 'Deckhand', payment = 50 },
+            [1] = { name = 'Fisher', payment = 75 },
+            [2] = { name = 'Captain', isboss = true, bankAuth = true, payment = 125 },
+        },
+    },
+    ```
+
+    Notes on this example:
+
+    - The job name is `fisher`. That is the id `/setjob` and other scripts use.
+    - There is no `type` field. A plain civilian job does not need one. Only add `type` if a police, EMS, or mechanic script needs to detect this job.
+    - Grade keys are `[0]`, `[1]`, `[2]`. Numbers, in order, no gaps.
+    - Put a comma after the closing `}` of your job so the next job in the table still parses.
+  </Step>
+
+  <Step num={3} title="Save and restart qbx_core" outcome="The server reloads the jobs table and the fisher job now exists.">
+    Save the file. Then in the server console (or txAdmin live console) restart the core resource:
+
+    ```text
+    restart qbx_core
+    ```
+
+    Jobs are loaded by `qbx_core` itself. Restarting a job script like a fishing job resource will **not** reload the table. You must restart `qbx_core`, or restart the whole server.
+
+    <ExpectedOutput>
+    Stopping resource qbx_core
+    Started resource qbx_core
+    </ExpectedOutput>
+
+    Wording varies by build. What matters: `qbx_core` stops and starts again with no red Lua error pointing at `shared/jobs.lua`. A red error there almost always means a missing comma or a `['0']` string key.
+  </Step>
+
+  <Step num={4} title="Give the job to a player" outcome="A player is now Captain in the fisher job.">
+    In game, as an admin, run the set-job command. The shape is `id`, then `job`, then `grade`:
+
+    ```text
+    /setjob [id] [job] [grade]
+    ```
+
+    Example: put the player whose server id is `1` into the fisher job at grade `2` (Captain):
+
+    ```text
+    /setjob 1 fisher 2
+    ```
+
+    The **id** here is the player's server id, the small number the server assigns when they connect, not their character name. Leave the grade off and it defaults to grade `0`.
+  </Step>
+</StepGroup>
+
+### Set the job from code
+
+You can also assign a job from your own server-side Lua. Get the player object first, then call `SetJob` on it. Qbox **deprecated `GetCoreObject`**, so do not use it. Use the direct export.
+
+```lua
+-- server-side
+local player = exports.qbx_core:GetPlayer(source)
+player.Functions.SetJob('fisher', 2)
+```
+
+`exports.qbx_core:GetPlayer(source)` returns the player object for that server id. The job and grade live on `player.PlayerData.job`. There is also a direct export that does the same thing in one line:
+
+```lua
+-- server-side, same result
+exports.qbx_core:SetJob(source, 'fisher', 2)
+```
+
+**On a Qbox server, reach the framework through `exports.qbx_core`, never through the old `GetCoreObject` call.**
+
+### fxmanifest for a job-aware resource
+
+If you write your own resource that reads or sets jobs, declare the dependencies in its `fxmanifest.lua` so it loads after the core and after `ox_lib`:
+
+```lua
+shared_script '@ox_lib/init.lua'
+
+dependency 'qbx_core'
+dependency 'ox_lib'
+```
+
+`@ox_lib/init.lua` pulls in `ox_lib`, the shared library Qbox uses for things like notifications, commands, and callbacks. The `dependency` lines tell the server to start `qbx_core` and `ox_lib` before your resource.
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "QBCore - Grade lookups break or a rank is missing", fix: "Check the grade keys. They must be strings in quotes like ['0'], not numbers like [0], and they must start at '0' and increase with no gaps. Fix the keys and restart qb-core." },
+    { symptom: "QBCore - A job's settings are ignored", fix: "You likely defined the same job name twice. The second definition silently overwrites the first. Search the file for the job name and keep only one entry." },
+    { symptom: "QBCore - Police, EMS, or mechanic features do not work for a job", fix: "Those scripts often check the type field (leo, ems, mechanic), not the job name. Add the correct type to the job and restart qb-core." },
+    { symptom: "QBCore - Changes do not show up in game", fix: "You edited the file but did not restart qb-core, or you restarted a different script. Restart the qb-core resource itself, or restart the whole server." },
+    { symptom: "QBCore - Lua error on a label with an apostrophe", fix: "Escape the apostrophe with a backslash, like 'Benny\\'s Original Motor Works', or wrap the string in double quotes." },
+    { symptom: "ESX - Job exists but no player can be set to it / it never appears in game", fix: "You added a row to jobs but forgot job_grades. Every job needs at least one grade row. Insert grade 0 for the job, then restart es_extended." },
+    { symptom: "ESX - Grades behave oddly or some ranks are unreachable", fix: "There is a gap in the grade numbers, for example 0, 1, 3 with no 2. Grades must start at 0 and increase with no gaps. Fill in the missing number." },
+    { symptom: "ESX - Grades point at no job", fix: "The job_name in job_grades does not exactly match the name in jobs. Check spelling and case. 'Fisher' is not 'fisher'." },
+    { symptom: "ESX - Changes to the tables do nothing", fix: "You edited the database but did not restart. ESX reads jobs and job_grades only at startup. Run restart es_extended after every change." },
+    { symptom: "ESX - SQL error: a column doesn't have a default value", fix: "You left out a NOT NULL column. Provide skin_male and skin_female as '{}' and always include salary. Match the column list to your table." },
+    { symptom: "ESX - Cannot delete a job", fix: "Delete its job_grades rows first, then the jobs row. The grades reference the job, so remove them before the parent." },
+    { symptom: "ESX - /setjob says the job is invalid", fix: "The job is not loaded. Confirm the row is in the jobs table, then restart es_extended so the server picks it up before you run /setjob." },
+    { symptom: "Qbox - Job exists but grades break, or a player has no rank", fix: "You used string grade keys like ['0']. Qbox uses number keys. Change every key to [0], [1], [2] and restart qbx_core." },
+    { symptom: "Qbox - Lua syntax error in shared/jobs.lua on restart", fix: "Almost always a missing comma after a grade or after the job's closing brace, or an unescaped apostrophe in a label. Add the comma; write Benny\\'s as 'Benny\\'s'." },
+    { symptom: "Qbox - Edited the file but the new job never appears in game", fix: "You restarted the wrong resource. Jobs load in qbx_core. Run restart qbx_core (or restart the whole server). Restarting a job script does nothing." },
+    { symptom: "Qbox - A player jumps to a grade and has blank rank info", fix: "There is a gap in the grades, like [0] then [2]. Fill the missing number. Grades must start at [0] and count up with no holes." },
+    { symptom: "Qbox - Police or EMS features do not work for the new job", fix: "Those scripts detect jobs by type, not name. Add the matching type ('leo' for police, 'ems' for EMS, 'mechanic' for mechanics)." },
+    { symptom: "Qbox - Two jobs with the same name, one overwrites the other", fix: "Job names are table keys and must be unique. The second ['police'] silently replaces the first. Rename one." },
+    { symptom: "Qbox - Tried QBCore.Functions.GetCoreObject() and it errored", fix: "Qbox deprecated GetCoreObject. Use exports.qbx_core:GetPlayer(source) and the qbx_core exports instead." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "QBCore: find every job in qb-core/shared/jobs.lua inside the QBCore.Shared.Jobs table, with grade keys as strings starting at '0' with no gaps.",
+    "QBCore: add a job entry, save, restart the qb-core resource, then assign it with /setjob [id] [jobname] [grade] or Player.Functions.SetJob in code.",
+    "ESX: jobs live in the SQL database, in the jobs and job_grades tables, not in a jobs.lua file - a job needs one jobs row plus one or more job_grades rows.",
+    "ESX: add a job with INSERT statements, grades starting at 0 with no gaps, then restart es_extended and assign with /setjob or xPlayer.setJob(name, grade).",
+    "Qbox: jobs live in qbx_core/shared/jobs.lua as one Lua table keyed by job name, with grade keys as plain NUMBERS [0] - not strings like QBCore.",
+    "Qbox: add a job, restart qbx_core (never a job script), then assign with /setjob or exports.qbx_core:GetPlayer(source).Functions.SetJob; GetCoreObject is deprecated.",
+    "All three: isboss (and, on Qbox, bankAuth) only flags a rank - the boss menu and shared bank still need a management resource or the framework's own society system.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Complete the task for your framework:
+
+  - **QBCore:** Add a `fisher` job to `qb-core/shared/jobs.lua` with three grades: Deckhand at grade `'0'`, Fisher at grade `'1'`, and a boss-level Captain at grade `'2'`. Save, restart `qb-core`, join the server, and run `/setjob 1 fisher 2` to put yourself at Captain.
+  - **ESX:** Add a `taxi` job with two grades: `0` named `driver` (label `Driver`, salary `50`) and `1` named `manager` (label `Manager`, salary `100`). Insert the `jobs` row and both `job_grades` rows, restart `es_extended`, then run `/setjob 1 taxi 1` on yourself. Confirm in code or in a job menu that your `getJob().grade` reads `1`.
+  - **Qbox:** Add a `taxi` job to `qbx_core/shared/jobs.lua` with two grades: `[0]` named `Driver` paying `60`, and `[1]` named `Dispatcher` paying `90` with `isboss = true` and `bankAuth = true`. Restart `qbx_core`, then run `/setjob 1 taxi 1` on yourself and confirm the Dispatcher rank shows in game with a boss menu.
+
+  Whichever you ran, confirm the job label and rank name show up correctly in game.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "QBCore documentation", href: "https://docs.qbcore.org/" },
+    { label: "ESX Legacy documentation", href: "https://documentation.esx-framework.org/" },
+    { label: "ESX Legacy · es_extended on GitHub", href: "https://github.com/esx-framework/esx_core" },
+    { label: "Qbox documentation", href: "https://docs.qbox.re/" },
+    { label: "Qbox · qbx_core server exports (GetPlayer, SetJob)", href: "https://docs.qbox.re/resources/qbx_core/exports/server" },
+    { label: "Qbox · qbx_core shared exports", href: "https://docs.qbox.re/resources/qbx_core/exports/shared" },
+    { label: "ox_lib documentation", href: "https://overextended.dev/ox_lib" },
+    { label: "Cfx.re docs · resource manifest (fxmanifest.lua)", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+  ]}
+/>
+

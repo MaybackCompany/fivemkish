@@ -1,0 +1,326 @@
+<LessonHero
+ crumbs="Step 05"
+ title="Operate your server with txAdmin"
+ meta={[
+ { label: "You'll do", value: "Open every txAdmin panel, learn what each one is for, connect to your own server, use the Live Console to run commands, learn ensure vs restart vs refresh, and read a real server log line by line." },
+ { label: "Time", value: "~30 minutes" },
+ { label: "You need", value: "Step 04 done. txAdmin running on http://localhost:40120 with a green badge, and the FiveM client installed." },
+ { label: "You'll learn", value: "Live Console -> Players panel -> Resources tab -> CFG Editor -> Settings (Game Mode, Privacy) -> in-game txAdmin menu -> connect localhost -> ensure vs restart vs refresh -> reading info / warn / error lines -> where logs live on disk" },
+ ]}
+>
+ txAdmin is the cockpit for your server. It ships **bundled inside FXServer**, so there is nothing extra to install. Five panels do 95% of the work: **Live Console**, **Players**, **Resources**, **CFG Editor**, **Settings**, and the in-game **txAdmin menu** (opened with `/tx` or a key you bind). Recipes are not a persistent panel; you meet them once during first-time setup in the Server Deployer. We'll click through the panels, then join the server yourself and learn the reload commands and console-reading habits every developer memorizes. By the end you are ready for Lua.
+</LessonHero>
+
+<Prereq
+ items={[
+ "txAdmin is open in my browser at http://localhost:40120.",
+ "The top-left badge is green (Server Online).",
+ "I'm logged in with the admin account I created in Step 03.",
+ "I have a free Cfx.re license key from portal.cfx.re in my server.cfg.",
+ "The FiveM client is installed (Step 01), and my server.cfg has no red error lines in the Live Console.",
+ "I can keep VS Code and the txAdmin Live Console open side by side.",
+ ]}
+/>
+
+<Callout variant="fivem" title="What txAdmin actually is, in one minute">
+ txAdmin is a web app that wraps your FXServer process. FXServer is the program that runs the game world. txAdmin starts it, watches it, and restarts it when it crashes. It gives you a dashboard so you never dig through a raw console window. Think of it as the nurse station outside the kitchen. The kitchen (FXServer) does the cooking. txAdmin tells you who is at the table, what is burning, and lets you send orders without walking in. Do one step, read the proof, then move on.
+</Callout>
+
+<Callout variant="fivem" title="These screens match txAdmin v8">
+ The panels and labels described here match txAdmin v8 (mid-2026). Labels move between versions. If a panel is not exactly where we say, check the left sidebar first; the tool is the same, only the wording shifts.
+</Callout>
+
+<Callout variant="fivem" title="Two consoles, two jobs">
+ You will use two different consoles in this lesson. The **server console** is txAdmin's Live Console, or the black window where `FXServer` runs. It prints what the *server* is doing. You read it to debug script crashes. The **client console** is in-game. You open it with `F8`. It prints what your *client* sees, and it is where you type `connect`. The server console is the kitchen. The client console is your own receipt. Two views of the same server.
+</Callout>
+
+## Build it
+
+<StepGroup>
+ <Step num={1} title="Open the dashboard and read the heartbeat" outcome="You can send a command to your running server and read its reply.">
+ Open your browser to the dashboard:
+
+ ```text
+ http://localhost:40120
+ ```
+
+ Confirm the top-left badge is green and says **Server Online**. In the left sidebar, click **Live Console**. You'll see a black terminal scrolling text. Every line FXServer prints, you read here. At the bottom is an input box. Type this and press Enter:
+
+ ```text
+ status
+ ```
+
+ `status` is a command built into FXServer itself. It prints the list of connected players: server ID, primary identifier, name, endpoint, and ping. An **identifier** is a unique tag tied to one player, like their Steam account or their FiveM account. With no players connected the list is empty. That empty reply is still your server answering you live.
+
+ <ExpectedOutput>
+ \# Illustrative - exact columns and spacing vary by build. With no players connected you see no player rows.
+ \# Each connected player prints one line: server ID, primary identifier, name, endpoint, ping.
+ </ExpectedOutput>
+
+ Color codes matter. White is info, yellow is a warning, red is an error. If you see red, copy the line and search it. Most red lines are typos in `server.cfg` or a bad `fxmanifest.lua`. The `fxmanifest.lua` is the small text file at the root of every resource that tells the server what files to load.
+
+ **The Live Console is how you talk to a running server without restarting it.**
+ </Step>
+
+ <Step num={2} title="Find a player in the Players panel" outcome="You can locate any connected player and read their identifiers.">
+ In the left sidebar, click **Players**, then the **Online** tab. It lists everyone connected right now. That includes you, once you join later in this lesson. Click any name to open the **Player Modal**. This is where day-to-day moderation lives:
+
+ ```text
+ Info -> identifiers: fivem:, steam:, discord:, license:
+ History -> past warnings, kicks, bans
+ IDs -> hardware IDs, for ban-evasion checks
+ Actions -> Warn / Kick / Ban / DM, each with a reason field
+ ```
+
+ The **Info** tab is the one you'll use most. When you connect to your own server later, click your own name and copy the `fivem:` value. That value is what you paste into the admin line in `server.cfg`:
+
+ ```text
+ add_principal identifier.fivem:1234567 group.admin
+ ```
+
+ That line is an **ACE** rule. ACE is FiveM's permission system. A **principal** is who the rule applies to (here, a player by identifier). The rule grants that principal the `group.admin` role, which unlocks admin commands. Put it near the end of `server.cfg`, or in a `permissions.cfg` you `exec` (the annotated `server.cfg` lesson shows this). **This is how you make yourself an admin in the game.**
+ </Step>
+
+ <Step num={3} title="Restart resources: the Resources tab and ensure / restart / refresh" outcome="You can flip a single resource without restarting the whole server, from the GUI or the console.">
+ In the left sidebar, click **Resources**. A resource is one folder of script, like a single mod. Each row is one resource. A green dot means running, grey means stopped, red means crashed. Hover a row to reveal **Start**, **Stop**, and **Restart**. The **Refresh List** button at the top re-scans the `resources/` folder for new files you dropped in.
+
+ The core developer loop is simple. Edit a script. Save it. Click **Restart** on that one resource. Alt-tab back into the game. No full server restart needed. You can also do the same three jobs from the Live Console or the FXServer server console. They are server commands; they do not run from a normal player's F8 client console.
+
+ ```text
+ ensure my-resource
+ ```
+
+ `ensure` starts the resource if it is stopped, and restarts it if it is already running. This is the line you put in `server.cfg` for every resource you want running at boot. It is the safe re-bounce.
+
+ ```text
+ restart my-resource
+ ```
+
+ `restart` stops then starts a running resource in one step. It never leaves the resource off in between. Use it after you edit a Lua or JS file. Do not type `stop` then `start` as two separate commands, because that leaves a window where the resource is dead.
+
+ ```text
+ refresh
+ ```
+
+ `refresh` re-scans the `resources/` folder for new sub-folders. It does not start anything on its own. After you drop in a brand-new resource folder, run `refresh` first, then `ensure my-resource`.
+
+ The one distinction that trips up beginners: `ensure` is what you write in `server.cfg` to bring a resource up at boot. `restart` is what you type at runtime to reload it after an edit. Same family, different moment. When in doubt at runtime, `ensure my-resource` also works, because it restarts a resource that is already running.
+
+ Try it on a resource that already ships with your server. `chat` ships with recipe deployments; if you do not have it, pick any running resource from the Resources list and use its name instead:
+
+ ```text
+ restart chat
+ ```
+
+ <ExpectedOutput>
+ Two lifecycle lines appear (exact text and spacing vary by artifact version, illustrative):
+ [ info] Stopping resource chat
+ [ info] Started resource chat
+ </ExpectedOutput>
+
+ **Restarting one resource is fast. Restarting the whole server kicks everyone off, so avoid it unless you must.**
+ </Step>
+
+ <Step num={4} title="Understand recipes (and when to use one)" outcome="You know what a recipe is and why you almost never run a second one.">
+ Recipes are not a standing panel in the sidebar. You meet them once, during first-time setup, inside the **Server Deployer** (the wizard you ran in Step 03). A **recipe** is a setup file. It tells txAdmin to download a list of resources, drop them in `resources/`, and add the matching `ensure` lines to `server.cfg`. An `ensure` line is the command that loads a resource when the server boots. One recipe click builds a working server preset.
+
+ The Deployer's built-in recipe list is **CFX Default**, **QBCore Framework**, and **ESX Legacy**. Qbox is a maintained recipe too, but it is not in the built-in list; you deploy it via its remote recipe URL as an advanced step. Qbox is an ox-based QBCore fork you can move to later. Choose based on the framework docs and the requirements of the scripts you plan to install.
+
+ **Recipes are one-time scaffolds.** Use one to create a *new* server, never to update an existing one. Running a second recipe on a working server overwrites your `server.cfg` and you lose your customizations.
+ </Step>
+
+ <Step num={5} title="Edit server.cfg from the browser with the CFG Editor" outcome="You can edit server.cfg in-browser, with highlighting and a save button.">
+ In the left sidebar, click **CFG Editor** (it is its own page, not a tab inside Settings). Your full `server.cfg` opens in a Monaco editor. That is the same editor engine VS Code uses. Scroll to your admin line and confirm your resources are ensured:
+
+ ```text
+ ensure chat
+ ensure my_first_resource
+ ```
+
+ Edit, then click **Save**. If a change needs a full restart, txAdmin tells you, and you click the **Server Restart** button at the top-right. This editor is the cleanest way to edit a server that runs on a remote box. No SSH, no FileZilla, just a password-protected web tab. SSH is a secure remote-login tool; FileZilla is a file-transfer app. You skip both with the CFG Editor.
+
+ <ExpectedOutput>
+ \# Illustrative. A save confirmation appears; txAdmin tells you if a restart is needed (exact wording varies by build/version).
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={6} title="Set Privacy to Hidden, then open the in-game txAdmin menu" outcome="You hide your dev server from the public list and know all three ways to open the txAdmin menu in-game.">
+ Still in **Settings**, open the **Game Mode & Privacy** area. While you're learning, set **Server Privacy** to **Hidden**. A hidden server is not listed in the FiveM server browser. Players reach it only through **Direct Connect**. Flip to **Public** when you're ready to advertise. The **Game Mode** label (Roleplay, Drift, Sandbox) is the tag shown next to your server in the browser. Click **Save**.
+
+ Now the in-game menu. Once you connect later in this lesson, you can open the txAdmin menu three ways.
+
+ First way: type `/tx` or `/txadmin` in the chat box.
+
+ Second way: press **F8** to open the in-game client console (a black bar that drops down from the top of the screen), then type `tx` and press Enter. In the F8 console you type commands with no leading slash, so `tx` here is the same registered command as `/tx` typed in chat.
+
+ Third way: bind a key. In the FiveM client open **Settings > Key Bindings > FiveM** and set **(txAdmin) Menu: Open Main Page** to any key you like. The menu has **no default key**, so it stays command-only until you bind one.
+
+ The menu gives you teleport, a vehicle spawner, weather and time, and player actions. It is enabled by default.
+
+ One catch on access. The menu is gated by txAdmin's own account system, **not** by the ACE `group.admin` rule from Step 2. Only a txAdmin admin account with its **Discord or Cfx.re identifier linked** can open it. You link that in the **Admin Manager** (its own sidebar page). If neither identifier is attached to your account, the menu will not open. The `add_principal` ACE line controls console and chat-command permissions. The in-game menu is a separate gate. Both can apply to you at once.
+
+ <ExpectedOutput>
+ The txAdmin admin menu opens on screen (identical whether you used /tx, F8 then tx, or your assigned keybind).
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={7} title="Connect to your own server" outcome="You spawn in-game on your own localhost server.">
+ Your server is already running through txAdmin. Now join it from the game client.
+
+ 1. Open the FiveM client.
+ 2. Top tab, click **Play**.
+ 3. Right side, click **Direct Connect**.
+ 4. Type the address below in the bar, then click **Connect**.
+
+ ```text
+ localhost
+ ```
+
+ The first connect downloads any resources your server added, so the loading screen takes a moment. `localhost` means "this same computer". You run the server and the client on one PC, so the client looks for the server right here. Real players join later with your public IP or a Cfx.re join code.
+
+ **Your Cfx.re license key in `server.cfg` is a secret.** Never paste it in chat, never screenshot it, never commit it to Git. Exposing your public IP or opening the game port (default 30120) lets strangers try to connect, so only do that behind a firewall once you understand it.
+
+ <ExpectedOutput>
+ Loading screen progresses, then you spawn in-game on the default map.
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={8} title="Read the server console one line at a time" outcome="You can label any console line as info, warn, or error.">
+ Open txAdmin, then Live Console. The sample lines below are illustrative. Your real lines will name your own resources and players. Read them top to bottom:
+
+ ```text
+ [ info] Console: Resource scoreboard started.
+ [ info] Player [Kishi] connected from 127.0.0.1.
+ [ warn] CFX: dependency 'es_extended' not found, scoreboard may misbehave
+ [ error] SCRIPT ERROR: @scoreboard/cl_score.lua:42: attempt to index a nil value (global 'PlayerData')
+ stack traceback:
+ @scoreboard/cl_score.lua:42: in function <@scoreboard/cl_score.lua:40>
+ ```
+
+ How to read them:
+
+ - `info` (white) is FYI. A resource started, a player joined, nothing is wrong.
+ - `warn` (yellow) means "you should know". The server still runs, but something is off, like a missing dependency or a deprecated API.
+ - `error` (red) means something broke. It almost always names the file and the line number. Open that file, read that line, fix it.
+ - `stack traceback` is the call chain. The top line is where it actually broke. The lines under it are who called it.
+
+ **Triage rule: red before yellow before white.** One error often cascades into many warnings, so fix the topmost red line first and the warnings frequently disappear with it.
+
+ **Loop-closing cross-check:** now that you have joined, confirm you show up in two places at once. Open the txAdmin **Players** panel and find your name there, then run `status` in the Live Console and find the same name in its output. Two views, one you.
+
+ <ExpectedOutput>
+ You can point at each line above and say which is info, warn, or error.
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={9} title="Find the logs on disk" outcome="You know where to look when the Live Console cannot show you something.">
+ The Live Console only keeps the most recent output. Older history is written to disk by txAdmin under `txData/<profile>/`. The `<profile>` part is the name of your txAdmin data profile, which is `default` unless the server owner set a custom one. The log folders are:
+
+ ```text
+ txData/<profile>/logs/fxserver/   full FXServer console rolling log
+ txData/<profile>/logs/admin/      admin actions: kick, ban, restarts
+ txData/<profile>/logs/server/     server-side script and event logs
+ ```
+
+ If you started txAdmin with a different profile or moved your data folder, the path shifts. The reliable move is to search for it. On Windows, run this in PowerShell from your server folder:
+
+ ```text
+ Get-ChildItem -Recurse -Directory -Filter logs -Path .\txData
+ ```
+
+ If you would rather not use a terminal, open `txData` in File Explorer and drill into your profile folder, then `logs`.
+
+ On macOS or Linux:
+
+ ```bash
+ find . -type d -path "*txData*/logs*"
+ ```
+
+ <ExpectedOutput>
+ The search prints the logs folder under txData/&lt;profile&gt;/logs.
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={10} title="Run the edit, restart, observe loop" outcome="You complete the loop you will repeat thousands of times.">
+ Every script change from now on follows the same three beats. Practice it once on a resource you own: `qu_dep_provider` from Step 04.
+
+ 1. **Edit** any `.lua` file inside `qu_dep_provider` in VS Code and save with `Ctrl`+`S`. Do not edit the bundled `chat` resource for this exercise; it belongs to the server base and you should leave it alone.
+ 2. **Restart** the resource. Two ways:
+
+ ```text
+ restart qu_dep_provider
+ ```
+
+ Or in txAdmin, open the Resources tab and click **Restart** on the row.
+
+ 3. **Observe**. Watch the Live Console for the lifecycle lines, then trigger the feature you changed to confirm it works. If you only want to practise the command safely, restart `qu_dep_provider` without editing it.
+
+ **Recover from a bad edit:** if a red `error` line appears after you restart, your last edit broke something. Undo it in VS Code with `Ctrl`+`Z`, save again with `Ctrl`+`S`, and run `restart my-resource` once more. The error should clear.
+
+ Keep VS Code on the left half of your screen and the Live Console on the right half. You edit on the left, save, and watch the right side react with no alt-tab.
+
+ <ExpectedOutput>
+ \# Illustrative. Exact text and spacing vary by artifact build.
+ [ info] Stopping resource qu_dep_provider
+ [ info] Started resource qu_dep_provider
+ </ExpectedOutput>
+ </Step>
+</StepGroup>
+
+## If something went wrong
+
+<FailureList
+ items={[
+ { symptom: "Browser shows ERR_CONNECTION_REFUSED at localhost:40120", fix: "FXServer is not running. Re-launch it (FXServer.exe), watch its console for crash lines, then reload the page." },
+ { symptom: "Can't log into txAdmin (forgot the username or password)", fix: "Delete txData/admins.json (it lives at the root of txData, not inside a profile folder) and restart FXServer. txAdmin then asks you to create a new admin account." },
+ { symptom: "The Live Console input box is greyed out", fix: "Your txAdmin account lacks command rights. Log in as the master admin you created in Step 03, or promote your account in the Admin Manager page." },
+ { symptom: "status replies with a red License key error", fix: "Add a free license key from portal.cfx.re to server.cfg as sv_licenseKey \"cfxk_...\", then restart. The key is required even for a local test server." },
+ { symptom: "'Server Offline' even though FXServer.exe is running", fix: "The server crashed but the process did not exit. Read the Live Console for red error lines, fix the error, then restart." },
+ { symptom: "Players panel is empty but I'm in the server", fix: "Refresh the page. The panel polls every few seconds and the first load can miss your join." },
+ { symptom: "Resources tab shows nothing", fix: "No resources are present. Confirm your resources folder exists and has subfolders, and that server.cfg has ensure lines." },
+ { symptom: "CFG Editor changes don't save", fix: "You did not click Save, or the server rejected the change. Click the Save button. If it fails, the Live Console says why." },
+ { symptom: "Live Console is blank", fix: "The buffer was cleared or the server just started. Wait for new messages or restart the server. Old messages live in txData/<profile>/logs/." },
+ { symptom: "Typing /tx does nothing in-game", fix: "Two common causes. (1) The menu is disabled: it is on by default, and changing that setting needs a server restart. (2) Your account is not linked: you need a txAdmin admin account with your Discord or Cfx.re identifier attached in the Admin Manager page. If you see a red authentication message and you ARE registered, type /txAdmin-reauth in chat to retry." },
+ { symptom: "connect localhost does nothing and stays on the F8 screen", fix: "The server is not running, or the client cannot reach it. Check txAdmin shows a green Server Online badge. If it does not, start FXServer.exe and wait for the badge." },
+ { symptom: "Connection failed: timed out", fix: "Either a firewall is blocking it, or the server is on a different port. Allow FXServer.exe and FiveM.exe through Windows Firewall and confirm port 30120 is open. If it still times out, check the Live Console for the UDP listener port and connect with localhost:PORT instead of plain localhost." },
+ { symptom: "F8 does not open the console", fix: "Your keyboard layout may map F8 elsewhere, or another app grabbed it. In FiveM go to Settings -> Key Bindings, search \"console\", and re-bind it. Close other programs that use F8, like OBS or the Discord overlay." },
+ { symptom: "could not find resource", fix: "Folder name typo, or you skipped refresh after dropping in a new folder. Confirm resources/my-resource/fxmanifest.lua exists, then run refresh first and ensure my-resource. Resource-name case matters on a Linux host and Windows is forgiving, so treat names as case-sensitive everywhere; a later move to a Linux VPS then will not break." },
+ { symptom: "I edited the file but the server still runs old code", fix: "Saving does not reload anything. Confirm the file actually saved (no dot on the VS Code tab), confirm you restarted the right resource name, then run restart my-resource so FXServer drops the cached version and reconnect." },
+ { symptom: "FXServer window vanished or the server crashed", fix: "Open the newest log under txData/&lt;profile&gt;/logs/fxserver; the bottom of the file shows the crash. Comment out suspect ensure lines in server.cfg, restart, and isolate the bad resource." },
+ ]}
+/>
+
+## What you can do now
+
+<Recap
+ items={[
+ "Open txAdmin at http://localhost:40120 and confirm the green Server Online badge.",
+ "Send live commands from the Live Console; status is your is-it-alive check.",
+ "Find any player's fivem: identifier in the Players panel and paste it into add_principal.",
+ "Pick ensure for server.cfg, restart for a hot reload after editing (from the Live Console or the Resources tab), and refresh for a brand-new folder.",
+ "Edit server.cfg in the CFG Editor and set Privacy to Hidden while you develop.",
+ "Open the in-game txAdmin menu three ways: /tx in chat, tx in the F8 console, or a bound key.",
+ "Direct-connect to your own server with localhost from the FiveM client.",
+ "Label every console line as info, warn, or error and fix the topmost red line first.",
+ "Find persistent logs under txData/&lt;profile&gt;/logs, and search for them if the path moved.",
+ "Run the edit -> restart -> observe loop that every later lesson assumes.",
+ ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+ Run the full loop end to end. In txAdmin: run `status` in the Live Console and read the reply, then set **Privacy** to **Hidden** in Settings and Save. Direct-connect to `localhost` from the FiveM client. Once in-game, open `F8` and run `tx` to confirm the menu opens. Switch back to the **txAdmin Live Console**, run `restart chat`, and find the `Started resource chat` line. Write down which console (Live Console or F8) accepted each command, and the exact `status` output you saw.
+</Exercise>
+
+<Refs
+ items={[
+ { label: "CFX docs · Setting up a server using txAdmin", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-server-txadmin/" },
+ { label: "CFX docs · server commands (start, stop, restart, ensure, refresh)", href: "https://docs.fivem.net/docs/server-manual/server-commands/" },
+ { label: "CFX Portal · get your free license key", href: "https://portal.cfx.re/" },
+ { label: "txAdmin · official GitHub repo and changelog", href: "https://github.com/citizenfx/txAdmin" },
+ { label: "Qbox framework docs", href: "https://docs.qbox.re/" },
+ { label: "CFX docs · Lua scripting runtime (next track)", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/" },
+ ]}
+/>
+

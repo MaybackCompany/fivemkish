@@ -1,0 +1,268 @@
+<LessonHero
+  title="Latent events: TriggerLatentServerEvent &amp; TriggerLatentClientEvent"
+  meta={[
+    { label: "You'll learn", value: "When to swap TriggerServerEvent for TriggerLatentServerEvent, what the bps parameter actually does, how to size it, and why broadcasting latent events to all players is a trap" },
+    { label: "Time", value: "~14 minutes" },
+    { label: "Prereqs", value: <><a href="/lessons/trigger-server-client-event">TriggerServerEvent / TriggerClientEvent</a></> },
+    { label: "Outcome", value: "You know the rule of thumb (small = regular, big = latent), you can size bps for any payload, and you can send latent events in both directions safely" },
+  ]}
+>
+  Big data should trickle, not slam. A regular `TriggerServerEvent` hands the whole payload (the data you are sending) to the network in one shot. For small messages that is fine. For big tables, image buffers, or character export blobs, that single burst can clog a player's connection long enough to time them out. A latent event sends the exact same data, but metered at a speed you set, in bytes per second, so the connection keeps breathing while the data flows across.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a round trip as a working FiveM resource named `qu_latent_events`. The client streams a large payload up with `TriggerLatentServerEvent`, the server measures it and streams an acknowledgement back down with `TriggerLatentClientEvent`. You see both natives, both directions, and the bps parameter that controls them. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_latent_events
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_latent_events/
+  fxmanifest.lua
+  server.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+server_script 'server.lua'
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="Both latent natives now run, one per direction.">
+    Open `server.lua` and paste this:
+
+    ```lua
+RegisterNetEvent('qu_latent_events:upload', function(payload)
+    -- `source` is the server id of the player who triggered this event.
+    -- It is only valid right here, so copy it into a local before anything else.
+    local src = source
+
+    -- SECURITY: any connected client can fire this event with any data,
+    -- not just the /latenttest command. Validate before you trust it.
+    if type(payload) ~= 'string' then return end          -- reject non-string input
+    local size = #payload
+    if size > 6 * 1024 * 1024 then return end              -- cap the size you accept
+
+    print('[qu_latent_events] server received ' .. size .. ' bytes from player ' .. src)
+
+    -- Acknowledge back down to the client, also as a latent stream.
+    TriggerLatentClientEvent('qu_latent_events:ack', src, 25000, size)
+end)
+    ```
+
+    Open `client.lua` and paste this:
+
+    ```lua
+RegisterCommand('latenttest', function()
+    local payload = string.rep('A', 20000) -- 20,000 bytes of filler
+
+    -- 25000 = stream this payload at 25,000 bytes per second.
+    TriggerLatentServerEvent('qu_latent_events:upload', 25000, payload)
+    print('[qu_latent_events] upload started (' .. #payload .. ' bytes at 25000 bps)')
+end, false)
+
+RegisterNetEvent('qu_latent_events:ack', function(size)
+    print('[qu_latent_events] client got ack: server saw ' .. size .. ' bytes')
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct consoles.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_latent_events
+    ```
+
+    The `ensure` line makes the server start this resource every time it boots, but it only takes effect on the next boot. To load it now without rebooting, run this in your server console (the txAdmin Live Console, or the FXServer console window if you start the server directly):
+
+    ```text
+    restart qu_latent_events
+    ```
+
+    Join the server, then open the chat box with T and run:
+
+    ```text
+    /latenttest
+    ```
+
+    <ExpectedOutput>
+      F8 (client): [qu_latent_events] upload started (20000 bytes at 25000 bps)
+Server (txAdmin): [qu_latent_events] server received 20000 bytes from player 1
+F8 (client): [qu_latent_events] client got ack: server saw 20000 bytes
+    </ExpectedOutput>
+
+    The client line prints first. About one second later (20,000 bytes at 25,000 bps), the server line lands in txAdmin Live Console. The ack then streams back down and the second F8 line appears. Three lines, two consoles, one full round trip.
+  </Step>
+</StepGroup>
+
+## How it works
+
+The proof worked, but the point of this lesson is one number: `25000`. Everything else is plumbing you have seen before. So we take it apart in the order the data actually travels: out of the client, across the wire, into the server, and back.
+
+### Why a regular event can time a player out
+
+A regular event is one fat envelope that blocks the mailbox until it is delivered. When you call `TriggerServerEvent('x', bigTable)`, FiveM packs the whole payload and pushes it onto the player's network channel (their single delivery lane to the server) as one unit. That lane will not carry anything else until the unit lands. For a 200-byte table you never notice. For a multi-megabyte blob, that one event hogs the lane, every other packet for that player queues up behind it, and on a slow or lossy connection the client can stall past its timeout window and get dropped. The player did nothing wrong. Your event ate their connection.
+
+Latent events fix this by chunking: they cut the data into small pieces. Instead of one big push, FiveM breaks the payload into pieces and feeds them onto the channel at a rate you choose, leaving gaps for everything else. The payload still arrives whole, in order, and triggers the same handler. It just arrives as a polite trickle instead of a flood.
+
+### The bps argument, the one number that matters
+
+Compare the two calls. A regular event takes the name and the data:
+
+```lua
+TriggerServerEvent('qu_latent_events:upload', payload)
+```
+
+The latent version inserts one extra argument between them:
+
+```lua
+TriggerLatentServerEvent('qu_latent_events:upload', 25000, payload)
+```
+
+That `25000` is the **bytes-per-second stream rate**, and it is just a speed limit. Not a size, not a timeout, not a chunk count. It tells FiveM: never push this payload onto the channel faster than 25,000 bytes every second. The data is metered out at that ceiling until it is all delivered.
+
+Every latent native takes the rate in the same slot, right after the target arguments:
+
+- `TriggerLatentServerEvent(eventName, bps, ...)` - client to server.
+- `TriggerLatentClientEvent(eventName, target, bps, ...)` - server to client, where `target` is the player server id.
+
+In our code the client streams up at `25000` and the server streams the ack back down at `25000`. Same number, same meaning, opposite directions.
+
+### How to size bps for a payload
+
+Sizing the rate is just one division. Transfer time is payload size divided by rate:
+
+```text
+transfer time (seconds) = payload size (bytes) / bps
+```
+
+Our 20,000-byte payload at 25,000 bps takes 20000 / 25000 = 0.8 seconds. That is why the server line lands about a second after the client line, not instantly.
+
+Now you can reason about real numbers. A 5 MB character export (roughly 5,000,000 bytes) at 25,000 bps would take 200 seconds. That is almost certainly too slow, so you raise the rate. At 500,000 bps the same export finishes in 10 seconds. The trade is simple: a higher rate finishes faster but uses more of the channel, which is the exact congestion you were trying to avoid. A lower rate is gentler but slower. Pick the largest rate that still leaves headroom for normal gameplay traffic, and bias lower when the payload is huge or the players are far away.
+
+There is one ceiling, though. Do not crank the rate sky-high to "just send it fast." Set bps to roughly 10,000,000 or above and FiveM stops metering and tries to shove the whole payload at once, which brings back the exact stall you used latent events to dodge. Stay well under that. And if you ever pass 0 or -1 as the rate, FiveM falls back to its default of 25,000. There is no single correct value. The number depends on your payload size and how much delay your feature can tolerate.
+
+<Checkpoint question="A teammate sets bps to 20000 and expects a 20,000-byte payload to arrive instantly. Why does it take a full second, and what single change makes it arrive in a tenth of a second?">
+  The bps argument is a speed limit, not a size, so a 20,000-byte payload at 20,000 bps is metered out over 20000 / 20000 = 1 second by design. The data is correct, it is just deliberately slow. To finish in roughly a tenth of a second, raise the rate to 200000 bps (20000 / 200000 = 0.1 seconds). Nothing else changes. The payload is identical and the handler is identical. The only knob is the rate, and a higher rate trades channel headroom for speed.
+</Checkpoint>
+
+### The broadcast trap
+
+This is the gotcha that bites people in production. With a regular client event you broadcast to everyone by passing `-1` as the target:
+
+```lua
+TriggerClientEvent('announcement', -1, 'Server restarting')
+```
+
+`TriggerLatentClientEvent` accepts `-1` too, and it looks harmless:
+
+```lua
+-- Dangerous on a full server with a big payload
+TriggerLatentClientEvent('qu_latent_events:ack', -1, 25000, hugePayload)
+```
+
+Here is the deal: bps is per player, not shared. A latent broadcast does not split one 25,000 bps stream across the server. It opens a separate stream to every connected player, each at the full rate you named. On a 64-slot server that is 64 streams at 25,000 bps, which is 1.6 MB per second leaving your server's uplink the moment you fire it. Send a large payload to `-1` and you can saturate the very channel latent events exist to protect, hitting every player at once.
+
+The rule: latent broadcasts are for one target, or a small known list of targets. If you genuinely must push a big payload to everyone, stream it to one player at a time in a loop with a delay between sends, or rethink whether every player actually needs the data. Most of the time they do not. That is why our ack streams back to a single `src`, never to `-1`.
+
+### When you reach for this pattern
+
+Go latent the moment a payload is big enough that one burst could stall a connection. Three honest cases:
+
+- **Character or inventory exports.** A full character blob with appearance, inventory, and metadata can be hundreds of kilobytes. Stream it instead of bursting it.
+- **Image or buffer uploads from NUI.** Screenshots, signatures, or generated images are large binary strings. Latent keeps the upload from freezing the player mid-send.
+- **Server-to-client data sync on join.** Pushing a large config or world-state table to a freshly connected player is exactly when their connection is most fragile. Latent gives it time to land.
+
+For everything small, a chat line, a notification, a single number, stay with the regular `TriggerServerEvent` and `TriggerClientEvent`. The rule of thumb holds: small is regular, big is latent.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Resource qu_latent_events does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name." },
+    { symptom: "The /latenttest command does nothing in chat", fix: "The command is registered on the client, so it must be run from the chat box (press T) after you join the server, not from the txAdmin console. Confirm client.lua is listed in fxmanifest.lua and run restart qu_latent_events." },
+    { symptom: "Client prints upload started but no server line ever appears", fix: "The server is not receiving the event. Confirm the event name matches exactly on both sides (qu_latent_events:upload) and that server.lua loaded without a manifest error." },
+    { symptom: "Server line appears but no ack reaches the client", fix: "The ack is sent to src, so source must be captured at the top of the handler. Make sure you wrote local src = source before any Wait or other call, since source is only valid synchronously inside the handler." },
+    { symptom: "Sending the payload lags or drops other players", fix: "Your bps is too high for your uplink, or you broadcast a large latent payload to -1. Lower the rate, or send to one target at a time instead of every player at once." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain why a regular TriggerServerEvent can time a player out on a large payload, and how latent events avoid it by metering the stream.",
+    "Read the bps argument as a bytes-per-second speed limit, not a size or a timeout, and find it in the right slot of both latent natives.",
+    "Size bps for any payload using transfer time = payload size / bps, and reason about the speed-versus-headroom trade.",
+    "Send latent events in both directions: TriggerLatentServerEvent up, TriggerLatentClientEvent down.",
+    "Avoid the broadcast trap by never streaming a large latent payload to -1, since that opens one full-rate stream per player.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Make the bps cost visible. Right now you cannot feel the difference between a fast rate and a slow one because the payload is tiny. Time a real transfer.
+
+  Capture the start time on the client, then have the server stamp arrival and the ack carry the duration back:
+
+  ```lua
+  -- client.lua
+  local uploadStartedAt = 0
+
+  RegisterCommand('latenttest', function()
+      local payload = string.rep('A', 500000) -- 500 KB now, not 20 KB
+      uploadStartedAt = GetGameTimer()
+      TriggerLatentServerEvent('qu_latent_events:upload', 25000, payload)
+      print('[qu_latent_events] upload started (' .. #payload .. ' bytes at 25000 bps)')
+  end, false)
+
+  RegisterNetEvent('qu_latent_events:ack', function(size)
+      local elapsed = GetGameTimer() - uploadStartedAt
+      print('[qu_latent_events] round trip for ' .. size .. ' bytes took ' .. elapsed .. ' ms')
+  end)
+  ```
+
+  Run `/latenttest` and read the elapsed time. A 500 KB upload at 25,000 bps should take roughly 20 seconds up, plus the ack stream back down. Now change only the bps number on the `TriggerLatentServerEvent` line to `250000` and run it again. The same payload should land in roughly a tenth of the time. You just measured the one parameter this lesson is about, instead of trusting the math on paper. Then ask yourself: at which rate did other gameplay traffic start to feel choppy? That is your real ceiling.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "TriggerLatentClientEvent reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/TriggerLatentClientEvent/" },
+    { label: "TriggerLatentServerEvent reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/TriggerLatentServerEvent/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

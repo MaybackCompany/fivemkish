@@ -1,0 +1,12 @@
+/*
+ * .dark-canvas — in dark mode, makes the host element's own background
+ * transparent so the SITEWIDE body banner backdrop (globals.css `body`
+ * background-image) shows through. The old per-scope ::before backdrop was
+ * removed: the body background is now the single source of the dark canvas,
+ * so there's no double-veil / duplicate banner layered over it.
+ * Light mode is untouched (the host keeps its flat surface).
+ */
+:where(html.dark, html[data-theme="dark"], .dark, [data-theme="dark"]) .dark-canvas {
+  background: transparent;
+}
+

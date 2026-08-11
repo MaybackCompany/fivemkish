@@ -1,6 +1,3 @@
-Exit code: 0
-Wall time: 0.3 seconds
-Output:
 # FiveM Kish
 
 FiveM Kish is the public source repository for the FiveMCoach web application: marketing pages, authentication, classroom content, memberships, services, billing integrations, and administrative tools.

@@ -1,0 +1,1380 @@
+[
+  {
+    "route": "/cheatsheets",
+    "title": "Quasar Academy · Cheatsheets, starter references",
+    "description": "One-page starter references for Lua, FiveM resources, events, callbacks, ox_lib, ox_target, parameterized SQL, entity cleanup, and the debug checklist. Each card links to the lesson where the concept lives.",
+    "sourcePath": "cheatsheets/index.html",
+    "toc": []
+  },
+  {
+    "route": "/cheatsheets/entity-cleanup",
+    "title": "Entity cleanup cheatsheet · spawn, register, delete on stop · Quasar Academy",
+    "description": "One-page reference for entity lifecycle in FiveM: spawn-register-delete pattern, the registry table, DeleteEntity vs SetEntityAsNoLongerNeeded, networked vs local, the onResourceStop sweep, and the leaks that survive a restart.",
+    "sourcePath": "cheatsheets/entity-cleanup/index.html",
+    "toc": [
+      {
+        "href": "#cycle",
+        "label": "Lifecycle picture"
+      },
+      {
+        "href": "#pattern",
+        "label": "Spawn-register-delete"
+      },
+      {
+        "href": "#cleanup",
+        "label": "Cleanup on stop"
+      },
+      {
+        "href": "#delete-vs-noLonger",
+        "label": "Delete vs NoLongerNeeded"
+      },
+      {
+        "href": "#networked",
+        "label": "Networked vs local"
+      },
+      {
+        "href": "#server-side",
+        "label": "Server-side deletion"
+      },
+      {
+        "href": "#blips",
+        "label": "Blips, zones, keys"
+      },
+      {
+        "href": "#loops",
+        "label": "Loops and threads"
+      },
+      {
+        "href": "#checklist",
+        "label": "Cleanup checklist"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/events",
+    "title": "Events cheatsheet · TriggerEvent, server, client, net wrappers · Quasar Academy",
+    "description": "One-page reference for FiveM events: TriggerEvent, TriggerServerEvent, TriggerClientEvent, RegisterNetEvent, AddEventHandler, and the secured ox_lib net wrappers.",
+    "sourcePath": "cheatsheets/events/index.html",
+    "toc": [
+      {
+        "href": "#flow",
+        "label": "Flow at a glance"
+      },
+      {
+        "href": "#four-verbs",
+        "label": "The four verbs"
+      },
+      {
+        "href": "#local",
+        "label": "Same-side"
+      },
+      {
+        "href": "#client-to-server",
+        "label": "Client to server"
+      },
+      {
+        "href": "#server-to-client",
+        "label": "Server to client"
+      },
+      {
+        "href": "#register",
+        "label": "Register vs Add"
+      },
+      {
+        "href": "#naming",
+        "label": "Naming"
+      },
+      {
+        "href": "#ox-secure",
+        "label": "ox_lib wrappers"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/lua-syntax",
+    "title": "Lua syntax cheatsheet · variables, strings, operators, scope · Quasar Academy",
+    "description": "One-page Lua syntax reference for FiveM scripting: local declarations, types, string concatenation with .., comparison and logical operators, scope rules, and the differences between Lua and JavaScript or Python.",
+    "sourcePath": "cheatsheets/lua-syntax/index.html",
+    "toc": [
+      {
+        "href": "#declarations",
+        "label": "Declarations"
+      },
+      {
+        "href": "#types",
+        "label": "Types"
+      },
+      {
+        "href": "#strings",
+        "label": "Strings"
+      },
+      {
+        "href": "#operators",
+        "label": "Operators"
+      },
+      {
+        "href": "#truthy",
+        "label": "Truthy and falsy"
+      },
+      {
+        "href": "#scope",
+        "label": "Scope"
+      },
+      {
+        "href": "#differences",
+        "label": "Lua vs JS or Python"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/ox-lib-ui",
+    "title": "ox_lib UI cheatsheet · notify, dialog, context, input, progress · Quasar Academy",
+    "description": "One-page reference for ox_lib UI primitives: lib.notify, lib.alertDialog, lib.registerContext, lib.inputDialog, and lib.progressBar. Copy-safe shapes for each.",
+    "sourcePath": "cheatsheets/ox-lib-ui/index.html",
+    "toc": [
+      {
+        "href": "#notify",
+        "label": "Notifications"
+      },
+      {
+        "href": "#alert",
+        "label": "Alert dialog"
+      },
+      {
+        "href": "#input",
+        "label": "Input dialog"
+      },
+      {
+        "href": "#context",
+        "label": "Context menu"
+      },
+      {
+        "href": "#progress",
+        "label": "Progress bar"
+      },
+      {
+        "href": "#when-which",
+        "label": "When to use which"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/ox-target",
+    "title": "ox_target cheatsheet · zone, entity, model, bone, cleanup · Quasar Academy",
+    "description": "One-page reference for ox_target in FiveM: addBoxZone, addEntity, addModel, addBone, options shape, icon names, canInteract guards, and the cleanup path on resource stop.",
+    "sourcePath": "cheatsheets/ox-target/index.html",
+    "toc": [
+      {
+        "href": "#options",
+        "label": "Options shape"
+      },
+      {
+        "href": "#zone",
+        "label": "Box zone"
+      },
+      {
+        "href": "#entity",
+        "label": "Entity"
+      },
+      {
+        "href": "#model",
+        "label": "Model"
+      },
+      {
+        "href": "#bone",
+        "label": "Bone"
+      },
+      {
+        "href": "#when-which",
+        "label": "When to use which"
+      },
+      {
+        "href": "#cleanup",
+        "label": "Cleanup"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/oxmysql",
+    "title": "oxmysql cheatsheet · parameterized queries, insert, select, update · Quasar Academy",
+    "description": "One-page reference for oxmysql in FiveM: insert, select one, select many, update, and delete. Always with question-mark placeholders, never with string concatenation.",
+    "sourcePath": "cheatsheets/oxmysql/index.html",
+    "toc": [
+      {
+        "href": "#setup",
+        "label": "Setup"
+      },
+      {
+        "href": "#insert",
+        "label": "Insert"
+      },
+      {
+        "href": "#select-one",
+        "label": "Select one"
+      },
+      {
+        "href": "#select-many",
+        "label": "Select many"
+      },
+      {
+        "href": "#update",
+        "label": "Update"
+      },
+      {
+        "href": "#delete",
+        "label": "Delete"
+      },
+      {
+        "href": "#injection",
+        "label": "Why parameterized"
+      },
+      {
+        "href": "#patterns",
+        "label": "Useful patterns"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/resource-skeleton",
+    "title": "Resource skeleton cheatsheet · fxmanifest, client, server · Quasar Academy",
+    "description": "One-page reference for the minimum FiveM resource layout: fxmanifest.lua fields, folder structure, client_scripts vs server_scripts vs shared_scripts, and the rule for what must never live on the client.",
+    "sourcePath": "cheatsheets/resource-skeleton/index.html",
+    "toc": [
+      {
+        "href": "#layout",
+        "label": "Folder layout"
+      },
+      {
+        "href": "#fxmanifest",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#three-sides",
+        "label": "The three sides"
+      },
+      {
+        "href": "#trust",
+        "label": "The trust rule"
+      },
+      {
+        "href": "#dependencies",
+        "label": "Dependencies"
+      },
+      {
+        "href": "#lifecycle",
+        "label": "Lifecycle"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/cheatsheets/tables",
+    "title": "Tables cheatsheet · lists, maps, ipairs vs pairs · Quasar Academy",
+    "description": "One-page Lua tables reference for FiveM scripting: numeric vs string keys, the difference between ipairs and pairs, sparse-array gotchas, and the patterns for lists, maps, and structs.",
+    "sourcePath": "cheatsheets/tables/index.html",
+    "toc": [
+      {
+        "href": "#creating",
+        "label": "Creating"
+      },
+      {
+        "href": "#reading",
+        "label": "Reading and writing"
+      },
+      {
+        "href": "#ipairs-vs-pairs",
+        "label": "ipairs vs pairs"
+      },
+      {
+        "href": "#sparse",
+        "label": "Sparse arrays"
+      },
+      {
+        "href": "#length",
+        "label": "Length operator"
+      },
+      {
+        "href": "#patterns",
+        "label": "Useful patterns"
+      },
+      {
+        "href": "#common-mistakes",
+        "label": "Common mistakes"
+      }
+    ]
+  },
+  {
+    "route": "/expansion",
+    "title": "Expansion modules · Quasar Academy",
+    "description": "Production expansion modules for senior FiveM developers: native families, framework patterns, SQL discipline, performance, persistence, and rollback.",
+    "sourcePath": "expansion/index.html",
+    "toc": []
+  },
+  {
+    "route": "/expansion/advanced-logger",
+    "title": "Structured logging discipline - Quasar Academy Expansion",
+    "description": "You will create one logger helper used by every script file.",
+    "sourcePath": "expansion/advanced-logger.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/entity-ownership-cleanup",
+    "title": "Entity ownership and cleanup - Quasar Academy Expansion",
+    "description": "You will track spawned entities and clean them on resource stop.",
+    "sourcePath": "expansion/entity-ownership-cleanup.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/framework-patterns",
+    "title": "QBCore and ESX practical patterns - Quasar Academy Expansion",
+    "description": "You will read player data on the server and avoid client authority.",
+    "sourcePath": "expansion/framework-patterns.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/native-families",
+    "title": "Native families in production - Quasar Academy Expansion",
+    "description": "You will group natives by entity, ped, vehicle, and HUD use.",
+    "sourcePath": "expansion/native-families.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/natives-reading-checklist",
+    "title": "Natives reading checklist - Quasar Academy Expansion",
+    "description": "You will read native docs without guessing the side, handle, or expected return.",
+    "sourcePath": "expansion/natives-reading-checklist.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/performance-reliability",
+    "title": "Performance and reliability basics - Quasar Academy Expansion",
+    "description": "You will replace a tight loop with a throttled loop.",
+    "sourcePath": "expansion/performance-reliability.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/prop-ped-systems",
+    "title": "Prop and ped systems - Quasar Academy Expansion",
+    "description": "You will store placed object state without trusting client labels.",
+    "sourcePath": "expansion/prop-ped-systems.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/spec-logging-rollback",
+    "title": "Spec, logging, and rollback plan - Quasar Academy Expansion",
+    "description": "You will write a small feature spec before code changes.",
+    "sourcePath": "expansion/spec-logging-rollback.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/sql-failures",
+    "title": "SQL failures and slow query logs - Quasar Academy Expansion",
+    "description": "You will catch SQL failures and log query context.",
+    "sourcePath": "expansion/sql-failures.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/sql-migrations",
+    "title": "SQL migrations and schema discipline - Quasar Academy Expansion",
+    "description": "You will run one versioned migration and verify the schema row.",
+    "sourcePath": "expansion/sql-migrations.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/expansion/vehicle-persistence",
+    "title": "Vehicle persistence base - Quasar Academy Expansion",
+    "description": "You will save a vehicle plate with validated server data.",
+    "sourcePath": "expansion/vehicle-persistence.html",
+    "toc": [
+      {
+        "href": "#top",
+        "label": "Top"
+      },
+      {
+        "href": "#minimal-example",
+        "label": "Example"
+      },
+      {
+        "href": "#common-failure-modes",
+        "label": "Failures"
+      }
+    ]
+  },
+  {
+    "route": "/resources",
+    "title": "Resources · VS Code, FiveM Docs, Natives, and Beginner Tools · Quasar Academy",
+    "description": "Beginner-friendly Quasar Academy resources page with VS Code download links, FiveM extensions, GitHub Desktop, FiveM natives, official docs, and reference links for QBCore, ESX, and CFX scripting.",
+    "sourcePath": "resources/index.html",
+    "toc": [
+      {
+        "href": "#install-first",
+        "label": "Install first"
+      },
+      {
+        "href": "#use-later",
+        "label": "Use later"
+      },
+      {
+        "href": "#official-docs",
+        "label": "Official docs"
+      },
+      {
+        "href": "#sql-persistence",
+        "label": "SQL and persistence"
+      },
+      {
+        "href": "#debug-deployment",
+        "label": "Debug and deployment"
+      },
+      {
+        "href": "#framework-translation",
+        "label": "Framework translation"
+      },
+      {
+        "href": "#lua-patterns",
+        "label": "Lua patterns"
+      },
+      {
+        "href": "#script-templates",
+        "label": "Script templates"
+      },
+      {
+        "href": "#owner-operations",
+        "label": "Owner operations"
+      }
+    ]
+  },
+  {
+    "route": "/resources/error-catalog",
+    "title": "FiveM and Lua error catalog · What console errors mean and how to fix them · Quasar Academy",
+    "description": "Searchable catalog of common FiveM server console errors and Lua runtime errors. What each message means, the most likely cause, and the smallest fix.",
+    "sourcePath": "resources/error-catalog/index.html",
+    "toc": []
+  },
+  {
+    "route": "/resources/framework-matrix",
+    "title": "Framework matrix · QBCore vs ESX vs ox_lib side by side · Quasar Academy",
+    "description": "Side-by-side comparison of common QBCore, ESX, and ox_lib patterns: player data, money, jobs, notifications, inventory, target, callbacks, and identifiers. Pick the framework you use, see the same task in the others.",
+    "sourcePath": "resources/framework-matrix/index.html",
+    "toc": []
+  },
+  {
+    "route": "/resources/install-fivem-script",
+    "title": "Install FiveM Scripts Safely · Quasar Academy",
+    "description": "A practical FiveM script installation guide for reading provider docs, mapping dependencies, organizing resources, ordering server.cfg, using txAdmin, checking frameworks, and testing assets before launch.",
+    "sourcePath": "resources/install-fivem-script/index.html",
+    "toc": []
+  },
+  {
+    "route": "/resources/script-planning",
+    "title": "Script planning cheatsheet · Plan a FiveM script before you write code · Quasar Academy",
+    "description": "A beginner-friendly cheatsheet for planning a FiveM Lua script before you write any code. Spec, architecture, folder setup, server-first code order, and a pinnable 7-step checklist.",
+    "sourcePath": "resources/script-planning/index.html",
+    "toc": [
+      {
+        "href": "#spec-first",
+        "label": "1. Write the spec"
+      },
+      {
+        "href": "#architecture",
+        "label": "2. Draw the architecture"
+      },
+      {
+        "href": "#folder-setup",
+        "label": "3. Folder setup"
+      },
+      {
+        "href": "#code-order",
+        "label": "4. Code order"
+      },
+      {
+        "href": "#restart-loop",
+        "label": "5. Restart loop"
+      },
+      {
+        "href": "#pin-the-checklist",
+        "label": "7-step checklist"
+      },
+      {
+        "href": "#deep-dive",
+        "label": "Deep dives"
+      }
+    ]
+  },
+  {
+    "route": "/server",
+    "title": "Server path · Quasar Academy",
+    "description": "Run a FiveM server: tools, txAdmin, server.cfg, framework, staff, and QA.",
+    "sourcePath": "operator/index.html",
+    "toc": [
+      {
+        "href": "#decision",
+        "label": "Decision"
+      },
+      {
+        "href": "#route-guide",
+        "label": "Route guide"
+      },
+      {
+        "href": "#run",
+        "label": "Run"
+      },
+      {
+        "href": "#method",
+        "label": "Method"
+      },
+      {
+        "href": "#references",
+        "label": "References"
+      }
+    ]
+  },
+  {
+    "route": "/server/concept-scope",
+    "title": "Owner Lesson 2: Concept and Scope · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/concept-scope.html",
+    "toc": []
+  },
+  {
+ …230 tokens truncated…n 6: Staff and Permissions · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/staff-permissions.html",
+    "toc": []
+  },
+  {
+    "route": "/server/tools-artifacts",
+    "title": "Owner Lesson 1: Tools and Latest Artifacts · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/tools-artifacts.html",
+    "toc": []
+  },
+  {
+    "route": "/server/txadmin-server-cfg",
+    "title": "Owner Lesson 4: txAdmin and server.cfg · Quasar Academy",
+    "description": "",
+    "sourcePath": "operator/txadmin-server-cfg.html",
+    "toc": []
+  },
+  {
+    "route": "/setup",
+    "title": "Optional Setup · Move From The Website To A Real Server · Quasar Academy",
+    "description": "Optional local setup for Quasar Academy. Use this after the website lessons when you want to practice on a real FiveM server, learn server.cfg, and understand the server and F8 consoles.",
+    "sourcePath": "setup/index.html",
+    "toc": [
+      {
+        "href": "#step-1",
+        "label": "1 · Install the editor"
+      },
+      {
+        "href": "#step-2",
+        "label": "2 · Create the server folder"
+      },
+      {
+        "href": "#step-3",
+        "label": "3 · Make qu_hello"
+      },
+      {
+        "href": "#step-4",
+        "label": "4 · Learn the two consoles"
+      },
+      {
+        "href": "#step-5",
+        "label": "5 · Optional reality check"
+      },
+      {
+        "href": "#checkpoint-setup",
+        "label": "Checkpoint"
+      }
+    ]
+  },
+  {
+    "route": "/starter-kit",
+    "title": "7-Day Starter Kit · Quasar Academy",
+    "description": "Seven days, seven interactive labs. Learn FiveM Lua from zero in your browser with simple explanations, safe reps, and clear pass or fail feedback.",
+    "sourcePath": "starter-kit/index.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-1/day1",
+    "title": "Day 1 · Your first resource & print · Quasar Academy",
+    "description": "Write your first FiveM command in the browser. Register /hello, print to the console, see tests turn green. No server required.",
+    "sourcePath": "starter-kit/day-1/day1.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-2/day2",
+    "title": "Day 2 · Variables, conditionals, tables · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/day-2/day2.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-3/day3",
+    "title": "Day 3 · Events & net messaging · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/day-3/day3.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-4/day4",
+    "title": "Day 4 · ox_lib toolkit · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/day-4/day4.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-5/day5",
+    "title": "Day 5 · ESX fundamentals · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/day-5/day5.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-6/day6",
+    "title": "Day 6 · QBCore fundamentals · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/day-6/day6.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/day-7/day7",
+    "title": "Day 7 · Qbox & framework-agnostic · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/day-7/day7.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/final-tests",
+    "title": "Starter Kit Final Tests · Quasar Academy",
+    "description": "",
+    "sourcePath": "starter-kit/final-tests.html",
+    "toc": []
+  },
+  {
+    "route": "/starter-kit/what-to-build-next",
+    "title": "What should I build first? · Quasar Academy",
+    "description": "A calm first-script ladder for FiveM beginners, with links into the full script planning cheatsheet.",
+    "sourcePath": "starter-kit/what-to-build-next.html",
+    "toc": []
+  },
+  {
+    "route": "/templates",
+    "title": "Script Templates - Quasar Academy",
+    "description": "Copy-paste-safe FiveM starter templates for logging, SQL, events, entities, vehicles, and ox_target.",
+    "sourcePath": "templates/index.html",
+    "toc": [
+      {
+        "href": "#templates",
+        "label": "Templates"
+      },
+      {
+        "href": "#how-to-use",
+        "label": "How to use"
+      }
+    ]
+  },
+  {
+    "route": "/templates/banking-system",
+    "title": "Banking system template - Quasar Academy",
+    "description": "Copy-paste-ready FiveM banking resource: deposit, withdraw, and transfer with an NUI menu. Works on ESX and QBCore.",
+    "sourcePath": "templates/banking-system/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#fxmanifest-lua",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#config-lua",
+        "label": "config.lua"
+      },
+      {
+        "href": "#locales",
+        "label": "locales"
+      },
+      {
+        "href": "#server-lua",
+        "label": "server.lua"
+      },
+      {
+        "href": "#client-lua",
+        "label": "client.lua"
+      },
+      {
+        "href": "#nui-html",
+        "label": "NUI html"
+      },
+      {
+        "href": "#nui-js",
+        "label": "NUI js"
+      },
+      {
+        "href": "#nui-css",
+        "label": "NUI css"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#testing",
+        "label": "Testing"
+      },
+      {
+        "href": "#make-it-yours",
+        "label": "Make it yours"
+      }
+    ]
+  },
+  {
+    "route": "/templates/configurable-blips",
+    "title": "Configurable blips template - Quasar Academy",
+    "description": "Config-driven FiveM map blips: define every blip in config.lua, spawn them on resource start, and clear them with a command. Copy-safe starter.",
+    "sourcePath": "templates/configurable-blips/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#config-lua",
+        "label": "config.lua"
+      },
+      {
+        "href": "#creating-blips",
+        "label": "Creating blips"
+      },
+      {
+        "href": "#deleting-blips",
+        "label": "Deleting blips"
+      },
+      {
+        "href": "#examples",
+        "label": "Practical examples"
+      },
+      {
+        "href": "#fxmanifest",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#make-it-yours",
+        "label": "Make it yours"
+      }
+    ]
+  },
+  {
+    "route": "/templates/debug-capture",
+    "title": "Debug capture template - Quasar Academy",
+    "description": "Structured logs and pcall-based error capture. Stop unsafe work after a failure. Copy-safe FiveM starter.",
+    "sourcePath": "templates/debug-capture/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#server-lua",
+        "label": "server.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/entity-registry",
+    "title": "Entity registry template - Quasar Academy",
+    "description": "Track every spawned entity by id and clean them up on resource stop. Zero leaks at restart. Copy-safe FiveM starter.",
+    "sourcePath": "templates/entity-registry/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#fxmanifest-lua",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#registry-lua",
+        "label": "registry.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/event-gateway",
+    "title": "Event gateway template - Quasar Academy",
+    "description": "Client request, server validation, result event. Copy-safe FiveM starter with parameterized validation and security notes.",
+    "sourcePath": "templates/event-gateway/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#server-lua",
+        "label": "server.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/map-asset-qa",
+    "title": "Map asset QA template - Quasar Academy",
+    "description": "A practical QA checklist for maps, MLOs, stream folders, ymap conflicts, collision, and client performance.",
+    "sourcePath": "templates/map-asset-qa/index.html",
+    "toc": []
+  },
+  {
+    "route": "/templates/nui-survey",
+    "title": "NUI survey template - Quasar Academy",
+    "description": "In-game player survey built with the ox_lib input dialog. A command opens the form, reads the answers, and logs them server-side. Copy-safe FiveM starter.",
+    "sourcePath": "templates/nui-survey/index.html",
+    "toc": [
+      {
+        "href": "#introduction",
+        "label": "Introduction"
+      },
+      {
+        "href": "#setup",
+        "label": "Setup"
+      },
+      {
+        "href": "#register",
+        "label": "Register command"
+      },
+      {
+        "href": "#questions",
+        "label": "Questions"
+      },
+      {
+        "href": "#example",
+        "label": "Full example"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#conclusion",
+        "label": "Conclusion"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/ox-target",
+    "title": "ox_target template - Quasar Academy",
+    "description": "Add and remove ox_target options with cleanup. Target selection is presentation, server still validates. Copy-safe FiveM starter.",
+    "sourcePath": "templates/ox-target/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#client-lua",
+        "label": "client.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/ped-system",
+    "title": "Ped system template - Quasar Academy",
+    "description": "Framework-aware FiveM ped and animation system: chat commands, oxmysql persistence, and client model swapping. Copy-safe starter.",
+    "sourcePath": "templates/ped-system/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#ped-resource",
+        "label": "Ped resource"
+      },
+      {
+        "href": "#ped-server",
+        "label": "server.lua"
+      },
+      {
+        "href": "#ped-client",
+        "label": "client.lua"
+      },
+      {
+        "href": "#anim-resource",
+        "label": "Animation resource"
+      },
+      {
+        "href": "#anim-server",
+        "label": "server.lua"
+      },
+      {
+        "href": "#anim-locales",
+        "label": "Locales"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/prop-interaction",
+    "title": "Prop interaction template - Quasar Academy",
+    "description": "Spawn one prop, prepare one interaction, and clean it up on resource stop. Copy-safe FiveM starter.",
+    "sourcePath": "templates/prop-interaction/index.html",
+    "toc": []
+  },
+  {
+    "route": "/templates/resource-skeleton",
+    "title": "Resource skeleton template - Quasar Academy",
+    "description": "Production-ready FiveM resource skeleton: fxmanifest, shared logger, client and server hooks. Copy-safe starter.",
+    "sourcePath": "templates/resource-skeleton/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#fxmanifest-lua",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#logger-lua",
+        "label": "logger.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/revive-command",
+    "title": "Revive command template - Quasar Academy",
+    "description": "Copy-paste FiveM revive command: a /revive command that targets a player by ID, validates them server-side, and restores health on the client.",
+    "sourcePath": "templates/revive-command/index.html",
+    "toc": [
+      {
+        "href": "#register-command",
+        "label": "RegisterCommand"
+      },
+      {
+        "href": "#player-id",
+        "label": "Target player ID"
+      },
+      {
+        "href": "#server",
+        "label": "Server: validate"
+      },
+      {
+        "href": "#client-event",
+        "label": "Client: do the revive"
+      },
+      {
+        "href": "#testing",
+        "label": "Test it"
+      },
+      {
+        "href": "#make-it-yours",
+        "label": "Make it yours"
+      }
+    ]
+  },
+  {
+    "route": "/templates/sql-save-load",
+    "title": "SQL save and load template - Quasar Academy",
+    "description": "Parameterized oxmysql save and load. Always with ? placeholders. Never with string concatenation. Copy-safe FiveM starter.",
+    "sourcePath": "templates/sql-save-load/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#schema",
+        "label": "Schema"
+      },
+      {
+        "href": "#server-lua",
+        "label": "server.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/templates/teleport",
+    "title": "Teleport command template - Quasar Academy",
+    "description": "Copy-paste FiveM teleport command: a /tp command, a table of named locations, and an optional particle effect. Beginner and advanced versions.",
+    "sourcePath": "templates/teleport/index.html",
+    "toc": [
+      {
+        "href": "#manifest",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#parts",
+        "label": "The moving parts"
+      },
+      {
+        "href": "#beginner",
+        "label": "Beginner version"
+      },
+      {
+        "href": "#advanced",
+        "label": "Advanced version"
+      },
+      {
+        "href": "#testing",
+        "label": "Test it"
+      },
+      {
+        "href": "#make-it-yours",
+        "label": "Make it yours"
+      }
+    ]
+  },
+  {
+    "route": "/templates/trade-system",
+    "title": "Player trade system template - Quasar Academy",
+    "description": "Copy-paste FiveM player-to-player trade system with an NUI menu. Framework-agnostic item transfer for ESX, QB, ox_inventory, and qs-inventory.",
+    "sourcePath": "templates/trade-system/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#fxmanifest-lua",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#config-lua",
+        "label": "config.lua"
+      },
+      {
+        "href": "#server-lua",
+        "label": "server.lua"
+      },
+      {
+        "href": "#client-lua",
+        "label": "client.lua"
+      },
+      {
+        "href": "#nui-html",
+        "label": "NUI html"
+      },
+      {
+        "href": "#nui-css",
+        "label": "NUI css"
+      },
+      {
+        "href": "#nui-js",
+        "label": "NUI js"
+      },
+      {
+        "href": "#locales",
+        "label": "Locales"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#testing",
+        "label": "Test it"
+      },
+      {
+        "href": "#make-it-yours",
+        "label": "Make it yours"
+      }
+    ]
+  },
+  {
+    "route": "/templates/vehicle-spawn",
+    "title": "Vehicle spawn template - Quasar Academy",
+    "description": "Server validates the request, networks the vehicle, client takes ownership and cleans up on stop. Copy-safe FiveM starter.",
+    "sourcePath": "templates/vehicle-spawn/index.html",
+    "toc": [
+      {
+        "href": "#files",
+        "label": "Files"
+      },
+      {
+        "href": "#fxmanifest-lua",
+        "label": "fxmanifest.lua"
+      },
+      {
+        "href": "#client-lua",
+        "label": "client.lua"
+      },
+      {
+        "href": "#install",
+        "label": "Install"
+      },
+      {
+        "href": "#next",
+        "label": "Next steps"
+      }
+    ]
+  },
+  {
+    "route": "/guides",
+    "title": "Guides · Deep-dive references · FiveM School",
+    "description": "Long-form member guides for FiveM: how QBCore works under the hood, how to configure jobs in QBCore.Shared.Jobs, and every command the Quasar Store scripts add.",
+    "sourcePath": "guides.html",
+    "toc": []
+  },
+  {
+    "route": "/guides/qbcore-guide",
+    "title": "QBCore Beginner's Guide · qb-core itself · FiveM School",
+    "description": "How qb-core itself works on a FiveM server: the client vs server split, the Core object, PlayerData, server and client functions, built-in and custom commands, callbacks, a mini example, and common mistakes. Written for people who have never touched QBCore.",
+    "sourcePath": "guides/qbcore-guide.html",
+    "toc": [
+      { "href": "#what-is-qbcore", "label": "What is QBCore?" },
+      { "href": "#key-concepts", "label": "Key concepts" },
+      { "href": "#core-object", "label": "The Core object" },
+      { "href": "#playerdata", "label": "PlayerData" },
+      { "href": "#server-functions", "label": "Server functions" },
+      { "href": "#client-functions", "label": "Client functions" },
+      { "href": "#builtin-commands", "label": "Built-in commands" },
+      { "href": "#custom-commands", "label": "Make your own commands" },
+      { "href": "#callbacks", "label": "Callbacks" },
+      { "href": "#mini-example", "label": "Mini example" },
+      { "href": "#common-mistakes", "label": "Common mistakes" }
+    ]
+  },
+  {
+    "route": "/guides/qbcore-jobs-guide",
+    "title": "QBCore Jobs Guide · QBCore.Shared.Jobs · FiveM School",
+    "description": "How jobs are defined in QBCore.Shared.Jobs, the job and grade fields explained, how to add or edit a job, common mistakes, and the full list of currently configured jobs and grades.",
+    "sourcePath": "guides/qbcore-jobs-guide.html",
+    "toc": [
+      { "href": "#how-jobs-work", "label": "How jobs work" },
+      { "href": "#job-structure", "label": "Job structure" },
+      { "href": "#adding-a-job", "label": "Adding a job" },
+      { "href": "#common-mistakes", "label": "Common mistakes" },
+      { "href": "#full-job-list", "label": "Full job list" },
+      { "href": "#quick-reference", "label": "Quick reference" }
+    ]
+  },
+  {
+    "route": "/guides/quasar-commands",
+    "title": "Quasar Store Commands · every slash command · FiveM School",
+    "description": "Every chat command from the Quasar Store scripts, grouped by resource, with a note on what each one does and the permission it needs. Covers the smartphone, inventory, garages, vehicle keys, dispatch, creators, and more.",
+    "sourcePath": "guides/quasar-commands.html",
+    "toc": []
+  }
+]
+

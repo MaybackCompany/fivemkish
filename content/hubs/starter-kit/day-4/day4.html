@@ -1,0 +1,121 @@
+<main class="day-main">
+    <a class="kit-back" href="/school/starter-kit">← Back to the 7-day path</a>
+
+    <section style="margin-top: 20px">
+      <div class="day-eyebrow">Day 4 · ox_lib · ~30 min</div>
+      <h1 class="day-title">ox_lib: the modern UX toolkit</h1>
+      <p class="day-lede"><strong>ox_lib</strong> is a ready-made toolbox for player-facing UI. Instead of building every pop-up and menu from scratch, you fill in a small table and let the library do the heavy lifting. Today you start with the two easiest wins: one notification and one tiny menu.</p>
+    </section>
+
+    <h2 class="day-section-title">Day 4 in plain English</h2>
+    <div class="prose">
+      <p>Yesterday you made code talk across the network. Today you make code feel nicer for the player.</p>
+      <p><code class="inline">lib.notify</code> is a pop-up message.</p>
+      <p><code class="inline">lib.registerContext</code> is a menu definition.</p>
+      <p><code class="inline">lib.showContext</code> opens that menu.</p>
+      <p>The big idea is simple: you describe the UI, then ox_lib draws it for you. That is why the code feels shorter than the result looks on screen.</p>
+    </div>
+
+    <h2 class="day-section-title">Concepts</h2>
+    <div class="prose">
+      <div class="concept">
+        <h4>One import, many tools</h4>
+        <p>On the client, ox_lib gives you a ready-made table named <code class="inline">lib</code>. A <strong>table</strong> is just Lua's box for grouping things together. Inside that box live helpers like <code class="inline">lib.notify</code> (show a message), <code class="inline">lib.registerContext</code> (define a menu), <code class="inline">lib.inputDialog</code> (ask the player for input), and <code class="inline">lib.progressBar</code>.</p>
+      </div>
+      <div class="concept">
+        <h4>Everything takes one options table</h4>
+        <p>Instead of passing three or four separate arguments, ox_lib usually takes <strong>one table</strong> with named fields. Example: <code class="inline">lib.notify({ title = 'Hi', description = 'All good', type = 'success' })</code>. Read it like a form: title = heading, description = body text, type = color/style.</p>
+      </div>
+    </div>
+
+    <h2 class="day-section-title">Lab 1 · Send a welcome notification</h2>
+    <p class="prose">Call <code class="inline">lib.notify</code> to show a small pop-up message to the player. Use title <code class="inline">Welcome</code>, description <code class="inline">Day 4 of your starter kit</code>, and type <code class="inline">success</code>.</p>
+    <p class="prose"><strong>What to do:</strong> call <code class="inline">lib.notify</code> once and pass one table with exactly three fields: <code class="inline">title</code>, <code class="inline">description</code>, and <code class="inline">type</code>.</p>
+
+    <div class="lab"
+         data-day-id="day-4"
+         data-lab-id="lab1"
+         data-lab-title="lib.notify a welcome message"
+         data-lab-objective="Call lib.notify with title='Welcome', description='Day 4 of your starter kit', type='success'.">
+      <template class="lab-template">-- Your code here
+</template>
+      <template class="lab-tests">[
+        { "name": "A notification was sent",                        "assert": { "type": "callAtLeast", "fn": "lib.notify", "min": 1 } },
+        { "name": "Title says 'Welcome'",                           "assert": { "type": "notifyFieldEquals", "field": "title", "value": "Welcome" } },
+        { "name": "Description says 'Day 4 of your starter kit'",   "assert": { "type": "notifyFieldEquals", "field": "description", "value": "Day 4 of your starter kit" } },
+        { "name": "Type is 'success'",                              "assert": { "type": "notifyFieldEquals", "field": "type", "value": "success" } }
+      ]</template>
+    </div>
+
+    <h2 class="day-section-title">Lab 2 · A one-option context menu</h2>
+    <p class="prose">Register a context menu with id <code class="inline">qu_day4</code>, title <code class="inline">Starter Kit Menu</code>, and one option titled <code class="inline">Ping the server</code>. Then show the menu. Read the table top to bottom: menu id, menu title, then the list of buttons inside <code class="inline">options</code>.</p>
+    <p class="prose"><strong>What to do:</strong> fill in the missing button title inside <code class="inline">options</code>, then call <code class="inline">lib.showContext('qu_day4')</code> under the menu definition.</p>
+
+    <div class="lab"
+         data-day-id="day-4"
+         data-lab-id="lab2"
+         data-lab-title="Context menu with one option"
+         data-lab-objective="lib.registerContext({ id='qu_day4', title='Starter Kit Menu', options={{ title='Ping the server' }} }). Then lib.showContext('qu_day4').">
+      <template class="lab-template">lib.registerContext({
+  id = 'qu_day4',
+  title = 'Starter Kit Menu',
+  options = {
+    {
+      -- put the button title here
+    }
+  }
+})
+
+-- show the menu here
+</template>
+      <template class="lab-tests">[
+        { "name": "Context 'qu_day4' was registered",           "assert": { "type": "lua", "expr": "return _sandbox.menus['qu_day4'] ~= nil" } },
+        { "name": "Menu title is 'Starter Kit Menu'",           "assert": { "type": "lua", "expr": "return _sandbox.menus['qu_day4'] and _sandbox.menus['qu_day4'].title == 'Starter Kit Menu'" } },
+        { "name": "Menu has one option titled 'Ping the server'", "assert": { "type": "lua", "expr": "local m = _sandbox.menus['qu_day4']; return m and m.options and m.options[1] and m.options[1].title == 'Ping the server'" } },
+        { "name": "showContext was called with 'qu_day4'",      "assert": { "type": "lua", "expr": "return _sandbox.shownMenus[1] == 'qu_day4'" } }
+      ]</template>
+    </div>
+
+    <section class="lesson-recap" id="recap">
+      <h2>What you learned today</h2>
+      <ul>
+        <li><code class="inline">lib.notify</code> shows a pop-up message to the player. You pass it one table with <code class="inline">title</code>, <code class="inline">description</code>, and <code class="inline">type</code>.</li>
+        <li><code class="inline">lib.registerContext</code> creates a menu definition. You give it an <code class="inline">id</code>, a <code class="inline">title</code>, and a list of <code class="inline">options</code>, each with its own <code class="inline">title</code>.</li>
+        <li><code class="inline">lib.showContext</code> opens a menu you already registered. Pass the menu's <code class="inline">id</code> string.</li>
+        <li>ox_lib options are always tables with specific named keys. Get the key names wrong and the UI will be empty or broken.</li>
+      </ul>
+    </section>
+
+    <section id="mistakes">
+      <h2>Common mistakes</h2>
+      <details class="explain">
+        <summary>Script error: lib is a nil value</summary>
+        <div class="callout callout--danger">
+          <p><code class="inline">ox_lib</code> is not listed in your resource's <code class="inline">fxmanifest.lua</code> dependencies. Add <code class="inline">shared_script '@ox_lib/init.lua'</code> to your manifest. Without it, the <code class="inline">lib</code> table does not exist and every <code class="inline">lib.</code> call crashes.</p>
+        </div>
+      </details>
+      <details class="explain">
+        <summary>Menu opens but has no buttons or shows blank entries</summary>
+        <div class="callout callout--danger">
+          <p>Your <code class="inline">options</code> table is formatted wrong. Each button must be a table inside the <code class="inline">options</code> list with at least a <code class="inline">title</code> key. Example: <code class="inline">options = { { title = 'My Button' } }</code>. Missing the inner curly braces or the <code class="inline">title</code> key gives you empty slots.</p>
+        </div>
+      </details>
+      <details class="explain">
+        <summary>Menu was registered but nothing appears on screen</summary>
+        <div class="callout callout--danger">
+          <p>You forgot to call <code class="inline">lib.showContext('your_menu_id')</code> after registering. Registering only saves the menu definition. You must explicitly show it with <code class="inline">showContext</code> for the player to see anything.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="reading-panel" style="margin-top: 32px;">
+      <h3>Before you move on</h3>
+      <p>Write one sentence that explains what you built today and how it works. If you cannot explain it simply, redo the labs until it clicks.</p>
+    </section>
+
+    <nav class="day-nav">
+      <a href="/school/starter-kit/day-3/day3">← Day 3</a>
+      <a class="day-nav-next" href="/school/starter-kit/day-5/day5">Day 5 · ESX fundamentals →</a>
+    </nav>
+  </main>
+

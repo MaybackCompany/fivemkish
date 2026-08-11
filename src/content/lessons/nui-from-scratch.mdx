@@ -1,0 +1,567 @@
+<LessonHero
+  title="Build your first NUI with HTML, CSS, and JavaScript"
+  meta={[
+    { label: "You'll learn", value: "The GetParentResourceName callback URL, the Lua to JS message and callback APIs, focus capture, opening a menu from a key press, and how to attach Chrome devtools to a live NUI page." },
+    { label: "You'll ship", value: "A minimal NUI menu: a command (or a key press) opens a Chromium overlay with one button, the button sends data back to Lua, and a Lua-triggered chat message confirms the round-trip." },
+    { label: "Time", value: "~30 minutes" },
+    { label: "Why now", value: "You finished the vehicle handling lesson. Knowing how NUI works under the hood lets you debug any UI bug for the rest of the course." },
+  ]}
+>
+  **NUI** is FiveM's name for the in-game browser layer, a real Chromium tab the client renders on top of GTA. Every menu, hud, scoreboard, and pause UI you have ever seen in a server is NUI. So far you have used `ox_lib` and other framework UIs that wrap NUI for you. (`ox_lib` is a community library from the Overextended team, not a Cfx.re built-in, but it is everywhere.) This bonus shows the layer underneath: how to declare a page in `fxmanifest.lua`, how to push state from Lua with `SendNUIMessage`, how to receive clicks with `RegisterNUICallback`, and how to capture the cursor with `SetNuiFocus`. Once you understand these four pieces, you can read any NUI resource and build your own without a framework.
+</LessonHero>
+<LessonVideo src="/lesson-videos/clase-2.mp4" caption="Quasar School: NUI with a command (part 1)." />
+
+
+<LessonVideo loomId="ceda9248fb754825bc52c788d3b53528" title="Lockpicking skill-check NUI" caption="Build a lockpicking skill-check NUI, end to end." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can join the server and read F8 client output.",
+    "I know basic HTML (div, button, input) and JavaScript (addEventListener, fetch)."
+  ]}
+/>
+
+<Callout variant="fivem" title="NUI runs in a real browser">
+  NUI is short for Native UI, and technically it is a Chromium Embedded Framework (CEF) instance rendered on top of the game. Your HTML, CSS, and JavaScript run exactly like a normal web page: errors and console output go to the devtools console covered later in this lesson, and `fetch` can reach external APIs once your Content Security Policy allows it.
+</Callout>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds `ui_page`, the `files` list, `SendNUIMessage`, and `RegisterNUICallback` as a working FiveM resource named `qu_nui_from_scratch`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line so you know why it works. NUI is a client feature, so the proof appears in F8, not the server console.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_nui_from_scratch
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_nui_from_scratch/
+  fxmanifest.lua
+  client.lua
+  web/index.html
+  web/app.js
+  web/style.css
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+
+ui_page 'web/index.html'
+
+files {
+    'web/index.html',
+    'web/app.js',
+    'web/style.css'
+}
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+RegisterCommand('openui', function()
+    SetNuiFocus(true, true)
+    SendNUIMessage({ action = 'open', title = 'NUI from scratch' })
+    print('[qu_nui_from_scratch] opened, focus captured')
+end, false)
+
+RegisterNUICallback('buttonClicked', function(data, cb)
+    SetNuiFocus(false, false)
+
+    local label = data.label or 'unknown'
+    print('[qu_nui_from_scratch] callback received, label = ' .. label)
+
+    TriggerEvent('chat:addMessage', {
+        color = { 0, 200, 120 },
+        args = { 'NUI', 'Round-trip complete. JS sent: ' .. label }
+    })
+
+    cb({ ok = true })
+end)
+    ```
+
+    Open `web/index.html` and paste this:
+
+    ```html
+<!doctype html>
+<html>
+  <head><link rel="stylesheet" href="style.css" /></head>
+  <body>
+    <div id="menu" class="hidden">
+      <h1 id="title">menu</h1>
+      <button id="action">Send to Lua and close</button>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
+    ```
+
+    Open `web/app.js` and paste this:
+
+    ```js
+const menu = document.getElementById('menu');
+const title = document.getElementById('title');
+const button = document.getElementById('action');
+
+// Lua to JS: reveal the menu only when Lua pushes the open message.
+window.addEventListener('message', (event) => {
+    if (event.data.action === 'open') {
+        title.textContent = event.data.title;
+        menu.classList.remove('hidden');
+    }
+});
+
+// JS to Lua: send a real payload back, then hide on the callback's reply.
+button.addEventListener('click', () => {
+    fetch(`https://${GetParentResourceName()}/buttonClicked`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: 'Send to Lua and close' })
+    }).then(() => {
+        menu.classList.add('hidden');
+    });
+});
+    ```
+
+    Open `web/style.css` and paste this:
+
+    ```css
+body { margin: 0; display: grid; place-items: center; min-height: 100vh; font-family: sans-serif; }
+#menu { background: #14161a; color: #fff; padding: 28px; border-radius: 10px; text-align: center; }
+.hidden { display: none; }
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in F8 and in chat.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_nui_from_scratch
+    ```
+
+    Save, then run this in your server console (the FXServer window, or the txAdmin **Live Console** if you run txAdmin):
+
+    ```text
+    restart qu_nui_from_scratch
+    ```
+
+    Now join the server. Run this test from the in-game chat box (press T to open it, type the command, press Enter):
+
+    ```text
+    /openui, then click "Send to Lua and close"
+    ```
+
+    <ExpectedOutput>
+      [qu_nui_from_scratch] opened, focus captured
+[qu_nui_from_scratch] callback received, label = Send to Lua and close
+    </ExpectedOutput>
+
+    And in the chat box you see one line: `NUI: Round-trip complete. JS sent: Send to Lua and close`. That chat line is the proof the data made it from the browser back into Lua, not just an empty request.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You typed a command, a panel appeared, you clicked once, and a chat line came back carrying text the button sent. Four moving parts made that happen, and the order they fire in is the whole mental model. Take them in the order the data flows: declare the page, capture focus, push state Lua to JS, then send a payload JS to Lua.
+
+### The manifest: ui_page and files
+
+```lua
+ui_page 'web/index.html'
+
+files {
+    'web/index.html',
+    'web/app.js',
+    'web/style.css'
+}
+```
+
+`ui_page` does one job: it names the single HTML file FiveM mounts as this resource's NUI layer. That page renders fullscreen on top of the game, transparent where you do not draw anything. There is exactly one `ui_page` per resource.
+
+`files` is a separate, mandatory list. NUI runs inside a sandboxed browser, and that browser may only load assets you explicitly whitelist here. The HTML page itself is loaded because it is the `ui_page`, but every asset the page then asks for, the stylesheet, the script, an image, a font, must also appear in `files`. Leave `app.js` out of the `files` block and the browser's request for it returns a 404, the script never runs, and your button does nothing, with no Lua error to explain why. That silent 404 is the single most common reason a NUI page looks dead. When a NUI feature half-works, check `files` first.
+
+Note the dependency-style detail while you are here. If this resource needed another resource loaded first, the canonical key is the plural block:
+
+```lua
+dependencies {
+    'some_resource'
+}
+```
+
+The singular `dependency 'some_resource'` is tolerated but the plural block is the form to learn. We do not need it for this lesson, since NUI is built into the client runtime.
+
+### SetNuiFocus: who is the keyboard and mouse talking to
+
+```lua
+SetNuiFocus(true, true)
+```
+
+By default the game owns your mouse and keyboard, and the NUI layer is click-through: input passes straight to GTA. `SetNuiFocus` is how you hand input to the browser instead. It takes two booleans, and they are independent.
+
+- The first boolean is **keyboard/input focus** (`hasFocus`). `true` routes key presses into the page and captures input (it also blocks WASD movement) - what you want for a text input or search box.
+- The second boolean is **mouse-cursor focus** (`hasCursor`). `true` shows the cursor and lets the browser receive clicks. Without it, your button is visible but unclickable because every click still goes to the game underneath.
+
+The rule that saves you hours: whatever you capture, you must release. When the menu closes you call `SetNuiFocus(false, false)`. Forget it and the player is stuck staring at a cursor, unable to move, walk, or open the chat, with the game apparently frozen. It is not frozen. Focus never went back to the game. In this lesson the release happens on the first line of the callback, the moment the click comes in, so focus returns before anything else runs.
+
+### Opening on a key press instead of a command
+
+`/openui` is one way to trigger the menu, but plenty of real menus open when the player is near something and presses a key, not when they type a command. The pattern for that is a thread that checks a control every frame:
+
+```lua
+Citizen.CreateThread(function()
+    while true do
+        if IsControlJustPressed(0, 38) then -- 38 = E
+            SetNuiFocus(true, true)
+            SendNUIMessage({ action = 'open', title = 'NUI from scratch' })
+        end
+        Citizen.Wait(0)
+    end
+end)
+```
+
+Swap this in for `RegisterCommand('openui', ...)` any time you want the menu to open on a key press near an interaction instead of a typed command. `IsControlJustPressed` takes a control index (`0` is the default input mapper) and a control id (`38` is `E`); `Citizen.Wait(0)` keeps the check running every frame without starving other threads. Everything downstream, the message, the callback, the focus release, works exactly the same either way.
+
+### SendNUIMessage: pushing state from Lua to JS
+
+```lua
+SendNUIMessage({ action = 'open', title = 'NUI from scratch' })
+```
+
+```js
+window.addEventListener('message', (event) => {
+    if (event.data.action === 'open') {
+        title.textContent = event.data.title;
+        menu.classList.remove('hidden');
+    }
+});
+```
+
+`SendNUIMessage` is the one-way channel from Lua into the page. You hand it a Lua table; FiveM serializes that table to JSON and dispatches it to the browser as a DOM `message` event. On the JS side you listen with `window.addEventListener('message', ...)` and read the payload off `event.data`. The keys you set in Lua are the keys you read in JS: `action` and `title` here.
+
+This is the piece beginners most often miss, and it is why the page now starts hidden. The menu carries the `hidden` class until a message with `action` equal to `open` arrives, and only then does it reveal itself and stamp in the title Lua sent. So the UI is not just sitting there waiting; Lua is driving it. That is the real pattern: you almost never want a NUI page that shows itself. You want Lua to decide when, and to ship the data the page should display in the same message. An `action` field is the convention for telling the page which of its many states to switch into.
+
+`SendNUIMessage` is fire-and-forget. It does not return a value and the page cannot reply through it. For a reply you need the other direction.
+
+### RegisterNUICallback: sending a payload from JS back to Lua
+
+```js
+fetch(`https://${GetParentResourceName()}/buttonClicked`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label: 'Send to Lua and close' })
+});
+```
+
+```lua
+RegisterNUICallback('buttonClicked', function(data, cb)
+    SetNuiFocus(false, false)
+    local label = data.label or 'unknown'
+    -- ...
+    cb({ ok = true })
+end)
+```
+
+The page talks back to Lua by making an HTTP request. The current documented form is `https://${GetParentResourceName()}/&lt;endpoint&gt;`. `GetParentResourceName()` is provided inside NUI and returns the resource that owns the page, so the code keeps working if the folder is renamed. The endpoint after the slash must exactly match the string passed to `RegisterNUICallback`. Do not hardcode `cfx-nui-&lt;resource&gt;` for callbacks: that prefix is the resource-file URL scope, while the official callback API uses the parent resource name directly.
+
+On the Lua side, `RegisterNUICallback('buttonClicked', function(data, cb) ... end)` is the listener for that endpoint. The handler is handed two arguments:
+
+- `data` is the request body, already parsed from JSON into a Lua table. The `{ label: '...' }` object the `fetch` sent arrives as `data.label`. That is how you read the value the button carried. Defaulting with `data.label or 'unknown'` guards against a malformed body.
+
+  Security note: a NUI callback body is client input, so treat it as untrusted. `data.label or 'unknown'` only guards against a *missing* value, not a malicious one. The moment a callback does anything that matters (gives an item, moves money, fires a server event), validate every field server-side and never trust a value just because your own page sent it.
+- `cb` is the response function. The browser's `fetch` is a promise waiting on a reply, and `cb({ ok = true })` is that reply. Until you call `cb`, the `fetch` promise never resolves, so the `.then` that hides the menu never runs. You must call `cb` exactly once in every callback, even if you only send `cb({})`. A callback that forgets `cb` leaves the page hanging on every click.
+
+The chat line is the visible proof the data crossed: `TriggerEvent('chat:addMessage', ...)` fires the built-in `chat` resource's message event on the client and prints the `label` the JS sent. If that text shows up in chat, the round-trip is real. An empty request body that the callback ignored could never produce it.
+
+### Closing from inside the page: a dedicated release callback
+
+So far focus is only released inside `buttonClicked`, the action button. But what happens to a player who opens the menu and then changes their mind without clicking it? Right now: nothing. The cursor stays captured, movement stays blocked, and they are stuck. A real menu always gives the page its own way to back out, and that close action needs to tell Lua to release focus. That means a second callback whose only job is to hand input back to the game.
+
+Add a close button to `web/index.html`, inside the `#menu` div, right after the existing button:
+
+```html
+<button id="close">Close</button>
+```
+
+Then wire it in `web/app.js`. The page owns the close decision, so it hides itself immediately and fires a `closeUI` callback to release focus:
+
+```js
+const closeButton = document.getElementById('close');
+
+function closeMenu() {
+    menu.classList.add('hidden');
+    fetch(`https://${GetParentResourceName()}/closeUI`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+    });
+}
+
+closeButton.addEventListener('click', closeMenu);
+
+// Escape should also back out, the same way every game menu does.
+window.addEventListener('keyup', (event) => {
+    if (event.key === 'Escape') closeMenu();
+});
+```
+
+Now register the matching callback in `client.lua`:
+
+```lua
+RegisterNUICallback('closeUI', function(data, cb)
+    SetNuiFocus(false, false)
+    cb({ ok = true })
+end)
+```
+
+Notice this callback does only two things: it releases focus and it calls `cb`. There is no money moving, no item granted, nothing to validate, so the body is empty and that is fine. The point is that focus release now has its own path that does not depend on the player clicking the main action.
+
+<Callout variant="warn" title="A close callback that forgets the two essentials">
+  A common version of this you will see copied around omits both the `SetNuiFocus(false, false)` and the `cb` call, firing the fetch as pure fire-and-forget. The result is the exact freeze this lesson warned about: the page hides, but focus never returns to the game and the player cannot move. The close path is the one place you can least afford to skip the release, because it is the player's escape hatch. Always release focus and always call `cb`, even when the callback body is otherwise empty.
+</Callout>
+
+One JS detail worth naming: `getElementById` only finds an element that already exists in the DOM. Because `<script src="app.js">` sits at the very bottom of `index.html`, after the `#menu` markup, the elements are present by the time the script runs, so the lookups are safe. If you ever move the script into the `<head>` or load it before the markup, wrap your element lookups in `document.addEventListener('DOMContentLoaded', () => { ... })` so they run only after the page has parsed. Querying an element before it exists returns `null`, and the first `.addEventListener` on it throws, which is the kind of silent JS error you would only catch in the NUI devtools below.
+
+### Attaching Chrome devtools to a live NUI page
+
+NUI is a real Chromium instance, so it has the same devtools you use in a browser. With the game running, open `http://localhost:13172` in Chrome on the same machine. (You can also open the inspector from inside the game by typing `nui_devTools` in the F8 console, once FiveM's developer mode is on.) You get the standard inspector pointed at every live NUI page: the Console tab shows your JS errors and `console.log` output, the Network tab shows each callback request and its response, and Elements lets you tweak CSS live. The moment a NUI feature misbehaves, this is the first place to look, because a JS error that the game would otherwise swallow shows up here in red.
+
+<Checkpoint question="The button click fires the fetch, but the menu never closes and the chat line never appears, with no error in F8. Where do you look first, and what is the most likely cause?">
+  Open the NUI devtools at `http://localhost:13172` and check the Network tab. The most likely cause is a mismatch between the `fetch` URL and the registered callback: the URL should use `GetParentResourceName()` and the endpoint string after the slash must match `RegisterNUICallback` (`buttonClicked` in both places). A failed or pending request confirms it. If the request succeeds but the menu still does not close, the Lua callback ran but never called `cb`, so the `fetch` promise that hides the menu in `.then` never resolves.
+</Checkpoint>
+
+### When you reach for this pattern
+
+These four pieces are the entire foundation of every NUI resource, framework or not. You reach for them whenever a feature needs a screen the player interacts with, rather than a simple key prompt. Three real cases:
+
+- **An interaction menu.** Lua detects the player is near an NPC, calls `SetNuiFocus` and `SendNUIMessage` with the menu options, and each click comes back through a callback. Garages, shops, and job menus are all this shape.
+- **A minigame.** A lockpick, a hacking puzzle, a skill-check. Lua starts it with a message carrying the difficulty, the page runs the game loop in JS, and a single callback reports success or failure back. The video at the top of this lesson is exactly this.
+- **A hud.** Here you usually skip `SetNuiFocus` entirely, because a hud should never steal the cursor. Lua just streams state with `SendNUIMessage` on a timer and the page redraws. Same message channel, no focus, no callback.
+
+## A different NUI entry point: the loading screen
+
+Everything above runs while you are already in the server. There is a second, very different place NUI shows up: the **loading screen**, the page a player stares at while the server streams resources to them, before their character ever spawns. It is the same Chromium layer, but it is mounted by a different manifest directive, it is driven by FiveM's own boot sequence instead of your Lua, and it receives data through a separate channel. Understanding it is the rest of the NUI picture.
+
+<Callout variant="info" title="loadscreen is not ui_page">
+  A loading screen uses `loadscreen 'web/index.html'`, not `ui_page`. `ui_page` mounts a page on the in-game client that you open and close at will. `loadscreen` mounts a page that FiveM shows automatically during connection and tears down once the world is ready. A resource can declare both, but they are answering two different questions: `loadscreen` is "what does the player see while connecting," `ui_page` is "what UI does this resource draw in-game."
+</Callout>
+
+### Build a minimal loading screen
+
+<StepGroup>
+  <Step num={1} title="Make the resource and files" outcome="A loadscreen resource exists with its page whitelisted.">
+    Inside your server's `resources` folder, create:
+
+    ```text
+resources/qu_loadingscreen/
+  fxmanifest.lua
+  web/index.html
+  web/app.js
+  web/style.css
+    ```
+  </Step>
+
+  <Step num={2} title="Write fxmanifest.lua" outcome="FiveM mounts the page as the loading screen and whitelists its assets.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+loadscreen 'web/index.html'
+loadscreen_cursor 'yes'
+
+files {
+    'web/index.html',
+    'web/app.js',
+    'web/style.css'
+}
+    ```
+
+    `loadscreen` names the page FiveM shows during connection. `loadscreen_cursor 'yes'` lets the page receive mouse clicks (you only need it if the page has buttons, a rules-accept panel, or a music toggle). The `files` block is the same rule you already know: every asset the page loads, the script and stylesheet here, must be whitelisted or the browser 404s it silently. There is no `SetNuiFocus` for a loading screen and no `ui_page`. Do not add `lua54 'yes'`: Lua 5.4 is the only runtime, so that line is a deprecated no-op.
+  </Step>
+
+  <Step num={3} title="Write the page" outcome="A page with a title, a progress bar, and a place for the player's name.">
+    Open `web/index.html` and paste this:
+
+    ```html
+<!doctype html>
+<html>
+  <head><link rel="stylesheet" href="style.css" /></head>
+  <body>
+    <div class="backdrop">
+      <h1 id="server-name">Server Name</h1>
+      <p id="welcome">Connecting…</p>
+      <div class="loadbar"><div id="loading-bar"></div></div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
+    ```
+
+    Open `web/style.css` and paste this:
+
+    ```css
+body { margin: 0; font-family: sans-serif; }
+.backdrop { display: grid; place-items: center; min-height: 100vh; background: #0b0d10; color: #fff; }
+.loadbar { width: 60%; height: 18px; background: rgba(140,140,140,.4); border-radius: 9px; overflow: hidden; }
+#loading-bar { width: 0%; height: 100%; background: #fff; transition: width .2s; }
+    ```
+
+    Open `web/app.js` and paste this:
+
+    ```js
+// Handover data is seeded by the server BEFORE the page renders.
+window.addEventListener('DOMContentLoaded', () => {
+    const data = window.nuiHandoverData || {};
+    // serverAddress is injected automatically by FiveM; name comes from our server script.
+    if (data.name) {
+        document.getElementById('welcome').innerText = `Welcome, ${data.name}`;
+    }
+});
+
+let total = 0;
+
+// FiveM's boot sequence pushes these events as it streams the world in.
+const handlers = {
+    startInitFunctionOrder(d) { total = d.count; },
+    initFunctionInvoking(d) {
+        document.getElementById('loading-bar').style.width = ((d.idx / total) * 100) + '%';
+    },
+    startDataFileEntries(d) { total = d.count; },
+    performMapLoadFunction() {
+        // No per-step index here; just nudge the bar toward done.
+        const bar = document.getElementById('loading-bar');
+        bar.style.width = Math.min(parseFloat(bar.style.width || 0) + 2, 100) + '%';
+    }
+};
+
+window.addEventListener('message', (e) => {
+    (handlers[e.data.eventName] || function () {})(e.data);
+});
+    ```
+  </Step>
+
+  <Step num={4} title="Seed the player's name from the server" outcome="The loading screen greets each player by name.">
+    Loading-screen handover data comes from a **server script**, because the player has not finished connecting yet, there is no client to send it. Add a `server.lua` (and a `server_script 'server.lua'` line to your `fxmanifest.lua`):
+
+    ```lua
+AddEventHandler('playerConnecting', function(name, _, deferrals)
+    local src = source
+    deferrals.handover({
+        name = GetPlayerName(src)
+    })
+end)
+    ```
+
+    This runs in the **server console's** runtime, not F8. `deferrals.handover` ships a Lua table to the connecting player's loading screen, where it arrives as `window.nuiHandoverData`. FiveM automatically adds `serverAddress` to that object, so even with no script you would still see `window.nuiHandoverData.serverAddress`.
+  </Step>
+
+  <Step num={5} title="Enable and connect" outcome="You see the custom screen with your name while joining.">
+    Add `ensure qu_loadingscreen` to `server.cfg`, then in the **server console** (FXServer window or txAdmin **Live Console**) run:
+
+    ```text
+    ensure qu_loadingscreen
+    ```
+
+    Fully disconnect, then reconnect with `connect 127.0.0.1:30120` from the FiveM client. The screen renders before your character spawns.
+
+    <ExpectedOutput>
+      A dark page reading "Welcome, [your name]" with a white bar that fills as the world streams in, then vanishes the moment you spawn.
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+### How the loading-screen channel differs
+
+The page listens with the same `window.addEventListener('message', ...)` you used for `SendNUIMessage`, but who fires the messages is the whole difference.
+
+- **You do not send these messages. FiveM does.** During connection the engine streams the world and fires progress events as it goes: `startInitFunctionOrder` and `initFunctionInvoking` (init functions), `startDataFileEntries` and `performMapLoadFunction` (data files and map load). Each arrives as a DOM `message` with an `eventName` field, exactly like a `SendNUIMessage` payload, except the boot sequence is the sender. You read `e.data.eventName` and update your bar. The full list lives in the FiveM loading-screen docs; you do not have to handle every event, only the ones whose `count`/`idx` numbers you want to turn into a progress bar.
+- **Data arrives once, up front, via `window.nuiHandoverData`, not `SendNUIMessage`.** Because the page renders before any client code runs, there is no Lua client to push it state. Instead the server seeds it during `playerConnecting` with `deferrals.handover`, and the page reads `window.nuiHandoverData` on `DOMContentLoaded`. Treat anything in there as display-only and escape it: use `innerText`, never `innerHTML`, so a player whose name contains markup cannot inject it into your page.
+- **There is no callback and no focus to manage.** A loading screen does not call back into Lua and you never call `SetNuiFocus`, the player is not in the world yet. `loadscreen_cursor 'yes'` is the only input switch, and only if the page has something to click.
+
+<Callout variant="warn" title="By default FiveM shuts the loading screen for you">
+  As soon as the player spawns, FiveM tears the loading screen down automatically, so a plain `loadscreen` needs no shutdown code. You only take over the lifetime if you add `loadscreen_manual_shutdown 'yes'` to the manifest, which keeps the screen up until your **client** code calls `ShutdownLoadingScreen()` (and `ShutdownLoadingScreenNui()` to also remove the NUI layer). People use manual shutdown to hold the screen through a character-selection step. The trap: enable manual shutdown, forget to call the shutdown native, and every player is stuck on the loading screen forever, fully connected but never seeing the game.
+</Callout>
+
+<Checkpoint question="Your loading screen shows the progress bar fine, but `window.nuiHandoverData.name` is always undefined even though serverAddress is present. Where is the bug?">
+  The `name` field is missing because nothing on the **server** put it there. `serverAddress` is injected by FiveM automatically, which is why it survives; `name` only exists if a server script calls `deferrals.handover({ name = ... })` inside `playerConnecting`. Check that you have a `server_script` line in the manifest and that the handover runs server-side, not in a client file, `playerConnecting` and `deferrals` exist only on the server.
+</Checkpoint>
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "The menu never appears after /openui", fix: "The page starts hidden on purpose and only reveals on the open message. Open the NUI devtools at http://localhost:13172, check the Console for a JS error, and confirm app.js is listed in the files block so the browser can load it." },
+    { symptom: "Mouse and movement are frozen after closing", fix: "Focus was captured but never released. Make sure SetNuiFocus(false, false) runs in the callback. The game is not frozen, input is still being routed to the browser." },
+    { symptom: "Clicking the button does nothing, no callback prints", fix: "The fetch URL or endpoint is wrong. Use https://${GetParentResourceName()}/buttonClicked in browser-side JS, and make sure the RegisterNUICallback name is buttonClicked. Confirm the request in the devtools Network tab." },
+    { symptom: "The button works but the menu stays open", fix: "The Lua callback never called cb. Every RegisterNUICallback must call cb exactly once, even cb({}), or the fetch promise never resolves and the .then that hides the menu never runs." },
+    { symptom: "The cursor never appears over the menu at all", fix: "SetNuiFocus's first argument is keyboard/input focus, the second is the mouse cursor. Passing SetNuiFocus(true, false), or leaving the cursor argument false, means the browser never receives clicks. Use SetNuiFocus(true, true) for a menu the player types and clicks in." },
+    { symptom: "fetch to an external URL from NUI silently fails", fix: "NUI's default Content Security Policy blocks requests to any domain other than the resource itself. Add a Content-Security-Policy meta tag to the page that allows the target domain in connect-src, or proxy the request through your server instead of calling out directly from the browser." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Declare a NUI page with ui_page and whitelist every asset it loads in the files block, and explain why a missing file 404s silently.",
+    "Capture and release input with SetNuiFocus, knowing the first boolean is the keyboard/input focus and the second is the mouse cursor.",
+    "Push state from Lua to JS with SendNUIMessage and read it off event.data in a window message listener.",
+    "Send a payload from JS back to Lua with https://${GetParentResourceName()}/<endpoint> and read it as the data argument of RegisterNUICallback.",
+    "Call cb exactly once to resolve the fetch, and prove the round-trip with a chat line carrying the data the page sent.",
+    "Open the NUI devtools at http://localhost:13172 to inspect the Console and Network tabs of a live page.",
+    "Open a menu on a key press with IsControlJustPressed inside a thread, as an alternative to a chat command.",
+    "Know that NUI's default Content Security Policy blocks fetch calls to outside domains until you loosen connect-src.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Turn the one button into a two-button menu that tells Lua which one was pressed. Add a second button to `index.html` and send the button's own label in the `fetch` body:
+
+  ```js
+  document.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+          fetch(`https://${GetParentResourceName()}/buttonClicked`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ label: btn.textContent })
+          }).then(() => menu.classList.add('hidden'));
+      });
+  });
+  ```
+
+  The Lua callback already reads `data.label`, so it needs no change. Restart `qu_nui_from_scratch`, open the menu, and click each button. Confirm the chat line names the exact button you pressed. You just used one callback to handle many UI actions by letting the page say which one fired, which is how real menus route every option through a single endpoint instead of one callback per button.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM NUI development guide", href: "https://docs.fivem.net/docs/scripting-manual/nui-development/full-screen-nui/" },
+    { label: "FiveM NUI callbacks", href: "https://docs.fivem.net/docs/scripting-manual/nui-development/nui-callbacks/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" }
+  ]}
+/>
+

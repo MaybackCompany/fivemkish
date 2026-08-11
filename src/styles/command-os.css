@@ -1,0 +1,540 @@
+/* ============================================================
+   Command OS — dense work-surface component system.
+   Density + structure adapted from the CommandOS design handoff,
+   restyled onto the member token system (src/styles/tokens.css):
+   --bg/--surface/--surface-2/--text/--text-mute/--border/
+   --border-strong/--accent (+ tints) plus the fonts
+   --font-sans (Geist) / --font-display (Space Grotesk) /
+   --font-mono (Geist Mono). Every color is a var() so the admin
+   reads correctly in BOTH dark and the warm cream light theme.
+   Depth = surface layering + --border-strong only; no shadows/glows.
+   Scope: wrap a page in .cos (admin shell + member workspace).
+   ============================================================ */
+
+@layer components {
+.cos {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---------- text helpers ---------- */
+.cos .t2 { color: var(--text-mute); }
+.cos .t3 { color: color-mix(in oklab, var(--text-mute) 72%, transparent); }
+.cos .mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; white-space: nowrap; }
+.cos .ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- buttons ---------- */
+.cos-btn {
+  display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+  height: 30px; padding: 0 10px; border-radius: var(--r-dense, 6px);
+  font-size: 12.5px; font-weight: 500; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong);
+  cursor: pointer; user-select: none; white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.cos-btn:hover { background: var(--surface-2); }
+.cos-btn:active { background: var(--surface-3); }
+.cos-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cos-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); }
+.cos-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.cos-btn.ghost { border-color: transparent; background: transparent; color: var(--text-mute); }
+.cos-btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+.cos-btn.danger { color: var(--destructive, #d33); border-color: currentColor; background: transparent; }
+.cos-btn.danger:hover { background: var(--destructive-tint); }
+.cos-btn.xs { height: 26px; padding: 0 8px; font-size: 12px; }
+.cos-btn.icon { width: 30px; padding: 0; }
+@media (pointer: coarse) { .cos-btn { height: 40px; } .cos-btn.xs { height: 36px; } .cos-btn.icon { width: 40px; } }
+
+/* ---------- inputs ---------- */
+.cos-input, .cos-select {
+  height: 30px; padding: 0 9px; border-radius: var(--r-dense, 6px);
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+  font-size: 12.5px; color: var(--text); width: 100%;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.cos-input::placeholder { color: var(--text-mute); }
+.cos-input:hover, .cos-select:hover { border-color: var(--text-mute); }
+.cos-input:focus, .cos-select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-tint-strong);
+}
+textarea.cos-input { height: auto; min-height: 64px; padding: 7px 9px; resize: vertical; line-height: 1.5; }
+.cos-select { appearance: none; cursor: pointer; width: auto; }
+@media (pointer: coarse) { .cos-input, .cos-select { height: 40px; } }
+
+.cos-kbd {
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 500;
+  color: var(--text-mute); border: 1px solid var(--border-strong);
+  border-radius: 4px; padding: 2px 5px; background: var(--surface-2);
+}
+
+/* ---------- chips ---------- */
+.cos-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+  border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-mute);
+}
+.cos-chip .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: currentColor; }
+.cos-chip.stage-new { color: var(--text-mute); }
+.cos-chip.stage-contacted { color: var(--accent); border-color: var(--accent-tint-strong); background: var(--accent-tint); }
+.cos-chip.stage-qualified { color: var(--warning, #b58a2a); }
+.cos-chip.stage-won { color: var(--success, #3f9e58); }
+.cos-chip.stage-lost { color: var(--destructive, #d33); }
+.cos-chip.st-planning { color: var(--text-mute); }
+.cos-chip.st-building { color: var(--accent); border-color: var(--accent-tint-strong); background: var(--accent-tint); }
+.cos-chip.st-review { color: var(--warning, #b58a2a); }
+.cos-chip.st-launched { color: var(--success, #3f9e58); }
+/* work-item priority chips */
+.cos-chip.pri-urgent { color: var(--destructive, #d33); border-color: currentColor; }
+.cos-chip.pri-high { color: var(--warning, #b58a2a); }
+.cos-chip.pri-normal { color: var(--text-mute); }
+.cos-chip.pri-low { color: color-mix(in oklab, var(--text-mute) 65%, transparent); }
+
+/* ---------- shell ---------- */
+.cos-shell { display: flex; min-height: 100dvh; }
+.cos-sidebar {
+  width: 248px; flex: none; background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+}
+.cos-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+
+.cos-side-item {
+  display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px;
+  margin: 0 8px; border-radius: var(--r-dense, 6px); color: var(--text-mute);
+  font-size: 12.5px; font-weight: 500; cursor: pointer; user-select: none; border: none;
+  background: transparent; width: calc(100% - 16px); text-align: left;
+  text-decoration: none; white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.cos-side-item .lucide,
+.cos-side-item > svg:first-child { color: var(--text-mute); transition: color 0.12s ease; }
+.cos-side-item:hover { background: var(--surface-2); color: var(--text); }
+/* Active link: accent-tint wash, text stays --text, only the icon goes accent. */
+.cos-side-item.active { background: var(--accent-tint); color: var(--text); }
+.cos-side-item.active .lucide,
+.cos-side-item.active > svg:first-child { color: var(--accent); }
+.cos-side-item .badge {
+  margin-left: auto; font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 500;
+  background: var(--surface-3); color: var(--text-mute); border-radius: 999px; padding: 1px 6px;
+}
+.cos-side-item.active .badge { background: var(--accent); color: var(--accent-foreground); }
+.cos-side-label {
+  font: 500 10px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-mute);
+  padding: 0 16px; margin: 16px 0 6px; white-space: nowrap;
+}
+@media (pointer: coarse) { .cos-side-item { height: 40px; } }
+
+/* ---------- topbar ---------- */
+.cos-topbar {
+  height: 48px; flex: none; display: flex; align-items: center; gap: 10px;
+  padding: 0 16px; background: var(--bg); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 30;
+}
+.cos-crumb { display: flex; align-items: center; gap: 2px; color: var(--text-mute); font-size: 12.5px; white-space: nowrap; min-width: 0; }
+.cos-crumb a { color: var(--text-mute); text-decoration: none; padding: 3px 5px; border-radius: 4px; transition: background-color 0.12s ease, color 0.12s ease; }
+.cos-crumb a:hover { background: var(--surface-2); color: var(--text); }
+.cos-crumb .here { color: var(--text); font-weight: 600; padding: 3px 5px; }
+.cos-searchbox {
+  display: flex; align-items: center; gap: 8px; height: 30px; width: 230px;
+  border: 1px solid var(--border-strong); border-radius: var(--r-dense, 6px); padding: 0 10px;
+  color: var(--text-mute); background: var(--surface-2); cursor: pointer; font-size: 12px;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.cos-searchbox:hover { border-color: var(--text-mute); color: var(--text); }
+@media (max-width: 1100px) { .cos-searchbox { width: 150px; } }
+
+/* ---------- panels + aligned row grids ---------- */
+.cos-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-dense, 6px); min-width: 0; overflow: hidden; }
+.cos-panel-head {
+  display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px;
+  border-bottom: 1px solid var(--border); font-weight: 600; font-size: 12.5px; white-space: nowrap;
+}
+.cos-panel-body { padding: 12px 14px; min-width: 0; }
+
+.cos-rgrid { display: grid; align-items: center; gap: 8px; }
+.cos-rgrid > * { min-width: 0; }
+.cos-rgrid-header {
+  display: grid; align-items: center; gap: 8px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+  color: color-mix(in oklab, var(--text-mute) 78%, transparent);
+  padding: 2px 0 6px; white-space: nowrap;
+}
+.cos-ghost { color: var(--text-mute); opacity: 0.45; }
+.cos-rgrid:hover .cos-ghost { opacity: 0.8; }
+
+.cos-list-row {
+  display: grid; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 12px;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+  text-decoration: none; color: inherit;
+}
+.cos-list-row:hover { background: var(--surface-2); }
+.cos-list-row.selected { background: var(--accent-tint); }
+.cos-group-head {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
+  position: sticky; top: 48px; background: var(--bg); z-index: 3;
+  white-space: nowrap; user-select: none; font-weight: 600; font-size: 12.5px;
+}
+
+/* ---------- board ---------- */
+.cos-board {
+  display: grid; gap: 10px; padding: 12px 14px; align-items: start;
+  grid-auto-columns: minmax(190px, 1fr); grid-auto-flow: column;
+  max-width: 2000px; overflow-x: auto;
+}
+.cos-board-col {
+  min-width: 0; display: flex; flex-direction: column; gap: 8px;
+  background: color-mix(in oklab, var(--surface-2) 55%, transparent);
+  border: 1px solid var(--border); border-radius: var(--r-dense, 6px); padding: 8px;
+  min-height: 140px; /* keep short/empty lanes a usable drop target */
+}
+.cos-board-col-head { display: flex; align-items: center; gap: 7px; padding: 2px 4px; white-space: nowrap; font-weight: 600; font-size: 12px; }
+.cos-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-dense, 6px);
+  padding: 9px 10px; display: flex; flex-direction: column; gap: 7px;
+  text-decoration: none; color: inherit;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.cos-card:hover { border-color: var(--border-strong); }
+.cos-card.selected { border-color: var(--accent); background: var(--accent-tint); }
+.cos-card .ttl { font-weight: 500; line-height: 1.35; color: var(--text); }
+
+/* ---------- table ---------- */
+.cos-tbl { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12.5px; }
+.cos-tbl th {
+  background: var(--surface-2); text-align: left;
+  font: 500 10px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-mute); padding: 0 12px; height: 32px;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.cos-tbl td { padding: 0 12px; height: 36px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.cos-tbl tr:hover td { background: var(--surface-2); }
+
+/* ---------- drawer ---------- */
+.cos-drawer-wrap { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }
+.cos-drawer-scrim { position: absolute; inset: 0; background: var(--overlay); }
+.cos-drawer {
+  position: relative; width: min(620px, 94vw); background: var(--surface);
+  border-left: 1px solid var(--border); height: 100%;
+  display: flex; flex-direction: column; overflow-y: auto;
+  animation: cos-drawer-in 0.16s ease-out;
+}
+@keyframes cos-drawer-in { from { transform: translateX(24px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+.cos-fieldgrid { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; align-items: center; font-size: 12.5px; }
+.cos-fieldgrid .fl { color: var(--text-mute); display: flex; align-items: center; gap: 6px; min-height: 26px; }
+@media (max-width: 880px) { .cos-drawer { width: 100vw; } .cos-fieldgrid { grid-template-columns: 110px 1fr; } }
+
+/* ---------- command palette ---------- */
+.cos-palette-wrap {
+  position: fixed; inset: 0; z-index: 100; background: var(--overlay);
+  display: flex; justify-content: center; padding-top: 12vh;
+}
+.cos-palette {
+  width: min(640px, 92vw); height: fit-content; max-height: 60vh;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-dense, 6px);
+  display: flex; flex-direction: column; overflow: hidden;
+  animation: cos-pal-in 0.12s ease-out;
+}
+@keyframes cos-pal-in { from { transform: translateY(8px) scale(0.99); opacity: 0; } to { transform: none; opacity: 1; } }
+.cos-palette input {
+  border: none; background: transparent; padding: 14px 16px;
+  font-size: 14px; color: var(--text); width: 100%; outline: none;
+}
+.cos-palette .results { overflow-y: auto; padding: 4px; border-top: 1px solid var(--border); }
+.cos-pal-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r-dense, 6px);
+  cursor: pointer; font-size: 13px; text-decoration: none; color: var(--text);
+  transition: background-color 0.12s ease;
+}
+.cos-pal-item:hover, .cos-pal-item.hl { background: var(--accent-tint); }
+.cos-pal-item .hint { margin-left: auto; color: var(--text-mute); font-size: 11px; font-family: var(--font-mono, ui-monospace, monospace); }
+
+/* ---------- dashboard cards ---------- */
+.cos-dash-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+.cos-dash-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-dense, 6px);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+/* KPI big number: Space Grotesk display face per the prototype spec (22px). */
+.cos-bignum {
+  font: 600 22px/1 var(--font-display, var(--font-sans));
+  letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--text);
+}
+.cos-progress { height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; flex: 1; }
+.cos-progress > div { height: 100%; border-radius: 999px; background: var(--accent); }
+@media (max-width: 700px) { .cos-dash-grid > .cos-dash-card { grid-column: 1 / -1 !important; } }
+
+/* ---------- KPI card (prototype spec) ----------
+   eyebrow (mono uppercase) · 22px display number + mono delta · small caption
+   · optional right-aligned inline sparkline. Reuses .cos-dash-card as the shell. */
+.cos-kpi-eyebrow {
+  display: block; margin-bottom: 7px;
+  font: 500 10px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-mute);
+}
+.cos-kpi-row { display: flex; align-items: flex-end; gap: 12px; }
+.cos-kpi-delta { font: 500 11px/1.2 var(--font-mono, ui-monospace, monospace); color: var(--text-mute); }
+.cos-kpi-delta.up { color: var(--success); }
+.cos-kpi-delta.down { color: var(--destructive); }
+.cos-kpi-caption { display: block; color: var(--text-mute); font-size: 11px; margin-top: 6px; }
+.cos-spark { margin-left: auto; flex: none; }
+.cos-spark svg { display: block; }
+
+/* ---------- misc ---------- */
+.cos-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 44px 20px; color: var(--text-mute); text-align: center;
+}
+.cos-empty .ic {
+  width: 38px; height: 38px; border-radius: var(--r-dense, 6px); background: var(--surface-2);
+  border: 1px solid var(--border); display: grid; place-content: center;
+}
+.cos-avatar {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  display: grid; place-content: center; font-size: 9px; font-weight: 600;
+  background: var(--surface-3); color: var(--text); user-select: none;
+}
+
+/* ---------- data table (prototype os-table) ----------
+   Member / Event / Plan / When feed; reuses .cos-panel as the card shell. */
+.cos-table { width: 100%; border-collapse: collapse; }
+.cos-table th {
+  text-align: left; font: 500 10px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-mute);
+  padding: 0 14px; height: 32px; border-bottom: 1px solid var(--border);
+}
+.cos-table td {
+  height: 36px; padding: 0 14px; border-bottom: 1px solid var(--border);
+  font-size: 12.5px; color: var(--text); white-space: nowrap;
+}
+.cos-table tr:last-child td { border-bottom: none; }
+.cos-table tr:hover td { background: var(--surface-2); }
+.cos-table .when { font-size: 11.5px; color: var(--text-mute); font-family: var(--font-mono, ui-monospace, monospace); }
+.cos-table .ev { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cos-plan-tag {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+  border-radius: 4px; font-size: 11px; font-weight: 500;
+  background: var(--accent-tint); color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cos *, .cos-drawer, .cos-palette { animation: none !important; transition: none !important; }
+}
+}
+
+@layer components {
+  /* ---------- drag + drop ---------- */
+  .cos-card.dragging { opacity: 0.45; }
+  .cos-board-col.dropover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+  }
+
+  /* ---------- modal ---------- */
+  .cos-modal-wrap {
+    position: fixed; inset: 0; z-index: 90; background: var(--overlay);
+    display: grid; place-items: center; padding: 16px;
+  }
+  .cos-modal {
+    position: relative; width: min(480px, 94vw); max-height: 86vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-dense, 6px);
+    animation: cos-pal-in 0.14s ease-out;
+  }
+  .cos-modal-head {
+    display: flex; align-items: center; gap: 8px; padding: 12px 16px;
+    border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px;
+  }
+  .cos-modal-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .cos-modal-foot {
+    display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .cos-formrow { display: flex; flex-direction: column; gap: 4px; }
+  .cos-formrow > label { font-size: 11.5px; font-weight: 500; color: var(--text-mute); }
+
+  @media (prefers-reduced-motion: reduce) { .cos-modal { animation: none; } }
+}
+
+@layer components {
+  /* ---------- segmented view tabs (Board | Table) ---------- */
+  .cos-btn.selected { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
+
+  /* ---------- CRM record drawer: side panel on desktop, overlay on small ---------- */
+  .crm-drawer-scrim { display: none; }
+  @media (max-width: 1279px) {
+    .crm-drawer-wrap { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }
+    .crm-drawer-scrim { display: block; position: absolute; inset: 0; background: var(--overlay); }
+    .crm-drawer {
+      position: relative; width: min(420px, 94vw); height: 100%;
+      overflow-y: auto; overscroll-behavior: contain;
+      background: var(--surface); border-left: 1px solid var(--border-strong);
+      animation: cos-drawer-in 0.16s ease-out;
+      border-radius: 0 !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .crm-drawer { animation: none; } }
+}
+
+@layer components {
+  /* ============================================================
+     Work-OS status system — solid colored pills + dots.
+     Six statuses bridged to the canonical tokens (no new palette):
+     backlog gray, todo blue (accent), inprogress indigo, review pink,
+     blocked red, done green. Derived with color-mix so light/dark both
+     read correctly from --surface / --accent / --warning / --destructive.
+     ============================================================ */
+  .cos {
+    --st-backlog: color-mix(in oklab, var(--text-mute) 70%, var(--surface-3));
+    --st-todo: var(--accent);
+    --st-inprogress: oklch(0.58 0.16 275);
+    --st-review: oklch(0.62 0.16 340);
+    --st-blocked: var(--destructive);
+    --st-done: var(--success);
+  }
+
+  /* status dot — small filled circle keyed by status */
+  .cos-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+    background: var(--st-todo);
+  }
+  .cos-dot.st-backlog { background: var(--st-backlog); }
+  .cos-dot.st-todo { background: var(--st-todo); }
+  .cos-dot.st-inprogress { background: var(--st-inprogress); }
+  .cos-dot.st-review { background: var(--st-review); }
+  .cos-dot.st-blocked { background: var(--st-blocked); }
+  .cos-dot.st-done { background: var(--st-done); }
+  .cos-dot.clickable { cursor: pointer; }
+  .cos-dot.clickable:hover { box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 25%, transparent); }
+
+  /* solid colored status pill — group headers, board lane heads */
+  .cos-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 9px;
+    border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+    text-transform: uppercase; white-space: nowrap; color: #fff;
+    background: var(--st-todo); border: none;
+  }
+  .cos-pill .pip { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.85); flex: none; }
+  .cos-pill.st-backlog { background: var(--st-backlog); }
+  .cos-pill.st-todo { background: var(--st-todo); color: var(--accent-foreground); }
+  .cos-pill.st-inprogress { background: var(--st-inprogress); }
+  .cos-pill.st-review { background: var(--st-review); }
+  .cos-pill.st-blocked { background: var(--st-blocked); color: var(--destructive-foreground, #fff); }
+  .cos-pill.st-done { background: var(--st-done); color: var(--success-foreground, #fff); }
+
+  /* board lane accent rail keyed by status */
+  .cos-board-col.lane-backlog { border-top: 2px solid var(--st-backlog); }
+  .cos-board-col.lane-todo { border-top: 2px solid var(--st-todo); }
+  .cos-board-col.lane-inprogress { border-top: 2px solid var(--st-inprogress); }
+  .cos-board-col.lane-review { border-top: 2px solid var(--st-review); }
+  .cos-board-col.lane-blocked { border-top: 2px solid var(--st-blocked); }
+  .cos-board-col.lane-done { border-top: 2px solid var(--st-done); }
+
+  /* due date — red when overdue */
+  .cos-due { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-mute); white-space: nowrap; }
+  .cos-due.overdue { color: var(--destructive); font-weight: 600; }
+
+  /* priority flag */
+  .cos-flag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; white-space: nowrap; }
+  .cos-flag.pri-urgent { color: var(--destructive); }
+  .cos-flag.pri-high { color: var(--warning); }
+  .cos-flag.pri-normal { color: var(--text-mute); }
+  .cos-flag.pri-low { color: color-mix(in oklab, var(--text-mute) 65%, transparent); }
+
+  /* initial-avatar */
+  .cos-initial {
+    width: 22px; height: 22px; border-radius: 50%; flex: none;
+    display: grid; place-content: center; font-size: 9.5px; font-weight: 700;
+    background: var(--accent-tint-strong); color: var(--accent); user-select: none;
+    border: 1px solid var(--accent-tint-strong);
+  }
+
+  /* list-view group header pill row override (sticky offsets handled inline) */
+  .cos-group-head .twirl { color: var(--text-mute); display: inline-flex; }
+  .cos-group-head.clickable { cursor: pointer; }
+
+  /* inline "add item" affordance */
+  .cos-inline-add {
+    display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+    color: var(--text-mute); font-size: 12px; cursor: pointer; border: none;
+    background: transparent; width: 100%; text-align: left;
+  }
+  .cos-inline-add:hover { color: var(--accent); background: var(--surface-2); }
+
+  /* calendar grid */
+  .cos-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); border-left: 1px solid var(--border); border-top: 1px solid var(--border); }
+  .cos-cal-cell {
+    min-height: 104px; padding: 4px 5px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 2px; min-width: 0; background: var(--surface);
+  }
+  .cos-cal-cell.dim { background: color-mix(in oklab, var(--surface-2) 50%, transparent); }
+  .cos-cal-cell.today { background: var(--accent-tint); }
+  .cos-cal-evt {
+    font-size: 10.5px; line-height: 1.3; padding: 2px 5px; border-radius: 4px; cursor: pointer;
+    background: var(--surface-2); border-left: 3px solid var(--accent);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cos-cal-evt:hover { background: var(--surface-3); }
+
+  /* timeline / gantt bars */
+  .cos-gantt-bar {
+    position: absolute; height: 18px; border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; padding: 0 6px; font-size: 10.5px; color: var(--accent-foreground);
+    background: var(--accent); overflow: hidden; white-space: nowrap;
+  }
+  .cos-gantt-bar.overdue { background: var(--destructive); }
+  .cos-gantt-bar.done { background: var(--success); }
+  .cos-gantt-ms {
+    position: absolute; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 3px;
+    background: var(--warning); cursor: pointer;
+  }
+
+  /* tag chip with remove */
+  .cos-tagchip {
+    display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px;
+    border-radius: 4px; font-size: 11px; font-weight: 500;
+    background: var(--accent-tint); color: var(--accent);
+  }
+  .cos-tagchip button { display: inline-flex; border: none; background: transparent; cursor: pointer; color: inherit; padding: 0; }
+
+  @media (prefers-reduced-motion: reduce) { .cos-dot.clickable:hover { box-shadow: none; } }
+}
+
+/* ============================================================
+   Shared primitives — added so admin pages stop hand-rolling
+   filter chips + pagination. Token-driven only (no hex/gradients).
+   Appended; does not modify any rule above.
+   ============================================================ */
+@layer components {
+  /* ---------- active filter chip ---------- */
+  /* selected state for .cos-chip when used as a filter pill */
+  .cos-chip.selected {
+    color: var(--accent);
+    border-color: var(--accent-tint-strong);
+    background: var(--accent-tint);
+  }
+  /* make .cos-chip usable as a clickable filter button */
+  button.cos-chip { cursor: pointer; }
+
+  /* ---------- pagination ---------- */
+  .cos-pagination { display: flex; align-items: center; gap: 6px; }
+  /* reuse the .cos-btn look */
+  .cos-page-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 30px; padding: 0 10px; border-radius: var(--r-dense, 6px);
+    border: 1px solid var(--border-strong); background: var(--surface);
+    color: var(--text); font-size: 12.5px;
+  }
+  .cos-page-btn:hover { background: var(--surface-2); }
+  .cos-page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .cos-page-info {
+    font: 500 11.5px/1 var(--font-mono, ui-monospace, monospace);
+    color: var(--text-mute);
+  }
+}
+

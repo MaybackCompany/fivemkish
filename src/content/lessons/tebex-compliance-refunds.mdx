@@ -1,0 +1,84 @@
+<LessonHero
+  title="Tebex compliance and refunds"
+  meta={[
+    { label: "You'll learn", value: "Where to verify current monetization rules -> refund vs chargeback -> useful dispute records -> policies to publish" },
+    { label: "Time", value: "~20 minutes." },
+    { label: "You need", value: "A Tebex store draft and tested package from the previous store setup and growth lesson." },
+  ]}
+>
+  Opening the store was the easy part. Keeping it open is the job. That means handling refunds, fighting chargebacks, and staying inside the rules. Here is the deal: this lesson is the boring-but-vital follow-up to store setup - the policies and habits that keep your store live and your name clean.
+</LessonHero>
+
+<Callout variant="tip" title="Complete the store foundation first">
+  If you have not created and privately tested a package yet, complete [Build and grow a trustworthy Tebex store](/lessons/tebex-store-growth) first. This lesson assumes delivery, compatibility, and support information already exist.
+</Callout>
+
+<Prereq
+  items={[
+    "I have a Tebex store draft and one package that passed a private delivery test.",
+    "I sell digital goods (scripts) or server perks.",
+    "I understand I am running a small business, not just a Discord."
+  ]}
+/>
+
+<Callout variant="danger" title="Sell what you are allowed to sell">
+  The rules can change, so read them fresh before you list anything. The three that bind you: the Cfx.re Platform License Agreement (the PLA - the contract you agree to by running a server), the Tebex Acceptable Use Policy, and the Tebex Terms of Service. Add any publisher-specific restrictions on top. Do not resell assets you do not own. And take payment ONLY through Tebex - it is FiveM's one authorized monetization partner, so any other platform or payment provider is flat-out prohibited. Never collect card numbers yourself or accept side payments (PayPal, crypto, direct transfer) for server goods. Doing so breaks the PLA, throws away the transaction insurance Tebex gives you, and leaves you wide open to chargebacks and losing your account. This lesson is operational guidance, not legal advice or a substitute for the live policies.
+</Callout>
+
+## Run a compliant store
+
+<StepGroup>
+  <Step num={1} title="Publish a clear refund policy" outcome="Buyers and you both know the terms up front.">
+    Tell buyers the terms before they pay. You decide the refund window and conditions, and digital goods are often non-refundable once delivered. One catch: a flat "no refunds" line does not hold up everywhere. Some regions give shoppers a cooling-off period, and a few keep limited rights even on digital goods unless the buyer waived them at checkout. So write the policy to respect that instead of pretending it does not exist. Bottom line: a clear written policy you can point to kills most arguments before they start.
+  </Step>
+
+  <Step num={2} title="Understand chargebacks" outcome="You know the difference between a refund and a chargeback.">
+    Here is the difference in one line: a refund is you giving money back; a chargeback is the bank yanking it back over your head. A **refund** is money you choose to return to the buyer through Tebex. A **chargeback** is the buyer skipping you and asking their card provider (their bank or card network, called the "issuer") to force-reverse the charge - which usually slaps you with a fee on top of the lost sale. That kind of dispute is decided by the bank or network, not by you and not by Tebex. So watch the deadline: respond within the exact window shown in your Tebex creator panel (the dashboard at creator.tebex.io where you manage your store). Do not trust a generic number of days, because the card network sets that clock, not Tebex and not this course. Submit honest order, delivery, terms, and support records. The issuer decides the outcome, and even strong evidence never guarantees a win.
+  </Step>
+
+  <Step num={3} title="Keep records" outcome="You can prove delivery and terms in a dispute.">
+    Save the receipts. Keep order records, delivery confirmation, and your published terms for every sale. When a chargeback hits, proof that the buyer accepted the terms and got the goods is the thing that saves you.
+  </Step>
+
+  <Step num={4} title="Stay inside platform and ecosystem rules" outcome="Your store and server are not at risk from what you sell.">
+    The hard limits come from three places: the live Cfx.re Platform License Agreement, publisher restrictions, and the Tebex Acceptable Use Policy. Do not guess that something is fine just because you slapped a friendly label on it like cosmetic or supporter. Check the actual thing you are selling against the current policy pages before you sell it, write down the date you checked, and ask Tebex or Cfx support when the wording is fuzzy.
+  </Step>
+</StepGroup>
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "Endless refund arguments", fix: "Publish a clear refund policy before purchase and point to it. Vague terms invite disputes." },
+    { symptom: "Chargeback fees piling up", fix: "Respond with your published terms and delivery evidence; reduce chargebacks by being clear up front and supporting buyers fast." },
+    { symptom: "Store flagged for prohibited items", fix: "Review Tebex terms and Cfx.re monetization rules. Drop pay-to-win and prohibited perks." },
+    { symptom: "No proof in a dispute", fix: "Keep order, delivery, and terms records for every sale." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Publish a refund policy buyers see before purchase.",
+    "Distinguish refunds from chargebacks and respond to disputes with evidence.",
+    "Keep order, delivery, and terms records.",
+    "Sell only what Tebex and Cfx.re policies allow; avoid pay-to-win."
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Write your refund policy in five lines before you take a single sale. One line each: the refund window (for example, "no refunds once a package is delivered, except as required by law"), what counts as delivery, how a buyer asks for help instead of charging back, the response time you promise, and the one sentence the buyer ticks to accept the terms at checkout. Keep it plain. Then hold it against the three boundaries in Step 4 and confirm nothing you sell crosses a Cfx.re or Tebex line. This little draft is the heart of your evidence when a chargeback lands. You submit it through Tebex, and Tebex passes it to the payment processor and the buyer's bank for you - you never contact the bank yourself.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "Cfx.re · monetization and Tebex policy", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-tebex-store/" },
+    { label: "Cfx.re · Platform License Agreement", href: "https://fivem.net/terms" },
+    { label: "Tebex · Acceptable Use Policy", href: "https://www.tebex.io/terms-creator-agreement/acceptable-use-policy" },
+    { label: "Cfx.re · Setting up a Tebex Store (current monetization rules)", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-tebex-store/" }
+  ]}
+/>
+

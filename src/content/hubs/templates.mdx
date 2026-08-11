@@ -1,0 +1,51 @@
+<LessonHero
+  crumbs="Templates"
+  title="Script templates hub"
+  meta={[
+    { label: "Default", value: "Framework-agnostic first, with QBCore notes where needed." },
+    { label: "Rule", value: "Validate on the server before changing money, jobs, SQL, or entities." },
+    { label: "Logging", value: "[QUIET][module][action] appears in each template." },
+    { label: "Cleanup", value: "Entity and target templates include stop cleanup." },
+  ]}
+>
+  Use these as starter code, not final systems. Each template includes purpose, dependencies, warning, and next steps.
+</LessonHero>
+
+<Callout variant="tip" title="10-minute setup checklist">
+  1. Create one resource folder.
+  2. Copy the matching template files.
+  3. Add dependencies before your resource in `server.cfg`.
+  4. Run once and match the expected log or QA result.
+  5. Change only one rule at a time.
+</Callout>
+
+## Templates
+
+<LinkCardGrid>
+  <LinkCard href="/school/templates/banking-system" title="Banking system" desc="Deposit, withdraw, transfer, with a full NUI and server authority." eyebrow="Project" />
+  <LinkCard href="/school/templates/trade-system" title="Trade system" desc="Player-to-player item and money trade with a confirm UI." eyebrow="Project" />
+  <LinkCard href="/school/templates/configurable-blips" title="Configurable blips" desc="Config-driven map blips you edit without touching logic." eyebrow="Project" />
+  <LinkCard href="/school/templates/ped-system" title="Ped system" desc="Spawn interactive peds from commands, backed by SQL." eyebrow="Project" />
+  <LinkCard href="/school/templates/nui-survey" title="NUI survey" desc="A drop-in survey panel rendered inside the game." eyebrow="Project" />
+  <LinkCard href="/school/templates/teleport" title="Teleport" desc="Coordinate and menu teleports, the safe way." eyebrow="Snippet" />
+  <LinkCard href="/school/templates/revive-command" title="Revive command" desc="A standalone /revive with health, state, and cleanup." eyebrow="Snippet" />
+  <LinkCard href="/school/templates/resource-skeleton/fxmanifest.lua" title="Resource skeleton" desc="fxmanifest, config, logger, client, and server shape." eyebrow="Template" />
+  <LinkCard href="/school/templates/resource-skeleton/logger.lua" title="Resource logger" desc="Shared structured logger with one screenshot-friendly format." eyebrow="Template" />
+  <LinkCard href="/school/templates/event-gateway/server.lua" title="Event gateway" desc="Client request, server validation, and result event." eyebrow="Template" />
+  <LinkCard href="/school/templates/entity-registry/registry.lua" title="Entity registry" desc="Track spawned entities and cleanup on stop." eyebrow="Template" />
+  <LinkCard href="/school/templates/prop-interaction/client.lua" title="Prop interaction" desc="Spawn, interact with, and clean up one prop." eyebrow="Template" />
+  <LinkCard href="/school/templates/vehicle-spawn/client.lua" title="Vehicle spawn" desc="Ownership checks and cleanup-ready vehicle flow." eyebrow="Template" />
+  <LinkCard href="/school/templates/sql-save-load/server.lua" title="SQL save/load" desc="Parameterized queries only." eyebrow="Template" />
+  <LinkCard href="/school/templates/ox-target/client.lua" title="ox_target interaction" desc="Add and remove targets with server validation." eyebrow="Template" />
+  <LinkCard href="/school/templates/debug-capture/server.lua" title="Debug capture" desc="pcall, traceback, and screenshot-friendly logs." eyebrow="Template" />
+  <LinkCard href="/school/templates/map-asset-qa" title="Map asset QA" desc="Check streamed maps, collision, and launch safety." eyebrow="Template" />
+</LinkCardGrid>
+
+## How to use templates
+
+Start with the closest template. Keep the file names. Run it once before adding your feature rules.
+
+<Callout variant="warn" title="Security warning">
+  A client can ask. The server decides. Never trust client money, job, item, plate, or coords.
+</Callout>
+

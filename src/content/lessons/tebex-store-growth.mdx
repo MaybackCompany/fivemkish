@@ -1,0 +1,346 @@
+<LessonHero
+  title="Build and grow a trustworthy Tebex store"
+  meta={[
+    { label: "You'll build", value: "A tested store foundation, one complete package page, a simple offer map, and a 30-day publishing plan." },
+    { label: "Time", value: "45-60 minutes for the lesson, plus store review and content production time." },
+    { label: "You need", value: "A finished FiveM resource you own, a Tebex Creator account, support contact details, and product media." },
+    { label: "Pass condition", value: "A private test purchase delivers correctly, the listing states compatibility and support clearly, and every growth feature you enable has a measured purpose." },
+    { label: "Verified", value: "June 2026 against current Tebex Creator and Cfx.re monetization documentation." },
+  ]}
+>
+  Nobody buys Lua files. They buy a fixed server and the confidence it will install, run, and get supported. Your job is to sell that confidence: with proof, plain compatibility, safe delivery, and a store you tested before asking anyone for money.
+</LessonHero>
+
+<GuideToc
+  items={[
+    { href: "#1-the-core-diagnosis", label: "The core diagnosis" },
+    { href: "#2-trust-is-the-foundation", label: "Trust is the foundation" },
+    { href: "#3-you-are-not-selling-code", label: "You are not selling code" },
+    { href: "#4-tebex-store-optimization", label: "Tebex store optimization" },
+    { href: "#5-the-value-ladder", label: "The value ladder" },
+    { href: "#6-bundles-sell-solutions", label: "Bundles: sell solutions" },
+    { href: "#7-upsells-and-downsells", label: "Upsells and downsells" },
+    { href: "#8-membership-that-works", label: "Membership that works" },
+    { href: "#9-organic-traffic-channels", label: "Organic traffic channels" },
+    { href: "#10-video-strategy", label: "Video strategy" },
+    { href: "#11-storytelling-in-everything", label: "Storytelling in everything" },
+    { href: "#12-brand-and-commercial-packaging", label: "Brand and commercial packaging" },
+    { href: "#13-language-and-voiceover-workarounds", label: "Language and voiceover workarounds" },
+    { href: "#14-your-30-day-action-plan", label: "Your 30-day action plan" },
+  ]}
+/>
+
+<LessonVideo
+  loomId="a47221266d86430294186b8304e25104"
+  title="Mastering Tebex monetization"
+  caption="Tebex monetization walkthrough paired with the verified store, package, trust, and growth chapters below."
+/>
+
+<Prereq
+  items={[
+    "I own or have permission to sell every file, image, brand asset, and dependency in the package.",
+    "The resource has passed the production code-review and release checklist in this module.",
+    "I understand that live Cfx.re and Tebex rules override examples in this lesson.",
+    "I have a private test server and a separate test customer identity."
+  ]}
+/>
+
+<Callout variant="danger" title="Tebex is the required commerce route for Cfx.re servers">
+  Cfx.re identifies Tebex as its authorized monetization partner and prohibits other payment providers for Cfx.re server goods under the Platform License Agreement. Read the live Cfx.re agreement, Tebex Creator Agreement, Acceptable Use Policy, and store-review requirements before listing anything. This lesson is operational guidance, not legal advice.
+</Callout>
+
+## 1. The core diagnosis
+
+Great code does not equal a great store. A product can run perfectly and still flop because buyers can't find it, can't understand it, don't trust the compatibility, or see no sign that support is real. Five places to check: trust, traffic, packaging, offer structure, and presentation.
+
+Do not guess which one is broken. Read your package-page questions, support tickets, delivery failures, refund reasons, and the stats in the Tebex Control Panel. The data tells you where you are leaking sales.
+
+## 2. Trust is the foundation
+
+Your page has to answer five questions before the buyer ever opens a Discord ticket. If they have to ask, you already lost most of them.
+
+1. What does this product improve for my server or players?
+2. Does it support my framework, inventory, target system, database, and artifact requirements?
+3. What exactly will Tebex deliver?
+4. How do I install, update, and get support?
+5. What happens if it does not work or I need a refund?
+
+Trust is built from evidence, not adjectives: a working demo, current docs, precise compatibility, real support terms, a visible release history, and honest feedback. Do not fake testimonials, trade products for guaranteed five-star reviews, or claim usage numbers you can't back up. One caught lie costs you every future sale.
+
+## 3. You are not selling code
+
+Lead with the outcome, not the feature list. A server owner is buying a result: a cleaner dealership, an easier staff workflow, a stronger roleplay loop, less config work, or support they can count on. Say that first. Put the technical detail right underneath so a sharp buyer can still check compatibility.
+
+Look at these two openings side by side:
+
+```text
+Feature-first: Advanced vehicle shop with oxmysql, exports, categories, and callbacks.
+
+Outcome-first: Give players a clear vehicle-buying experience that installs without
+replacing your existing garage. Tested on the listed ESX and Qbox versions.
+```
+
+The outcome earns attention. The compatibility statement earns trust. You need both.
+
+## 4. Tebex store optimization
+
+<StepGroup>
+  <Step num={1} title="Create and prepare the Tebex project" outcome="the project is ready for review before products are promoted.">
+    Here is the order Tebex makes you follow. Do it once, in this order, and review never sends you back.
+
+    1. Register your account at `accounts.tebex.io/register` and verify the email link Tebex sends you.
+    2. Check your personal details, then complete identity verification (ID checks).
+    3. Create a project. Pick a name, a preferred currency, and for project type choose "I operate a game server".
+    4. Connect your server. In the Control Panel, open **Integrations > Game Servers**, click **Connect Game Server > Plugin**, name the server, add the `sv_tebexSecret` line it gives you to your `server.cfg`, then restart the server.
+    5. Before going live, finish the rest of the checklist: store description, customer support contact, wallet, ID verification, one package, and associate your Cfx.re account. (Cfx.re association is what links the store to your FiveM identity, and review will fail without it.)
+    6. Submit the store for review and resolve every change Tebex asks for.
+
+    The dashboard checklist is the source of truth here, not an old screenshot. Tebex moves things around, so follow what is on screen.
+
+    ```md
+    # Tebex launch record
+    Account email verified: yes / no
+    Identity verification: pending / complete
+    Wallet configured: yes / no
+    Game server connected (sv_tebexSecret added): yes / no
+    Cfx.re account associated: yes / no
+    Support page URL:
+    Policies reviewed on:
+    Store review status:
+    ```
+  </Step>
+
+  <Step num={2} title="Define the customer result" outcome="the package leads with a concrete server outcome instead of a feature dump.">
+    Write one sentence using this shape:
+
+    ```text
+    Help [server owner] create [player or operator result] without [specific setup pain].
+    ```
+
+    Example:
+
+    ```text
+    Help ESX and Qbox server owners give players a clear vehicle-shopping flow
+    without replacing their current garage or editing protected files.
+    ```
+
+    Then write the proof that supports the promise: supported frameworks, measured idle usage, installation time from a clean test, configuration surface, and a short real-server demonstration.
+  </Step>
+
+  <Step num={3} title="Create one complete package" outcome="a buyer can judge, install, and support the product from the listing.">
+    Build one package the right way before you build ten. In **Packages**, make a category and a single package. Tebex lets you price it one-time, recurring, or both, and ship it through several delivery types. Pick the delivery method that actually fits the product, not the one you saw someone else use.
+
+    Lay the listing out in this order:
+
+    ```md
+    # Product name and result
+    One sentence describing the server or player outcome.
+
+    ## See it working
+    Short video and readable screenshots from a real test server.
+
+    ## What is included
+    Exact resources, editable files, protected files, configs, and documentation.
+
+    ## Compatibility
+    Framework versions, inventory, target, database, artifact or game-build needs,
+    OneSync assumptions, and known incompatibilities.
+
+    ## Installation
+    Dependencies first, SQL or migration steps, ensure order, configuration, and proof.
+
+    ## Performance and security
+    Measured test conditions, server-side validation boundaries, and stored data.
+
+    ## Support and updates
+    Support channel, required evidence, response target, update access, and changelog.
+
+    ## Terms
+    Delivery, refund route, license scope, and links to the current policies.
+    ```
+
+    Tebex package pages take images and YouTube video. Keep the short showcase about the result only. Put install and troubleshooting in a separate walkthrough video, so buyers can size up both the experience and the setup without one cluttering the other.
+  </Step>
+
+  <Step num={4} title="Test delivery without a real purchase" outcome="the package reaches the correct account and every delivery action is recorded.">
+    Never let a paying stranger be your first test. Run Tebex's own test path while the store is still private:
+
+    1. Keep the store private.
+    2. Enable **Test Mode** under the current checkout settings.
+    3. Complete the purchase with the test customer.
+    4. Confirm the transaction, webhook behavior, FiveM asset or file delivery, Discord action, and customer email as applicable.
+    5. Test refund or subscription-expiry behavior only through the supported path for that delivery type.
+    6. Disable Test Mode before launch.
+
+    Tebex also has a manual-payment option, but per its docs that path skips the same webhook and statistics flow, so it does not prove your real checkout. Use Test Mode for that. One catch: FiveM assets have special revocation limits on test and manual payments, so follow the current FiveM package-testing instructions exactly.
+
+    <ExpectedOutput>
+      The test customer receives the intended deliverable, no unrelated item or role is granted, the support link works, and the package can be installed from the published instructions.
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+Tebex hands you a pile of growth tools: regional pricing and currencies, coupons and sales, gift cards, abandoned-basket recovery, purchase follow-ups, upselling, offers, and store statistics. What you actually get can depend on your plan, project type, region, and settings, so check your own dashboard.
+
+Here is the rule: turn nothing on without a way to measure it. Log every feature like an experiment.
+
+```md
+## Growth experiment
+Feature:
+Buyer problem it addresses:
+Packages included:
+Start date:
+End or review date:
+Baseline metric:
+Success metric:
+Result:
+Keep / change / disable:
+```
+
+- **Regional pricing and currencies:** use the current country-based controls. Check settlement and conversion behavior before changing prices.
+- **Abandoned-basket recovery:** use a clear reminder, sensible frequency limits, and an optional discount only when margin allows it.
+- **Purchase follow-ups:** send installation, support, changelog, or genuinely related product information. Do not turn support email into spam.
+- **Coupons and sales:** set a real reason, start, and end. Do not leave every package permanently discounted.
+
+Do not copy conversion percentages from another store. Your statistics page is the source for your own visits, payments, and average transaction value.
+
+## 5. The value ladder
+
+Do not greet buyers with a wall of unrelated packages. Group your products around the job the buyer is trying to do, and keep the menu short. A confused buyer buys nothing.
+
+| Offer level | Purpose | Example |
+| --- | --- | --- |
+| Free proof | Demonstrates documentation, code quality, and support process. | A useful standalone utility with the same install quality as paid work. |
+| Focused package | Solves one clear server problem. | Vehicle shop, dispatch add-on, or staff tool. |
+| Outcome bundle | Combines products that solve one larger job. | A police operations pack with explicitly listed compatibility. |
+| Recurring package | Funds real ongoing value that continues after purchase. | Maintained library, continuing releases, or defined support access. |
+
+Each level must be useful on its own and make the next choice understandable. A free product should demonstrate the same documentation and support quality as paid work, not act as broken bait.
+
+## 6. Bundles: sell solutions
+
+Bundle products that solve one larger job and have been tested together. A police operations bundle might contain dispatch, evidence, and custody tools, but only if their framework, inventory, target, and database requirements can coexist.
+
+Publish the included products, shared dependencies, install order, duplicate-purchase handling, and bundle discount. Do not call a random collection a solution.
+
+## 7. Upsells and downsells
+
+An upsell offers a compatible next step, such as a tested bundle containing the current package. A lower-cost alternative can help a buyer who does not need the full product. Both must be relevant, clearly different, and honest about what is omitted.
+
+Never hide a required dependency as an upsell. If a package cannot function without another paid product, say so before checkout.
+
+## 8. Membership that works
+
+A subscription is a promise to keep delivering, not a trick to bill people twice. So spell out the deal: what new value lands each billing period, how someone cancels, what access stops when they do, and what happens to licenses they already own. Ongoing releases, a maintained library, defined premium support, or a real early-access program all justify a recurring charge. A static download that never changes does not.
+
+Avoid fake urgency, permanent countdowns, and "best value" labels with no defensible comparison.
+
+## 9. Organic traffic channels
+
+Publish where actual buyers already look: your support Discord, YouTube, the Cfx.re community when its rules allow the post, and the channels you can maintain consistently. Answer useful questions, share release notes, and link to real documentation. Do not paste the same sales message into unrelated communities.
+
+Choose two channels you can maintain for 90 days. Consistency and searchable proof matter more than opening six abandoned profiles.
+
+## 10. Video strategy
+
+Make two videos, because they do two different jobs:
+
+1. **Short showcase:** 30 to 90 seconds showing the feature in a believable server situation.
+2. **Practical walkthrough:** installation, compatibility, configuration, and the expected result on a clean server.
+
+The short showcase earns attention. The practical walkthrough answers compatibility and setup questions. Put both on the package page when the current template supports them.
+
+## 11. Storytelling in everything
+
+Show the product doing its job inside a real server moment. Set up the player's goal, show the friction, run the product, land on the result. A vehicle-shop demo should follow a player arriving, browsing, buying, getting the car, and driving off. A floating menu on an empty test map proves almost nothing.
+
+Keep the story truthful. Do not imply multiplayer behavior, performance, or compatibility that the test did not prove.
+
+## 12. Brand and commercial packaging
+
+Use consistent thumbnails, readable screenshots, one naming system, and the same compatibility format across every listing. Keep the store landing page focused on products and useful categories. Make price, included items, support, and next action easy to find.
+
+The package should feel complete before purchase: listing, demonstration, documentation, changelog, support route, and policy links. Code is one part of the product.
+
+## 13. Language and voiceover workarounds
+
+Language should not block clear product education. Record naturally in the language you speak best, then add reviewed English captions, a translated script, or a properly disclosed dubbed track. Verify technical terms and product claims after translation.
+
+Do not publish an unreviewed generated voiceover that misstates compatibility, prices, policies, or installation steps. Clear captions and on-screen labels are better than inaccurate narration.
+
+## 14. Your 30-day action plan
+
+```md
+# 30-day Tebex plan
+
+## Week 1: foundation
+[ ] Complete project, identity, wallet, FiveM integration, policy, and review steps
+[ ] Create one category and one complete package
+[ ] Test checkout and delivery privately
+
+## Week 2: proof
+[ ] Publish one short showcase
+[ ] Publish one installation walkthrough
+[ ] Add compatibility, FAQ, changelog, and support evidence to the package
+
+## Week 3: offer structure
+[ ] Add one genuinely related bundle or upsell
+[ ] Review regional pricing and supported currencies without changing them blindly
+[ ] Configure one measured follow-up or recovery experiment
+
+## Week 4: learn
+[ ] Review store statistics and support questions
+[ ] Fix the biggest source of buyer confusion
+[ ] Publish the result and next release note
+```
+
+### If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "The store review is blocked", fix: "Open the current Tebex review feedback and resolve identity, ownership, policy, support, or product-evidence requests. Do not create another project to bypass review." },
+    { symptom: "The test delivered nothing", fix: "Check the selected delivery type, FiveM integration, package event, target account, and transaction log. Test again while the store remains private." },
+    { symptom: "Buyers ask whether their framework works", fix: "Move compatibility to the top half of the package page and name tested versions plus known unsupported combinations." },
+    { symptom: "A bundle contains incompatible products", fix: "Disable it. Test the complete combination on one clean server and publish one shared dependency and ensure-order document before relisting." },
+    { symptom: "A growth tool is enabled but no one knows whether it helped", fix: "Record a baseline, review date, and one metric. Disable experiments that add buyer friction without a measured benefit." },
+    { symptom: "A buyer offers a positive review for a free product", fix: "Ask for honest feedback without requiring a positive public statement or hiding the relationship. Never fabricate social proof." },
+  ]}
+/>
+
+### What you can do now
+
+<Recap
+  items={[
+    "Prepare a Tebex Creator project and FiveM integration through the current onboarding flow.",
+    "Write a benefit-led package page with exact compatibility, installation, support, and terms.",
+    "Test checkout and delivery privately before launch.",
+    "Build focused packages, compatible bundles, and subscriptions with ongoing value.",
+    "Use supported engagement tools as measured experiments rather than copied promises.",
+    "Publish product proof and practical documentation where buyers can find it."
+  ]}
+/>
+
+### Try it yourself
+
+<Exercise>
+  Choose one finished resource and complete its package page using the template in Step 3. Give the draft to a server owner who did not build it. Without messaging you, they must be able to identify the result, compatibility, dependencies, delivery, installation order, support route, and refund-policy link. Fix every question they still have, then complete a private Test Mode purchase. After that proof passes, continue to the Tebex compliance and refunds lesson before launch.
+</Exercise>
+
+<Callout variant="tip" title="Next lesson">
+  Continue to [Tebex compliance and refunds](/lessons/tebex-compliance-refunds) before publishing the store. Growth controls never replace current platform rules, truthful terms, delivery records, or a support process.
+</Callout>
+
+<Refs
+  items={[
+    { label: "Cfx.re · Setting up a Tebex Store", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-tebex-store/" },
+    { label: "Cfx.re · Platform License Agreement", href: "https://fivem.net/terms" },
+    { label: "Tebex · Project launch checklist", href: "https://docs.tebex.io/creators/initial-setup-guide/tebex-project-launch-checklist-from-account-to-activation" },
+    { label: "Tebex · Create a package", href: "https://docs.tebex.io/creators/tebex-control-panel/how-to-create-packages/how-to-create-a-package" },
+    { label: "Tebex · Test a package", href: "https://docs.tebex.io/creators/tebex-control-panel/how-to-create-packages/how-to-test-a-package" },
+    { label: "Tebex · Regional pricing", href: "https://docs.tebex.io/creators/tebex-control-panel/settings/checkout/regional-pricing" },
+    { label: "Tebex · Store best practices", href: "https://docs.tebex.io/creators/growth-and-success/tebex-store-best-practices" },
+    { label: "Tebex · FiveM package best practices", href: "https://docs.tebex.io/creators/growth-and-success/fivem-best-practices-for-packages" },
+    { label: "Tebex · Acceptable Use Policy", href: "https://www.tebex.io/terms-creator-agreement/acceptable-use-policy" }
+  ]}
+/>
+

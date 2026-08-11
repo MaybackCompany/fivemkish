@@ -1,0 +1,130 @@
+<main class="kit-main">
+
+    <a class="kit-back" href="/">← Back to curriculum</a>
+
+    <section class="kit-header" style="margin-top: 20px">
+      <div class="kit-eyebrow">7-Day Interactive Starter</div>
+      <h1 class="kit-title">Your first real FiveM scripts, in your browser.</h1>
+      <p class="kit-lede">Seven days. One lesson per day. Read the idea, do the lab, fix the failing line, and try again. No server setup. No messy installs. Just you, the editor, and clear feedback.</p>
+
+      <div class="kit-progress">
+        <div class="kit-progress-bar"><div class="kit-progress-fill" id="kitFill"></div></div>
+        <div class="kit-progress-label" id="kitLabel">0 of 7 days complete · pick up where you left off below.</div>
+      </div>
+    </section>
+
+    <h2 class="kit-section-title">7-day checklist</h2>
+    <p style="max-width: 60ch; margin: 0 0 22px 0; color: var(--fg-muted); line-height: 1.7;">Do these in order. If one day still feels shaky, repeat it before moving on. The goal is not speed. The goal is confidence.</p>
+
+    <section class="reading-panel">
+      <h3>How to use this starter</h3>
+      <p>Read the explanation first. Then do the lab. If the test fails, do not jump ahead. Read the failing line, compare it to the example, and fix one thing at a time.</p>
+      <ul>
+        <li>Days 1 to 3 teach Lua and the client/server wall.</li>
+        <li>Day 4 adds ox_lib, which is a common FiveM helper library.</li>
+        <li>Days 5 and 6 compare ESX and QBCore.</li>
+        <li>Day 7 shows how to think across frameworks instead of blindly copying one snippet.</li>
+        <li>If a red error scares you, open the <a href="/school/lessons/debug-class">debug class for beginners</a>.</li>
+      </ul>
+    </section>
+    <div class="kit-days" id="kitDays">
+
+      <a class="kit-day" href="/school/starter-kit/day-1/day1" data-day="1" data-labs="2">
+        <div class="kit-day-badge">Day <strong>1</strong></div>
+        <div class="kit-day-text">
+          <h3>Your first resource &amp; print</h3>
+          <p>Learn what a FiveM resource is, what client and server mean, and how to write your first <code>/hello</code> command.</p>
+        </div>
+        <div class="kit-day-meta"><span>Lua · 2 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+      <a class="kit-day" href="/school/starter-kit/day-2/day2" data-day="2" data-labs="2">
+        <div class="kit-day-badge">Day <strong>2</strong></div>
+        <div class="kit-day-text">
+          <h3>Variables, conditionals, tables</h3>
+          <p>Learn the basic shapes of data you will use every day. Use <code>if</code>, loop over values, and keep simple state in a table.</p>
+        </div>
+        <div class="kit-day-meta"><span>Lua · 2 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+      <a class="kit-day" href="/school/starter-kit/day-3/day3" data-day="3" data-labs="2">
+        <div class="kit-day-badge">Day <strong>3</strong></div>
+        <div class="kit-day-text">
+          <h3>Events &amp; net messaging</h3>
+          <p><code>RegisterNetEvent</code>, <code>TriggerServerEvent</code>, and <code>TriggerClientEvent</code>. Learn how client and server talk to each other safely.</p>
+        </div>
+        <div class="kit-day-meta"><span>Net · 2 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+      <a class="kit-day" href="/school/starter-kit/day-4/day4" data-day="4" data-labs="2">
+        <div class="kit-day-badge">Day <strong>4</strong></div>
+        <div class="kit-day-text">
+          <h3>ox_lib: notify, dialogs, callbacks</h3>
+          <p>Learn the UI tools most FiveM servers use: notifications, input dialogs, context menus, and callbacks.</p>
+        </div>
+        <div class="kit-day-meta"><span>ox_lib · 2 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+      <a class="kit-day" href="/school/starter-kit/day-5/day5" data-day="5" data-labs="2">
+        <div class="kit-day-badge">Day <strong>5</strong></div>
+        <div class="kit-day-text">
+          <h3>ESX fundamentals</h3>
+          <p><code>xPlayer</code>, accounts, inventory, and server callbacks. Build an <code>/atm</code> command that moves cash to bank.</p>
+        </div>
+        <div class="kit-day-meta"><span>ESX · 2 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+      <a class="kit-day" href="/school/starter-kit/day-6/day6" data-day="6" data-labs="2">
+        <div class="kit-day-badge">Day <strong>6</strong></div>
+        <div class="kit-day-text">
+          <h3>QBCore fundamentals</h3>
+          <p><code>QBCore.Functions.GetPlayer</code>, <code>PlayerData</code>, money accounts, and jobs. Write the same <code>/atm</code> idea the QB way.</p>
+        </div>
+        <div class="kit-day-meta"><span>QBCore · 2 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+      <a class="kit-day" href="/school/starter-kit/day-7/day7" data-day="7" data-labs="3">
+        <div class="kit-day-badge">Day <strong>7</strong></div>
+        <div class="kit-day-text">
+          <h3>Framework comparison script</h3>
+          <p>Write one <code>/deposit</code> command that detects the framework, picks the right API, and checks the balance on every branch.</p>
+        </div>
+        <div class="kit-day-meta"><span>Compare · 3 labs</span><span class="kit-day-stamp"></span></div>
+      </a>
+
+    </div>
+
+    <section class="reading-panel" style="margin-top: 48px;">
+      <h3>What happens after Day 7?</h3>
+      <p>You will have built seven working scripts and tested them. After that, the 21-lesson curriculum takes you deeper into Lua, real resource structure, inventories, jobs, NUI, databases, and full local practice. <a href="/">Jump to the full curriculum</a>.</p>
+    </section>
+
+    <section class="reading-panel reading-panel--accent">
+      <h3>Graduation check</h3>
+      <p>After you finish Day 7, do not stop at green tests. Rebuild the next scripts from a blank file with no copy-paste help. That is how you prove the ideas really stuck.</p>
+      <p><a href="/school/starter-kit/final-tests" style="font-weight: 600;">Open the starter-kit final tests →</a></p>
+      <p><a href="/school/starter-kit/what-to-build-next">Then open the beginner build ladder →</a></p>
+    </section>
+
+    <section class="reading-panel">
+      <h3>When you reach FiveM natives, peds, cars, props, and weapons</h3>
+      <p>Use the native lesson as your field guide. It explains what an entity is, how peds and vehicles differ, where to find model names, and how to search the docs without guessing.</p>
+      <p><a href="/school/lessons/natives-toolbox">Open the FiveM natives field guide →</a></p>
+    </section>
+
+  </main>
+
+
+  <footer class="qu-site-footer">
+    <div>
+      <a class="brand" href="/" aria-label="Quasar Academy home"><img src="/headlogo.png" alt="" aria-hidden="true"><strong>Quasar Academy</strong></a>
+      <p>Practical FiveM learning for builders, server owners, and developers.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/#paths">Paths</a>
+      <a href="/#server-development">Frameworks</a>
+      <a href="/school/resources">Resources</a>
+      <a href="/school/templates">Templates</a>
+    </nav>
+  </footer>
+

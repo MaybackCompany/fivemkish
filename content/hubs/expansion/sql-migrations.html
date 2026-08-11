@@ -1,0 +1,121 @@
+<div class="progress-top" aria-hidden="true"><span></span></div>
+
+
+  <div class="shell shell--no-sidebar">
+    <main class="lesson expansion-lesson" data-expansion-lesson="sql-migrations">
+      <section class="lesson-hero" id="top">
+        <div class="crumbs"><a href="/">Quasar Academy</a> &rsaquo; <span>Module 07A</span></div>
+        <h1>SQL migrations and schema discipline</h1>
+        <p class="lede">You will run one versioned migration and verify the schema row.</p>
+        <div class="hero-outcome">
+          <div><dt>Module</dt><dd>Module 07A</dd></div>
+          <div><dt>Time</dt><dd>~35 min</dd></div>
+          <div><dt>Side</dt><dd><code>server</code></dd></div>
+          <div><dt>Template link</dt><dd><a href="/school/templates">Use the starter templates</a></dd></div>
+        </div>
+      </section>
+
+      <section class="strict-template expansion-template" data-expansion-template="advanced-v1">
+        <p class="strict-kicker">Production expansion</p>
+        <h2>Module 07A - SQL</h2>
+
+        <section class="strict-section" id="outcome" data-section="outcome">
+          <h3>Outcome</h3>
+          <p>You will run one versioned migration and verify the schema row.</p>
+        </section>
+
+        <section class="strict-section why-banner" id="why-it-matters" data-section="why">
+          <h3>Why it matters</h3>
+          <p>Manual table edits drift. Versioned migrations explain what changed.</p>
+        </section>
+
+        <section class="strict-section" id="vocabulary" data-section="vocabulary">
+          <h3>Vocabulary</h3>
+          <dl class="vocab-list">
+            <div><dt tabindex="0">Migration</dt><dd>SQL that changes schema.<br><span>Example: CREATE TABLE IF NOT EXISTS.</span></dd></div>
+            <div><dt tabindex="0">Version table</dt><dd>A table that records applied migrations.<br><span>Example: qu_schema_versions.</span></dd></div>
+            <div><dt tabindex="0">Index</dt><dd>A lookup helper for frequent queries.<br><span>Example: INDEX citizenid speeds reads.</span></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="setup" data-section="setup">
+          <h3>Setup</h3>
+          <dl class="setup-list">
+            <div><dt>Resource</dt><dd><code>qu_migrations</code></dd></div>
+            <div><dt>Side</dt><dd><code>server</code></dd></div>
+            <div><dt>File path</dt><dd><code>resources/qu_migrations/server.lua</code></dd></div>
+            <div><dt>Ensure order</dt><dd><code>ensure qu_migrations</code></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="minimal-example" data-section="minimal-example">
+          <h3>Minimal example</h3>
+          <figure class="code" data-expected-output="[QUIET][migrations][applied] prints after the migration runs.">
+            <header><span class="file">qu_migrations/server.lua</span><span class="lang">Lua</span></header>
+            <pre><code class="language-lua">local MODULE = 'migrations'
+
+MySQL.ready(function()
+    MySQL.query('CREATE TABLE IF NOT EXISTS qu_schema_versions (name VARCHAR(64) PRIMARY KEY)', {})
+    MySQL.insert('INSERT IGNORE INTO qu_schema_versions (name) VALUES (?)', { '001_accounts' })
+    print(('[QUIET][%s][applied] 001_accounts'):format(MODULE))
+end)</code></pre>
+          </figure>
+          <p class="expected-output"><strong>Expected output:</strong> [QUIET][migrations][applied] prints after the migration runs.</p>
+        </section>
+
+        <section class="strict-section" id="checklist" data-section="checklist">
+          <h3>Production checklist</h3>
+          <ol>
+            <li>Confirm the code is on the correct side.</li>
+            <li>Validate every payload before acting.</li>
+            <li>Log with <code>[QUIET][module][action]</code>.</li>
+            <li>Add one cleanup or rollback path.</li>
+            <li>Copy the expected output into your test note.</li>
+          </ol>
+        </section>
+
+        <section class="strict-section" id="things-to-try" data-section="things-to-try">
+          <h3>Things to try</h3>
+          <ul>
+            <li>Add an audit table migration.</li>
+            <li>Add one useful index.</li>
+            <li>Record the migration name.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="common-failure-modes" data-section="common-failure-modes">
+          <h3>Common failure modes</h3>
+          <ul class="failure-list">
+            <li><code>attempt to call a nil value</code> means a native, export, or helper is unavailable on this side.</li>
+            <li><code>No such export GetCoreObject in resource qb-core</code> means the dependency is missing or ensured late.</li>
+            <li><code>attempt to index a nil value</code> means a table, player object, or entity handle is missing.</li>
+            <li><code>SQL error: Table 'qu_migrations' doesn't exist</code> means the migration did not run.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="references" data-section="references">
+          <h3>References</h3>
+          <ul>
+            <li><a href="https://docs.fivem.net/natives/" target="_blank" rel="noopener">FiveM native reference</a></li>
+            <li><a href="https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" target="_blank" rel="noopener">FiveM resource manifest reference</a></li>
+            <li><a href="/school/templates">Quasar templates hub</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/expansion/spec-logging-rollback">&larr; Previous</a>
+        <a class="next" href="/school/expansion/sql-failures">Next &rarr;</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#top">Top</a>
+        <a href="#minimal-example">Example</a>
+        <a href="#common-failure-modes">Failures</a>
+      </nav>
+    </aside>
+  </div>
+

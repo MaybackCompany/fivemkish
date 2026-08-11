@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FiveM Server Architecture — Four Layers</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@300;400;500&family=Geist+Mono:wght@300;400&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0c10;
+    color: #b0b8c4;
+    font-family: 'IBM Plex Mono', 'Geist Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .canvas {
+    width: 100%;
+    max-width: 880px;
+    padding: 60px 52px;
+  }
+
+  /* ── Title block ────────────────────────────── */
+  .title-block {
+    margin-bottom: 44px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+
+  .title-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #3b82a0;
+    margin-bottom: 10px;
+  }
+
+  .title-main {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(26px, 4.2vw, 40px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.012em;
+    color: #dde4ee;
+  }
+
+  .title-ref {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #3a485c;
+    text-align: right;
+    line-height: 1.6;
+    padding-bottom: 3px;
+  }
+
+  /* ── Strata ─────────────────────────────────── */
+  .strata {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .layer {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 120px;
+    align-items: start;
+    padding: 26px 32px 26px 0;
+    transition: background 0.25s ease;
+  }
+
+  .layer::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(to right, #1e2632 0%, #141a24 100%);
+  }
+
+  .layer:hover { background: rgba(59,130,160,0.03); }
+
+  .layer-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 32px;
+    border-left: 2px solid;
+    padding-top: 2px;
+  }
+
+  .layer-player  .layer-content { border-left-color: #3b82a0; }
+  .layer-scripts .layer-content { border-left-color: #4e76a8; }
+  .layer-data    .layer-content { border-left-color: #56568a; }
+  .layer-host    .layer-content { border-left-color: #46465a; }
+
+  .layer-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 9px;
+    font-weight: 300;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #323e54;
+    margin-bottom: 5px;
+  }
+
+  .layer-name {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: clamp(17px, 2.2vw, 22px);
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    color: #cdd6e4;
+  }
+
+  .layer-desc {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 300;
+    line-height: 1.6;
+    color: #5c708c;
+    max-width: 500px;
+    margin-top: 3px;
+    letter-spacing: 0.01em;
+  }
+
+  .layer-meta {
+    text-align: right;
+    padding-top: 4px;
+  }
+
+  .layer-icon {
+    font-size: 18px;
+    margin-bottom: 8px;
+    letter-spacing: 0;
+    opacity: 0.45;
+    transition: opacity 0.25s ease;
+  }
+
+  .layer-player  .layer-icon { color: #3b82a0; }
+  .layer-scripts .layer-icon { color: #4e76a8; }
+  .layer-data    .layer-icon { color: #56568a; }
+  .layer-host    .layer-icon { color: #46465a; }
+
+  .layer:hover .layer-icon { opacity: 0.75; }
+
+  .layer-role {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #3b4a60;
+    line-height: 1.5;
+  }
+
+  /* ── Bottom annotation ──────────────────────── */
+  .annotation {
+    margin-top: 32px;
+    padding-left: 32px;
+    display: flex;
+    gap: 40px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #2e3a4e;
+    letter-spacing: 0.06em;
+    padding-top: 18px;
+    border-top: 1px solid #141c28;
+  }
+
+  .annotation em {
+    font-style: normal;
+    color: #364458;
+  }
+
+  /* ── Responsive ─────────────────────────────── */
+  @media (max-width: 640px) {
+    .canvas { padding: 36px 18px; }
+    .layer { grid-template-columns: 1fr; gap: 10px; padding: 20px 0; }
+    .layer-content { padding-left: 18px; }
+    .layer-meta { text-align: left; display: flex; gap: 12px; align-items: center; padding-left: 18px; }
+    .layer-icon { margin-bottom: 0; }
+    .layer-desc { font-size: 10px; }
+    .title-block { grid-template-columns: 1fr; gap: 6px; }
+    .title-ref { text-align: left; }
+    .annotation { flex-direction: column; gap: 6px; padding-left: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <div class="title-block">
+    <div>
+      <div class="title-label">Track A · Lesson 00</div>
+      <div class="title-main">The four layers of<br>a FiveM server</div>
+    </div>
+    <div class="title-ref">
+      fivemcoach.com<br>
+      § A1.00 — 2026 edition
+    </div>
+  </div>
+
+  <div class="strata">
+
+    <div class="layer layer-player">
+      <div class="layer-content">
+        <div class="layer-num">Layer 1 — Surface</div>
+        <div class="layer-name">Player experience</div>
+        <div class="layer-desc">The city your players see. Jobs, vehicles, UI, voice chat, clothing — everything they touch. This is where you spend your creative energy.</div>
+      </div>
+      <div class="layer-meta">
+        <div class="layer-icon" aria-hidden="true">◈</div>
+        <div class="layer-role">You build</div>
+      </div>
+    </div>
+
+    <div class="layer layer-scripts">
+      <div class="layer-content">
+        <div class="layer-num">Layer 2 — Logic</div>
+        <div class="layer-name">Scripts &amp; resources</div>
+        <div class="layer-desc">Lua, JavaScript, or C# that makes things happen. Framework, inventory, phone, jobs — every resource lives here, bought or built.</div>
+      </div>
+      <div class="layer-meta">
+        <div class="layer-icon" aria-hidden="true">◇</div>
+        <div class="layer-role">You buy &amp;<br>configure</div>
+      </div>
+    </div>
+
+    <div class="layer layer-data">
+      <div class="layer-content">
+        <div class="layer-num">Layer 3 — State</div>
+        <div class="layer-name">Data &amp; persistence</div>
+        <div class="layer-desc">MariaDB stores identities, inventories, vehicles, cash. oxmysql bridges scripts to the database. Nothing survives a restart without this layer.</div>
+      </div>
+      <div class="layer-meta">
+        <div class="layer-icon" aria-hidden="true">◆</div>
+        <div class="layer-role">You connect</div>
+      </div>
+    </div>
+
+    <div class="layer layer-host">
+      <div class="layer-content">
+        <div class="layer-num">Layer 4 — Foundation</div>
+        <div class="layer-name">Host &amp; infrastructure</div>
+        <div class="layer-desc">The VPS or dedicated box running FXServer. txAdmin manages the process. Network, DDoS protection, player connections — if this breaks, nothing else matters.</div>
+      </div>
+      <div class="layer-meta">
+        <div class="layer-icon" aria-hidden="true">⬡</div>
+        <div class="layer-role">You rent &amp;<br>secure</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="annotation">
+    <div>Each layer depends on the one beneath it.</div>
+    <div>Fix bottom-up. Build top-down.</div>
+    <div><em>FIG 01</em> — Server topology cross-section</div>
+  </div>
+
+</div>
+</body>
+</html>
+

@@ -1,0 +1,420 @@
+<LessonHero
+  title="Measure performance with resmon and the profiler"
+  meta={[
+    { label: "You'll learn", value: "resmon, CreateThread, adaptive Wait tuning, GetGameTimer throttling, and how to capture and read a profiler trace to find the exact line costing you frames" },
+    { label: "Time", value: "~34 minutes" },
+    { label: "Prereqs", value: "Lessons 13 (threads) and 14 (server vs client)" },
+    { label: "Outcome", value: "You measure an idle and near-marker baseline, prove the loop sleeps when its work is not visible, and capture a profiler trace that names the exact function eating your frame budget" },
+  ]}
+>
+  At 60 frames per second one frame is about 16.7 ms, shared by the game and every resource. A `Wait(0)` loop is not automatically bad; its body runs every frame, so unnecessary work inside it is the problem. This lesson teaches you to measure before and after instead of promising made-up benchmark numbers. You measure with resmon first, then reach for the built-in profiler when resmon says something is slow but does not say why.
+</LessonHero>
+
+<YouTube id="UspWGEbsY20" title="High-performance Lua code" caption="RED: writing high-performance Lua for FiveM." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output.",
+    "I have Google Chrome installed (for viewing profiler traces)."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a resmon test with Wait tuning as a working FiveM resource named `qu_performance_resmon`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes the code apart line by line so you can read resmon and tune any loop yourself. Later in the lesson you point the built-in profiler at the same resource to see exactly which line is expensive.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_performance_resmon
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_performance_resmon/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    There is no `lua54 'yes'` line. As of June 2025 that directive is deprecated and ignored: Lua 5.4 is the only Lua runtime now, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this. It draws a marker only when enabled and nearby, and otherwise sleeps. Record your own resmon numbers because cost depends on hardware, client build, and the work inside the loop.
+
+    ```lua
+local markerOn = false
+local markerCoords = vector3(-269.0, -955.0, 31.2) -- near Legion Square
+
+RegisterCommand('resmontoggle', function()
+    markerOn = not markerOn
+    print('[qu_performance_resmon] marker on: ' .. tostring(markerOn))
+end, false)
+
+CreateThread(function()
+    while true do
+        local sleep = 1000 -- far away or off: sleep a full second
+
+        if markerOn then
+            local ped = PlayerPedId()
+            local coords = GetEntityCoords(ped)
+            local dist = #(coords - markerCoords)
+
+            if dist < 20.0 then
+                sleep = 0 -- close enough to see it: run every frame
+                DrawMarker(1, markerCoords.x, markerCoords.y, markerCoords.z - 1.0,
+                    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.3,
+                    0, 180, 255, 120, false, false, 2, false, nil, nil, false)
+            end
+        end
+
+        Wait(sleep)
+    end
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_performance_resmon
+    ```
+
+    Save, then run this in the txAdmin Live Console (the FXServer.exe window, or the txAdmin Live Console -- NOT the in-game F8 console):
+
+    ```text
+    restart qu_performance_resmon
+    ```
+
+    `resmon` is a developer-only command. If you launch FiveM normally it answers `Access denied for command resmon`. Enable developer mode first: right-click your FiveM shortcut, choose Properties, and add ` +set moo 31337` to the end of the Target field (or run a non-production update channel such as Beta/Latest). Restart FiveM, join the server, open the developer console with F8, and turn on the client resource monitor:
+
+    ```text
+    resmon 1
+    ```
+
+    Find `qu_performance_resmon` in the list. With the marker off, its cost sits near 0.00 ms. Now run the command from the F8 console:
+
+    ```text
+    resmontoggle
+    ```
+
+    You will see the print confirming the toggle. Teleport or walk to Legion Square (around -269, -955) and watch the cost climb while the marker is on screen, then fall back toward zero the moment you walk away.
+
+    <ExpectedOutput>
+      [qu_performance_resmon] marker on: true
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## How it works
+
+You ran it, toggled the marker, and watched a number move in resmon. Now take the loop apart so you can tune any thread on your server, not just this one. The whole lesson lives in one idea: a thread costs CPU only during the frames it is actually awake, and `Wait` is the dial that controls how often it wakes up.
+
+### Reading resmon
+
+`resmon` is the client-side resource monitor. You opened it with `resmon 1` in the F8 console, and it draws a live table: one row per running resource, sorted by cost. The column you care about is the millisecond cost, the average time that resource's threads spend running per frame.
+
+Use the colors as hints from the current client build, not universal pass/fail thresholds. Compare the same resource on the same machine at idle and while doing its intended work. If it is unexpectedly expensive, capture a Cfx profiler trace to locate the exact function instead of guessing from one average.
+
+The critical mental model: resmon measures the **client** frame, because `DrawMarker` is a client native that runs on each player's machine. This is not the server tick. The server has its own budget and its own profiler. When you read resmon you are watching what your code costs the player's game, frame by frame, which is exactly where a runaway `Wait(0)` loop does its damage.
+
+To watch a single resource closely, type its name into the resmon filter, or just read its row. With the marker off you will see `qu_performance_resmon` resting in green near 0.00 ms, because the thread sleeps a full second between wakeups and does nothing in between.
+
+### Why Wait(0) is expensive and Wait(500) is nearly free
+
+Look at the two values `sleep` can take:
+
+```lua
+local sleep = 1000
+-- ...
+sleep = 0
+```
+
+A FiveM thread is a loop that yields control back to the engine every time it hits `Wait`. The number you pass is how long the engine is allowed to leave the thread asleep before waking it again.
+
+- `Wait(0)` means "wake me next frame." At 60 fps that is about 60 wakeups per second. Every wakeup runs the body, so reserve it for work such as `DrawMarker` that genuinely must happen every rendered frame.
+- `Wait(1000)` means "leave me asleep for a second." The body runs about once per second. A thread that is asleep costs essentially nothing, which is why an idle resource shows 0.00 ms in resmon.
+
+So the cost of a thread is not about how much code it contains. It is about how often that code is allowed to run. `Wait(0)` is not wrong. Drawing a marker smoothly genuinely needs every frame. The mistake is running `Wait(0)` when nothing on screen needs updating that often.
+
+### The distance-check pattern
+
+This is the real fix, and it is the heart of the loop:
+
+```lua
+local sleep = 1000
+
+if markerOn then
+    local coords = GetEntityCoords(PlayerPedId())
+    local dist = #(coords - markerCoords)
+
+    if dist < 20.0 then
+        sleep = 0
+        DrawMarker(...)
+    end
+end
+
+Wait(sleep)
+```
+
+Read it as a decision the loop makes on every wakeup. It starts each pass assuming the cheapest answer: `sleep = 1000`. Only if the marker is on **and** the player is within 20 metres does it switch to `sleep = 0` and actually draw. The `#(coords - markerCoords)` expression is a vector length: it measures the straight-line distance between two points, so `dist < 20.0` is "within 20 metres."
+
+The payoff is the cost curve you watch in resmon. Far away, the loop wakes once a second and goes back to sleep. Inside 20 metres it flips to `Wait(0)` and draws every frame. The amount saved is whatever your own before/after measurement shows.
+
+<Checkpoint question="The marker is on, but you are standing 200 metres away. How many times per second does the loop run DrawMarker, and what does resmon show?">
+  Zero times per second. Each wakeup the loop computes `dist`, finds it is far larger than 20.0, never enters the inner `if`, and leaves `sleep` at 1000. So the thread wakes about once per second, runs one subtraction and one comparison, and sleeps again. `DrawMarker` is never reached. resmon shows the resource resting in green near 0.00 ms, even though the marker is logically "on." The cost only appears once you are inside the 20 metre radius and the loop flips to `Wait(0)`.
+</Checkpoint>
+
+### CreateThread vs CreateThreadNow
+
+You started the loop with `CreateThread`. The Cfx Lua runtime also has an immediate scheduler helper, `Citizen.CreateThreadNow`; it appears in runtime and framework internals but is not the default beginner API.
+
+- `CreateThread(fn)` schedules the function to begin on the **next** game tick. The line returns immediately and the rest of your file keeps loading; the thread starts a frame later. This is the right default for a background loop like ours, because nothing depends on it running this instant.
+- `CreateThreadNow(fn)` runs the function **immediately and synchronously**, right where you call it. It does not return until the function either finishes or hits its first `Wait`. You reach for this when later code in the same file depends on setup the thread performs, and you cannot afford to lose a frame waiting for the scheduler.
+
+For a marker loop, `CreateThread` is correct. If you ever find yourself adding artificial delays to make one thread "win the race" against another at resource start, that is the signal that the must-run-first one should be `CreateThreadNow` instead.
+
+### Throttling inside a Wait(0) loop with GetGameTimer
+
+Sometimes you genuinely need `Wait(0)` because part of the loop must run every frame, but another part inside it is expensive and does not need to. Sleeping the whole thread with a longer `Wait` is too blunt; it would slow down the frame-critical part too. The tool for that is `GetGameTimer`, which returns the number of milliseconds since the game started as an ever-increasing integer.
+
+The pattern is to remember the last time you did the expensive work and only repeat it once enough time has passed:
+
+```lua
+local lastHeavy = 0
+
+CreateThread(function()
+    while true do
+        Wait(0) -- this part must be smooth every frame
+
+        local now = GetGameTimer()
+        if now - lastHeavy > 500 then
+            lastHeavy = now
+            -- expensive work, at most twice a second
+        end
+    end
+end)
+```
+
+The outer loop still wakes every frame, so anything frame-critical stays smooth. But the block guarded by `GetGameTimer` runs at most about twice a second, because `now - lastHeavy > 500` is only true once 500 ms have elapsed since the last run. You get per-frame responsiveness for the cheap part and a throttle on the expensive part, inside one thread. In our marker script we did not need this, because the whole loop can sleep when you are far away. You reach for `GetGameTimer` when the loop cannot sleep but one chunk of it should still be rate-limited.
+
+### Timing a block of code so your before/after is real
+
+Everything in this lesson rests on one habit: measure, don't guess. resmon gives you the per-frame average, but sometimes you want to time one specific block, for example to prove that a heavy function got cheaper after you cached its result. The tool for that is the same `GetGameTimer` you just met. It returns milliseconds since the game started as an ever-increasing integer, so the difference between two readings is how long the code between them took, in milliseconds.
+
+```lua
+local startedAt = GetGameTimer()
+
+-- the block you want to measure
+local coords = GetEntityCoords(PlayerPedId())
+local dist = #(coords - markerCoords)
+
+local elapsed = GetGameTimer() - startedAt
+print('[qu_performance_resmon] block took ' .. elapsed .. ' ms')
+```
+
+Read the two readings as bookends. `startedAt` is captured the instant before the work, `GetGameTimer() - startedAt` the instant after, and the gap is the cost of whatever sat between them. Because `client_script` output lands in the in-game F8 console, this print appears in F8, not the server console. Run it before and after a change and compare the two numbers you actually saw on your own machine.
+
+<Callout variant="warn" title="Do not reach for os.time() to time game code">
+  Older guides time loops with Lua's `os.time()`. Avoid it here. `os.time()` returns whole seconds, so anything that finishes in under a second reads as `0` and a 16.7 ms frame is invisible to it. It is wall-clock time, not the game clock, so it keeps ticking while the game is paused or hitching and tells you nothing about frame cost. For anything inside FiveM, time with `GetGameTimer` (millisecond game time) and read per-frame cost in resmon.
+</Callout>
+
+### When you reach for each tool
+
+- **Distance-check / Wait tuning** is your default for any world-drawing or proximity loop: markers, blips, zone checks, target prompts. Sleep far, `Wait(0)` only when close.
+- **CreateThreadNow** is for resource-start setup that other code reads immediately.
+- **GetGameTimer throttling** is for the rare loop that must stay on `Wait(0)` for one job while rate-limiting a heavier job beside it.
+
+### The Wait(0) trap that hits the server, not the frame
+
+Everything so far measured the client frame, because `DrawMarker` runs on the player's machine. But the same `Wait(0)` mistake has a server-side twin that resmon will never show you: firing a network event every frame. A network event such as `TriggerServerEvent('myEvent', data)` is a message that travels from the player's game, over the network, to the server. The server has its own tick and its own budget, separate from the client frame, and every event you send is work it has to receive and process.
+
+Picture the wrong version of our marker loop. Instead of drawing locally, it tells the server where the player is on every wakeup:
+
+```lua
+-- DO NOT do this: a network event on every frame
+CreateThread(function()
+    while true do
+        Wait(0)
+        local coords = GetEntityCoords(PlayerPedId())
+        TriggerServerEvent('qu:reportPosition', coords) -- ~60 messages per second, per player
+    end
+end)
+```
+
+On one player this looks harmless. With 64 players it is roughly 3,840 messages per second hitting one server, for a position the server could read itself. The client frame may still look fine in resmon, which is exactly why this kind of bug hides: the cost moved off the screen you were watching and onto the server tick, where it shows up as rising latency and rubber-banding for everyone.
+
+The fix is the same instinct you already learned, applied to the network instead of the frame. Send only when something the server needs to know has actually changed, and throttle the rest with `GetGameTimer`:
+
+```lua
+local lastSent = 0
+local lastZone = nil
+
+CreateThread(function()
+    while true do
+        Wait(500) -- the server does not need this 60 times a second
+        local zone = GetNameOfZone(GetEntityCoords(PlayerPedId()))
+        if zone ~= lastZone then
+            lastZone = zone
+            TriggerServerEvent('qu:zoneChanged', zone) -- one message, only on a real change
+        end
+    end
+end)
+```
+
+The loop wakes twice a second, and it only sends when the zone is different from last time, so a player standing still sends nothing at all. The rule to carry away: a `Wait(0)` loop should never contain a `TriggerServerEvent`. If the server needs the data, send it on a change or on a throttle, and let the loop sleep the rest of the time.
+
+<Callout variant="warn" title="Trust the server, not the client's message">
+  Sending position or state to the server is fine for syncing. Never let the server *act* on a client's message as if it were true. A client can send any value it likes, so when an event drives money, items, or position the server must validate it: check the player is allowed, check the numbers are sane, and compute the result server-side. Treat every incoming event as a claim to verify, not a fact to apply.
+</Callout>
+
+### Profiler vs resmon: when to reach for which
+
+resmon told you WHICH resource is expensive and roughly how expensive. It will not tell you which line inside that resource is the problem. FiveM ships a built-in profiler for that: it captures a detailed trace down to the function name and line number, using the same `profiler` console command on the client (F8) and the server.
+
+<Callout variant="fivem" title="resmon finds which resource; profiler finds which line">
+  **resmon** (`F8 -> resmon 1`) gives you a live dashboard of every resource's tick cost. Use it to spot which resource is slow, the way you just did with `qu_performance_resmon`. **profiler** captures a detailed trace of what exactly inside that resource is slow, down to the function name and line number. Reach for resmon first; reach for the profiler once resmon has already pointed you at a suspect.
+</Callout>
+
+### Recording a profiler trace
+
+Join your server and open F8. To profile the client, run the record command with a frame count. It records that many frames and stops on its own:
+
+```text
+profiler record 500
+```
+
+While it records, check progress at any time:
+
+```text
+profiler status
+```
+
+Server-side profiling uses the SAME command. Run `profiler record 500` in the server console (txAdmin Live Console or the FXServer window) instead of F8. There is no separate txAdmin profiler UI. The console command is the tool on both sides.
+
+<ExpectedOutput>
+  `profiler status` reports the recording in progress, then that it finished after the requested number of frames.
+</ExpectedOutput>
+
+### Opening and reading the flame graph
+
+Once recording finishes, open the trace directly in Chrome:
+
+```text
+profiler view
+```
+
+Or save it to a JSON file to open later or share:
+
+```text
+profiler saveJSON name.json
+```
+
+`profiler view` launches the trace in Chrome's viewer for you. If you used `saveJSON`, load that file into Chrome DevTools yourself: open Chrome, press F12 for DevTools, go to the Performance tab, click the upload arrow icon in the top-left of the panel, and select your saved trace file.
+
+<ExpectedOutput>
+  The flame graph opens in Chrome, or a `name.json` trace file is written that you can open later.
+</ExpectedOutput>
+
+Key reading rules for the flame graph that appears:
+
+- **Width** = time spent. Wide blocks are your target.
+- **Stack order** = call chain. Bottom calls top.
+- **Look for wide blocks** with Lua file names - those are your resources.
+
+Common offenders: `Citizen.Wait(0)` loops with no distance check (exactly the mistake this lesson opened with), `GetGamePool` calls made every frame, and un-throttled `TriggerEvent`.
+
+<ExpectedOutput>
+  You can point at a wide block in the flame graph and say "this function in this file at this line is eating 60% of the tick."
+</ExpectedOutput>
+
+### Fix, then verify with a second trace
+
+Apply one fix from this lesson (the distance-check pattern, tighter Wait tuning, or a `GetGameTimer` throttle), restart the resource, and capture a new profile. The wide block should now be narrow or absent.
+
+<ExpectedOutput>
+  Second profile shows the hot function is gone or significantly smaller.
+</ExpectedOutput>
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "resmon shows nothing for qu_performance_resmon", fix: "You are reading the wrong row or the resource did not start. Confirm it appears in the resmon list, then check the F8 console for a load error after restart qu_performance_resmon." },
+    { symptom: "Cost stays high after you walk away from the marker", fix: "The thread is still hitting Wait(0). Check that sleep is reset to 1000 at the top of every loop pass and that the dist < 20.0 guard, not just markerOn, is what flips it to 0." },
+    { symptom: "The toggle prints but no marker ever appears", fix: "You are outside the 20 metre radius, so the inner DrawMarker never runs. Walk to the markerCoords spot near Legion Square, or lower the markerCoords to your own location." },
+    { symptom: "attempt to perform arithmetic on a nil value (markerCoords)", fix: "vector3 needs three numbers. Make sure markerCoords is defined with vector3(x, y, z) and that none of the values are missing." },
+    { symptom: "Client resmon looks fine but everyone is rubber-banding or lagging", fix: "The cost is on the server tick, not the client frame, so resmon cannot see it. Look for a TriggerServerEvent inside a Wait(0) or low-Wait loop and gate it behind a real change or a GetGameTimer throttle so it sends only when needed." },
+    { symptom: "My GetGameTimer timing always prints 0 ms", fix: "The block is faster than one millisecond, which is normal for a couple of cheap calls. Either accept that it is effectively free, or loop the block a few thousand times between the two GetGameTimer readings and divide. Do not switch to os.time(); its one-second resolution makes the problem worse." },
+    { symptom: "profiler: command not found", fix: "Client or server artifacts are out of date. Update to the latest FiveM artifacts, then try profiler record again." },
+    { symptom: "Chrome shows an empty or blank profile", fix: "The frame count was too low to capture activity. Record more frames, for example profiler record 500, while the resource is actually doing work." },
+    { symptom: "Flame graph shows only ??? entries", fix: "The resource is compiled or obfuscated, and the profiler cannot read minified code. Test the profiler against a plain, non-obfuscated Lua file first." },
+    { symptom: "profiler view opens nothing", fix: "The recording never finished, or no trace exists yet. Run profiler status and confirm the record completed before running profiler view." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Open the client resource monitor with resmon 1 and read a resource's ms cost, treating its color as a build-specific hint rather than a fixed pass/fail line.",
+    "Explain that resmon measures the client frame budget (about 16.7 ms at 60 fps), not the server tick, because DrawMarker is a client native.",
+    "Say why while true do Wait(0) runs about 60 times a second while Wait(1000) runs once, and why an idle thread costs near zero.",
+    "Apply the distance-check pattern: start each loop pass asleep and only switch to Wait(0) when the player is in range.",
+    "Choose between CreateThread (deferred to next tick) and CreateThreadNow (immediate, synchronous), and throttle expensive work inside a Wait(0) loop with GetGameTimer.",
+    "Capture a profiler trace with profiler record (client via F8, server via console) and open it with profiler view or profiler saveJSON.",
+    "Read a flame graph: width is time spent, stack order is the call chain, and a wide Lua block is your target for the next fix.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Extend the loop with a two-stage distance check so it scales work to how close you are. Add an outer radius that wakes the thread more often but still does not draw, and the existing inner radius that draws every frame:
+
+  ```lua
+  local dist = #(coords - markerCoords)
+
+  if dist < 20.0 then
+      sleep = 0
+      DrawMarker(1, markerCoords.x, markerCoords.y, markerCoords.z - 1.0,
+          0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.3,
+          0, 180, 255, 120, false, false, 2, false, nil, nil, false)
+  elseif dist < 60.0 then
+      sleep = 250 -- getting close: poll faster so the marker pops in smoothly
+  end
+  ```
+
+  Restart `qu_performance_resmon`, turn the marker on, and watch resmon as you approach: the cost should rise in two steps, near zero far away, a small bump inside 60 metres, then full per-frame cost inside 20 metres. Then add a `GetGameTimer` block to the inner branch that prints your distance at most once per second, and confirm in F8 that it does not spam every frame even though the loop is on `Wait(0)`. Finally, record a profiler trace while you approach the marker and confirm the wide block in the flame graph lines up with the DrawMarker call you just tuned.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "Cfx.re profiler guide", href: "https://docs.fivem.net/docs/scripting-manual/debugging/using-profiler/" },
+    { label: "Cfx.re Lua scheduler source", href: "https://github.com/citizenfx/fivem/blob/master/data/shared/citizen/scripting/lua/scheduler.lua" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

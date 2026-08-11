@@ -1,0 +1,376 @@
+<LessonHero
+  crumbs="Reference"
+  title="Quasar Store: every slash command"
+  meta={[
+    { label: "What this is", value: "A grouped reference of every chat command shipped by Quasar Store scripts, organized by script so you can find the one you need fast." },
+    { label: "How to use it", value: "Find the script you own in a section heading, then read the table for its commands and arguments." },
+    { label: "Heads up", value: "Many commands need admin or ace permission, a specific job or group, or Config.Debug = true. Those are flagged in the Notes column." },
+  ]}
+>
+  A **slash command** is text you type into the game chat that starts with `/`, like `/inventory`. FiveM runs it and the script reacts. Quasar Store sells many separate scripts, and most of them register their own slash commands. This page lists them all, grouped by the script that owns each one. An **ace permission** is FiveM's built-in permission system: the server grants a player or group the right to run a restricted command. A **job** or **group** is the in-game role a player has, like police or admin. **`Config.Debug`** is a setting inside a script's `config.lua` file. When it is `true`, the script unlocks extra testing commands meant for development, not for live play. Anything inside `[brackets]` in a command is an **argument** you fill in yourself, such as a player ID or an item name.
+</LessonHero>
+
+<Callout variant="fivem" title="Never leave debug or admin commands open on a live server">
+  Commands marked **debug only** appear only when `Config.Debug = true`. Commands marked **admin** or **requires ace/job/group** can give items, money, weapons, or full control of other players. Set `Config.Debug = false` on any server real players can join, and restrict every admin command to your staff through ace permissions. An open `/giveitem` or `/revive` is an open door for cheaters.
+</Callout>
+
+## How to read this page
+
+Each section is one Quasar script. The **Command** column shows the exact text to type, including any arguments in `[brackets]`. The **Notes** column flags permission or debug requirements when the script has them. **Type the command exactly as written, and replace each `[bracketed]` argument with a real value.**
+
+A few quick definitions for arguments you will see often:
+
+- **`[id]`** is a player's server ID, the number FiveM assigns to each connected player.
+- **`[item]`** is an item's name string, exactly as it is spelled in your items config.
+- **`[model]`** is a vehicle's spawn name, like `adder`.
+- **`[plate]`** is the license plate text for a vehicle.
+
+## Smartphone
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/phone:toggle` | Opens or closes the smartphone UI | |
+| `/toggleverified` | Adds or removes verified badges on social media apps | Admin only |
+| `/phonecall` | Simulates an incoming call for testing | Debug only |
+| `/phonenotify` | Sends a test push notification to a player | Debug only |
+| `/phoneseed` | Populates the phone with randomly generated test data | Debug only |
+| `/phoneseedapp` | Generates fake data for a specific app | Debug only |
+| `/phoneseedstatus` | Displays the result of the most recent seed operation | Debug only |
+
+## Housing Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/houseMenu` | Open the residential menu for furniture, storage, and property settings | |
+| `/hireRenter` | Remove a tenant from a property | Admin |
+| `/realestate` | Open the real estate interface to view and manage properties | |
+| `/resetentrycoords` | Restore interior door coordinates to original positions | Admin |
+| `/housingfurniture` | Launch the in-game furniture creation tool | |
+
+## Advanced Inventory
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/closeinv` | Closes the player's inventory instantly | |
+| `/inventory` | Opens the player's inventory instantly | |
+| `/hotbar` | Opens the player's hotbar instantly | |
+| `/handsup` | Raise hands and allow others to draw items from you | |
+| `/searchplayer` | Search the nearest player to steal or check their items | |
+| `/randomitems` | Test command that gives random items | |
+| `/resetinv [id]` | Resets a selected player's inventory | |
+| `/clearinv [id]` | Clears a selected player's inventory completely | |
+| `/giveitem [id] [item] [count]` | Give items to a specific player (ID, item, amount) | |
+| `/giveweapon [id] [weapon] [ammo]` | Give weapons (ID, weapon type, ammo) | |
+| `/repairweapon [id]` | Repairs all weapons of the selected player to 100% durability | |
+| `/openinventorytarget [id]` | View a target player's inventory | Admin |
+| `/admin_giveitem` | Opens an interactive menu to give items | |
+| `/inventoryAddXP [id] [skillCount]` | Give experience points (XP) to other players | |
+
+## Police Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/cad` | Open the police CAD (dispatch, search, radio, management) | |
+| `/policeadmin` | Open the police admin interface (settings, markers, permissions) | |
+| `/rpol [message]` | Send a radio communication message | |
+| `/shellcreator` | Opens the shell creation menu (Shell Creator) | |
+| `/mechanic_creator` | Opens the mechanic shop creator or management menu (Mechanic Creator) | |
+| `/bunkercreator` | Opens the bunker creator UI (Bunker Creator) | |
+| `/robberycreator` | Opens the robbery creator NUI | Requires allowed ace or group |
+| `/shopcreator` | Opens the management menu to create and configure shops (Shops Creator) | |
+
+## Medical Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/hospital_creator` | Opens the hospital setup or creation menu | |
+| `/ambulance` | Opens the doctors radial menu | |
+| `/revive [id]` | Revives a player by player ID | |
+| `/qheal [id]` | Custom command to heal players | Depends on ESX or QB |
+
+## Appearance
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/save-images` | Starts the clothing photography engine | |
+| `/test_cam_saver [component] [componentId]` | Tests the camera saver functionality | |
+| `/create_shop` | Create clothing stores, barbershops, tattoo parlors, or surgeons | |
+| `/delete_shop` | Removes a shop created in-game | |
+| `/appearance` | Opens the customization menu | Admin |
+| `/reloadskin` | Refreshes the player's character skin | |
+| `/clearstuckprops` | Resolves issues with broken props on a player | |
+| `/migrateskins` | Migrates skins from qb-clothing, esx_skin, or fivem-appearance | |
+| `/migrateoutfits` | Migrates outfits from illenium-appearance | |
+
+## Drugs Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/drugcreator` | Opens the creation menu | |
+| `/labMenu` | Opens a lab menu | |
+| `/labDeco` | Opens the decoration menu quickly | |
+
+## Doorlock Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/doorlockcreator` | Opens the creation menu to manage door locks | |
+
+## Restaurant Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/restcreator` | Open the restaurant creation menu | |
+
+## Crime Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/crimecreator` | Open the Crime features edit menu | |
+| `/givexp [orgId]` | Give XP to an organization by its ID | |
+| `/police:headbagoff` | Remove a bag from a player's head | Police |
+
+## Diamond Casino
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/givechips [id] [amount]` | Give chips to a player | Admin, requires membership |
+| `/deletemarket [id]` | Command for the employee to open the job menu | |
+
+## Crafting Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/crafting_creator` | Opens the crafting creation menu | |
+
+## City Builder
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/citybuilder` | Opens the creation menu to build city elements | |
+| `/citybuilderfurniture` | Opens the in-game furniture creation menu | |
+
+## Dispatch and MDT
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/police [message]` | Sends a dispatch call to the police | |
+| `/ambulance [message]` | Sends a dispatch call to ambulance or medics | |
+| `/mechanic [message]` | Sends a dispatch call to mechanics | |
+| `/panic [message]` | Panic call sent by an officer to all other officers | |
+
+## Admin Menu
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/admin` | Opens or closes the full admin menu | |
+| `/quick_admin` | Opens or closes the quick admin bar | |
+
+## 3D Sound
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/bx-create` | Creates or places a boombox | |
+| `/bx-pickup` | Picks up a boombox | |
+| `/recipe` | Opens the boombox interface | |
+
+## Crosshair Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/crosshair` | Toggles the crosshair panel on or off | |
+
+## Motels Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/setmotelowner` | Assign ownership of a motel room to a player | |
+| `/createmotel` | Create a new motel | |
+| `/editmotel` | Edit settings of an existing motel | |
+| `/deletemotel` | Remove a motel from the server | |
+| `/save-motel` | Save motel data | |
+| `/shareMotelKey [id]` | Give another player access to the room | |
+| `/raid` | Start a police raid on a motel | |
+
+## Multicharacter
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/addslot [id]` | Add an extra character slot to a player | |
+| `/qs:logout` | Log out (can be changed in config.lua) | |
+
+## Advanced Garages
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/mdv` | Remove the nearest vehicle and send it to impound (alternative to /dv) | |
+| `/mdvall` | Send all vehicles out of the garage to impound | |
+| `/repairvehicle` | Repair the nearest or current vehicle | |
+| `/addJobVehicle` | Add the current vehicle to a job garage | |
+| `/deleteJobVehicle` | Remove a work vehicle from the garage | |
+| `/creategaragemenu` | Open the garage creation menu | Requires job permission |
+| `/garagemenu` | Edit garage settings | Owner only |
+| `/impound` | Send vehicles to impound | Requires job permission |
+| `/givecar [id] [model] [plate]` | Send a vehicle to a specific player | |
+| `/giveboat [id] [model] [plate]` | Send a boat to a specific player | |
+| `/giveplane [id] [model] [plate]` | Send a plane to a specific player | |
+| `/garagecreator` | Open the garage creation interface | |
+| `/migratev5` | Migrate database from v4 to v5 | Console only |
+
+## Motorhome
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/vanGiveKey [id]` | Give another player access to the motorhome | |
+| `/vanLocation` | Define interaction points (stash, wardrobe, charger) | |
+| `/vanDecoration` | Customize the motorhome's appearance or decoration | |
+| `/vanCamp` | Set up a campsite outside the motorhome | |
+| `/rt` | Return to bucket 0 | |
+
+## Vehicleshop Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/vehicleshop` | Open the creator menu to manage and customize your creations | |
+| `/opendealership` | Open the job menu for the current player job | |
+
+## Yacht Creator
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/yachtMenu` | Opens the customizable yacht menu | |
+
+## Multijob
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/job` | Opens the multijob player menu | |
+
+## Advanced Racing
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/openracingui` | Opens the racing UI | Requires `Config.AccessTabletWithKey` |
+| `/race_cams` | Enables the race camera feature | Requires `Config.Debug` |
+
+## Apartments
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/Apartment` | Lets the player choose their first apartment | |
+| `/ApartmentLocation` | Defines interaction points (stash, wardrobe, charger) | |
+| `/ApartmentDecoration` | Customize the apartment's appearance or decoration | |
+
+## TV and Billboards
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/billboards` | Open the function to create billboards and TVs | |
+| `/billboard` | Open the billboard menu | |
+| `/billboarddebug` | Show debug data for billboards | |
+| `/tvhelp` | Show a help menu for the TV system | |
+| `/tvstats` | Show TV statistics | |
+| `/tvreload` | Reload all TVs from the database | |
+
+## Vehicle Keys
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/usekey` | Locks or unlocks the nearest vehicle you have keys to | |
+| `/hotwire` | Attempts to hotwire the vehicle you are in without valid keys | |
+| `/stealnpckey` | Attempts to steal car keys from a nearby NPC driver | |
+| `/keytransfer` | Opens the key transfer menu to share keys | |
+| `/givekeys [playerId]` | Transfer current car keys to another player (or nearest) | |
+| `/engine` | Toggles the engine on or off on the current vehicle | |
+| `/lockpick` | Starts the lockpicking minigame on the nearest valid vehicle | |
+| `/tracker` | Opens the GPS tracker management menu | |
+| `/diagnostic` | Runs a diagnostic scan on the nearest vehicle | |
+| `/anchor` | Toggles the anchor on or off on the boat you are steering | |
+| `/vkadmin` | Opens the Vehicle Keys admin panel | Admin |
+| `/vehiclekeys_interaction` | Opens the Vehicle Keys interaction menu | |
+
+## Other creators and tools
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/shuttercreator` | Create shutters (Shutters Creator) | |
+| `/safezonecreator` | Create safezones (Safezone Creator) | |
+| `/lotterycreator` | Create lottery machines (Lottery Creator) | |
+| `/vendingmachinecreator` | Create vending machines (Vending Machine Creator) | |
+| `/removevendingmachine` | Remove vending machines (Vending Machine Creator) | |
+| `/biohazard [time \| stop]` | Trigger a biohazard event for N seconds, or stop it (Biohazard Creator) | |
+| `/sendbackrooms [id]` | Send a player to the backrooms (Backrooms) | |
+
+## Sit Everywhere
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/sit` | Opens the sit animation menu | |
+| `/lay` | Opens the lay-down animation menu | |
+
+## Waypoint
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/waypoint` | Opens the waypoint color configuration | |
+
+## Radial Menu
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/radialmenu` | Opens the radial menu (alternative: F3 key) | |
+| `/radialrefresh` | Reloads the radial menu for debugging | |
+
+## Love Match
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/match` | Opens the Love Match application | |
+
+## Intro Tutorial
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/tutorial` | Starts the interactive tutorial (name configurable in config.lua) | |
+| `/resettutorial` | Resets the player's tutorial progress (name configurable) | |
+
+## Interface
+
+| Command | What it does | Notes |
+| --- | --- | --- |
+| `/quasar_notify` | Test command that shows a styled test notification | |
+
+## Scripts with no commands
+
+Some Quasar scripts register no chat commands at all. Banking and Cards, Fuel Stations, most Jobs, Realistic Gym, Scoreboard, Text UI, and Camera are configured through their `config.lua` file, through target zones, or through exports rather than slash commands. **If a script you own is not listed above, check its `config.lua` and docs instead of looking for a command.**
+
+<FailureList
+  items={[
+    { symptom: "A command does nothing and shows no error", fix: "You likely lack the ace, job, or group permission it requires. Check the Notes column above and confirm your permission in server.cfg." },
+    { symptom: "A debug command like /phonecall is not recognized", fix: "That command exists only when Config.Debug = true in that script's config.lua. It is hidden on a normal live server, which is correct." },
+    { symptom: "/migratev5 says it cannot run", fix: "It is console only. Type it in the server console window, not in game chat." },
+    { symptom: "Two scripts seem to register the same command (for example /ambulance)", fix: "Different Quasar scripts can use the same name for different jobs. Read each section to see which script owns the version you mean, and rename one in its config if they conflict." },
+  ]}
+/>
+
+<Recap
+  items={[
+    "Quasar Store slash commands are grouped by the script that registers them, so find your script's section first.",
+    "Anything in [brackets] is an argument you replace, such as [id], [item], [model], or [plate].",
+    "Commands flagged Admin or Requires ace, job, or group only work for permitted staff or roles.",
+    "Debug-only commands appear only when Config.Debug = true and should stay off on live servers.",
+    "/migratev5 is console only, and some scripts have no commands and are set up through config.lua, targets, or exports instead.",
+    "Never leave admin or debug commands open to regular players, since they can give items, money, or control of others.",
+  ]}
+/>
+
+<Exercise>
+  Pick one script you actually run, such as Advanced Inventory or Vehicle Keys. Open its section above, then open that script's `config.lua`. Confirm `Config.Debug` is `false`, and confirm the admin commands in the Notes column are locked behind an ace permission in your `server.cfg`. Write down any command that is currently reachable by a normal player.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "Quasar Store documentation", href: "https://www.quasar-store.com/docs" },
+  ]}
+/>
+

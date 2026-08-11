@@ -1,0 +1,377 @@
+<LessonHero
+  title="Create a usable item in ox_inventory (and qs-inventory)"
+  meta={[
+    { label: "You'll build", value: "A real `water` item in ox_inventory: the items.lua entry, the PNG icon, a restart to load it, and giving it to a player with the built-in /giveitem command. Then the same item the qs-inventory way, side by side." },
+    { label: "Time", value: "~20 minutes" },
+    { label: "You need", value: "A local server already running ox_inventory (with ox_lib and oxmysql ensured before it), a text editor, and one PNG you can rename. If you have not installed an inventory yet, do that first, then come back." },
+    { label: "You'll learn", value: "The ox_inventory items.lua entry shape field by field -> where the icon file goes -> how to load a new item -> how to give it with the built-in /giveitem command -> and how the qs-inventory shape differs" },
+  ]}
+>
+  An item in a FiveM inventory is not magic. It is one row in a Lua table that you edit by hand. Get the shape right and the inventory draws an icon, shows a tooltip, plays an animation on use, and lets you hand it out with the built-in give command. Get the shape wrong and the slot is blank, the item does not stack, or the inventory rejects it with `invalid_item`. By the end you will have a working `water` item in **ox_inventory**, you will give it to yourself from the server console with `/giveitem`, and you will be able to read the **qs-inventory** version and name every difference.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder and open data files in a text editor.",
+    "I can edit server.cfg and restart one resource from the console.",
+    "I know ox_lib and oxmysql are Overextended community resources my inventory depends on.",
+    "I can read txAdmin Live Console output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson adds one real item named `water` to ox_inventory, drops its icon, restarts the resource, and gives it to a player with the built-in `/giveitem` command. Follow the file paths, the table fields, the icon filename, and the restart command exactly. Once the item is in your hands in game, the next section takes the table apart key by key, and the last section shows the qs-inventory equivalent so you can work in either inventory.
+</Callout>
+
+## Two inventories, one idea
+
+Before you touch a file, fix one thing in your head. **ox_inventory** and **qs-inventory** are different resources made by different people, and they store items in different files with different field names. But the idea is identical in both: an item is a key in a Lua table, and the value is a config table that describes the item.
+
+- **ox_inventory** is Overextended's free, open-source, slot-based inventory. Items live in `data/items.lua`. You can read its source on GitHub.
+- **qs-inventory** is Quasar Store's paid, encrypted inventory (it supports ESX, QBCore, and Qbox). Where its items live depends on your framework: on QBCore it reads `qb-core/shared/items.lua` (you edit qb-core's item list, not a file inside qs-inventory), while on standalone or ESX it uses qs-inventory's own items file. Either way the shape is QBCore-style. There is no public source to read, only the docs.
+
+This lesson builds the item in ox_inventory first because it is free and open, so you can verify every claim against the real source. Then it maps the same item onto qs-inventory.
+
+<Callout title="Which file am I editing?">
+  ox_inventory always uses its own `data/items.lua`. qs-inventory depends on your framework: on QBCore it reads `qb-core/shared/items.lua`, and on standalone or ESX it uses qs-inventory's own items file. They are not interchangeable with ox. Copy-pasting an ox item config into the qs file (or the reverse) is the number one reason a new item shows up blank or refuses to stack. We cover the exact field differences in the last section.
+</Callout>
+
+### Where each inventory's items live
+
+Three common inventories, three different homes for the item list. Note that qs-inventory does not always own its own file; on QBCore it borrows qb-core's.
+
+<MockTable
+  head={["Inventory", "Items file", "Item fields / key", "Icon folder"]}
+  rows={[
+    ["ox_inventory", "ox_inventory/data/items.lua", "key = item name", "ox_inventory/web/images/<name>.png (filename = item name)"],
+    ["qb-inventory", "qb-core/shared/items.lua", "name / label / weight / type / image / unique / useable / description", "qb-inventory/html/images/"],
+    ["qs-inventory", "qb-core/shared/items.lua on QBCore; qs-inventory's own items file on standalone/ESX", "QBCore-style flat fields (name / label / weight / type / image / unique / useable)", "qs-inventory/html/images/"],
+  ]}
+  caption="ox_inventory always owns its file. qb-inventory reads qb-core's shared items. qs-inventory reads qb-core's shared items on QBCore, but uses its own file on standalone or ESX."
+/>
+
+### Give an item without code
+
+Once an item exists in the items file, you do not need to write a script just to hand one out. Every major inventory ships a built-in admin command:
+
+```text
+/giveitem [id] [item] [count]
+```
+
+Run it from the server console or in game as an admin. `[id]` is the target player's server id, `[item]` is the item key, and `[count]` is how many. Most inventories also expose an in-game admin menu that gives items by clicking. This built-in command is ACE-gated, so grant it to your admin group before an in-game admin can use it, for example `add_ace group.admin command.giveitem allow`.
+
+That built-in command (or the admin menu) is the **owner path**: no code, just an item that already exists. Writing your own command resource is the **developer path**. You only need the developer path when you want custom logic (a capacity pre-check, a cost, a cooldown) around handing out the item. To simply give an item, reach for `/giveitem` first.
+
+## Build it in ox_inventory
+
+<StepGroup>
+  <Step num={1} title="Open data/items.lua" outcome="You are looking at the real item table.">
+    Inside your ox_inventory resource, open this file:
+
+    ```text
+    resources/[inventory]/ox_inventory/
+      data/
+        items.lua        <- you edit this
+      web/
+        images/          <- icons live here (filename = item key)
+    ```
+
+    The file is one big Lua table that is `return`ed. Every item is a key in that table. The top and bottom look like this:
+
+    ```lua
+    return {
+        -- each item is a key here, for example ['water'] = { ... }
+    }
+    ```
+
+    The item **key** (the string in the brackets) is the canonical name of the item. It is the exact string you will use everywhere else: in the database, in shops, and in every `AddItem` call. Choose it carefully and keep it lowercase.
+  </Step>
+
+  <Step num={2} title="Add the water item" outcome="A new item entry exists in items.lua.">
+    Add this entry inside the returned table, alongside the items already there. This is a real, minimal usable item:
+
+    ```lua
+['water'] = {
+    label = 'Water',
+    weight = 500,
+    stack = true,
+    close = true,
+    description = 'A refreshing bottle of water',
+    consume = 1,
+    client = {
+        status = { thirst = 200000 },
+        anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+        prop = { model = `prop_ld_flow_bottle`, pos = vec3(0.03, 0.03, 0.02), rot = vec3(0.0, 0.0, -1.5) },
+        usetime = 2500,
+        cancel = true
+    }
+}
+-- Then drop the icon at web/images/water.png (filename = item key).
+    ```
+
+    Mind the commas. Lua table entries are separated by commas, so if `water` is not the last entry in the table, it needs a comma after the closing brace. We explain every field in the next section.
+  </Step>
+
+  <Step num={3} title="Drop the icon PNG" outcome="The inventory has art to draw for the slot.">
+    The icon is a PNG file, and its filename must match the item key exactly, lowercase, with `.png`. The `water` key needs `water.png`. Put it here:
+
+    ```text
+    resources/[inventory]/ox_inventory/web/images/water.png
+    ```
+
+    <Callout title="web/images, not data/images">
+      Newer ox_inventory builds read icons from `web/images/` (the NUI build folder). Some very old guides say `data/images/`. Use `web/images/`. A missing or misnamed file does not throw an error. It just draws a blank slot, which is easy to miss.
+    </Callout>
+
+    You can picture the result as a single inventory slot:
+
+    <Mockup app="ox_inventory · slot">
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ width: 56, height: 56, borderRadius: 8, border: "1px solid var(--hairline)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: "var(--muted)" }}>
+          water.png
+        </span>
+        <div>
+          <div style={{ color: "var(--fg)", fontWeight: 600 }}>Water</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>A refreshing bottle of water</div>
+          <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>0.50 kg</div>
+        </div>
+      </div>
+    </Mockup>
+  </Step>
+
+  <Step num={4} title="Restart ox_inventory to load the item" outcome="The new item definition is live.">
+    A running server caches item definitions. It will keep rejecting `water` until you reload. In the server console (txAdmin Live Console) run:
+
+    ```text
+    restart ox_inventory
+    ```
+
+    For reference, ox_inventory must be ensured after its dependencies in `server.cfg`:
+
+    ```cfg
+    # Load order: ox_lib and oxmysql must start BEFORE ox_inventory
+    ensure oxmysql
+    ensure ox_lib
+    ensure ox_inventory
+    ```
+  </Step>
+
+  <Step num={5} title="Give the item to a player with /giveitem" outcome="The item lands in a player's inventory, no code.">
+    Now hand the item to a player. You do not need to write a script for this. ox_inventory ships a built-in admin command:
+
+    ```text
+    /giveitem [id] [item] [count]
+    ```
+
+    Join the server so you have an inventory, find your server id (type `status` in the FXServer or txAdmin Live Console, which lists every connected player with their id, name and identifier), then run this from the server or txAdmin Live Console, replacing `1` with your id:
+
+    ```text
+    /giveitem 1 water 1
+    ```
+
+    The command is ACE-gated, so grant it to your admin group first: `add_ace group.admin command.giveitem allow`. The server console can always run it. If the item is not registered yet (you skipped the restart, or the key is misspelled), the give fails with `invalid_item`.
+
+    <ExpectedOutput>
+      The water bottle appears in the player's inventory.
+    </ExpectedOutput>
+
+    You only need to write a `RegisterCommand` resource of your own when you want custom logic around handing out the item, such as a cost, a cooldown, or a capacity pre-check. That is a developer task. To simply give an item that exists, reach for `/giveitem`.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You have a real item and you gave it to yourself with `/giveitem`. Now take the table apart so the next item you define, you are deciding, not copying. What matters here is the fields on the entry and where they live.
+
+### The item key is the canonical name
+
+```lua
+['water'] = {
+    -- fields
+}
+```
+
+The bracketed string `'water'` is the item key, and it is the single source of truth for this item's name. The database row uses it, shops use it, and every `AddItem` and `RemoveItem` call uses this exact string. The icon file is named after it too. If you ever rename it, you rename it everywhere or things silently break. Keep it lowercase with no spaces.
+
+### The top-level fields describe the item itself
+
+```lua
+label = 'Water',
+weight = 500,
+stack = true,
+close = true,
+description = 'A refreshing bottle of water',
+consume = 1,
+```
+
+Read these one at a time, because three of them have traps.
+
+- **label** is the display name shown in the UI. The key (`water`) is the internal name; the label (`Water`) is what the player sees. They do not have to match.
+- **weight** is in grams as an integer, not kilograms. `500` means half a kilogram. This is the trap that makes one item fill the whole bag: if you write `500` thinking it is grams but the rest of your items are tuned as if it were something else, the magnitude is off. Stay consistent in grams.
+- **stack** defaults to `true`, so you can leave it off and the item stacks. Set it to `false` for unique items that must carry their own metadata, like phones, weapons, and IDs. If you leave a phone stackable, two phones merge into one slot and lose their per-item data.
+- **close** (default `true`) closes the inventory UI when the item is used. For something you drink and put away, `true` feels right.
+- **description** is the tooltip text on hover. Optional, but a blank tooltip looks unfinished.
+- **consume** is the subtle one. `1` removes one whole item per use. `0` means the item is never consumed on use, which is what you want for a phone or a radio. A decimal like `0.3` does **not** remove an item. It drains durability or a percentage instead. So `consume = 1` here means each drink uses up one bottle.
+
+### The client table is the using player's experience
+
+```lua
+client = {
+    status = { thirst = 200000 },
+    anim = { dict = 'mp_player_intdrink', clip = 'loop_bottle' },
+    prop = { model = `prop_ld_flow_bottle`, pos = vec3(0.03, 0.03, 0.02), rot = vec3(0.0, 0.0, -1.5) },
+    usetime = 2500,
+    cancel = true
+}
+```
+
+Everything inside `client` runs on the machine of the player using the item.
+
+- **status** is an ESX-style need adjustment. `{ thirst = 200000 }` raises the thirst stat when the bottle is drunk. A burger would use `{ hunger = 200000 }` instead.
+- **anim** is the animation played during use. Here it is a table with a `dict` (the animation dictionary) and a `clip` (the clip name inside it). ox_inventory also accepts a string preset like `anim = 'eating'`, but the explicit table gives you control.
+- **prop** is the object attached to the hand during use, with a `model`, a `pos` offset, and a `rot` rotation. Notice the backticks around `` `prop_ld_flow_bottle` `` . Those backticks are a CfxLua shortcut that hashes the model name at compile time, so you do not call `GetHashKey` yourself.
+- **usetime** is how long the progress bar runs, in milliseconds. `2500` is two and a half seconds.
+- **cancel** set to `true` lets the player cancel the use mid-progress-bar.
+
+### Restart so the definition loads
+
+Register the item in items.lua, then restart so the definition loads. That order is the whole job for an owner: edit the file, restart the resource, give the item with `/giveitem`.
+
+<Checkpoint question="You added ['juice'] to items.lua and saved, then ran /giveitem 1 juice 1 and got invalid_item. The spelling is correct. What did you forget?">
+  You forgot to restart the resource. ox_inventory reads item definitions when it starts and caches them. Editing and saving `data/items.lua` does nothing to a running server until you `restart ox_inventory` (or restart the server). Until then, the inventory does not know `juice` exists, so `/giveitem` reports `invalid_item`. Restart, then give the item again. This is different from a misspelled key, which also reports `invalid_item` but stays broken after a restart. So restart first, and only then suspect the spelling.
+</Checkpoint>
+
+### Unique items carry metadata
+
+Some items must not stack: a phone, a weapon, an ID card. Each one carries its own metadata (a serial number, a registered owner, a durability value), and two items only stack when their metadata matches, so a serialized item can never merge with another. That is why you set `stack = false` on a unique item: it keeps every unit in its own slot with its own data. A stackable water bottle is the opposite case, where every bottle is interchangeable and they all pile into one slot. Attaching metadata to a specific item is a developer task in code; as an owner you only decide, in the item definition, whether the item should stack at all.
+
+## The qs-inventory equivalent
+
+Now map the same `water` item onto qs-inventory. The idea is the same (an item is a key in a Lua table), but the file and the field names differ.
+
+<Callout title="Verified against the Quasar docs">
+  qs-inventory is a paid Quasar Store resource (it supports ESX, QBCore, and Qbox). The item file and shape below were checked against the official Quasar Store documentation. Remember where the items live: on QBCore, qs reads `qb-core/shared/items.lua`; on standalone or ESX it uses qs-inventory's own items file. The biggest difference from ox: qs item definitions are **flat**, with no nested `client` block. On-use behavior is wired separately in code (a developer task) or through your framework's consumables config. After any update, glance at your items file and the docs for your exact version.
+</Callout>
+
+### The qs-inventory item shape
+
+qs-inventory items live in a QBCore-style items file (on QBCore that is `qb-core/shared/items.lua`; on standalone or ESX it is qs-inventory's own items file), not in ox's `data/items.lua`, and they use the QBCore-style flat fields. Here is the same water bottle, qs-style:
+
+```lua
+['water_bottle'] = {
+    name = 'water_bottle',
+    label = 'Water Bottle',
+    weight = 500,           -- grams
+    type = 'item',          -- 'item' | 'weapon'
+    image = 'water_bottle.png', -- lives in qs-inventory/html/images/
+    unique = false,         -- false = stacks; true = unique/non-stacking slot
+    useable = true,
+    shouldClose = true,     -- close inventory UI on use
+    description = 'A refreshing bottle of water.'
+},
+```
+
+That flat table is the whole item definition. This is the key difference from ox_inventory: qs items have **no nested `client` block** for animations, hunger, or props. The nine fields above are all a qs item holds. A second item looks the same, just with different values:
+
+```lua
+['burger'] = {
+    name = 'burger',
+    label = 'Burger',
+    weight = 220,
+    type = 'item',
+    image = 'burger.png',
+    unique = false,
+    useable = true,
+    shouldClose = true,
+    description = 'Greasy but filling.'
+},
+```
+
+So where does the eating animation and the hunger boost come from? Not from the item table. In qs you flag the item `useable = true` and the on-use behavior is wired separately in code (a developer task) or through your framework's consumables config. ox bakes that behavior into the item; qs keeps the item flat and puts the behavior in code.
+
+### Giving an item in qs-inventory
+
+qs-inventory ships the same built-in `/giveitem [id] [item] [count]` admin command, so once the item is defined and the resource restarted, an owner hands it out the same no-code way: `/giveitem 1 water_bottle 1`. Grant the command to your admin group with `add_ace group.admin command.giveitem allow`.
+
+### The differences, side by side
+
+This is the table to screenshot. Same item, two inventories.
+
+<MockTable
+  head={["What", "ox_inventory", "qs-inventory"]}
+  rows={[
+    ["Items file", "data/items.lua", "qb-core/shared/items.lua on QBCore; own items file on standalone/ESX"],
+    ["Icon folder", "web/images/", "html/images/"],
+    ["Icon name", "= item key (water.png)", "= image field (water_bottle.png)"],
+    ["Stack control", "stack = false (non-stack)", "unique = true (non-stack)"],
+    ["Stacks by default?", "yes (stack defaults true)", "yes (unique defaults false)"],
+    ["On-use behavior", "baked into the client block", "wired in code / consumables config"],
+    ["Weight unit", "grams", "grams"],
+    ["Public source?", "yes (GitHub)", "no (paid, encrypted)"],
+  ]}
+  caption="The row that trips people up most: the non-stacking flag is stack = false in ox but unique = true in qs."
+/>
+
+The one row that trips people up most is the non-stacking flag. ox uses `stack = false` to stop stacking; qs uses `unique = true`. They mean the same outcome (each unit gets its own slot and metadata), but the field name and the boolean are opposite, so a blind copy stacks things that should be unique.
+
+A small mental aid: the `unique` field is qs-inventory's trap. `unique = false` stacks, `unique = true` does not. If you think of it as "is each one special and unique," `true` meaning non-stacking makes sense.
+
+<Checkpoint question="You defined the same phone item in both inventories. In ox you set stack = false, but in qs you left the defaults and now two phones merge into one slot and lose their data. Which field did you miss, and what does it need to be?">
+  You missed the non-stacking flag. In qs-inventory the field is `unique`, and it defaults to `false`, which stacks. Set `unique = true` on the phone so each one keeps its own slot and metadata. The ox equivalent you already set, `stack = false`, does the same job under a different name. This name-and-polarity swap (ox `stack = false` versus qs `unique = true`) is the number one reason a unique item that works in ox suddenly stacks in qs.
+</Checkpoint>
+
+### A note on rarity color, if your build shows it
+
+qs-inventory item configs support a `rare` rarity tier that some UI skins render as a colored slot border. If you tier your items, keep the palette readable against the dark inventory background. A common, legible set:
+
+<Swatch colors={[{ hex: '#9aa0a6', label: 'common' }, { hex: '#3ea6ff', label: 'rare' }, { hex: '#a974ff', label: 'epic' }, { hex: '#f0a020', label: 'legendary' }]} />
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "/giveitem reports invalid_item", fix: "Either the item key is not in the items file, or you edited the file but did not restart the resource. Restart ox_inventory (or qs-inventory), then check the spelling of the key against the name you typed. They must match exactly, lowercase." },
+    { symptom: "The slot draws blank with no icon, but no error appears", fix: "The PNG is missing or misnamed. In ox_inventory the file must be web/images/<key>.png with the filename equal to the item key. In qs-inventory it must be html/images/ and match the item's image field. A missing icon never throws, it just renders empty." },
+    { symptom: "Two phones (or weapons, or IDs) merge into one slot and lose their data", fix: "The item is stacking when it should not. In ox_inventory set stack = false. In qs-inventory set unique = true. Both stop the merge so each unit keeps its own metadata." },
+    { symptom: "A single item fills the whole inventory", fix: "weight is wrong. It is grams as an integer (500 = 0.5kg), not kilograms and not a large arbitrary number. Re-tune the weight against your other items." },
+    { symptom: "consume = 0.3 was meant to remove one item per use but nothing is consumed", fix: "In ox_inventory a decimal consume drains durability, it does not remove a whole item. Use consume = 1 to remove one item per use, or consume = 0 to never consume the item (phones, radios)." },
+    { symptom: "qs item is flagged useable = true but using it does nothing", fix: "useable = true alone runs no code. The on-use behavior has to be wired in code by a developer, or through your framework's consumables config. Defining the item alone does not make it do something on use." },
+    { symptom: "ox_inventory errors on boot before the item even loads", fix: "ox_inventory depends on ox_lib and oxmysql. In server.cfg ensure oxmysql and ox_lib BEFORE ox_inventory, or it fails on start." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Write an ox_inventory items.lua entry: a lowercase key plus label, weight (grams), stack, close, description, consume, and a client table with status, anim, prop, and usetime.",
+    "Explain consume: 1 removes one item, 0 never consumes, a decimal drains durability.",
+    "Put an icon PNG in web/images/ named exactly after the item key, and restart ox_inventory so the new definition loads.",
+    "Give a defined item the owner way with /giveitem [id] [item] [count], after ACE-granting the command.",
+    "Write the qs-inventory version in shared/items.lua with name/label/weight/type/image/unique/useable.",
+    "Name the field that trips people up when moving between inventories: stack = false in ox versus unique = true in qs for non-stacking.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Define a `medkit` item in ox_inventory and give one to yourself, no code required.
+
+  1. Add a `medkit` entry to `data/items.lua` with `label = 'Medkit'`, a sensible `weight` in grams, `stack = true`, `consume = 1`, and a `client` table with a `usetime` of about `4000` and an `anim`. Drop `web/images/medkit.png` so the slot has an icon.
+  2. Restart ox_inventory so the new definition loads.
+  3. Join the server, then run `/giveitem 1 medkit 1` from the console (replace `1` with your server id), having first granted the command with `add_ace group.admin command.giveitem allow`. Confirm the medkit lands in your inventory with the right label and icon.
+
+  For extra credit, define the same item in qs-inventory: put it in `shared/items.lua` in the qs shape (flat fields, `unique = false`), drop the icon in `html/images/`, restart, and give it with `/giveitem` again. Making the medkit actually heal on use is a developer step (the heal behavior lives in code), which is out of scope here; this exercise is about defining the item and handing it out the owner way.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "ox_inventory: Creating items guide", href: "https://overextended.dev/ox_inventory/Guides/creatingItems" },
+    { label: "ox_inventory: items.lua source on GitHub", href: "https://github.com/CommunityOx/ox_inventory/blob/main/data/items.lua" },
+    { label: "qs-inventory: item configuration docs", href: "https://www.quasar-store.com/docs/inventory/item-configuration" },
+    { label: "qs-inventory: commands and exports docs", href: "https://www.quasar-store.com/docs/inventory/commands-and-exports" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" }
+  ]}
+/>
+

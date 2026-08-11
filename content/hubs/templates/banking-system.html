@@ -1,0 +1,761 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs">
+          <a href="/">Quasar Academy</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span>
+          <a href="/school/templates">Templates</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span>
+          <span>Banking system</span>
+        </div>
+        <h1>Banking system</h1>
+        <p class="lede">A drop-in bank menu your players open with <code>/bank</code>. They can deposit cash, withdraw from the bank, and transfer money to another player, all through a small NUI window. One config switch flips it between ESX and QBCore.</p>
+        <dl class="hero-outcome">
+          <div><dt>Purpose</dt><dd>Give players a working bank: deposit, withdraw, transfer.</dd></div>
+          <div><dt>Dependencies</dt><dd>ESX (<code>es_extended</code>) or QBCore (<code>qb-core</code>). No oxmysql needed: money lives in the framework.</dd></div>
+          <div><dt>Files</dt><dd><code>fxmanifest.lua</code>, <code>config/config.lua</code>, <code>locales/*.lua</code>, <code>server/server.lua</code>, <code>client/client.lua</code>, and the <code>html/</code> NUI.</dd></div>
+          <div><dt>Open it</dt><dd>Type <code>/bank</code> in chat to bring up the menu.</dd></div>
+        </dl>
+      </section>
+
+      <section class="callout callout--fivem">
+        <header>How it fits together</header>
+        <p>The client asks the server for the player's balance with a callback, then opens the NUI menu. Every button in the menu calls back to the client over <code>fetch</code>, the client validates the number and fires a server event, and the server moves the money using the framework's account functions. The server is the only place that touches money, which is exactly where that logic belongs.</p>
+      </section>
+
+      <section id="files">
+        <h2>Files</h2>
+        <ul class="lesson-list">
+          <li><strong>fxmanifest.lua</strong>, declares the UI page, scripts, and the NUI files the client is allowed to load.</li>
+          <li><strong>config/config.lua</strong>, picks the framework and language, and gives you the <code>_U</code> locale helper.</li>
+          <li><strong>locales/en.lua</strong> and <strong>locales/es.lua</strong>, the notification text players see.</li>
+          <li><strong>server/server.lua</strong>, the money logic: balance callback, deposit, withdraw, transfer, plus framework adapter functions.</li>
+          <li><strong>client/client.lua</strong>, the <code>/bank</code> command, the NUI open event, and the NUI callbacks.</li>
+          <li><strong>html/index.html</strong>, <strong>html/css/style.css</strong>, <strong>html/js/script.js</strong>, the menu the player sees and clicks.</li>
+        </ul>
+      </section>
+
+      <section id="fxmanifest-lua">
+        <h2>fxmanifest.lua</h2>
+        <p>This is the resource's table of contents. The <code>ui_page</code> line tells FiveM which HTML to render, and the <code>files</code> block lists every NUI asset the client is allowed to fetch. If a CSS or JS file is missing from <code>files</code>, the menu will load blank, so keep that list in sync with your <code>html/</code> folder.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">fxmanifest.lua</span></header>
+<pre><code>fx_version 'bodacious'
+game 'gta5'
+
+name "__.seerrgiioo.__"
+description "quasar university - leason 8"
+author "__.seerrgiioo.__"
+version "1.0.0"
+
+ui_page 'html/index.html'
+
+files {
+    'html/index.html',
+    'html/css/style.css',
+    'html/js/script.js'
+}
+
+client_scripts {
+    'client/client.lua',
+}
+
+server_scripts {
+    'server/server.lua',
+}
+
+shared_scripts {
+    'config/config.lua',
+    'locales/*.lua'
+}</code></pre>
+        </figure>
+      </section>
+
+      <section id="config-lua">
+        <h2>config/config.lua</h2>
+        <p>One place to choose your framework and language. The <code>_U</code> function looks up a key in the active locale table, so the rest of the resource sends short keys like <code>deposit_success</code> instead of hardcoded sentences. Set <code>Config.Framework</code> to <code>'esx'</code> or <code>'qbcore'</code> and you are done.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">config/config.lua</span></header>
+<pre><code>Config = Config or {}
+Locales = Locales or {}
+Config.Framework = 'esx' -- Change to 'qbcore' if using QBCore
+Config.Locale = 'en' -- Default language ('en')
+
+function _U(key)
+    return Locales[Config.Locale][key] or key
+end</code></pre>
+        </figure>
+        <section class="callout callout--tip">
+          <header>Tip</header>
+          <p>Because <code>_U</code> falls back to the raw key when a translation is missing, a typo shows up in game as the key itself instead of a crash. That makes missing locale entries easy to spot.</p>
+        </section>
+      </section>
+
+      <section id="locales">
+        <h2>locales/en.lua and locales/es.lua</h2>
+        <p>These tables hold the short notification strings the player sees after each action. Add a new language by copying one of these files, changing the table name (the part in brackets), and translating the values. Then point <code>Config.Locale</code> at it.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">locales/en.lua</span></header>
+<pre><code>Locales['en'] = {
+    ['deposit_success'] = 'Deposit successful!',
+    ['withdraw_success'] = 'Withdrawal successful!',
+    ['transfer_success'] = 'Transfer successful!',
+    ['invalid_amount'] = 'Invalid amount entered.',
+    ['error_retrieve'] = 'Error: Unable to retrieve bank details.'
+}</code></pre>
+        </figure>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">locales/es.lua</span></header>
+<pre><code>Locales['es'] = {
+    ['deposit_success'] = '&iexcl;Dep&oacute;sito exitoso!',
+    ['withdraw_success'] = '&iexcl;Retiro exitoso!',
+    ['transfer_success'] = '&iexcl;Transferencia exitosa!',
+    ['invalid_amount'] = 'Cantidad no v&aacute;lida ingresada.',
+    ['error_retrieve'] = 'Error: No se pudieron obtener los detalles bancarios.'
+}</code></pre>
+        </figure>
+      </section>
+
+      <section id="server-lua">
+        <h2>server/server.lua</h2>
+        <p>This is the heart of the resource. It detects the framework, exposes a balance callback, and handles the three money events. Notice that every deposit, withdraw, and transfer re-checks the amount and the balance on the server before moving anything. That check is what keeps a player from sending a fake amount and printing money.</p>
+
+        <h3>Framework detection</h3>
+        <p>At the top, the server grabs the right core object based on your config. If the name is wrong, it prints an error instead of silently doing nothing.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">server/server.lua</span></header>
+<pre><code>-- Detectar framework
+if Config.Framework == 'esx' then
+    ESX = exports['es_extended']:getSharedObject()
+elseif Config.Framework == 'qbcore' then
+    QBCore = exports['qb-core']:GetCoreObject()
+else
+    print('Error: Unsupported framework specified in config.')
+end</code></pre>
+        </figure>
+
+        <h3>Get balance callback</h3>
+        <p>When the player runs <code>/bank</code>, the client asks for these two numbers. The server reads the bank account and the cash on hand, then sends both back so the menu can show them.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">server/server.lua</span></header>
+<pre><code>-- Callback para obtener saldo
+if Config.Framework == 'esx' then
+    ESX.RegisterServerCallback('bank:getBalance', function(source, cb)
+        local xPlayer = ESX.GetPlayerFromId(source)
+        if not xPlayer then
+            cb(0, 0)
+            return
+        end
+
+        local balance = xPlayer.getAccount('bank').money
+        local cash = xPlayer.getMoney()
+        cb(balance, cash)
+    end)
+elseif Config.Framework == 'qbcore' then
+    QBCore.Functions.CreateCallback('bank:getBalance', function(source, cb)
+        local xPlayer = QBCore.Functions.GetPlayer(source)
+        if not xPlayer then
+            cb(0, 0)
+            return
+        end
+
+        local balance = xPlayer.Functions.GetMoney('bank')
+        local cash = xPlayer.Functions.GetMoney('cash')
+        cb(balance, cash)
+    end)
+end</code></pre>
+        </figure>
+
+        <h3>Deposit, withdraw, and transfer events</h3>
+        <p>Three net events, one per action. Each one looks up the player, reads the relevant balance, and only moves money when the amount is positive and the player actually has it. On success or failure it fires a notify back to the client with a locale key.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">server/server.lua</span></header>
+<pre><code>-- Eventos del servidor
+RegisterNetEvent('bank:server:deposit')
+AddEventHandler('bank:server:deposit', function(amount)
+    local src = source
+    local xPlayer = GetPlayerFromId(src)
+
+    if not xPlayer then
+        TriggerClientEvent('bank:client:notify', src, 'error_retrieve')
+        return
+    end
+
+    local cash = GetCash(xPlayer)
+
+    if amount &gt; 0 and cash &gt;= amount then
+        RemoveCash(xPlayer, amount)
+        AddBank(xPlayer, amount)
+        TriggerClientEvent('bank:client:notify', src, 'deposit_success')
+    else
+        TriggerClientEvent('bank:client:notify', src, 'invalid_amount')
+    end
+end)
+
+RegisterNetEvent('bank:server:withdraw')
+AddEventHandler('bank:server:withdraw', function(amount)
+    local src = source
+    local xPlayer = GetPlayerFromId(src)
+
+    if not xPlayer then
+        TriggerClientEvent('bank:client:notify', src, 'error_retrieve')
+        return
+    end
+
+    local bank = GetBank(xPlayer)
+
+    if amount &gt; 0 and bank &gt;= amount then
+        AddCash(xPlayer, amount)
+        RemoveBank(xPlayer, amount)
+        TriggerClientEvent('bank:client:notify', src, 'withdraw_success')
+    else
+        TriggerClientEvent('bank:client:notify', src, 'invalid_amount')
+    end
+end)
+
+RegisterNetEvent('bank:server:transfer')
+AddEventHandler('bank:server:transfer', function(targetId, amount)
+    local src = source
+    local xPlayer = GetPlayerFromId(src)
+    local targetPlayer = GetPlayerFromId(targetId)
+
+    if not xPlayer or not targetPlayer then
+        TriggerClientEvent('bank:client:notify', src, 'error_retrieve')
+        return
+    end
+
+    local bank = GetBank(xPlayer)
+
+    if amount &gt; 0 and bank &gt;= amount then
+        RemoveBank(xPlayer, amount)
+        AddBank(targetPlayer, amount)
+        TriggerClientEvent('bank:client:notify', src, 'transfer_success')
+    else
+        TriggerClientEvent('bank:client:notify', src, 'invalid_amount')
+    end
+end)</code></pre>
+        </figure>
+
+        <h3>Framework adapter functions</h3>
+        <p>The events above never call ESX or QBCore directly. Instead they call these small helpers, and the helper decides which framework function to use. This is the trick that lets one resource serve both frameworks: to add support for a third, you only edit these functions.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">server/server.lua</span></header>
+<pre><code>-- Funciones auxiliares
+function GetPlayerFromId(playerId)
+    if Config.Framework == 'esx' then
+        return ESX.GetPlayerFromId(playerId)
+    elseif Config.Framework == 'qbcore' then
+        return QBCore.Functions.GetPlayer(playerId)
+    end
+end
+
+function GetCash(player)
+    if Config.Framework == 'esx' then
+        return player.getMoney()
+    elseif Config.Framework == 'qbcore' then
+        return player.Functions.GetMoney('cash')
+    end
+end
+
+function AddCash(player, amount)
+    if Config.Framework == 'esx' then
+        player.addMoney(amount)
+    elseif Config.Framework == 'qbcore' then
+        player.Functions.AddMoney('cash', amount)
+    end
+end
+
+function RemoveCash(player, amount)
+    if Config.Framework == 'esx' then
+        player.removeMoney(amount)
+    elseif Config.Framework == 'qbcore' then
+        player.Functions.RemoveMoney('cash', amount)
+    end
+end
+
+function GetBank(player)
+    if Config.Framework == 'esx' then
+        return player.getAccount('bank').money
+    elseif Config.Framework == 'qbcore' then
+        return player.Functions.GetMoney('bank')
+    end
+end
+
+function AddBank(player, amount)
+    if Config.Framework == 'esx' then
+        player.addAccountMoney('bank', amount)
+    elseif Config.Framework == 'qbcore' then
+        player.Functions.AddMoney('bank', amount)
+    end
+end
+
+function RemoveBank(player, amount)
+    if Config.Framework == 'esx' then
+        player.removeAccountMoney('bank', amount)
+    elseif Config.Framework == 'qbcore' then
+        player.Functions.RemoveMoney('bank', amount)
+    end
+end</code></pre>
+        </figure>
+
+        <section class="callout callout--danger">
+          <header>Never trust the amount the client sends</header>
+          <p>The client can send any number it wants. The reason this template is safe is that the server reads the player's real balance with <code>GetCash</code> or <code>GetBank</code> and refuses the action unless <code>amount &gt; 0</code> and the player has the funds. If you ever move that check to the client, you hand players an exploit. Keep all money math on the server.</p>
+        </section>
+      </section>
+
+      <section id="client-lua">
+        <h2>client/client.lua</h2>
+        <p>The client is the bridge between the player and the server. It registers the <code>/bank</code> command, opens the NUI menu when the balance comes back, and turns NUI button presses into server events. It never moves money itself: it only forwards validated requests.</p>
+
+        <h3>Framework init and the /bank command</h3>
+        <p>On resource start the client grabs the same core object. The <code>/bank</code> command asks the server for the balance and cash, and only opens the menu once both values arrive.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">client/client.lua</span></header>
+<pre><code>local Framework = nil
+local FrameworkName = Config.Framework
+
+Citizen.CreateThread(function()
+    if FrameworkName == 'esx' then
+        Framework = exports['es_extended']:getSharedObject()
+    elseif FrameworkName == 'qbcore' then
+        Framework = exports['qb-core']:GetCoreObject()
+    else
+        print('Error: Unsupported framework specified in config.')
+    end
+end)
+
+RegisterCommand('bank', function()
+    if FrameworkName == 'esx' then
+        Framework.TriggerServerCallback('bank:getBalance', function(balance, cash)
+            if balance and cash then
+                TriggerEvent('bank:client:openMenu', balance, cash)
+            else
+                print('Error: Unable to retrieve balance.')
+            end
+        end)
+    elseif FrameworkName == 'qbcore' then
+        Framework.Functions.TriggerCallback('bank:getBalance', function(balance, cash)
+            if balance and cash then
+                TriggerEvent('bank:client:openMenu', balance, cash)
+            else
+                print('Error: Unable to retrieve balance.')
+            end
+        end)
+    else
+        print('Error: Unsupported framework specified in config.')
+    end
+end)</code></pre>
+        </figure>
+
+        <h3>Opening the NUI menu</h3>
+        <p>This event hands control to the mouse. <code>SetNuiFocus(true, true)</code> lets the player click the menu, and <code>SendNUIMessage</code> pushes the balance and cash into the page so the JavaScript can display them.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">client/client.lua</span></header>
+<pre><code>RegisterNetEvent('bank:client:openMenu')
+AddEventHandler('bank:client:openMenu', function(balance, cash)
+    SetNuiFocus(true, true)
+    SendNUIMessage({
+        action = 'openMenu',
+        balance = balance,
+        cash = cash
+    })
+end)</code></pre>
+        </figure>
+
+        <h3>NUI callbacks</h3>
+        <p>Each button in the menu posts back to one of these callbacks. The client does a first sanity check with <code>tonumber</code>, fires the matching server event, and answers the UI with <code>ok</code> or <code>error</code>. The <code>close</code> callback releases focus so the player can move again.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">client/client.lua</span></header>
+<pre><code>RegisterNUICallback('deposit', function(data, cb)
+    local amount = tonumber(data.amount)
+    if amount and amount &gt; 0 then
+        TriggerServerEvent('bank:server:deposit', amount)
+        cb('ok')
+    else
+        cb('error')
+    end
+end)
+
+RegisterNUICallback('withdraw', function(data, cb)
+    local amount = tonumber(data.amount)
+    if amount and amount &gt; 0 then
+        TriggerServerEvent('bank:server:withdraw', amount)
+        cb('ok')
+    else
+        cb('error')
+    end
+end)
+
+RegisterNUICallback('transfer', function(data, cb)
+    local targetId = tonumber(data.targetId)
+    local amount = tonumber(data.amount)
+    if targetId and amount and amount &gt; 0 then
+        TriggerServerEvent('bank:server:transfer', targetId, amount)
+        cb('ok')
+    else
+        cb('error')
+    end
+end)
+
+RegisterNUICallback('close', function(_, cb)
+    SetNuiFocus(false, false)
+    cb('ok')
+end)</code></pre>
+        </figure>
+
+        <h3>The notify handler</h3>
+        <p>When the server reports back, this handler runs the locale key through <code>_U</code> and shows it as a native GTA notification. That is why the server only ever sends short keys: the client decides the language.</p>
+        <figure class="code">
+          <header><span class="lang">lua</span><span class="file">client/client.lua</span></header>
+<pre><code>RegisterNetEvent('bank:client:notify')
+AddEventHandler('bank:client:notify', function(messageKey)
+    local message = _U(messageKey)
+    SetNotificationTextEntry("STRING")
+    AddTextComponentString(message)
+    DrawNotification(false, true)
+end)</code></pre>
+        </figure>
+
+        <section class="callout callout--warn">
+          <header>Focus is a two-step dance</header>
+          <p>Whenever you call <code>SetNuiFocus(true, true)</code> to open a menu, you must call <code>SetNuiFocus(false, false)</code> to close it. If the <code>close</code> callback never fires, the player is stuck with a cursor and frozen controls. Always give the player a way out.</p>
+        </section>
+      </section>
+
+      <section id="nui-html">
+        <h2>html/index.html</h2>
+        <p>The NUI markup is small on purpose. There is the main menu with the balance, the cash, and four buttons, plus a hidden modal that doubles as the input box for all three actions. The target ID field only shows up for transfers.</p>
+        <figure class="code">
+          <header><span class="lang">html</span><span class="file">html/index.html</span></header>
+<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;Bank Menu&lt;/title&gt;
+    &lt;link rel="stylesheet" href="/school/templates/banking-system/css/style.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div id="bankMenu" style="display: none;"&gt;
+        &lt;h1&gt;Bank Menu&lt;/h1&gt;
+        &lt;p id="balance"&gt;Account Balance: $0&lt;/p&gt;
+        &lt;p id="cash"&gt;Cash: $0&lt;/p&gt;
+        &lt;button id="depositButton"&gt;Deposit&lt;/button&gt;
+        &lt;button id="withdrawButton"&gt;Withdraw&lt;/button&gt;
+        &lt;button id="transferButton"&gt;Transfer&lt;/button&gt;
+        &lt;button id="closeButton"&gt;Close&lt;/button&gt;
+    &lt;/div&gt;
+
+    &lt;div id="modal" class="modal" style="display: none;"&gt;
+        &lt;div class="modal-content"&gt;
+            &lt;h2 id="modalTitle"&gt;&lt;/h2&gt;
+            &lt;input id="modalInput" type="number" placeholder="Enter amount" /&gt;
+            &lt;input id="modalTarget" type="number" placeholder="Enter target ID" style="display: none;" /&gt;
+            &lt;button id="confirmButton"&gt;Confirm&lt;/button&gt;
+            &lt;button id="cancelButton"&gt;Cancel&lt;/button&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;script src="/templates/banking-system/js/script.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </figure>
+      </section>
+
+      <section id="nui-js">
+        <h2>html/js/script.js</h2>
+        <p>This script wires up the menu. It listens for the <code>openMenu</code> message from the client to fill in the numbers, opens the modal with the right title per action, and on confirm it posts the amount (and target ID for transfers) back to the client over <code>fetch</code>. <code>GetParentResourceName()</code> is the FiveM helper that gives the script its own resource name so the URL resolves.</p>
+        <figure class="code">
+          <header><span class="lang">js</span><span class="file">html/js/script.js</span></header>
+<pre><code>window.addEventListener('message', (event) =&gt; {
+    const data = event.data;
+    if (data.action === 'openMenu') {
+        document.getElementById('bankMenu').style.display = 'block';
+        document.getElementById('balance').textContent = `Account Balance: $${data.balance}`;
+        document.getElementById('cash').textContent = `Cash: $${data.cash}`;
+    }
+});
+
+document.getElementById('closeButton').addEventListener('click', () =&gt; {
+    document.getElementById('bankMenu').style.display = 'none';
+    fetch(`https://${GetParentResourceName()}/close`, { method: 'POST' });
+});
+
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalInput = document.getElementById('modalInput');
+const modalTarget = document.getElementById('modalTarget');
+const confirmButton = document.getElementById('confirmButton');
+const cancelButton = document.getElementById('cancelButton');
+
+let currentAction = null;
+
+// Show modal
+function openModal(action) {
+    modal.style.display = 'flex';
+    modalInput.value = '';
+    modalTarget.value = '';
+    modalTarget.style.display = action === 'transfer' ? 'block' : 'none';
+
+    switch (action) {
+        case 'deposit':
+            modalTitle.textContent = 'Deposit Money';
+            break;
+        case 'withdraw':
+            modalTitle.textContent = 'Withdraw Money';
+            break;
+        case 'transfer':
+            modalTitle.textContent = 'Transfer Money';
+            break;
+    }
+    currentAction = action;
+}
+
+// Close modal
+function closeModal() {
+    modal.style.display = 'none';
+    currentAction = null;
+}
+
+// Handle confirm
+confirmButton.addEventListener('click', () =&gt; {
+    const amount = parseFloat(modalInput.value);
+    const targetId = parseInt(modalTarget.value);
+
+    if (!amount || amount &lt;= 0 || (currentAction === 'transfer' &amp;&amp; !targetId)) {
+        alert('Please enter a valid amount or target ID.');
+        return;
+    }
+
+    switch (currentAction) {
+        case 'deposit':
+            fetch(`https://${GetParentResourceName()}/deposit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount })
+            });
+            break;
+        case 'withdraw':
+            fetch(`https://${GetParentResourceName()}/withdraw`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount })
+            });
+            break;
+        case 'transfer':
+            fetch(`https://${GetParentResourceName()}/transfer`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount, targetId })
+            });
+            break;
+    }
+
+    closeModal();
+});
+
+// Handle cancel
+cancelButton.addEventListener('click', closeModal);
+
+// Attach modal to buttons
+document.getElementById('depositButton').addEventListener('click', () =&gt; openModal('deposit'));
+document.getElementById('withdrawButton').addEventListener('click', () =&gt; openModal('withdraw'));
+document.getElementById('transferButton').addEventListener('click', () =&gt; openModal('transfer'));</code></pre>
+        </figure>
+        <section class="callout callout--tip">
+          <header>Tip</header>
+          <p>The <code>alert()</code> on bad input is fine for a first pass, but it pauses the whole UI thread. When you polish this menu, swap it for an inline error message under the input so the player stays in flow.</p>
+        </section>
+      </section>
+
+      <section id="nui-css">
+        <h2>html/css/style.css</h2>
+        <p>The styling keeps the menu centered and readable, with a simple modal that fades and slides in. Nothing here is load-bearing for the logic, so this is the first file to restyle when you want the bank to match your server's look.</p>
+        <figure class="code">
+          <header><span class="lang">css</span><span class="file">html/css/style.css</span></header>
+<pre><code>#bankMenu {
+    width: 400px;
+    margin: 50px auto;
+    padding: 20px;
+    background: linear-gradient(135deg, #1e1e2f, #252540);
+    border-radius: 8px;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+#bankMenu button {
+    margin: 10px;
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+}
+
+#bankMenu button:hover {
+    background-color: #0056b3;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7); /* Dark transparent background */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s ease; /* Smooth fade-in animation */
+}
+
+.modal-content {
+    background: #2c2f33; /* Dark theme */
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    width: 350px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    animation: slideIn 0.4s ease; /* Smooth slide-in animation */
+    color: #ffffff; /* Text color */
+    font-family: Arial, sans-serif;
+}
+
+.modal-content h2 {
+    font-size: 22px;
+    margin-bottom: 20px;
+    color: #f4b400; /* Highlight color for the title */
+    font-weight: bold;
+}
+
+.modal-content input {
+    width: calc(100% - 20px);
+    margin: 10px 0;
+    padding: 10px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background: #23272a; /* Slightly lighter background for inputs */
+    color: #ffffff;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.modal-content input::placeholder {
+    color: #b0b3b8; /* Placeholder color */
+    opacity: 0.8;
+}
+
+.modal-content button {
+    margin: 10px 5px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.modal-content button#confirmButton {
+    background: #4caf50; /* Green for confirm */
+    color: white;
+}
+
+.modal-content button#confirmButton:hover {
+    background: #45a049;
+}
+
+.modal-content button#cancelButton {
+    background: #f44336; /* Red for cancel */
+    color: white;
+}
+
+.modal-content button#cancelButton:hover {
+    background: #d32f2f;
+}
+
+.modal-content button:active {
+    transform: scale(0.98); /* Slight scale-down on click */
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}</code></pre>
+        </figure>
+      </section>
+
+      <section id="install">
+        <h2>Install</h2>
+        <ol class="lesson-list">
+          <li>Create <code>resources/[local]/qu_bank/</code> and drop the file tree above inside it.</li>
+          <li>Open <code>config/config.lua</code> and set <code>Config.Framework</code> to <code>'esx'</code> or <code>'qbcore'</code>.</li>
+          <li>Make sure <code>es_extended</code> or <code>qb-core</code> starts before this resource in your <code>server.cfg</code>.</li>
+          <li>Add <code>ensure qu_bank</code> after your framework line.</li>
+          <li>Restart the server, join, and type <code>/bank</code> to open the menu.</li>
+        </ol>
+      </section>
+
+      <section id="testing">
+        <h2>Testing</h2>
+        <ul class="lesson-list">
+          <li>Run <code>/bank</code> and confirm the balance and cash match your character.</li>
+          <li>Deposit a small amount, then withdraw it, and watch the numbers move the right way.</li>
+          <li>Get a second player nearby, note their server ID, and transfer them a few dollars.</li>
+          <li>Try an empty or negative amount and confirm you get the <code>invalid_amount</code> notification, not a balance change.</li>
+          <li>Flip <code>Config.Framework</code> and re-run the same checks to confirm both frameworks behave the same.</li>
+        </ul>
+      </section>
+
+      <section id="make-it-yours">
+        <h2>Make it yours</h2>
+        <ul class="lesson-list">
+          <li><strong>Framework and language:</strong> set <code>Config.Framework</code> and <code>Config.Locale</code> in <code>config/config.lua</code>.</li>
+          <li><strong>Wording:</strong> edit the strings in <code>locales/en.lua</code>, or add a new locale file and point the config at it.</li>
+          <li><strong>Look:</strong> restyle <code>html/css/style.css</code> to match your server. The logic does not depend on the colors.</li>
+          <li><strong>Limits:</strong> if you want a max transfer or a fee, add that check in the server events in <code>server/server.lua</code>, never in the NUI.</li>
+        </ul>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/templates">&larr; Templates hub</a>
+        <a class="next" href="/school/templates/trade-system">Next: trade system &rarr;</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#files">Files</a>
+        <a href="#fxmanifest-lua">fxmanifest.lua</a>
+        <a href="#config-lua">config.lua</a>
+        <a href="#locales">locales</a>
+        <a href="#server-lua">server.lua</a>
+        <a href="#client-lua">client.lua</a>
+        <a href="#nui-html">NUI html</a>
+        <a href="#nui-js">NUI js</a>
+        <a href="#nui-css">NUI css</a>
+        <a href="#install">Install</a>
+        <a href="#testing">Testing</a>
+        <a href="#make-it-yours">Make it yours</a>
+      </nav>
+    </aside>
+  </div>
+

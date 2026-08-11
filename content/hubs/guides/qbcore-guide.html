@@ -1,0 +1,354 @@
+<div class="shell">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school">FiveM School</a> › <a href="/school/guides">Guides</a> › <span>QBCore Beginner's Guide</span></div>
+        <h1>QBCore: a beginner's guide to qb-core itself</h1>
+        <p class="lede">How <code>qb-core</code> (the framework itself, not inventory or other scripts) works on a FiveM server. Written for people who have never touched QBCore before.</p>
+
+        <div class="hero-outcome">
+          <div><dt>Framework, not a script</dt><dd><code>qb-core</code> is the engine; <code>qb-inventory</code>, <code>qb-policejob</code> and the rest depend on it.</dd></div>
+          <div><dt>Two sides: client and server</dt><dd>Anything with money, items, or permissions must run on the server. Client code can be cheated.</dd></div>
+          <div><dt>One object unlocks everything</dt><dd><code>exports['qb-core']:GetCoreObject()</code> gives you every function.</dd></div>
+        </div>
+      </section>
+
+      <section id="what-is-qbcore">
+        <h2>1. What is QBCore?</h2>
+        <p>QBCore is a <strong>framework</strong> for FiveM (GTA V roleplay servers). Think of it as the "engine" or foundation underneath all of your roleplay scripts.</p>
+        <p>QBCore itself handles things like:</p>
+        <ul>
+          <li><strong>Players</strong>: who is logged in, their character, money, job, gang, etc.</li>
+          <li><strong>Jobs and gangs</strong>: police, mechanic, mafia, etc.</li>
+          <li><strong>Money</strong>: cash, bank, dirty money (crypto).</li>
+          <li><strong>Commands</strong>: commands you type in chat (<code>/job</code>, <code>/car</code>, etc.).</li>
+          <li><strong>Metadata</strong>: extra data about a player (hunger, thirst, stress, etc.).</li>
+        </ul>
+        <p>Other scripts (an inventory, a gas-station script, a car dealership) <strong>build on top</strong> of QBCore and ask qb-core for help: <em>"Who is this player? How much money do they have? Take 500 from the bank."</em></p>
+        <div class="callout callout--fivem">
+          <header>The resource is called qb-core</header>
+          <p>Everything else (<code>qb-inventory</code>, <code>qb-policejob</code>, etc.) is a separate script that <strong>depends on</strong> qb-core.</p>
+        </div>
+      </section>
+
+      <section id="key-concepts">
+        <h2>2. Key concepts (read this first)</h2>
+        <p>In FiveM (and therefore QBCore) code runs in <strong>two places</strong>. This is the single most important thing to understand:</p>
+        <table>
+          <thead>
+            <tr><th>Side</th><th>Runs where?</th><th>Used for</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Client</strong></td><td>On the player's own computer</td><td>What the player <em>sees</em>: notifications, menus, buttons, animations</td></tr>
+            <tr><td><strong>Server</strong></td><td>On the server itself</td><td>Things that must be <strong>secure</strong>: money, items, jobs. Shared by all players.</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Why does this matter?</strong> Client code can be <strong>cheated</strong> by players (hackers). Server code cannot. So anything involving money, items, and permissions <strong>must happen on the server</strong>.</p>
+        <p>Other concepts:</p>
+        <ul>
+          <li><strong><code>source</code></strong>: a numeric ID for the player an action came from. On the server you use <code>source</code> to figure out <em>who</em> did something.</li>
+          <li><strong>CitizenId</strong>: a unique ID for a character (e.g. <code>ABC12345</code>). It stays in the database even when the player logs off. Used to store data permanently.</li>
+          <li><strong>Export</strong>: a way for one script to "call" another. This is how you get qb-core: <code>exports['qb-core']:GetCoreObject()</code>.</li>
+          <li><strong>Event / Trigger</strong>: messages between client and server (e.g. "the player pressed E").</li>
+        </ul>
+      </section>
+
+      <section id="core-object">
+        <h2>3. The Core object: the key to everything</h2>
+        <p>Before you can use QBCore at all, you first have to grab the <strong>Core object</strong>. It gives you access to all of QBCore's functions. You put this line at the top of your script (works on both client and server):</p>
+        <pre><code class="language-lua">local QBCore = exports['qb-core']:GetCoreObject()</code></pre>
+        <p>After this line you can use <code>QBCore.Functions.xxx</code>, <code>QBCore.Commands.xxx</code>, etc.</p>
+        <div class="callout callout--tip">
+          <header>Opening the toolbox</header>
+          <p>Think of <code>QBCore</code> as a big toolbox. <code>GetCoreObject()</code> is opening the box.</p>
+        </div>
+      </section>
+
+      <section id="playerdata">
+        <h2>4. PlayerData: everything about a player</h2>
+        <p><code>PlayerData</code> is a big "package" of information about a player. It includes, among others:</p>
+        <table>
+          <thead>
+            <tr><th>Field</th><th>What it is</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>PlayerData.citizenid</code></td><td>Unique character ID</td><td><code>"ABC12345"</code></td></tr>
+            <tr><td><code>PlayerData.charinfo</code></td><td>Name, birthdate, phone</td><td><code>charinfo.firstname</code></td></tr>
+            <tr><td><code>PlayerData.job</code></td><td>The player's job</td><td><code>job.name</code>, <code>job.grade</code></td></tr>
+            <tr><td><code>PlayerData.gang</code></td><td>The player's gang</td><td><code>gang.name</code></td></tr>
+            <tr><td><code>PlayerData.money</code></td><td>Money</td><td><code>money.cash</code>, <code>money.bank</code></td></tr>
+            <tr><td><code>PlayerData.metadata</code></td><td>Extra data</td><td><code>metadata.hunger</code>, <code>metadata.thirst</code></td></tr>
+          </tbody>
+        </table>
+        <p><strong>On the client</strong> (the player's own data):</p>
+        <pre><code class="language-lua">local PlayerData = QBCore.Functions.GetPlayerData()
+print(PlayerData.job.name)    -- e.g. "police"
+print(PlayerData.job.grade)   -- e.g. 2 (rank)
+print(PlayerData.charinfo.firstname)</code></pre>
+        <p><strong>On the server</strong> (any player via their <code>source</code>):</p>
+        <pre><code class="language-lua">local Player = QBCore.Functions.GetPlayer(source)
+print(Player.PlayerData.money.bank)</code></pre>
+      </section>
+
+      <section id="server-functions">
+        <h2>5. Server functions</h2>
+        <p>These run on the <strong>server</strong> and are where you make the "real" changes (money, items, jobs). Always fetch the player first.</p>
+        <h3>Find a player</h3>
+        <pre><code class="language-lua">-- By their source (most common)
+local Player = QBCore.Functions.GetPlayer(source)
+
+-- By citizenid (must be online)
+local Player = QBCore.Functions.GetPlayerByCitizenId('ABC12345')
+
+-- By phone number (must be online)
+local Player = QBCore.Functions.GetPlayerByPhone(6422738491)</code></pre>
+        <p>Once you have <code>Player</code>, you use its methods via <code>Player.Functions.xxx</code>:</p>
+        <h3>Money</h3>
+        <pre><code class="language-lua">-- Give money: ('cash' or 'bank' or 'crypto', amount)
+Player.Functions.AddMoney('cash', 500)
+
+-- Take money
+Player.Functions.RemoveMoney('bank', 200)</code></pre>
+        <h3>Job and gang</h3>
+        <pre><code class="language-lua">-- Set job: (job name, rank/grade)
+Player.Functions.SetJob('police', 2)
+
+-- Set gang
+Player.Functions.SetGang('ballas', 1)</code></pre>
+        <h3>Items</h3>
+        <pre><code class="language-lua">-- Add an item: (item name, amount)
+Player.Functions.AddItem('water', 1)
+
+-- Remove an item
+Player.Functions.RemoveItem('water', 1)
+
+-- Check if a player has an item (server function)
+if QBCore.Functions.HasItem(source, 'radio') then
+    print('The player has a radio')
+end</code></pre>
+        <h3>Make an item "usable"</h3>
+        <p>Want something to happen when a player uses an item (e.g. drinking water)?</p>
+        <pre><code class="language-lua">QBCore.Functions.CreateUseableItem('water', function(source, item)
+    local Player = QBCore.Functions.GetPlayer(source)
+    Player.Functions.RemoveItem('water', 1)
+    -- here you could e.g. raise the player's thirst
+end)</code></pre>
+      </section>
+
+      <section id="client-functions">
+        <h2>6. Client functions</h2>
+        <p>These run on the <strong>player's</strong> machine and are used for the visuals/experience.</p>
+        <h3>Notification</h3>
+        <pre><code class="language-lua">-- (message, type, duration in ms)
+QBCore.Functions.Notify('This is a test', 'success', 5000)
+
+-- Types can be e.g.: 'success', 'error', 'primary', 'police'
+QBCore.Functions.Notify('Something went wrong', 'error', 5000)</code></pre>
+        <h3>Get your own data</h3>
+        <pre><code class="language-lua">local PlayerData = QBCore.Functions.GetPlayerData()
+print(PlayerData.job.name)</code></pre>
+        <h3>Progress bar (loading bar)</h3>
+        <pre><code class="language-lua">QBCore.Functions.Progressbar('drink_water', 'Drinking water...', 3000, false, true, {
+    disableMovement = true,
+    disableCarMovement = true,
+    disableCombat = true,
+}, {}, {}, {}, function()
+    -- runs when the bar FINISHES
+    QBCore.Functions.Notify('You drank the water', 'success')
+end, function()
+    -- runs if the player CANCELS
+    QBCore.Functions.Notify('Cancelled', 'error')
+end)</code></pre>
+      </section>
+
+      <section id="builtin-commands">
+        <h2>7. Commands: the built-in ones</h2>
+        <p>QBCore comes with a bunch of commands out of the box. You type them in chat with <code>/</code>. Most require certain <strong>permissions</strong> (see permission levels further down).</p>
+        <h3>General (admin unless noted otherwise)</h3>
+        <table>
+          <thead>
+            <tr><th>Command</th><th>What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/tp [id or x] [y] [z]</code></td><td>Teleport to a player or coordinates</td></tr>
+            <tr><td><code>/tpm</code></td><td>Teleport to a marked point on the map</td></tr>
+            <tr><td><code>/car [model]</code></td><td>Spawn a vehicle</td></tr>
+            <tr><td><code>/dv</code></td><td>Delete the vehicle you're in</td></tr>
+            <tr><td><code>/job</code></td><td>Show your current job <em>(everyone)</em></td></tr>
+            <tr><td><code>/setjob [id] [job] [grade]</code></td><td>Give a player a job</td></tr>
+            <tr><td><code>/gang</code></td><td>Show your gang <em>(everyone)</em></td></tr>
+            <tr><td><code>/setgang [id] [gang] [grade]</code></td><td>Give a player a gang</td></tr>
+            <tr><td><code>/ooc [message]</code></td><td>Out-of-character chat <em>(everyone)</em></td></tr>
+            <tr><td><code>/me [message]</code></td><td>Roleplay action as text <em>(everyone)</em></td></tr>
+          </tbody>
+        </table>
+        <h3>Admin menu</h3>
+        <table>
+          <thead>
+            <tr><th>Command</th><th>What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>/admin</code></td><td>Open the admin menu</td></tr>
+            <tr><td><code>/coords</code></td><td>Show your current coordinates</td></tr>
+            <tr><td><code>/noclip</code></td><td>Toggle noclip (fly through walls)</td></tr>
+            <tr><td><code>/announce [message]</code></td><td>Server-wide announcement</td></tr>
+            <tr><td><code>/warn [id] [reason]</code></td><td>Give a player a warning</td></tr>
+            <tr><td><code>/checkwarns [id]</code></td><td>View a player's warnings</td></tr>
+            <tr><td><code>/delwarn [id] [number]</code></td><td>Remove a warning</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="custom-commands">
+        <h2>8. Commands: make your own</h2>
+        <p>You create your own commands with <code>QBCore.Commands.Add</code> (runs on the <strong>server</strong>):</p>
+        <pre><code class="language-lua">QBCore.Commands.Add(name, helpText, arguments, argsRequired, callback, permission)</code></pre>
+        <p><strong>A simple example with no arguments:</strong></p>
+        <pre><code class="language-lua">QBCore.Commands.Add('hi', 'Says hi', {}, false, function(source)
+    local Player = QBCore.Functions.GetPlayer(source)
+    TriggerClientEvent('QBCore:Notify', source, 'Hi there!')
+end, 'user')</code></pre>
+        <p><strong>An example WITH arguments</strong> (e.g. <code>/givecash [id] [amount]</code>):</p>
+        <pre><code class="language-lua">local arguments = {
+    { name = 'id',     help = "The player's ID" },
+    { name = 'amount', help = 'How much money' },
+}
+
+QBCore.Commands.Add('givecash', 'Give a player cash', arguments, true,
+    function(source, args)
+        local targetId = tonumber(args[1])      -- first argument
+        local amount   = tonumber(args[2])      -- second argument
+        local Target   = QBCore.Functions.GetPlayer(targetId)
+        if Target then
+            Target.Functions.AddMoney('cash', amount)
+        end
+    end, 'admin')   -- only admins may use it</code></pre>
+        <p><strong>Explanation of the parameters:</strong></p>
+        <table>
+          <thead>
+            <tr><th>Parameter</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>name</code></td><td>What you type in chat (without the <code>/</code>)</td></tr>
+            <tr><td><code>helpText</code></td><td>Shown as a description in chat suggestions</td></tr>
+            <tr><td><code>arguments</code></td><td>List of expected arguments (name + help)</td></tr>
+            <tr><td><code>argsRequired</code></td><td><code>true</code> = arguments are mandatory</td></tr>
+            <tr><td><code>callback</code></td><td>The function that runs. Receives <code>source</code> and <code>args</code></td></tr>
+            <tr><td><code>permission</code></td><td>Who may use it: <code>'user'</code>, <code>'admin'</code>, or <code>'god'</code></td></tr>
+          </tbody>
+        </table>
+        <p><strong>Permission levels:</strong></p>
+        <ul>
+          <li><code>'user'</code>: every player may use it.</li>
+          <li><code>'admin'</code>: admins only.</li>
+          <li><code>'god'</code>: super admins/owners only (highest level).</li>
+        </ul>
+        <div class="callout callout--tip">
+          <header>Refresh suggestions</header>
+          <p><code>QBCore.Commands.Refresh(source)</code> refreshes the chat suggestions for a player, e.g. after they have been granted new permissions.</p>
+        </div>
+      </section>
+
+      <section id="callbacks">
+        <h2>9. Callbacks: secure communication</h2>
+        <p>A <strong>callback</strong> is how the client asks the server a question and waits for an answer. It's safer than regular events because the server controls the response.</p>
+        <p>Example: the client asks "how much money do I have in the bank?"</p>
+        <p><strong>On the server</strong>: create the callback:</p>
+        <pre><code class="language-lua">QBCore.Functions.CreateCallback('myresource:getBank', function(source, cb)
+    local Player = QBCore.Functions.GetPlayer(source)
+    cb(Player.PlayerData.money.bank)   -- send the answer back
+end)</code></pre>
+        <p><strong>On the client</strong>: call it and use the answer:</p>
+        <pre><code class="language-lua">QBCore.Functions.TriggerCallback('myresource:getBank', function(bank)
+    QBCore.Functions.Notify('You have '..bank..' in the bank', 'primary')
+end)</code></pre>
+        <div class="callout callout--danger">
+          <header>Never trust the client with money or items</header>
+          <p>Always let the server decide and verify. Callbacks are a good way to do this safely.</p>
+        </div>
+      </section>
+
+      <section id="mini-example">
+        <h2>10. A complete mini example</h2>
+        <p>Let's build a tiny script: a <code>/drinkwater</code> command that removes a water item and shows a notification. It demonstrates client + server working together.</p>
+        <p><strong><code>server/main.lua</code></strong></p>
+        <pre><code class="language-lua">local QBCore = exports['qb-core']:GetCoreObject()
+
+QBCore.Commands.Add('drinkwater', 'Drink a water', {}, false, function(source)
+    local Player = QBCore.Functions.GetPlayer(source)
+    if not Player then return end
+
+    -- Check if they have water (server-side = secure)
+    if QBCore.Functions.HasItem(source, 'water') then
+        Player.Functions.RemoveItem('water', 1)
+        TriggerClientEvent('myresource:drank', source)   -- tell the client
+    else
+        TriggerClientEvent('QBCore:Notify', source, 'You have no water', 'error')
+    end
+end, 'user')</code></pre>
+        <p><strong><code>client/main.lua</code></strong></p>
+        <pre><code class="language-lua">local QBCore = exports['qb-core']:GetCoreObject()
+
+RegisterNetEvent('myresource:drank', function()
+    QBCore.Functions.Progressbar('drink', 'Drinking...', 3000, false, true, {
+        disableMovement = true,
+    }, {}, {}, {}, function()
+        QBCore.Functions.Notify('Refreshing!', 'success')
+    end)
+end)</code></pre>
+        <p><strong><code>fxmanifest.lua</code></strong> (ties it all together)</p>
+        <pre><code class="language-lua">fx_version 'cerulean'
+game 'gta5'
+
+shared_script '@qb-core/import.lua'   -- gives access to QBCore in newer setups
+
+client_script 'client/main.lua'
+server_script 'server/main.lua'
+
+dependency 'qb-core'</code></pre>
+      </section>
+
+      <section id="common-mistakes">
+        <h2>11. Common mistakes &amp; pitfalls</h2>
+        <table>
+          <thead>
+            <tr><th>Mistake</th><th>Fix</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Forgetting <code>local QBCore = exports['qb-core']:GetCoreObject()</code></td><td>That line must be at the top of both client and server</td></tr>
+            <tr><td>Changing money/items on the client</td><td>ALWAYS do it on the server, otherwise it can be cheated</td></tr>
+            <tr><td><code>Player</code> is <code>nil</code></td><td>The player doesn't exist / isn't loaded. Always check <code>if Player then</code></td></tr>
+            <tr><td>Using <code>source</code> on the client</td><td><code>source</code> only works on the server. On the client use <code>GetPlayerData()</code></td></tr>
+            <tr><td>Wrong permission on a command</td><td>Test with <code>'user'</code> first, set to <code>'admin'</code>/<code>'god'</code> once it works</td></tr>
+            <tr><td>Forgetting <code>dependency 'qb-core'</code></td><td>Add it in <code>fxmanifest.lua</code>, otherwise your script may load before qb-core</td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout--fivem">
+          <header>Where do I find more?</header>
+          <p>Official QBCore documentation: <a href="https://docs.qbcore.org/">docs.qbcore.org</a>. FiveM natives (built-in GTA functions): <a href="https://docs.fivem.net/natives/">docs.fivem.net/natives</a>. This guide covers <strong>qb-core itself</strong>; items/inventory is a separate script (<code>qb-inventory</code> or <code>ox_inventory</code>) with its own documentation.</p>
+        </div>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/guides">← All guides</a>
+        <a class="next" href="/school/guides/qbcore-jobs-guide">Next: QBCore Jobs Guide →</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#what-is-qbcore">What is QBCore?</a>
+        <a href="#key-concepts">Key concepts</a>
+        <a href="#core-object">The Core object</a>
+        <a href="#playerdata">PlayerData</a>
+        <a href="#server-functions">Server functions</a>
+        <a href="#client-functions">Client functions</a>
+        <a href="#builtin-commands">Built-in commands</a>
+        <a href="#custom-commands">Make your own commands</a>
+        <a href="#callbacks">Callbacks</a>
+        <a href="#mini-example">Mini example</a>
+        <a href="#common-mistakes">Common mistakes</a>
+      </nav>
+    </aside>
+  </div>
+

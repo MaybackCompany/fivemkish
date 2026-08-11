@@ -1,0 +1,10 @@
+.claude
+.codex
+.codex-pet-runs
+backups
+landing-export
+graphify-out
+*.original.md
+LANDING-CONVERSION-ANALYSIS.md
+_archive
+

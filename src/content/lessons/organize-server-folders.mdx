@@ -1,0 +1,287 @@
+<LessonHero
+ crumbs="Module A1 · Server setup from zero"
+ title="Organize your server folders"
+ meta={[
+ { label: "You'll build", value: "A clean server-data layout with bracketed category folders and a server.cfg that starts a whole group with one ensure line." },
+ { label: "Time", value: "~16 minutes" },
+ { label: "You need", value: "A local FiveM server you can restart, a text editor like VS Code, and the ability to read your txAdmin Live Console." },
+ { label: "You'll learn", value: "Artifacts vs data -> why [bracket] folders auto-start everything inside -> how folder order becomes load order -> a tidy resources layout you can grow into." },
+ ]}
+>
+ Most broken servers are not broken by bad code. They are broken by mess. A resource loads before the library it needs. A script lands in the wrong folder. A `server.cfg` nobody can read. This lesson builds the layout that stops all three. By the end you know where every file goes and why. You will also start a whole category of resources with one line.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I have a local FiveM server I can stop, start, and restart.",
+ "I can find my server-data folder and open it in a text editor.",
+ "I can edit server.cfg and read the txAdmin Live Console output."
+ ]}
+/>
+
+<Callout variant="fivem" title="Build the layout, then understand it">
+ First you build a real `resources/` layout with bracketed category folders and wire it up in `server.cfg`. Follow the folder names, the bracket names, and the `ensure` lines exactly. Once the server boots clean, the next section takes the structure apart so you know why each piece sits where it does.
+</Callout>
+
+## The two folders that are not the same
+
+There is one split you lock in before anything else. A FiveM server has two top-level folders. They do completely different jobs.
+
+```text
+C:\FXServer\
+├── server/ # the ARTIFACTS: FXServer.exe / run.sh, the engine. Update freely.
+└── server-data/ # YOUR content: resources/ + server.cfg. This is what you back up.
+```
+
+The `server/` folder holds the **artifacts**: the FiveM server program files you downloaded from the artifacts page. Think of it as the engine. You replace its contents every time you update the server. You never edit anything inside it by hand.
+
+The `server-data/` folder holds **your** content. That is the `resources/` folder full of scripts, plus the `server.cfg` that decides what runs. This is the folder you back up. **The two folders are kept separate on purpose, so updating the engine never touches your scripts.**
+
+For the full launch and boot instructions, see [A complete server.cfg, annotated](/lessons/server-cfg).
+
+## Build it
+
+<StepGroup>
+ <Step num={1} title="Open server-data and find resources" outcome="You are standing in the folder that holds your content.">
+ Open your `server-data/` folder in VS Code. At the root you should see exactly two things: the `resources/` folder and your `server.cfg` file.
+
+ ```text
+server-data/
+├── resources/
+└── server.cfg
+ ```
+
+ The `server.cfg` lives at the root of `server-data/`, right next to `resources/`. It does not go inside `resources/`. Everything you build next happens inside `resources/`.
+ </Step>
+
+ <Step num={2} title="Create the four category folders" outcome="resources/ now has four bracketed groups.">
+ Inside `resources/`, create four folders whose names are wrapped in square brackets:
+
+ ```text
+resources/
+├── [framework]/ # the framework + its hard dependencies
+├── [standalone]/ # shared deps that any script can use
+├── [scripts]/ # your gameplay scripts
+└── [maps]/ # MLOs, map streams, YMAPs (YMAP: map placement file)
+ ```
+
+ FiveM treats any folder whose name is wrapped in `[brackets]` as a **category** by name. The brackets in the name are the whole mechanism: the folder is not a resource, it is a labelled box, and the real resources inside it are discovered by their own `fxmanifest.lua`. The brackets are part of the real folder name on disk. The folder is literally called `[framework]`, square brackets and all. (An **MLO** is a custom interior, like a building you can walk inside.) You can still put resources straight into `resources/` with no brackets. The brackets are for organizing, not a rule.
+ </Step>
+
+ <Step num={3} title="Drop resources into the right group" outcome="Each resource sits in the category that matches its job.">
+ Now place a few real resources so the layout has shape. Notice the load-sensitive trio inside `[framework]`: the database layer, the shared library, then the framework itself.
+
+ ```text
+resources/
+├── [framework]/
+│ ├── oxmysql/ # database layer (Overextended)
+│ ├── ox_lib/ # shared library (Overextended)
+│ └── es_extended/ # one example framework (or qb-core / qbx_core)
+├── [standalone]/
+│ ├── ox_target/ # 3D interaction (Overextended)
+│ └── ox_inventory/ # inventory (Overextended)
+├── [scripts]/
+│ └── qu_first_line_of_lua/
+└── [maps]/
+ └── my_custom_mlo/
+ ```
+
+ `oxmysql`, `ox_lib`, `ox_target`, and `ox_inventory` are **Overextended** community resources. They are not part of QBCore or ESX. They are standalone building blocks you add yourself. Putting the database layer and the library inside `[framework]` keeps everything the framework depends on in one place.
+ </Step>
+
+ <Step num={4} title="Wire it up in server.cfg" outcome="The cfg starts whole groups, in dependency order.">
+ Open `server.cfg` and add your resource section. Order is everything here. Read the comments as you type. If you set this server up with a txAdmin recipe, the deployment already wrote some `ensure` lines for you; search `server.cfg` for each name first (Ctrl+F) so you do not add a duplicate.
+
+ ```cfg
+## --- Base resources first (from cfx-server-data; recipes include them) ---
+ensure mapmanager
+ensure chat
+ensure spawnmanager
+ensure sessionmanager
+
+## --- Framework group: dependencies BEFORE the framework ---
+ensure oxmysql # database layer, must load first
+ensure ox_lib # shared library for resources whose manifests require it
+ensure es_extended # framework itself; follow its official recipe dependencies
+
+## --- Standalone deps, then your gameplay scripts ---
+ensure ox_target
+ensure ox_inventory
+ensure qu_first_line_of_lua
+
+## --- Maps last ---
+ensure my_custom_mlo
+ ```
+
+ The four resources at the top (`mapmanager`, `chat`, `spawnmanager`, `sessionmanager`) are **base resources**. They do not ship inside the server artifacts. They come from a separate repository called `cfx-server-data` (github.com/citizenfx/cfx-server-data), which the vanilla setup clones and which txAdmin recipes include for you. Do not think of them as built into FXServer; think of them as base resources that arrive with your setup.
+
+ `ensure` is the directive that starts a resource. It starts the resource if it is stopped, and restarts it if it is already running. **Prefer `ensure` over `start`.** `start` only acts on a stopped resource. If the resource is already running, `start` does nothing, so it never picks up your latest changes. `ensure` restarts it.
+ </Step>
+
+ <Step num={5} title="Start one whole group with one line" outcome="A single ensure boots an entire bracket folder.">
+ Here is the payoff of bracket folders. You do not list every resource by hand. Point `ensure` at a bracket folder and it starts everything inside it:
+
+ ```cfg
+## Start every resource inside the [scripts] folder, in one line:
+ensure [scripts]
+ ```
+
+ Save `server.cfg`. Then from the txAdmin Live Console (the in-dashboard server console) run these two lines:
+
+ ```text
+ refresh
+ ensure [scripts]
+ ```
+
+ <ExpectedOutput>
+ # Illustrative. One "Started resource" line prints for each resource inside [scripts]:
+ Started resource your-resource-name
+ </ExpectedOutput>
+
+ `refresh` rescans the `resources/` folder so the server notices any folders you just added. Then `ensure [scripts]` starts every resource inside that bracket. Add a new script to `[scripts]` later, run those same two lines, and it starts too. No new `ensure` line to write.
+ </Step>
+</StepGroup>
+
+Here is the same `server-data` layout as it looks in your editor, so you can match it folder for folder:
+
+<Mockup app="VS Code · server-data">
+ <pre style={{ margin: 0, fontFamily: "var(--font-mono)", fontSize: 13, lineHeight: 1.7 }}>{`EXPLORER
+ server-data
+ ├─ resources
+ │ ├─ [framework]
+ │ │ ├─ oxmysql
+ │ │ ├─ ox_lib
+ │ │ └─ es_extended
+ │ ├─ [standalone]
+ │ │ ├─ ox_target
+ │ │ └─ ox_inventory
+ │ ├─ [scripts]
+ │ │ └─ qu_first_line_of_lua
+ │ │ ├─ fxmanifest.lua
+ │ │ └─ server.lua
+ │ └─ [maps]
+ │ └─ my_custom_mlo
+ └─ server.cfg`}</pre>
+</Mockup>
+
+## How it works
+
+The server booted clean and one line started a whole group. Now take the layout apart. Next time you add a resource, you will know exactly where it goes and why the order matters.
+
+### Artifacts vs data: why the split exists
+
+The reason `server/` and `server-data/` are separate folders comes down to one word: **updates**. The artifacts in `server/` change often. The FiveM team ships new server builds regularly. Updating is meant to be simple: delete the contents of `server/` and drop in the new build. If your scripts and your config lived in that same folder, every update would risk wiping your work.
+
+Keeping your content in `server-data/` keeps the two apart. You update the engine without fear, because your data is somewhere else. You back up your data without bloat, because the program files are somewhere else. **This is also why `server-data/` is the folder you put under version control with Git: it is the part that is actually yours.**
+
+### What a [bracket] folder really is
+
+A folder named `[scripts]` is not a resource. The brackets in its name tell FiveM to treat it as a **category** rather than a resource, so the server never tries to start it as a script. It is a labelled box whose only job is to hold other resources. The real resources inside it are found by their own `fxmanifest.lua`. A `fxmanifest.lua` is the small file inside every real resource that tells the server how to load it.
+
+That is what makes `ensure [scripts]` work. You are not starting a resource called `[scripts]`. You are telling the server: start every resource you can find inside this box. The server walks into the folder, finds each real resource by its `fxmanifest.lua`, and starts them all. One line, the whole group.
+
+The bracket name itself is free-form. `[framework]`, `[standalone]`, `[scripts]`, and `[maps]` are the common ones, but the server does not care what the brackets say. You could make `[jobs]` or `[economy]` tomorrow. **What matters is only that the name is wrapped in brackets, which marks the folder as a category by name.**
+
+<Checkpoint question="You drop a brand-new script folder inside [scripts] while the server is running and then type ensure [scripts], but it does not start. Why?">
+ The server has not noticed the new folder yet. The resource list is built when the server scans `resources/`. A folder added while the server is live is not in that scan. Run `refresh` first: it rescans `resources/` and loads the new manifest. Then `ensure [scripts]` finds the new resource and starts it. The fix is always the same pair when adding resources live: `refresh`, then `ensure`.
+</Checkpoint>
+
+### Why folder order becomes load order
+
+This is the part that bites everyone once. Resources do not load in alphabetical order. They do not load all at the same instant. They load in the **order their ensure lines appear in server.cfg**, top to bottom. Whichever line is higher in the file loads first.
+
+That order is not cosmetic. Many resources depend on others being ready first. A framework like `es_extended` calls into the database layer the moment it starts, so `oxmysql` has to be running already. The same framework reads from the shared library `ox_lib`, so that has to be running too. (A resource's **exports** are the functions it offers to other resources. A resource that loads too early calls exports that do not exist yet.) Get the order right and everything finds what it needs:
+
+```cfg
+# CORRECT: dependency first, dependent second
+ensure oxmysql # registers the database exports
+ensure es_extended # calls those exports on start -> they exist -> OK
+```
+
+Get it backwards and the dependent resource reaches for exports that do not exist yet. It usually errors out during boot. (It can also fail silently if it touches the export later instead of at start.)
+
+```cfg
+# WRONG: dependent before dependency -> startup error
+ensure es_extended # tries to use oxmysql exports that are not registered yet -> error
+ensure oxmysql
+```
+
+The reliable rule is **dependency before dependent**. Use each resource's README and `fxmanifest.lua` as the source of truth. Database-backed frameworks commonly need `oxmysql`. A script that imports `@ox_lib/init.lua` needs `ox_lib`. Do not assume every framework needs every ox resource just because an example config lists them.
+
+<Checkpoint question="If everything in [framework] needs to load before everything in [scripts], can you ensure both bracket folders and trust the order?">
+ Mostly, but with a sharp edge. Ordering between groups is reliable: `ensure [framework]` above `ensure [scripts]` does load the whole framework group before the scripts group. What brackets do NOT give you is fine-grained order inside a group. `ensure [framework]` starts oxmysql, ox_lib, and es_extended, but does not promise es_extended loads last. When the order within a group matters, list those few resources by name in the exact sequence you need, instead of relying on the bracket. Brackets group; they do not sort.
+</Checkpoint>
+
+### When you reach for this layout
+
+This structure is not tidiness for its own sake. It saves real time the moment a server has more than a handful of resources.
+
+- **Adding a script.** You downloaded a new job script. It drops into `[scripts]`, you `refresh` and `ensure [scripts]`, and you are done. No hunting for where it belongs. No new `ensure` line.
+- **Updating a dependency.** A new `ox_lib` release comes out. You know exactly where the old one lives, inside `[framework]`, because every shared dependency lives there. Swap the folder, restart, done.
+- **Handing the server to someone else.** A teammate opens `server-data/` and reads the shape of the server from the folder names alone. The structure is the documentation.
+
+## Common mistakes
+
+<FailureList
+ items={[
+ { symptom: "es_extended errors on boot: attempt to call a nil value (oxmysql export)", fix: "Load order is wrong. The framework loaded before its database layer. Move ensure oxmysql (and ensure ox_lib) ABOVE ensure es_extended in server.cfg. Dependency first, dependent second." },
+ { symptom: "ensure [scripts] does nothing after you add a new folder while the server is live", fix: "The server has not rescanned the resources folder. Run refresh first, then ensure [scripts]. A folder added during a live session is not in the resource list until a refresh." },
+ { symptom: "Couldn't find resource [scripts]", fix: "The brackets are wrong or missing on disk. The folder must literally be named [scripts] with square brackets. A folder named scripts with no brackets is treated as a normal resource, not a category group." },
+ { symptom: "A resource you put inside a bracket folder never starts", fix: "It is missing its fxmanifest.lua, or a plain unbracketed folder is wrapping it. Bracket folders can nest other bracket folders, so nesting itself is fine, but a resource wrapped inside a normal (unbracketed) folder is not discovered. Each resource also needs its own fxmanifest.lua for the server to recognize and start it." },
+ { symptom: "Your edits to a script keep getting wiped on update", fix: "You are editing inside the server/ artifacts folder. Scripts belong in server-data/resources/, never in server/. The artifacts folder gets replaced on every update." },
+ { symptom: "Two resources share the same name in different folders", fix: "Resource names must be unique across resources/. When two folders use the same name, which one loads is not guaranteed, so the result is unpredictable. Rename one or delete the extra copy." },
+ { symptom: "Deleted a resource but it still shows in the console", fix: "The server is still holding the old folder list. Run refresh, or restart the server (not just the resource), so the scan no longer finds the deleted folder." },
+ ]}
+/>
+
+## What you can do now
+
+<Recap
+ items={[
+ "Explain the split between the server/ artifacts folder and the server-data/ content folder, and why updates and backups stay clean because of it.",
+ "Create bracketed category folders like [framework], [standalone], [scripts], and [maps], knowing the brackets are part of the real folder name.",
+ "Start every resource inside a bracket folder with a single ensure line, after a refresh when the folder is new.",
+ "Order ensure lines so dependencies load before dependents: database layer, shared library, framework, scripts, maps.",
+ "Diagnose a nil-export startup error as a load-order problem and fix it by moving the dependency higher in server.cfg.",
+ ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+ Add a new category group of your own and prove a one-line ensure starts everything inside it. Create a folder named `[jobs]` inside `resources/`, then put two empty resource folders inside it, each with a minimal manifest:
+
+ ```text
+resources/
+└── [jobs]/
+ ├── qu_taxi_job/
+ │ └── fxmanifest.lua
+ └── qu_courier_job/
+ └── fxmanifest.lua
+ ```
+
+ Give each `fxmanifest.lua` the two required lines so the server recognizes it as a real resource. (`cerulean` is the current manifest-format version; it tells the server which manifest rules to read.)
+
+ ```lua
+fx_version 'cerulean'
+game 'gta5'
+ ```
+
+ Then add one line to `server.cfg`:
+
+ ```cfg
+ensure [jobs]
+ ```
+
+ From the console run `refresh` then `ensure [jobs]`, and confirm the console reports both `qu_taxi_job` and `qu_courier_job` starting from that single line. You invented your own category group and proved that the brackets, not the contents, are what let one `ensure` start the whole box.
+</Exercise>
+
+<Refs
+ items={[
+ { label: "FiveM: setting up a server (vanilla)", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-server-vanilla/" },
+ { label: "FiveM server commands reference", href: "https://docs.fivem.net/docs/server-manual/server-commands/" },
+ { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+ { label: "txAdmin official repository · running txAdmin", href: "https://github.com/citizenfx/txAdmin#running-txadmin" }
+ ]}
+/>
+

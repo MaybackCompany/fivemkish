@@ -1,0 +1,111 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school/starter-kit">Starter Kit</a> › <span>Final Tests</span></div>
+        <h1>Starter-kit final tests</h1>
+        <p class="lede">Green lab tests prove you can follow a template. These final tests prove you can rebuild the ideas yourself. Start from a blank file for each one. Tests 1 to 3 can still be treated as website thought-exercises if you want. Tests 4 and 5 are local-practice exercises, because they assume a real client file, real natives, or a real framework runtime.</p>
+
+        <div class="hero-outcome">
+          <div><dt>Goal</dt><dd>Turn the 7-day starter into real beginner reflexes.</dd></div>
+          <div><dt>Rule</dt><dd>No copy-paste from the lesson until you try from memory first.</dd></div>
+          <div><dt>Win condition</dt><dd>Each script has one happy-path check and one guard-path check.</dd></div>
+          <div><dt>Time</dt><dd>60 to 120 minutes if you do all five carefully.</dd></div>
+        </div>
+      </section>
+
+      <section class="reading-panel">
+        <h3>What this page is for</h3>
+        <p>This page is only for rebuilding what you already learned. It is not the page for SQL ideas, project ideas, or planning bigger systems. That comes after you finish the tests.</p>
+        <p><a href="/school/starter-kit/what-to-build-next">Open the "what to build next" page →</a></p>
+      </section>
+
+      <section>
+        <h2>Script Ladder</h2>
+        <p>Do the five tests in order. Each one adds exactly one new responsibility on top of the previous one, which is the safest way for a total beginner to build confidence without guessing. The last two are intentionally the bridge from website study into real local practice.</p>
+      </section>
+
+      <section class="step" id="test-1">
+        <header><span class="step-num">Test 1</span><h2><code>/hello</code></h2></header>
+        <p class="step-outcome">Outcome: you can register a command and print a clear success message.</p>
+        <div class="step-body">
+          <p>From a blank file, rebuild a command called <code>/hello</code> that prints <code>Hello Quasar</code>.</p>
+          <ul>
+            <li><strong>Happy path:</strong> running <code>/hello</code> prints the exact line once.</li>
+            <li><strong>Guard check:</strong> the command name is correct and does not silently do nothing.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="step" id="test-2">
+        <header><span class="step-num">Test 2</span><h2><code>/wallet</code></h2></header>
+        <p class="step-outcome">Outcome: you can read state, branch on it, and print a human-readable result.</p>
+        <div class="step-body">
+          <p>Make a command called <code>/wallet</code>. It should print one of two messages: <code>wallet: healthy</code> if cash is 100 or more, or <code>wallet: low</code> if cash is below 100.</p>
+          <ul>
+            <li><strong>Happy path:</strong> with 500 cash, the script prints <code>wallet: healthy</code>.</li>
+            <li><strong>Guard path:</strong> with 50 cash, the script prints <code>wallet: low</code> and does not move money.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="step" id="test-3">
+        <header><span class="step-num">Test 3</span><h2><code>/ping</code></h2></header>
+        <p class="step-outcome">Outcome: you can trigger a server event and give the learner a visible success line.</p>
+        <div class="step-body">
+          <p>Rebuild the Day 3 command from memory. The command should fire <code>TriggerServerEvent('qu:ping', 'pong')</code> and print <code>sent pong to server</code>.</p>
+          <ul>
+            <li><strong>Happy path:</strong> the event name and argument are exact.</li>
+            <li><strong>Guard path:</strong> if you accidentally use <code>TriggerEvent</code> instead, fix it before you move on.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="step" id="test-4">
+        <header><span class="step-num">Test 4</span><h2><code>/healme</code></h2></header>
+        <p class="step-outcome">Outcome: you can use one client native and one command in the same tiny script.</p>
+        <div class="step-body">
+          <p>Make a client command called <code>/healme</code>. It should get the local ped, set health to full, and print <code>healed</code>. This one assumes a real local client file and a running FiveM client; it is not a browser-only exercise anymore.</p>
+          <ul>
+            <li><strong>Happy path:</strong> your health changes and the message prints.</li>
+            <li><strong>Guard path:</strong> the code lives in <code>client/main.lua</code>, not on the server side.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="step" id="test-5">
+        <header><span class="step-num">Test 5</span><h2><code>/deposit</code></h2></header>
+        <p class="step-outcome">Outcome: you can rebuild the guard-first money pattern without copying.</p>
+        <div class="step-body">
+          <p>Pick one framework first, ESX, QBCore, or Qbox, and rebuild <code>/deposit</code>. Only after the single-framework version works should you try the multi-framework version.</p>
+          <ul>
+            <li><strong>Happy path:</strong> 500 cash / 1000 bank becomes 400 cash / 1100 bank.</li>
+            <li><strong>Guard path:</strong> with less than 100 cash, the function returns early and nothing moves.</li>
+            <li><strong>Stretch:</strong> add the runtime framework detection from Day 7.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="checkpoint" id="done">
+        <header><span class="chip">Done?</span><h3>The real graduation check</h3></header>
+        <p>You are ready for the main curriculum if all of these are true:</p>
+        <div class="self-check">
+          <details open>
+            <summary>The five green lights</summary>
+            <ul>
+              <li>I can rebuild a tiny command from a blank file.</li>
+              <li>I know the difference between server output and F8 output.</li>
+              <li>I know that the client asks and the server decides.</li>
+              <li>I can read a small framework API example without freezing.</li>
+              <li>I can explain what my script does in plain English before I run it.</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/starter-kit/day-7/day7">← Back to Day 7</a>
+        <a class="next" href="/school/starter-kit/what-to-build-next">What to build next →</a>
+      </nav>
+    </main>
+  </div>
+

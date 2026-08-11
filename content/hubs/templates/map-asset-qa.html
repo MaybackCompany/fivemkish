@@ -1,0 +1,60 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school/templates">Templates</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Map asset QA</span></div>
+        <h1>Map asset QA</h1>
+        <p class="lede">Use this before adding maps, MLOs, interiors, ymap files, or large asset packs to production.</p>
+        <dl class="hero-outcome">
+          <div><dt>Purpose</dt><dd>Catch map conflicts before launch.</dd></div>
+          <div><dt>Dependencies</dt><dd>Local FiveM server, txAdmin, F8, and resmon.</dd></div>
+          <div><dt>Warning</dt><dd>Never install many maps at once.</dd></div>
+          <div><dt>Expected output</dt><dd>A pass/fail QA note with blockers and rollback step.</dd></div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Copyable QA note</h2>
+        <figure class="code">
+          <header><span class="file">map-qa.md</span><span class="lang">Markdown</span></header>
+          <pre><code># Map QA
+Resource:
+Location:
+Files checked: fxmanifest.lua, stream/, ymap, ytyp, ybn
+
+[ ] Starts from clean restart
+[ ] No txAdmin errors
+[ ] No F8 errors
+[ ] Entrance works
+[ ] Interior works
+[ ] Collision works
+[ ] Doors and stairs work
+[ ] No duplicate objects
+[ ] No nearby ymap conflict
+[ ] resmon checked in the area
+[ ] Rollback commit ready
+
+Decision: pass / blocked
+Blockers:
+Rollback:</code></pre>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Owner checks</h2>
+        <ol class="lesson-list">
+          <li>Install one map locally.</li>
+          <li>Restart from txAdmin.</li>
+          <li>Walk every entrance, stair, roof edge, and garage door.</li>
+          <li>Test with a normal player account.</li>
+          <li>Run <code>resmon</code> near the asset.</li>
+          <li>Commit only after the QA note passes.</li>
+        </ol>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/templates/prop-interaction">&larr; Prop interaction</a>
+        <a class="next" href="/school/templates/debug-capture">Next: debug capture &rarr;</a>
+      </nav>
+    </main>
+  </div>
+

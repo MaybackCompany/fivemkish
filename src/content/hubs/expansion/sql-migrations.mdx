@@ -1,0 +1,105 @@
+<LessonHero
+  crumbs="Module 07A"
+  title="SQL migrations and schema discipline"
+  meta={[
+    { label: "Module", value: "Module 07A" },
+    { label: "Time", value: "~35 min" },
+    { label: "Side", value: "server" },
+    { label: "Template link", value: "Use the starter templates" },
+  ]}
+>
+  You will run one versioned migration and verify the schema row.
+</LessonHero>
+
+## Outcome
+
+You will run one versioned migration and verify the schema row.
+
+<Callout variant="tip" title="Why it matters">
+  Manual table edits drift. Versioned migrations explain what changed.
+</Callout>
+
+## Vocabulary
+
+| Term | Description |
+| --- | --- |
+| Migration | SQL that changes schema. Example: CREATE TABLE IF NOT EXISTS. |
+| Version table | A table that records applied migrations. Example: qu_schema_versions. |
+| Index | A lookup helper for frequent queries. Example: INDEX citizenid speeds reads. |
+
+## Setup
+
+<Cheatsheet title="Setup"
+  rows={[
+    { cmd: "Resource", desc: "qu_migrations" },
+    { cmd: "Side", desc: "server" },
+    { cmd: "File path", desc: "resources/qu_migrations/server.lua" },
+    { cmd: "Ensure order", desc: "ensure qu_migrations" },
+  ]}
+/>
+
+## Minimal example
+
+```lua
+local MODULE = 'migrations'
+
+MySQL.ready(function()
+    MySQL.query('CREATE TABLE IF NOT EXISTS qu_schema_versions (name VARCHAR(64) PRIMARY KEY)', {})
+    MySQL.insert('INSERT IGNORE INTO qu_schema_versions (name) VALUES (?)', { '001_accounts' })
+    print(('[QUIET][%s][applied] 001_accounts'):format(MODULE))
+end)
+```
+
+<ExpectedOutput>
+  Expected output:
+
+  [QUIET][migrations][applied] prints after the migration runs.
+</ExpectedOutput>
+
+## Production checklist
+
+1. Confirm the code is on the correct side.
+2. Validate every payload before acting.
+3. Log with `[QUIET][module][action]`.
+4. Add one cleanup or rollback path.
+5. Copy the expected output into your test note.
+
+## Things to try
+
+- Add an audit table migration.
+- Add one useful index.
+- Record the migration name.
+
+## Common failure modes
+
+attempt to call a nil value
+
+means a native, export, or helper is unavailable on this side.
+
+No such export GetCoreObject in resource qb-core
+
+means the dependency is missing or ensured late.
+
+attempt to index a nil value
+
+means a table, player object, or entity handle is missing.
+
+SQL error: Table 'qu_migrations' doesn't exist
+
+means the migration did not run.
+
+<FailureList
+  items={[
+    { symptom: "attempt to call a nil value", fix: "a native, export, or helper is unavailable on this side." },
+    { symptom: "No such export GetCoreObject in resource qb-core", fix: "the dependency is missing or ensured late." },
+    { symptom: "attempt to index a nil value", fix: "a table, player object, or entity handle is missing." },
+    { symptom: "SQL error: Table 'qu_migrations' doesn't exist", fix: "the migration did not run." },
+  ]}
+/>
+
+## References
+
+- [FiveM native reference](https://docs.fivem.net/natives/)
+- [FiveM resource manifest reference](https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/)
+- [Quasar templates hub](/school/templates)
+

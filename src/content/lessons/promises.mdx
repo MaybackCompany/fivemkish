@@ -1,0 +1,306 @@
+<LessonHero
+  title="Promises &amp; async: turning callbacks into linear code"
+  meta={[
+    { label: "You'll learn", value: "promise.new(), :resolve(), :reject(), Citizen.Await, and the callback-to-promise wrapping pattern" },
+    { label: "Time", value: "~22 minutes" },
+    { label: "Prereqs", value: "P1 (oxmysql), P2 (HTTP)" },
+    { label: "Outcome", value: "You can wrap any callback API as a promise and read three async calls top to bottom instead of nesting them" },
+  ]}
+>
+  Promises turn nested callback spaghetti into code you read top to bottom. Here's the deal: a callback API is one that doesn't return the answer right away, it hands you a function to run later when the answer lands. FiveM is full of them, like `PerformHttpRequest`, the older async MySQL libraries, and NUI callbacks. Stack three callbacks and your code becomes a pyramid, each result trapped one level deeper than the last. Promises flatten that pyramid. Pair them with `Citizen.Await` and the code *feels* synchronous while the server stays free to do other work. This lesson builds the real thing: you wrap `PerformHttpRequest` in a promise, await it, handle failure with `:reject()`, and chain three calls in a straight line.
+</LessonHero>
+
+## Watch
+
+<YouTube id="Bd1tata_SjQ" title="User Interface and Asynchronous Operations in Lua" caption="RED: async patterns and how the UI ties into them." />
+
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a working FiveM resource named `qu_promises` that wraps `PerformHttpRequest` as a promise, awaits it inside a thread, and chains three HTTP calls top to bottom. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line so you know why it works.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_promises
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_promises/
+  fxmanifest.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+    ```
+
+    No `lua54 'yes'` line. As of June 2025 that directive is deprecated and ignored: Lua 5.4 is the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `server.lua` and paste this:
+
+    ```lua
+-- Wrap the callback API PerformHttpRequest into a promise.
+-- It returns the promise immediately; the promise settles later,
+-- when FiveM fires the callback with the HTTP result.
+local function httpGet(url)
+    local p = promise.new()
+
+    PerformHttpRequest(url, function(status, body, headers)
+        if status == 200 then
+            p:resolve(body)
+        else
+            p:reject('HTTP ' .. status .. ' for ' .. url)
+        end
+    end, 'GET')
+
+    return p
+end
+
+RegisterCommand('promisetest', function()
+    -- Await needs a scheduler-managed coroutine. An explicit thread makes
+    -- that execution context unambiguous for this first example.
+    Citizen.CreateThread(function()
+        print('[qu_promises] start')
+
+        -- Three async calls, read top to bottom. No nesting.
+        local a = Citizen.Await(httpGet('https://httpbin.org/uuid'))
+        local b = Citizen.Await(httpGet('https://httpbin.org/uuid'))
+        local c = Citizen.Await(httpGet('https://httpbin.org/uuid'))
+
+        print('[qu_promises] got 3 responses, total bytes: ' .. (#a + #b + #c))
+
+        -- Now prove :reject() surfaces as a Lua error you can catch.
+        local ok, err = pcall(function()
+            return Citizen.Await(httpGet('https://httpbin.org/status/500'))
+        end)
+        print('[qu_promises] reject path: ok=' .. tostring(ok) .. ' err=' .. tostring(err))
+
+        print('[qu_promises] done')
+    end)
+end, true)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the server console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_promises
+    ```
+
+    Save, then, in the txAdmin Live Console (or the FXServer server console window), not the in-game chat, run:
+
+    ```text
+    restart qu_promises
+    ```
+
+    Run this test:
+
+    ```text
+    promisetest
+    ```
+
+    <ExpectedOutput>
+      [qu_promises] start
+[qu_promises] got 3 responses, total bytes: 180
+[qu_promises] reject path: ok=false err=HTTP 500 for https://httpbin.org/status/500
+[qu_promises] done
+    </ExpectedOutput>
+
+    The byte count comes from the response bodies: each `httpbin.org/uuid` reply is a pretty-printed JSON object of 60 bytes (`{` newline, two spaces + `"uuid": "<36-char value>"`, newline `}`), so three total 180 bytes. You may see 183 if the endpoint adds a trailing newline to each body. What matters is that one number near 180 prints after all three awaits finished, and that the reject line reports `ok=false`. The exact figure is not the point, the single combined print is.
+  </Step>
+</StepGroup>
+
+## How it works
+
+Four lines printed in order, even though every HTTP call took real network time, and the server never froze in between. That is the whole point. Three pieces make it happen: `promise.new()`, `:resolve()` / `:reject()`, and `Citizen.Await`. Here is each one.
+
+### What a promise actually is
+
+A promise is a claim ticket for a value you do not have yet. When you call an async API like `PerformHttpRequest`, the answer is not ready: the request has to leave your server, cross the network, and come back. You cannot return the answer, because it does not exist yet. So you hand back a ticket that says "the answer will land here later." That ticket is the promise.
+
+```lua
+local p = promise.new()
+```
+
+`promise.new()` creates one fresh promise that holds nothing yet. That empty state is called **pending**. A promise has exactly three states and only ever moves once: pending to **resolved** (it got a value) or pending to **rejected** (it got an error). Once it settles, it is frozen. You cannot resolve a rejected promise or change a resolved one.
+
+### `:resolve()` and `:reject()` fill the ticket
+
+```lua
+PerformHttpRequest(url, function(status, body, headers)
+    if status == 200 then
+        p:resolve(body)
+    else
+        p:reject('HTTP ' .. status .. ' for ' .. url)
+    end
+end, 'GET')
+```
+
+`PerformHttpRequest` is the classic callback API: you hand it a function, and FiveM runs that function later, when the response arrives. Inside that function you make one decision and settle the promise:
+
+- `p:resolve(body)` means the answer arrived and here it is. Whatever value you pass becomes the resolved value of the promise.
+- `p:reject(message)` means it failed. The value you pass becomes the error.
+
+Here is the gap a promise bridges. `httpGet` returns the pending promise *immediately*, on the same line you call it. The callback, where `resolve` or `reject` happens, runs seconds later, when the network replies. Two different moments in time, and the promise is the thing that connects them.
+
+<Checkpoint question="The httpGet function has a return p at the bottom and a p:resolve inside the callback. Which one runs first, and why does that order matter?">
+  `return p` runs first, the instant you call `httpGet`. The promise is still pending at that moment because the HTTP request has not come back yet. `p:resolve(body)` runs later, when FiveM fires the callback. This is the heart of the pattern: you can hand back the ticket before the answer exists, and someone fills it in later. If you tried to return `body` directly instead of a promise, you could not, because `body` does not exist yet when `httpGet` returns.
+</Checkpoint>
+
+### `Citizen.Await` collects the value
+
+```lua
+local a = Citizen.Await(httpGet('https://httpbin.org/uuid'))
+```
+
+`Citizen.Await(p)` does one job: it pauses the current thread until the promise `p` settles, then hands you the result. If `p` resolves, `Await` returns the resolved value, so `a` becomes the response body. If `p` rejects, `Await` raises a Lua error carrying the reject message.
+
+The key word is **pauses**, not **blocks**. A blocking call freezes the whole server: nothing else runs, no player moves, until the network replies. `Await` does not do that. It steps your thread aside and hands control back to the FiveM scheduler, the part of FiveM that decides which thread runs next. The scheduler is now free to run every other thread on the server while yours sits parked. When the promise settles, the scheduler wakes your thread up right where it left off and gives you the value. That is why the line "feels synchronous while staying non-blocking": you read it top to bottom like normal code, but underneath, your thread quietly stepped out of the way and let the server keep working.
+
+### Why Await needs a scheduler context
+
+Look at where the awaits sit:
+
+```lua
+RegisterCommand('promisetest', function()
+    Citizen.CreateThread(function()
+        local a = Citizen.Await(httpGet('https://httpbin.org/uuid'))
+        -- ...
+    end)
+end, true)
+```
+
+`Await` can only step a thread aside if the scheduler owns that thread in the first place. So your await has to run inside a scheduler-owned context. In the current Lua runtime that means `CreateThread`, `SetTimeout`, or a registered event/command callback. This example wraps the work in an explicit `CreateThread` because it is easy to spot and keeps the command callback small. The runtime only checks that you are inside the scheduler at all, not that you used a command handler specifically.
+
+### Flattening the pyramid
+
+Here is the payoff. Without promises, three dependent HTTP calls nest, each result trapped inside the previous callback:
+
+```lua
+PerformHttpRequest(url1, function(s1, b1)
+    PerformHttpRequest(url2, function(s2, b2)
+        PerformHttpRequest(url3, function(s3, b3)
+            -- only here can you see b1, b2, and b3 together
+        end, 'GET')
+    end, 'GET')
+end, 'GET')
+```
+
+That is the pyramid: indentation marching to the right, error handling duplicated at every level, the actual logic buried three deep. With promises and `Await`, the same three calls read as a straight list:
+
+```lua
+local a = Citizen.Await(httpGet(url1))
+local b = Citizen.Await(httpGet(url2))
+local c = Citizen.Await(httpGet(url3))
+-- a, b, and c are all in scope, side by side
+```
+
+Each line waits for its call, returns the value into a normal local variable, and moves on. There is no nesting, the variables share one flat scope, and you handle errors in one place instead of three. The shape of the code now matches the shape of the task: do this, then this, then this.
+
+### Handling failure with reject
+
+A rejected promise turns into a raised error when you await it, so you catch it the standard Lua way, with `pcall`:
+
+```lua
+local ok, err = pcall(function()
+    return Citizen.Await(httpGet('https://httpbin.org/status/500'))
+end)
+```
+
+`httpbin.org/status/500` always returns HTTP 500, so the callback takes the `else` branch and calls `p:reject(...)`. Awaiting that rejected promise raises an error. `pcall` runs the function in protected mode, meaning it catches the error and returns `false` plus the message instead of crashing your thread. That is why the output shows `ok=false` and the reject message. Skip the `pcall` on a promise that can reject and the raised error kills the rest of your thread right there. That is one of the classic ways a promise-based script "dies silently" mid-task.
+
+### When you reach for this pattern
+
+Reach for this pattern whenever you have async work whose result you need before the next step can run. Three cases come up constantly in FiveM:
+
+- **HTTP requests.** `PerformHttpRequest`, exactly as built here: calling an external API, firing a webhook, checking a license. One security rule, because this runs on your server. Never build the URL out of player-supplied input without validating it first. If a player controls the URL, they can point your server at private internal addresses it should never touch (this attack is called SSRF, server-side request forgery). And treat every response body as untrusted: validate or json-decode it before you use it, and never glue it straight into a SQL query. Keep webhook URLs and API keys in convars (`GetConvar`), never hardcoded in the resource.
+- **Database queries.** Modern libraries like oxmysql already return promises, so you can `Await` them directly. Older callback-style MySQL wrappers you wrap yourself, the same way you wrapped `PerformHttpRequest`.
+- **NUI callbacks and any "do this, get a result later" native.** If it hands you a callback instead of a return value, it is a candidate for promise-wrapping.
+
+The rule of thumb: if two async steps depend on each other, promises plus `Await` will keep them readable. If they are independent, you may not even need to wait between them.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Current execution context is not in the scheduler", fix: "Citizen.Await ran from a plain function call outside CreateThread, SetTimeout, or the event system. Move the awaiting work into a scheduler-managed context." },
+    { symptom: "The command prints start and then nothing, forever", fix: "A promise was never settled. Every path through your callback must call p:resolve or p:reject. If PerformHttpRequest never fires its callback (bad URL, host unreachable), the promise stays pending and Await waits forever. Add a reject on the failure branch." },
+    { symptom: "attempt to call a nil value (global 'promise')", fix: "promise.new is provided by the FiveM runtime, not a require. Confirm this is a real FiveM server resource started with ensure, not the in-browser Lua sandbox, which has no FiveM globals." },
+    { symptom: "The command does nothing when a player runs it in chat", fix: "The restricted flag is true, so only the server console and aces may run it. Run promisetest from the txAdmin Live Console, not the in-game chat box (press T)." },
+    { symptom: "An error stops the thread after a 500 response", fix: "You awaited a promise that rejected without wrapping it in pcall. Either wrap the await in pcall as Step 4 does, or make sure the endpoint cannot reject on the happy path." },
+    { symptom: "The success calls reject with HTTP 503 or 429, or hang, even though your code is correct", fix: "httpbin.org is a free public test service and is sometimes down, rate-limited, or blocked by your host's firewall. This is the endpoint failing, not your promise. Confirm reachability first by running this in the server console: it should print a 200. If httpbin is down, swap the three URLs for any other endpoint you control that returns 200, or retry later. A real resource should never depend on a free public test API in production." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain that a promise is a claim ticket for a value that does not exist yet, and name its three states: pending, resolved, rejected.",
+    "Wrap a callback API like PerformHttpRequest in promise.new, resolving on success and rejecting on failure.",
+    "Use Citizen.Await to pause a thread until a promise settles and read the value back into a local, without blocking the server.",
+    "Say why Await needs a scheduler-managed coroutine and use CreateThread when the current context is uncertain.",
+    "Chain three dependent async calls top to bottom instead of nesting them, and catch a rejected promise with pcall.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Right now the three HTTP calls run one after another, each waiting for the last to finish, even though none of them depends on the others. That is wasteful: three sequential one-second calls take three seconds. Refactor so the three requests fire at once and you await all of them together.
+
+  ```lua
+  Citizen.CreateThread(function()
+      -- Start all three immediately. httpGet returns a pending promise,
+      -- so the requests are now in flight in parallel.
+      local p1 = httpGet('https://httpbin.org/uuid')
+      local p2 = httpGet('https://httpbin.org/uuid')
+      local p3 = httpGet('https://httpbin.org/uuid')
+
+      -- Now collect the results.
+      local a = Citizen.Await(p1)
+      local b = Citizen.Await(p2)
+      local c = Citizen.Await(p3)
+
+      print('[qu_promises] parallel bytes: ' .. (#a + #b + #c))
+  end)
+  ```
+
+  Notice the difference from Step 4: there you called `Citizen.Await(httpGet(...))` on one line, which started a request and immediately waited for it before starting the next. Here you start all three first, then await. The total time drops to roughly the slowest single call instead of the sum of all three. Add a `restricted` second command named `paralleltest` for this version, restart `qu_promises`, run both, and watch which one finishes faster in the console. You have now controlled not just *whether* code waits, but *what it waits on*.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM PerformHttpRequest reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/PerformHttpRequest/" },
+    { label: "FiveM Citizen.Await reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/Await/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

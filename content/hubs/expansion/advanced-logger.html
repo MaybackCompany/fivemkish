@@ -1,0 +1,128 @@
+<div class="progress-top" aria-hidden="true"><span></span></div>
+
+
+  <div class="shell shell--no-sidebar">
+    <main class="lesson expansion-lesson" data-expansion-lesson="advanced-logger">
+      <section class="lesson-hero" id="top">
+        <div class="crumbs"><a href="/">Quasar Academy</a> &rsaquo; <span>Module 11</span></div>
+        <h1>Structured logging discipline</h1>
+        <p class="lede">You will create one logger helper used by every script file.</p>
+        <div class="hero-outcome">
+          <div><dt>Module</dt><dd>Module 11</dd></div>
+          <div><dt>Time</dt><dd>~30 min</dd></div>
+          <div><dt>Side</dt><dd><code>shared</code></dd></div>
+          <div><dt>Template link</dt><dd><a href="/school/templates">Use the starter templates</a></dd></div>
+        </div>
+      </section>
+
+      <section class="strict-template expansion-template" data-expansion-template="advanced-v1">
+        <p class="strict-kicker">Production expansion</p>
+        <h2>Module 11 - Debug</h2>
+
+        <section class="strict-section" id="outcome" data-section="outcome">
+          <h3>Outcome</h3>
+          <p>You will create one logger helper used by every script file.</p>
+        </section>
+
+        <section class="strict-section why-banner" id="why-it-matters" data-section="why">
+          <h3>Why it matters</h3>
+          <p>One logger makes screenshots searchable. Mixed print styles hide the real failure.</p>
+        </section>
+
+        <section class="strict-section" id="vocabulary" data-section="vocabulary">
+          <h3>Vocabulary</h3>
+          <dl class="vocab-list">
+            <div><dt tabindex="0">Context</dt><dd>Extra data attached to a log.<br><span>Example: source, action, amount.</span></dd></div>
+            <div><dt tabindex="0">Stop condition</dt><dd>A rule that halts unsafe work.<br><span>Example: missing Player stops payout.</span></dd></div>
+            <div><dt tabindex="0">Traceback</dt><dd>The call path for an error.<br><span>Example: debug.traceback(err).</span></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="setup" data-section="setup">
+          <h3>Setup</h3>
+          <dl class="setup-list">
+            <div><dt>Resource</dt><dd><code>qu_logger</code></dd></div>
+            <div><dt>Side</dt><dd><code>shared</code></dd></div>
+            <div><dt>File path</dt><dd><code>resources/qu_logger/logger.lua</code></dd></div>
+            <div><dt>Ensure order</dt><dd><code>ensure qu_logger</code></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="minimal-example" data-section="minimal-example">
+          <h3>Minimal example</h3>
+          <figure class="code" data-expected-output="[QUIET][logger][error] and [QUIET][logger][trace] print together.">
+            <header><span class="file">qu_logger/logger.lua</span><span class="lang">Lua</span></header>
+            <pre><code class="language-lua">local MODULE = 'logger'
+
+local function log(action, message)
+    print(('[QUIET][%s][%s] %s'):format(MODULE, action, message))
+end
+
+local ok, err = pcall(function()
+    error('forced logger test')
+end)
+
+if not ok then
+    log('error', err)
+    log('trace', debug.traceback(err))
+end</code></pre>
+          </figure>
+          <p class="expected-output"><strong>Expected output:</strong> [QUIET][logger][error] and [QUIET][logger][trace] print together.</p>
+        </section>
+
+        <section class="strict-section" id="checklist" data-section="checklist">
+          <h3>Production checklist</h3>
+          <ol>
+            <li>Confirm the code is on the correct side.</li>
+            <li>Validate every payload before acting.</li>
+            <li>Log with <code>[QUIET][module][action]</code>.</li>
+            <li>Add one cleanup or rollback path.</li>
+            <li>Copy the expected output into your test note.</li>
+          </ol>
+        </section>
+
+        <section class="strict-section" id="things-to-try" data-section="things-to-try">
+          <h3>Things to try</h3>
+          <ul>
+            <li>Add source to the log.</li>
+            <li>Add payload size.</li>
+            <li>Use the helper in another file.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="common-failure-modes" data-section="common-failure-modes">
+          <h3>Common failure modes</h3>
+          <ul class="failure-list">
+            <li><code>attempt to call a nil value</code> means a native, export, or helper is unavailable on this side.</li>
+            <li><code>No such export GetCoreObject in resource qb-core</code> means the dependency is missing or ensured late.</li>
+            <li><code>attempt to index a nil value</code> means a table, player object, or entity handle is missing.</li>
+            <li><code>SQL error: Table 'qu_logger' doesn't exist</code> means the migration did not run.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="references" data-section="references">
+          <h3>References</h3>
+          <ul>
+            <li><a href="https://docs.fivem.net/natives/" target="_blank" rel="noopener">FiveM native reference</a></li>
+            <li><a href="https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" target="_blank" rel="noopener">FiveM resource manifest reference</a></li>
+            <li><a href="/school/templates">Quasar templates hub</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/expansion/vehicle-persistence">&larr; Previous</a>
+        <a class="next" href="/school/expansion/performance-reliability">Next &rarr;</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#top">Top</a>
+        <a href="#minimal-example">Example</a>
+        <a href="#common-failure-modes">Failures</a>
+      </nav>
+    </aside>
+  </div>
+

@@ -1,0 +1,137 @@
+/* Admin-managed promo ticker — slim fixed bar at the very top of the marketing
+   shell, above the floating nav. Sets --promobar-h on <html> so LandingNav +
+   content shift down by exactly the bar height (var defaults to 0 when no bar).
+   E-commerce style: the offer slides as a seamless marquee (two identical
+   groups, translateX -50%); pauses on hover; static + centered under
+   prefers-reduced-motion. Brand-accent bar (orange) on the dark/orange site. */
+.promobar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  /* Deeper than the raw accent so white text clears WCAG AA (4.5:1); the bright
+     accent blue at L~0.64 only reached ~3:1 with white. */
+  background: color-mix(in oklab, var(--accent, #0091ff) 72%, #000);
+  color: #fff;
+  border-bottom: 1px solid color-mix(in oklab, #000 18%, transparent);
+}
+.promobar-link {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+}
+.promobar-marquee {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.promobar-track {
+  display: flex;
+  flex: none;
+  white-space: nowrap;
+  will-change: transform;
+  animation: promobar-slide 26s linear infinite;
+}
+.promobar:hover .promobar-track {
+  animation-play-state: paused;
+}
+.promobar-group {
+  display: flex;
+  flex: none;
+}
+.promobar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 22px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+.promobar-tag {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  opacity: 0.92;
+  margin-right: 1px;
+}
+.promobar-msg {
+  white-space: nowrap;
+}
+.promobar-dot {
+  opacity: 0.4;
+  font-size: 9px;
+}
+/* Coupon ticket: the actionable element gets the strongest treatment — a
+   dashed "tear-off" border + faint inner fill reads as a redeemable code,
+   the standard e-commerce signal. */
+.promobar-ticket {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border: 1px dashed color-mix(in oklab, currentColor 60%, transparent);
+  border-radius: 7px;
+  background: color-mix(in oklab, #fff 12%, transparent);
+}
+.promobar-ticket__label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  opacity: 0.95;
+}
+.promobar-ticket__code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.promobar-count {
+  opacity: 0.9;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.promobar-cta {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+}
+.promobar-x {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  border-radius: 6px;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.promobar-x:hover {
+  opacity: 1;
+  background: color-mix(in oklab, #000 16%, transparent);
+}
+@keyframes promobar-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* Motion for everyone: the promo ticker scrolls regardless of OS reduce-motion. */
+

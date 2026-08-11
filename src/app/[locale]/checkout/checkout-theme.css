@@ -1,0 +1,237 @@
+/* Checkout brand scope.
+   1) Electric-blue accent overrides (kept from the old inline BRAND_CSS).
+   2) Small landing-v2 recipes replicated locally: landing-v2.css is
+      page-scoped to .lv2-root, so checkout re-declares the handful of
+      recipes it needs (bg-grid, spotlight, eyebrow, hero CTA, icon tile)
+      under its own .checkout-brand scope instead of importing the sheet.
+   OKLCH tokens only; transitions <= 200ms, transform/opacity/box-shadow. */
+
+.checkout-brand {
+  position: relative;
+  --accent: oklch(0.64 0.18 243);
+  --accent-hover: oklch(0.735 0.16 256);
+  --accent-foreground: oklch(1 0 0);
+  --primary: oklch(0.64 0.18 243);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(0.64 0.18 243);
+  --orange: oklch(0.64 0.18 243);
+  --orange-fg: oklch(1 0 0);
+  --info: oklch(0.64 0.18 243);
+  --info-foreground: oklch(1 0 0);
+}
+
+/* ---------- Backdrop: landing bg-grid + spotlight ---------- */
+
+.checkout-brand .co-bg-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 30%, transparent 70%);
+}
+
+.checkout-brand .co-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(900px 380px at 50% -20%, var(--orange-soft), transparent 60%);
+}
+
+/* Full-page variant: the base grid's radial mask fades it out below the top
+   fold, which leaves long marketing pages (Done4U, /services) flat black past
+   the hero. This keeps the grid faintly visible down the whole page and only
+   fades at the very bottom edge. */
+.checkout-brand .co-bg-grid--page {
+  opacity: 0.6;
+  mask-image: linear-gradient(180deg, #000 0%, #000 85%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 85%, transparent 100%);
+}
+
+/* Ambient mid-page glow: the landing gets its depth from a spotlight per
+   section, not one page-top glow. Drop inside any `relative` section. */
+.checkout-brand .co-spotlight--section {
+  background: radial-gradient(720px 300px at 50% 0%, var(--orange-soft), transparent 62%);
+}
+
+/* ---------- Eyebrow label: mono, uppercase, accent dot ---------- */
+
+.checkout-brand .co-eyebrow {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
+
+.checkout-brand .co-eyebrow .co-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* ---------- Primary CTA pill: landing hero-primary recipe ---------- */
+
+.checkout-brand .co-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 86%, white),
+    var(--accent)
+  );
+  color: var(--accent-foreground);
+  font-family: var(--font-display);
+  font-weight: 700;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.28) inset,
+    0 10px 26px -10px color-mix(in oklab, var(--accent) 80%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.checkout-brand .co-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.32) inset,
+    0 16px 32px -10px color-mix(in oklab, var(--accent) 85%, transparent);
+}
+
+.checkout-brand .co-cta:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.checkout-brand .co-cta:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Entrance rise: hero stagger (/services storefront) ----------
+   CSS animation, NOT motion inline styles: the static HTML keeps the final
+   state, so crawlers / no-JS / reader mode never see an opacity:0 hero
+   (money-page crawlable-HTML lock). 180ms transform+opacity, fill both. */
+
+.checkout-brand .co-rise {
+  animation: co-rise 180ms ease-out both;
+}
+
+.checkout-brand .co-rise--d1 { animation-delay: 40ms; }
+.checkout-brand .co-rise--d2 { animation-delay: 80ms; }
+.checkout-brand .co-rise--d3 { animation-delay: 120ms; }
+.checkout-brand .co-rise--d4 { animation-delay: 160ms; }
+
+@keyframes co-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Feature icon tile: landing pricing .pp-hl recipe ---------- */
+
+.checkout-brand .co-tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--orange-soft);
+  color: var(--orange-text);
+  border: 1px solid color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+.checkout-brand .co-tile svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- CTA cursor indicator (landing-v2 .cta-ind, replicated) ----------
+   Replaces arrow icons on CTAs: a static cursor glyph with one subtle ripple
+   ring + 1px nudge while the buyer hovers the CTA. landing-v2.css scopes this
+   to .lv2-root, so re-declare it under .checkout-brand for /services et al. */
+
+.checkout-brand .cta-ind {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+.checkout-brand .cta-ind__cursor {
+  position: relative;
+  z-index: 1;
+  transition: transform 160ms ease;
+}
+.checkout-brand .cta-ind__ripple {
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+.checkout-brand :is(a, button):hover .cta-ind .cta-ind__cursor {
+  transform: translate(1px, 1px);
+}
+.checkout-brand :is(a, button):hover .cta-ind .cta-ind__ripple {
+  animation: coCtaRipple 200ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+@keyframes coCtaRipple {
+  0% { opacity: 0.7; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+/* ---------- Payment method tabs: icon-first under 480px ---------- */
+
+@media (max-width: 480px) {
+  .checkout-brand .co-paytab-label {
+    display: none;
+  }
+}
+
+@media (min-width: 480.02px) {
+  .checkout-brand .co-paytab-label-short {
+    display: none;
+  }
+}
+
+/* ---------- Reduced motion: kill the only transform transition ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-brand .co-cta {
+    transition: none;
+  }
+  .checkout-brand .co-cta:hover:not(:disabled) {
+    transform: none;
+  }
+  .checkout-brand :is(a, button):hover .cta-ind .cta-ind__cursor {
+    transform: none;
+  }
+  .checkout-brand :is(a, button):hover .cta-ind .cta-ind__ripple {
+    animation: none;
+  }
+}
+

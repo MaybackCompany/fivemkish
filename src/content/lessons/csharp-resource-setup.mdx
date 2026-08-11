@@ -1,0 +1,125 @@
+<LessonHero
+  title="Setting up C# and creating a basic resource"
+  meta={[
+    { label: "You'll build", value: "A FiveM resource written in C# that prints to console and responds to a command." },
+    { label: "Time", value: "~30 minutes" },
+    { label: "You need", value: "A local FiveM server, Visual Studio or VS Code, .NET SDK installed." },
+    { label: "You'll learn", value: "When C# makes sense over Lua, how to set up a C# resource project, the BaseScript lifecycle, and accessing FiveM natives from C#." },
+  ]}
+>
+  FiveM runs C# resources, not just Lua. Here's the deal: C# catches your mistakes before the server ever starts, your editor autocompletes everything, and you get the whole .NET toolbox for hard stuff like external API calls. This lesson builds a C# resource from nothing - the project files, the BaseScript class (the base class FiveM looks for to run your code), and how you call FiveM's built-in functions from C#.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I have a local FiveM server.",
+    "I have the .NET SDK installed (dotnet --version works).",
+    "I know basic C# (classes, methods, async/await).",
+  ]}
+/>
+
+<Callout variant="warn" title="When to use C# vs Lua">
+  Pick the tool, not the trend. Reach for **C#** when the logic gets gnarly, the math is heavy, or your team already lives in C#. Reach for **Lua** when you want to move fast, the resource is simple, or you need to match the rest of the FiveM community. Most servers are 90% Lua. C# is the power tool you grab when Lua's loose typing starts biting you.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Create the C# project" outcome="A .NET class library ready for FiveM.">
+    In your resources folder:
+
+    ```bash
+mkdir resources/qu_csharp_demo
+cd resources/qu_csharp_demo
+dotnet new classlib --framework netstandard2.1
+dotnet add package CitizenFX.Core --version 1.0.*
+    ```
+
+    Rename `Class1.cs` to `ServerMain.cs`, then add a second file `ClientMain.cs` for the client-side code. You will compile these into a server assembly and a client assembly.
+  </Step>
+
+  <Step num={2} title="Write the server script" outcome="The server assembly prints to console and responds to a command.">
+    Server-side code runs on the machine hosting the game. Put your commands, database calls, and player events here. What you can't do here is read the keyboard or anything from `Game.*` - those only exist on each player's computer, so the key-press loop waits for the client file in the next step.
+
+    ```csharp ServerMain.cs
+using CitizenFX.Core;
+
+namespace QuCsharpDemo
+{
+    public class ServerMain : BaseScript
+    {
+        public ServerMain()
+        {
+            Debug.WriteLine("C# resource started!");
+
+            // Register a chat command (server-side)
+            API.RegisterCommand("csharp_hello", new Action<int, List<object>, string>((source, args, raw) =>
+            {
+                Debug.WriteLine($"Player {source} said: {string.Join(" ", args)}");
+            }), false);
+        }
+    }
+}
+    ```
+  </Step>
+
+  <Step num={3} title="Write the client script" outcome="The client assembly reads the E key every frame.">
+    Anything that watches the keyboard belongs on the client. A `Tick` is code FiveM runs once every frame, on each player's computer, and that's the only place `Game.*` and `Control.*` (the keypress functions) actually exist.
+
+    ```csharp ClientMain.cs
+using CitizenFX.Core;
+
+namespace QuCsharpDemo
+{
+    public class ClientMain : BaseScript
+    {
+        // Tick runs every frame - like CreateThread with Wait(0)
+        [Tick]
+        public async Task OnTick()
+        {
+            if (Game.IsControlJustPressed(0, Control.Pickup))
+            {
+                Debug.WriteLine("E key pressed in C#!");
+            }
+            await Task.FromResult(0);
+        }
+    }
+}
+    ```
+  </Step>
+
+  <Step num={4} title="Create the fxmanifest" outcome="FiveM loads your C# resource.">
+    The manifest is the file FiveM reads to know what to load. Building gives you two `.dll` files (an assembly is just your compiled code in one file). Hand the server one to `server_script` and the client one to `client_script` so each lands on the right side.
+
+    ```lua fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'qu_csharp_demo.Server.net.dll'
+client_script 'qu_csharp_demo.Client.net.dll'
+    ```
+
+    You don't register your classes anywhere. FiveM cracks open each `.net.dll`, finds every class that inherits from `BaseScript`, and runs it. The server file runs `ServerMain`, the client file runs `ClientMain`.
+
+    <ExpectedOutput>
+      After `ensure qu_csharp_demo`, the server console prints: `C# resource started!`
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={5} title="Test the command and key press" outcome="Both the chat command and E key work.">
+    In-game: type `/csharp_hello testing C#` → server console prints the message (from the server assembly). Press E → client console (F8) prints "E key pressed in C#!" (from the client assembly).
+
+    <ExpectedOutput>
+      Both triggers work. The C# resource behaves identically to a Lua resource.
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## Common failures
+
+| Exact error | Cause | Fix |
+|---|---|---|
+| `Could not load file or assembly` | Wrong .NET version or missing package | Target `netstandard2.1`, install `CitizenFX.Core` nuget |
+| Resource loads but nothing happens | No `BaseScript` subclass found | Your class MUST inherit from `BaseScript` |
+| `API.RegisterCommand` not found | Missing `using static CitizenFX.Core.Native.API` or full namespace | Natives live in `CitizenFX.Core.Native.API` - add `using static CitizenFX.Core.Native.API;` or call `CitizenFX.Core.Native.API.RegisterCommand` |
+

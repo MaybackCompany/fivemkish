@@ -1,0 +1,125 @@
+<div class="progress-top" aria-hidden="true"><span></span></div>
+
+
+  <div class="shell shell--no-sidebar">
+    <main class="lesson expansion-lesson" data-expansion-lesson="vehicle-persistence">
+      <section class="lesson-hero" id="top">
+        <div class="crumbs"><a href="/">Quasar Academy</a> &rsaquo; <span>Module 09A</span></div>
+        <h1>Vehicle persistence base</h1>
+        <p class="lede">You will save a vehicle plate with validated server data.</p>
+        <div class="hero-outcome">
+          <div><dt>Module</dt><dd>Module 09A</dd></div>
+          <div><dt>Time</dt><dd>~40 min</dd></div>
+          <div><dt>Side</dt><dd><code>server</code></dd></div>
+          <div><dt>Template link</dt><dd><a href="/school/templates">Use the starter templates</a></dd></div>
+        </div>
+      </section>
+
+      <section class="strict-template expansion-template" data-expansion-template="advanced-v1">
+        <p class="strict-kicker">Production expansion</p>
+        <h2>Module 09A - Vehicles</h2>
+
+        <section class="strict-section" id="outcome" data-section="outcome">
+          <h3>Outcome</h3>
+          <p>You will save a vehicle plate with validated server data.</p>
+        </section>
+
+        <section class="strict-section why-banner" id="why-it-matters" data-section="why">
+          <h3>Why it matters</h3>
+          <p>Vehicle persistence fails when clients choose final state. The server must validate.</p>
+        </section>
+
+        <section class="strict-section" id="vocabulary" data-section="vocabulary">
+          <h3>Vocabulary</h3>
+          <dl class="vocab-list">
+            <div><dt tabindex="0">Plate</dt><dd>The visible vehicle identifier.<br><span>Example: QS1234 is a plate.</span></dd></div>
+            <div><dt tabindex="0">Mods</dt><dd>Vehicle upgrade data.<br><span>Example: engine level and color.</span></dd></div>
+            <div><dt tabindex="0">Despawn</dt><dd>Remove a vehicle from the world.<br><span>Example: cleanup after storage.</span></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="setup" data-section="setup">
+          <h3>Setup</h3>
+          <dl class="setup-list">
+            <div><dt>Resource</dt><dd><code>qu_vehicle_persist</code></dd></div>
+            <div><dt>Side</dt><dd><code>server</code></dd></div>
+            <div><dt>File path</dt><dd><code>resources/qu_vehicle_persist/server.lua</code></dd></div>
+            <div><dt>Ensure order</dt><dd><code>ensure qu_vehicle_persist</code></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="minimal-example" data-section="minimal-example">
+          <h3>Minimal example</h3>
+          <figure class="code" data-expected-output="[QUIET][vehicle_persist][store] prints after a valid plate is stored.">
+            <header><span class="file">qu_vehicle_persist/server.lua</span><span class="lang">Lua</span></header>
+            <pre><code class="language-lua">local MODULE = 'vehicle_persist'
+
+RegisterNetEvent('quasar:vehicle:store', function(payload)
+    local src = source
+    if type(payload) ~= 'table' or type(payload.plate) ~= 'string' then
+        print(('[QUIET][%s][reject] source=%s bad plate'):format(MODULE, src))
+        return
+    end
+    MySQL.insert('INSERT INTO qu_vehicles (plate, owner) VALUES (?, ?)', { payload.plate, src })
+    print(('[QUIET][%s][store] source=%s plate=%s'):format(MODULE, src, payload.plate))
+end)</code></pre>
+          </figure>
+          <p class="expected-output"><strong>Expected output:</strong> [QUIET][vehicle_persist][store] prints after a valid plate is stored.</p>
+        </section>
+
+        <section class="strict-section" id="checklist" data-section="checklist">
+          <h3>Production checklist</h3>
+          <ol>
+            <li>Confirm the code is on the correct side.</li>
+            <li>Validate every payload before acting.</li>
+            <li>Log with <code>[QUIET][module][action]</code>.</li>
+            <li>Add one cleanup or rollback path.</li>
+            <li>Copy the expected output into your test note.</li>
+          </ol>
+        </section>
+
+        <section class="strict-section" id="things-to-try" data-section="things-to-try">
+          <h3>Things to try</h3>
+          <ul>
+            <li>Reject plates over 8 chars.</li>
+            <li>Add damage fields.</li>
+            <li>Log despawn success.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="common-failure-modes" data-section="common-failure-modes">
+          <h3>Common failure modes</h3>
+          <ul class="failure-list">
+            <li><code>attempt to call a nil value</code> means a native, export, or helper is unavailable on this side.</li>
+            <li><code>No such export GetCoreObject in resource qb-core</code> means the dependency is missing or ensured late.</li>
+            <li><code>attempt to index a nil value</code> means a table, player object, or entity handle is missing.</li>
+            <li><code>SQL error: Table 'qu_vehicle_persist' doesn't exist</code> means the migration did not run.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="references" data-section="references">
+          <h3>References</h3>
+          <ul>
+            <li><a href="https://docs.fivem.net/natives/" target="_blank" rel="noopener">FiveM native reference</a></li>
+            <li><a href="https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" target="_blank" rel="noopener">FiveM resource manifest reference</a></li>
+            <li><a href="/school/templates">Quasar templates hub</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/expansion/prop-ped-systems">&larr; Previous</a>
+        <a class="next" href="/school/expansion/advanced-logger">Next &rarr;</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#top">Top</a>
+        <a href="#minimal-example">Example</a>
+        <a href="#common-failure-modes">Failures</a>
+      </nav>
+    </aside>
+  </div>
+

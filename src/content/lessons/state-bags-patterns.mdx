@@ -1,0 +1,112 @@
+<LessonHero
+  title="How to use State Bags"
+  meta={[
+    { label: "You'll build", value: "A resource that sets, gets, and reacts to State Bag changes - sharing data between resources without events." },
+    { label: "Time", value: "~20 minutes" },
+    { label: "You need", value: "A local FiveM server, one resource you can edit." },
+    { label: "You'll learn", value: "Player vs entity State Bags, setting and getting values, reacting to changes with handlers, and when to use State Bags vs events." },
+  ]}
+>
+  A State Bag is a sticky note attached to a player or entity that every resource can read. You write a value once, and FiveM copies it everywhere automatically. No events, no asking around. Need to know a player's job, hunger, or radio channel? Just read their note. In 2026 this is the standard way to share data that lots of resources need but nothing breaks if it's a beat late.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can create and restart a FiveM resource.",
+    "I understand client vs server scripts (see the Two Worlds lesson).",
+    "I know what a callback function is.",
+  ]}
+/>
+
+<Callout variant="fivem" title="State Bags vs events - when to use which">
+  Here's the deal: State Bags answer "what is true right now?" and events say "go do this." Use a State Bag for facts other resources keep checking - job, hunger level, radio channel. Use an event for one-off actions - give this player money, spawn this vehicle. State Bags get read a lot; events get fired to make something happen.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Create the resource" outcome="A new resource folder with the basic files.">
+    ```text
+resources/qu_statebag_demo/
+  fxmanifest.lua
+  server.lua
+  client.lua
+    ```
+
+    ```lua fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+client_script 'client.lua'
+    ```
+  </Step>
+
+  <Step num={2} title="Set a State Bag value (server)" outcome="The player's State Bag has a 'job' key.">
+    Write a value to a player's note. We do this on the server because the server is the boss of player state:
+
+    ```lua server.lua
+-- Set a State Bag value for a player
+local playerId = 1  -- replace with actual player ID
+local playerState = Player(playerId).state
+
+playerState:set('job', 'police', true)  -- true = replicate to all clients
+print(('Set player %s job to police'):format(playerId))
+    ```
+
+    That third argument (`true`) decides who gets to see the value. Replication just means "copy it out to every client." Pass `true` and all players can read it. Pass `false` and it stays server-only, like a private note.
+
+    <ExpectedOutput>
+      The server console prints "Set player 1 job to police."
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={3} title="Read a State Bag value (client)" outcome="Any client can read the player's job.">
+    Now read the note back. Any client can read another player's State Bag - first turn the server ID into a client ID, then grab the value:
+
+    ```lua client.lua
+-- Read another player's State Bag
+local targetId = GetPlayerFromServerId(1)  -- server ID → client ID
+local job = Player(targetId).state.job
+print(('Player 1 job: %s'):format(job or 'not set'))
+
+-- Read your own State Bag
+local myJob = LocalPlayer.state.job
+print(('My job: %s'):format(myJob or 'not set'))
+    ```
+
+    Reading your own note is even easier: `LocalPlayer.state` is always you, so there's no ID lookup to do.
+
+    <ExpectedOutput>
+      F8 console prints the job value for both players.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={4} title="React to State Bag changes" outcome="Your code fires automatically when a value changes.">
+    Best part: you don't have to keep checking the note. A change handler is code that FiveM runs for you the moment a value changes. Set one up for `job`:
+
+    ```lua client.lua
+-- Handler fires every time 'job' changes on any player
+AddStateBagChangeHandler('job', nil, function(bagName, key, value)
+    local playerId = GetPlayerFromStateBagName(bagName)
+    if playerId == 0 then return end  -- bagName is not a player
+    print(('Player %s job changed to: %s'):format(playerId, value))
+end)
+    ```
+
+    It fires on every change, all on its own. No loop checking the value over and over, no event to trigger.
+
+    <ExpectedOutput>
+      When the server changes a player's job, the handler prints the update instantly.
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## Common failures
+
+| Exact error | Cause | Fix |
+|---|---|---|
+| `attempt to index a nil value (local 'playerState')` | Player ID is invalid or player is not connected | Check the player exists before accessing state |
+| Handler fires for non-player State Bags | Entities and vehicles also have State Bags | Filter with `GetPlayerFromStateBagName()` - returns 0 for non-players |
+| Other clients can't read the value | `replicate` was set to `false` | Pass `true` as third argument to `:set()` |
+

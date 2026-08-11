@@ -1,0 +1,285 @@
+<LessonHero
+  title="Handling basics and safe edits"
+  meta={[
+    { label: "You'll ship", value: "A safely edited handling.meta for one vehicle, tested in-game, with a Git backup you can revert." },
+    { label: "Time", value: "~25 minutes" },
+    { label: "You'll learn", value: "What handling.meta does, where it lives, the safe-edit workflow, the four fields beginners touch, and how to revert when things go wrong." },
+    { label: "Prereqs", value: <><a href="/lessons/github-desktop">Git and GitHub Desktop</a> and basic resource structure.</> },
+  ]}
+>
+  Every vehicle in FiveM has a hidden file that controls how it drives: how fast it accelerates, how hard it brakes, how much grip the tires have. That file is `handling.meta`, and it is **XML, not Lua**. In this lesson you build a tiny streaming resource called `qu_handling`, change one safe value, test it, and prove you can revert it with one click in GitHub Desktop.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I have a vehicle that already spawns in-game, or I can spawn one with a /car command.",
+    "I have GitHub Desktop set up and I can make a commit (the GitHub Desktop lesson).",
+    "I am comfortable editing an XML file in VS Code without breaking tag balance.",
+    "I can run server commands in the txAdmin Live Console and restart one resource."
+  ]}
+/>
+
+<Callout variant="fivem" title="Backup first, edit second">
+  Handling is physics data the game reads at resource start. One bad number turns a car into a rocket or a brick. Before you touch any value, make a Git commit (or copy the whole folder) so a broken car is always one revert away. Do one step, read the proof, then move to the next.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder and the stream folder" outcome="You have an empty qu_handling resource with a stream/ folder ready for the handling file.">
+    Handling files live inside a `stream/` folder. The `stream/` folder is a special FiveM folder: anything inside it replaces the matching base-game file without modifying the game itself. Using your operating system's file manager (Windows File Explorer or the VS Code Explorer panel), open your server's `resources` folder -- the same folder you set up in Module 01 (commonly `...\txData\<your-server>\resources\` on a txAdmin install). Create new folders and empty files there to match this layout:
+
+    ```text
+    resources/qu_handling/
+      fxmanifest.lua
+      stream/
+        handling.meta
+      client.lua
+    ```
+
+    Leave the files empty for now. You fill them in the next steps.
+  </Step>
+
+  <Step num={2} title="Write fxmanifest.lua" outcome="FiveM knows this resource ships a handling override and a client script.">
+    A file in `stream/` is loaded automatically for models, but a data file like `handling.meta` needs an explicit `data_file` line so FiveM knows what kind of data it is. Open `fxmanifest.lua` and paste this exactly:
+
+    Note one thing that trips people up: streamed model files (`.yft`/`.ytd`) auto-mount from `stream/` with no manifest entry, but a metadata file registered with `data_file` must ALSO be declared in a `files {}` block, or the mounter cannot locate the file and the override silently fails. That is why the manifest below lists `stream/handling.meta` twice, once in `files {}` and once in `data_file`. (The conventional home for such metas is a `data/` folder, but `stream/` works fine as long as the `files` entry points at it.)
+
+    ```lua
+    fx_version 'cerulean'
+    game 'gta5'
+
+    author 'You'
+    description 'Vehicle handling overrides'
+    version '1.0.0'
+
+    -- Tells FiveM to load our handling override from stream/
+    files {
+        'stream/handling.meta'
+    }
+
+    data_file 'HANDLING_FILE' 'stream/handling.meta'
+
+    client_script 'client.lua'
+    ```
+
+    Do not add a `lua54 'yes'` line. Lua 5.4 is the only runtime on modern FXServer, so that line is deprecated and ignored.
+  </Step>
+
+  <Step num={3} title="Copy one complete, working handling entry" outcome="stream/handling.meta contains a complete entry from the vehicle you will test.">
+    Do not hand-author a five-field handling block. A real `CHandlingData` item contains many related fields and may include sub-handling data; a partial sample is not a safe runnable file.
+
+    Start with an add-on vehicle that already works on your staging server. In that vehicle's `vehicles.meta`, find its `<modelName>`, then read the `<handlingId>` in the same item. In the package's `handling.meta`, find the complete `<Item type="CHandlingData">` whose `<handlingName>` exactly matches that id. Copy the **whole item**, including every field and `SubHandlingData`, into the standard `CHandlingDataMgr` wrapper in `stream/handling.meta`.
+
+    The model name and handling id are often similar, but they are not required to match. Follow the actual `vehicles.meta` link instead of guessing. Also keep the original vehicle resource's load order documented: two resources defining the same handling id can override each other, so this staging override must be ensured after the vehicle resource and removed when the exercise is done.
+
+    Fields you will commonly inspect include:
+
+    - `fInitialDriveForce`, which contributes to acceleration rather than representing horsepower directly.
+    - `fInitialDriveMaxFlatVel`, which contributes to theoretical drive speed but does not guarantee the measured top speed by itself.
+    - `fBrakeForce`, which contributes to braking strength.
+    - `fTractionCurveMax`, one part of the tire-grip model that interacts with other traction fields.
+    - `fMass`, which affects physics mass but should not be tuned in isolation.
+
+    There is no universal “normal range” that fits every class. Use the working vehicle's values as the baseline and change one field by 5 to 10 percent.
+  </Step>
+
+  <Step num={4} title="Commit the untouched baseline to Git" outcome="GitHub Desktop holds a clean snapshot you can revert to before any edit.">
+    This is the step that makes every later edit safe. Open the resource folder in GitHub Desktop (see the [GitHub Desktop lesson](/lessons/github-desktop)), stage `qu_handling`, and commit it with a clear message:
+
+    ```text
+    chore: handling baseline before brake edit
+    ```
+
+    Now prove the revert works before you trust it. Add a temporary comment line near the top of `handling.meta`, save, and confirm GitHub Desktop shows exactly that one file changed. Then right-click the change and choose **Discard changes**. Reopen the file and confirm the comment is gone.
+
+    <ExpectedOutput>
+      GitHub Desktop history shows: chore: handling baseline before brake edit
+      After Discard changes, handling.meta has no temporary comment.
+    </ExpectedOutput>
+
+    If you are not using Git yet, copy the whole folder and name the copy `qu_handling_BACKUP` before touching any XML.
+  </Step>
+
+  <Step num={5} title="Add a /testhandling command" outcome="One command spawns a test car in front of you so you can feel each edit fast.">
+    Typing spawn menus every time is slow. Paste this helper into `client.lua`. It spawns a vehicle right in front of you and puts you in the driver seat.
+
+    Security note: the `false` at the end of `RegisterCommand` means this command is NOT permission-restricted, so on a live server ANY connected player could run `/testhandling` and spawn networked vehicles everyone sees. This is a staging/dev tool only. Keep `qu_handling` off your public server, or change the `false` to `true` and grant yourself the `command.testhandling` ACE permission, and remove the resource entirely when the exercise is done.
+
+    ```lua
+    local testVehicle
+
+    RegisterCommand('testhandling', function(_, args)
+        local model = args[1]
+        if not model then
+            print('[qu_handling] usage: /testhandling your_model_name')
+            return
+        end
+
+        local hash = joaat(model)
+        if not IsModelInCdimage(hash) or not IsModelAVehicle(hash) then
+            print('[qu_handling] invalid vehicle model: ' .. model)
+            return
+        end
+
+        RequestModel(hash)
+        local deadline = GetGameTimer() + 5000
+        while not HasModelLoaded(hash) do
+            if GetGameTimer() > deadline then
+                print('[qu_handling] model load timed out: ' .. model)
+                return
+            end
+            Wait(0)
+        end
+
+        if testVehicle and DoesEntityExist(testVehicle) then
+            DeleteEntity(testVehicle)
+        end
+
+        local ped = PlayerPedId()
+        local coords = GetEntityCoords(ped)
+        local heading = GetEntityHeading(ped)
+
+        testVehicle = CreateVehicle(hash, coords.x, coords.y, coords.z, heading, true, false)
+        SetPedIntoVehicle(ped, testVehicle, -1) -- -1 = driver seat
+        SetModelAsNoLongerNeeded(hash) -- let the game unload the model later
+
+        print('[qu_handling] spawned ' .. model .. ' for handling test')
+    end, false)
+
+    AddEventHandler('onResourceStop', function(resourceName)
+        if resourceName == GetCurrentResourceName() and testVehicle and DoesEntityExist(testVehicle) then
+            DeleteEntity(testVehicle)
+        end
+    end)
+    ```
+  </Step>
+
+  <Step num={6} title="Start the resource and spawn the baseline car" outcome="The car spawns with the unedited handling so you have something to compare against.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_handling
+    ```
+
+    Save, then in the txAdmin Live Console run:
+
+    ```text
+    restart qu_handling
+    ```
+
+    Join the server, then run the test command in-game chat. Replace `your_model_name` with the real spawn name of the vehicle whose handling entry you copied in Step 3 (for example, `adder` for the stock Adder). The word `your_model_name` is a placeholder; typing it literally will print `invalid vehicle model: your_model_name` because no such model exists:
+
+    ```text
+    /testhandling adder
+    ```
+
+    You should drop into the vehicle you named (an Adder, if you used `adder`). Drive it, then brake. Remember how long it takes to stop, because the next step changes exactly that.
+
+    <ExpectedOutput>
+      Console line (model name is whatever you typed, e.g. adder):
+      [qu_handling] spawned adder for handling test
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={7} title="Change ONE value, restart, and feel the difference" outcome="The car brakes noticeably harder, and you know the brake field caused it.">
+    Open `stream/handling.meta` and change only the brake force. Leave every other number alone:
+
+    ```text
+    <!-- Example: a 10 percent increase from an original 0.800000 -->
+    <fBrakeForce value="0.880000" />
+    ```
+
+    The game reads handling only at resource start, so the edit does nothing until you restart. In the txAdmin Live Console run:
+
+    ```text
+    restart qu_handling
+    ```
+
+    Calculate the new number from the value in your own complete entry; do not assume its original value is `0.800000`. Spawn a fresh car with `/testhandling your_model_name`, drive the same route, then brake at the same marker. If the evidence is better, commit the exact model and percentage. Otherwise revert. Changing one value at a time is the key habit: if you change four numbers and the car feels wrong, you cannot identify the cause.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You built it and the brake edit landed. Now take the two dense parts apart, the `/testhandling` command and the XML, so the next time you touch a vehicle you are deciding, not copying.
+
+### Why a restart is the only way the edit takes
+
+The lesson repeats one rule twice: change a number, nothing happens until you restart the resource. Here is the mechanism behind that rule. The game does not re-read `handling.meta` while it runs. It loads every vehicle's physics data once, when the resource that ships the file starts. After that the numbers live in memory and the engine never looks at the file again. So editing the XML on disk changes nothing the running game can see. The `restart qu_handling` step is what forces the engine to drop the old physics data and load your new values. That is also why a typo in the XML can fail silently until the next restart: the bad file is only parsed at start time.
+
+### The model-loading wait loop
+
+The first three lines of the command body are a pattern you will write in almost every FiveM script that spawns something:
+
+```lua
+if not IsModelInCdimage(hash) or not IsModelAVehicle(hash) then return end
+RequestModel(hash)
+local deadline = GetGameTimer() + 5000
+while not HasModelLoaded(hash) do
+    if GetGameTimer() > deadline then return end
+    Wait(0)
+end
+```
+
+Models stream on demand. The first check rejects an unknown name or a model that is not a vehicle. `RequestModel` starts loading, `Wait(0)` yields so the game can continue, and the five-second deadline prevents an unavailable asset from leaving the command stuck forever.
+
+### Spawning the vehicle and seating the driver
+
+```lua
+testVehicle = CreateVehicle(hash, coords.x, coords.y, coords.z, heading, true, false)
+SetPedIntoVehicle(ped, testVehicle, -1)
+SetModelAsNoLongerNeeded(hash)
+```
+
+`CreateVehicle` takes the model hash, then the x, y, z where the car appears, then the heading it faces. The last two arguments are the ones beginners skip past. The `true` is `isNetworked`: the vehicle is created as a networked entity so other players on the server can see it, not just you. The `false` is `netMissionEntity`: leave it false for a normal spawn. `SetPedIntoVehicle(ped, vehicle, -1)` drops you into the car, and the `-1` is the seat index: `-1` always means the driver seat, while `0` is the front passenger and higher numbers are the rear seats. `SetModelAsNoLongerNeeded(hash)` tells the engine you are done holding the model in memory so it can be unloaded later, which keeps the request from leaking.
+
+### How the XML maps to a real car
+
+The handling file is XML, and the link starts in `vehicles.meta`. Read the vehicle's real `<handlingId>`, then find the identical `<handlingName>` value in the complete handling entry:
+
+```text
+<handlingId>EXAMPLECAR</handlingId>
+<handlingName>EXAMPLECAR</handlingName>
+```
+
+`<CHandlingDataMgr>` contains a `<HandlingData>` collection with complete items. The model name does not directly select an item. Its `vehicles.meta` record supplies the handling id, and the matching `handlingName` selects the physics data. Multiple vehicles can intentionally share one handling id, so search for every use before assuming a change affects only one car.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Could not load resource qu_handling", fix: "Open fxmanifest.lua and check the data_file line and quotes; the path must be 'stream/handling.meta' exactly." },
+    { symptom: "The car drives exactly the same after editing", fix: "You forgot restart qu_handling, or you edited the wrong &lt;handlingName&gt; block, or the data_file line is missing from the manifest." },
+    { symptom: "The vehicle becomes unstable or unrealistic", fix: "Revert the single edited field, restart, and prove the baseline is restored. Do not compensate by changing several other fields." },
+    { symptom: "More than one vehicle changed", fix: "Search vehicles.meta for every model using this handlingId. Shared handling ids intentionally apply one entry to multiple vehicles." },
+    { symptom: "attempt to call a nil value at /testhandling", fix: "Type /testhandling in in-game chat (client side), not the server console, and confirm client.lua is listed in the manifest." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Build a staging override from one complete working CHandlingData entry and load it with HANDLING_FILE.",
+    "Follow modelName to handlingId in vehicles.meta, then handlingName in handling.meta.",
+    "Follow the safe workflow: commit a baseline, change one value, restart qu_handling, test, then commit or revert.",
+    "Match a broken-car symptom (flying, stuck, sliding) to the field that caused it, and undo it with a GitHub Desktop revert."
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Revert to the baseline and restart `qu_handling`. Read your vehicle's current `fTractionCurveMax`, reduce it by 5 percent, restart, spawn a fresh copy with `/testhandling your_model_name`, and repeat one fixed corner. Write down the difference, then revert and prove the baseline returned. Do not use an arbitrary value copied from another vehicle.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM data files reference (HANDLING_FILE)", href: "https://docs.fivem.net/docs/game-references/data-files/" },
+    { label: "Handling.meta field descriptions (community wiki)", href: "https://gtamods.com/wiki/Handling.meta" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" }
+  ]}
+/>
+

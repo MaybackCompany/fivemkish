@@ -1,0 +1,37 @@
+{
+ "Class 3.5/18 Zero to Hero - RED": [
+  {
+   "name": "From_Zero_To_Hero_-_Session_3.pdf",
+   "url": "/uploads/classroom/From_Zero_To_Hero_-_Session_3.pdf",
+   "size": 127369
+  }
+ ],
+ "Debugging in FiveM Lua - Real Fixes for Real Problems": [
+  {
+   "name": "FiveM_Lua_Debugging_Advanced_Guide.pptx",
+   "url": "/uploads/classroom/FiveM_Lua_Debugging_Advanced_Guide.pptx",
+   "size": 352642
+  }
+ ],
+ "User Interface and Asynchronous Operations in Lua": [
+  {
+   "name": "async.lua",
+   "url": "/uploads/classroom/async.lua",
+   "size": 3220
+  }
+ ],
+ "FiveM Debugging - Understand how errors work on FiveM": [
+  {
+   "name": "FiveM_Debugging_Presentation.pdf",
+   "url": "/uploads/classroom/FiveM_Debugging_Presentation.pdf",
+   "size": 204641
+  }
+ ],
+ "Debug Like a Pro in FiveM — Trigger Bugs on Purpose & Fix Them (Client/Server)": [
+  {
+   "name": "FiveM_Debug_Lab_Tasks.pdf",
+   "url": "/uploads/classroom/FiveM_Debug_Lab_Tasks.pdf",
+   "size": 11899
+  }
+ ]
+}

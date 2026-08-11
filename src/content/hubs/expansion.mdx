@@ -1,0 +1,37 @@
+<LessonHero
+  crumbs="Expansion"
+  title="Expansion modules for production FiveM"
+  meta={[
+    { label: "Audience", value: "Devs who finished the core curriculum." },
+    { label: "Time per module", value: "~30 min each." },
+    { label: "Prereq", value: "Lessons 0 through 27 complete." },
+    { label: "Format", value: "Strict template, runnable, audit-ready." },
+  ]}
+>
+  After the 28-lesson core, these modules pick up where the curriculum ends: thread budgets, native families, framework patterns, SQL discipline, persistence, and rollback.
+</LessonHero>
+
+Use this when
+
+Your scripts work in a sandbox but break under load, scale, or staff turnover. Each module fixes one production failure pattern.
+
+## Modules
+
+<LinkCardGrid>
+  <LinkCard href="/school/expansion/native-families" title="Native families" desc="Group natives by entity, ped, vehicle, and HUD use. Read side restrictions and test cost before shipping." eyebrow="01" />
+  <LinkCard href="/school/expansion/natives-reading-checklist" title="Natives reading checklist" desc="How to scan a native page on docs.fivem.net before calling it: side, return shape, GTA edge cases." eyebrow="02" />
+  <LinkCard href="/school/expansion/framework-patterns" title="Framework patterns" desc="QBCore, ESX, and ox framework patterns for jobs, identity, money, and inventory without leaking internals." eyebrow="03" />
+  <LinkCard href="/school/expansion/entity-ownership-cleanup" title="Entity ownership and cleanup" desc="Network ids, ownership transfer, existence checks, registries, and cleanup paths on resource stop." eyebrow="04" />
+  <LinkCard href="/school/expansion/prop-ped-systems" title="Prop and ped systems" desc="Model loading, placement, target/interact flow, collision basics, and despawn discipline." eyebrow="05" />
+  <LinkCard href="/school/expansion/vehicle-persistence" title="Vehicle persistence" desc="Plate, mods, owner, last-known position. How to save, restore, and avoid orphan vehicles." eyebrow="06" />
+  <LinkCard href="/school/expansion/sql-migrations" title="SQL migrations" desc="Idempotent migrations, rollback steps, and how to add columns without breaking live servers." eyebrow="07" />
+  <LinkCard href="/school/expansion/sql-failures" title="SQL failures" desc="Query timeouts, deadlocks, missing tables, and bad parameter binding. How to read the error." eyebrow="08" />
+  <LinkCard href="/school/expansion/advanced-logger" title="Advanced logger" desc="Structured logs, levels, correlation ids, redaction, and rotation that survive a real incident." eyebrow="09" />
+  <LinkCard href="/school/expansion/spec-logging-rollback" title="Spec, logging, rollback" desc="Write the spec, log every state transition, prepare the rollback before deploy." eyebrow="10" />
+  <LinkCard href="/school/expansion/performance-reliability" title="Performance and reliability" desc="Thread budgets, statebag chunking, native cost ranking, and where to draw the synchronous boundary." eyebrow="11" />
+</LinkCardGrid>
+
+## Before you start
+
+These modules assume you can: ship a working resource, write parameterized SQL, read a native page, and run txAdmin restarts without panic. If any of those is uncertain, finish the [core curriculum](/#paths) first.
+

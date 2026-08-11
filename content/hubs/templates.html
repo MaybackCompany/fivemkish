@@ -1,0 +1,169 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson templates-hub">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/">Quasar Academy</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Templates</span></div>
+        <h1>Script templates hub</h1>
+        <p class="lede">Use these as starter code, not final systems. Each template includes purpose, dependencies, warning, and next steps.</p>
+        <div class="hero-outcome">
+          <div><dt>Default</dt><dd>Framework-agnostic first, with QBCore notes where needed.</dd></div>
+          <div><dt>Rule</dt><dd>Validate on the server before changing money, jobs, SQL, or entities.</dd></div>
+          <div><dt>Logging</dt><dd><code>[QUIET][module][action]</code> appears in each template.</dd></div>
+          <div><dt>Cleanup</dt><dd>Entity and target templates include stop cleanup.</dd></div>
+        </div>
+      </section>
+
+      <section class="callout callout--tip">
+        <header>10-minute setup checklist</header>
+        <ol>
+          <li>Create one resource folder.</li>
+          <li>Copy the matching template files.</li>
+          <li>Add dependencies before your resource in <code>server.cfg</code>.</li>
+          <li>Run once and match the expected log or QA result.</li>
+          <li>Change only one rule at a time.</li>
+        </ol>
+      </section>
+
+      <section id="templates" data-template-hub="cards">
+        <h2>Templates</h2>
+        <div class="lesson-grid">
+          <a class="lesson-card" href="/school/templates/banking-system">
+            <div class="top"><span class="num">Project</span><span class="status"></span></div>
+            <h3>Banking system</h3>
+            <p>Deposit, withdraw, transfer, with a full NUI and server authority.</p>
+            <div class="meta"><span>Drop-in</span><span>NUI, SQL</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/trade-system">
+            <div class="top"><span class="num">Project</span><span class="status"></span></div>
+            <h3>Trade system</h3>
+            <p>Player-to-player item and money trade with a confirm UI.</p>
+            <div class="meta"><span>Drop-in</span><span>NUI</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/configurable-blips">
+            <div class="top"><span class="num">Project</span><span class="status"></span></div>
+            <h3>Configurable blips</h3>
+            <p>Config-driven map blips you edit without touching logic.</p>
+            <div class="meta"><span>Drop-in</span><span>Config</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/ped-system">
+            <div class="top"><span class="num">Project</span><span class="status"></span></div>
+            <h3>Ped system</h3>
+            <p>Spawn interactive peds from commands, backed by SQL.</p>
+            <div class="meta"><span>Drop-in</span><span>SQL</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/nui-survey">
+            <div class="top"><span class="num">Project</span><span class="status"></span></div>
+            <h3>NUI survey</h3>
+            <p>A drop-in survey panel rendered inside the game.</p>
+            <div class="meta"><span>Drop-in</span><span>NUI</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/teleport">
+            <div class="top"><span class="num">Snippet</span><span class="status"></span></div>
+            <h3>Teleport</h3>
+            <p>Coordinate and menu teleports, the safe way.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/revive-command">
+            <div class="top"><span class="num">Snippet</span><span class="status"></span></div>
+            <h3>Revive command</h3>
+            <p>A standalone /revive with health, state, and cleanup.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/resource-skeleton/fxmanifest.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Resource skeleton</h3>
+            <p>fxmanifest, config, logger, client, and server shape.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/resource-skeleton/logger.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Resource logger</h3>
+            <p>Shared structured logger with one screenshot-friendly format.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/event-gateway/server.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Event gateway</h3>
+            <p>Client request, server validation, and result event.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/entity-registry/registry.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Entity registry</h3>
+            <p>Track spawned entities and cleanup on stop.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/prop-interaction/client.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Prop interaction</h3>
+            <p>Spawn, interact with, and clean up one prop.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/vehicle-spawn/client.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Vehicle spawn</h3>
+            <p>Ownership checks and cleanup-ready vehicle flow.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/sql-save-load/server.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>SQL save/load</h3>
+            <p>Parameterized queries only.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/ox-target/client.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>ox_target interaction</h3>
+            <p>Add and remove targets with server validation.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/debug-capture/server.lua">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Debug capture</h3>
+            <p>pcall, traceback, and screenshot-friendly logs.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+          <a class="lesson-card" href="/school/templates/map-asset-qa">
+            <div class="top"><span class="num">Template</span><span class="status"></span></div>
+            <h3>Map asset QA</h3>
+            <p>Check streamed maps, collision, and launch safety.</p>
+            <div class="meta"><span>Copy safely</span><span>Lua</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section id="how-to-use">
+        <h2>How to use templates</h2>
+        <p>Start with the closest template. Keep the file names. Run it once before adding your feature rules.</p>
+        <div class="callout callout--warn">
+          <header>Security warning</header>
+          <p>A client can ask. The server decides. Never trust client money, job, item, plate, or coords.</p>
+        </div>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/#paths">&larr; Back to curriculum</a>
+        <a class="next" href="/school/expansion/natives-reading-checklist">Next: production expansion &rarr;</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#templates">Templates</a>
+        <a href="#how-to-use">How to use</a>
+      </nav>
+    </aside>
+  </div>
+  <footer class="qu-site-footer">
+    <div>
+      <a class="brand" href="/" aria-label="Quasar Academy home"><img src="/headlogo.png" alt="" aria-hidden="true"><strong>Quasar Academy</strong></a>
+      <p>Practical FiveM learning for builders, server owners, and developers.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/#paths">Paths</a>
+      <a href="/#server-development">Frameworks</a>
+      <a href="/school/resources">Resources</a>
+      <a href="/school/templates">Templates</a>
+    </nav>
+  </footer>
+

@@ -1,0 +1,134 @@
+<LessonHero
+ crumbs="Module A3 · Operate & secure"
+ title="Choosing an anti-cheat"
+ meta={[
+ { label: "You'll learn", value: "What anti-cheat can and cannot do, how to score options without getting sold snake oil, the layers that actually stop cheaters, and the red flags when buying." },
+ { label: "Time", value: "~20 minutes." },
+ { label: "You need", value: "An understanding of client vs server authority (the trust lesson)." },
+ ]}
+>
+ New owners think anti-cheat is a product you buy that makes cheating stop. It is not. The strongest protection is a server that never trusts the client. Anti-cheat is a layer on top of that. It is not a replacement for it. This is the decide companion to the anti-cheat build lesson. That one writes the server guards. This one helps you choose what to buy on top of them so you spend money on the right thing.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I understand the server must stay in charge (the trust and authority lesson).",
+ "I can read a resource's claims critically.",
+ "I have a budget mindset, not a panic mindset."
+ ]}
+/>
+
+<Callout variant="danger" title="No anti-cheat fixes a trusting server">
+ If your scripts let the client set money, items, or admin power, no anti-cheat saves you. Fix server authority first. Anti-cheat catches things authority cannot, like injected menus and tampered resources. But it is the second line, never the first.
+</Callout>
+
+    <ExpectedOutput>
+      You can look at any anti-cheat product and answer: what it protects against, what it costs, whether it needs a framework, and whether it covers the attacks your server actually faces. You have a shortlist of 2-3 options matched to your budget and framework.
+    </ExpectedOutput>
+
+## How to evaluate an option
+
+Score every product you look at on the same six things. A high price or a busy sales thread does not earn a point. Evidence does.
+
+<Cheatsheet
+ title="Score each option on these"
+ rows={[
+ { cmd: "Server-side detection", desc: "Does it check on the server, or does it trust a report the client sends? A cheater can fake any report from the client." },
+ { cmd: "Active maintenance", desc: "Updated in the last weeks or months? Cheats keep changing. A stale anti-cheat is dead weight." },
+ { cmd: "Performance cost", desc: "What does it add in resmon? (resmon is the in-game resource monitor. You open it by typing resmon in the F8 console, the developer console you open by pressing F8 in-game. It lists each resource and the CPU time it burns in milliseconds.) A heavy anti-cheat that tanks the server trades one problem for another." },
+ { cmd: "Transparency", desc: "Can you read what it checks, or is it a sealed blob you must trust with full server access?" },
+ { cmd: "Support and community", desc: "Real docs, real updates, real replies. Not a hype thread." },
+ { cmd: "Bypass history", desc: "How fast are public bypasses patched? Ask in neutral communities, not the seller's own channel." },
+ ]}
+/>
+
+## The layers that actually stop cheaters
+
+The order here is on purpose. Each layer catches a kind of attack the one above it cannot. A paid anti-cheat only earns its money once the first four are in place.
+
+- **Server authority.** The client may ask. Only the server grants, and only after a check. This is the floor. A client that asks for money gets recomputed by the server, never trusted.
+- **Rate limits.** Cap how often an action can happen. This blocks spam and automation. A real player robs a store every few minutes. A bot tries every frame.
+- **Server-side invariants.** Reject impossible state changes, bad event arguments, out-of-range actions, and any request that does not follow the order the server expects. (An invariant is a rule that must always hold true. For example, you cannot collect a reward you were never given.)
+- **Logging and review.** Catch patterns after the fact and ban with evidence, not vibes. In practice you record suspect requests on the server side: to the server console, the txAdmin Live Console, or a logging resource. Then a ban can point to a logged event instead of a hunch.
+- **Anti-cheat product.** A layer for injected menus and known cheat signatures. It sits on top of all of the above. Never under it.
+
+**Server authority is the floor. The product is the ceiling. Build from the bottom up.**
+
+## How it works
+
+The words above stay abstract until you know what each layer is fighting. Two threats get mixed up all the time, and the difference decides which layer handles them.
+
+### Injected menus versus resource tampering
+
+An **injected menu** (also called an external menu or mod menu) is a separate program the cheater runs next to the game. It hooks into the game client's memory and calls game functions directly, or fires fake network events at your server. Nothing on your server gave it permission. It lives entirely inside the player's machine, which the cheater controls completely.
+
+**Resource tampering** is different. Here the cheater changes a resource your server actually sent them, or runs an extra client resource that talks to your scripts. The attack rides on top of real resources instead of bypassing them. An integrity layer is aimed at this case. It looks for client state that does not match what the server shipped. (As the next section notes, plain Lua cannot reliably hash every client file, so treat any product's integrity claims as something to verify, not assume.)
+
+Knowing which is which tells you which layer does the work. Server authority and rate limits defend against both, because they live on the server and judge requests no matter where they came from. Integrity checks and a product anti-cheat are aimed mostly at the injected and tampered client.
+
+### Why client-side detection can be faked
+
+This is the mechanism behind never trust the client. The cheater owns the client process. Anything that runs there runs inside a sandbox the cheater controls. That includes a detection script that is supposed to report cheating. The cheater can patch it, feed it false data, or stop it from ever sending its report.
+
+So a check that runs on the client and sends a "clean, nothing wrong" message to the server is worthless on its own. A cheater makes that message always say clean. The same check, run on the server against a request the client cannot forge, holds. The server decides the outcome, and the client cannot edit the server. That is the whole reason server authority sits at the bottom of the stack. It is the only place a check cannot be tampered out of existence.
+
+### What the server can actually inspect
+
+Do not promise that plain Lua can list a cheater's private injected code or prove every client file hash. Focus first on behavior and state the server can see and own:
+
+- **Bad event arguments.** Reject wrong types, impossible quantities, entities the player does not own, and coordinates outside the allowed area.
+- **Rate and sequence violations.** A purchase that arrives before the server opened a transaction, or hundreds of requests inside a real cooldown, is evidence the server can see.
+- **Impossible state changes.** A reward request without the prerequisite the server recorded, or a value or position change outside the allowed bounds, should be rejected and logged.
+
+None of these trust a clean-or-dirty self-report from the client. They check the request against state the server owns. A paid anti-cheat may add platform-specific detections on top. Evaluate those claims with evidence, and do not let them replace these controls.
+
+### A worked example: scoring two products
+
+Say you are choosing between two anti-cheats for an ESX server. Run both through the six scoring points and write down what you find.
+
+| Scoring point | Product A | Product B |
+|---|---|---|
+| Server-side detection | Yes, checks events on the server | "Client sends a report" only |
+| Active maintenance | Updated this month | Last update 14 months ago |
+| Performance cost (resmon) | 0.2 ms idle | 1.8 ms idle, spikes higher |
+| Transparency | Source is readable | Sealed blob, full access |
+| Support and community | Active docs and Discord | One pinned sales post |
+| Bypass history | Public bypass patched in days | Open bypass, unpatched |
+
+Product A wins on every line that matters. Product B trusts the client, is stale, is heavy, is opaque, and stays bypassed. The price does not enter the table until two options are roughly tied on these six. **Score first, compare price second.**
+
+## What you can do now
+
+<Recap
+ items={[
+ "State plainly that server authority beats any anti-cheat product, and explain why a client-side report can be faked.",
+ "Tell an injected menu apart from resource tampering, and name which layer handles each.",
+ "Score an anti-cheat on detection, maintenance, performance, transparency, and bypass history.",
+ "Name the server-observable checks that matter: event arguments, rates and sequences, entity ownership, and impossible state changes.",
+ "Avoid opaque, stale, or hype-only options, and treat any product as the layer on top of server authority, never the replacement for it.",
+ ]}
+/>
+
+## If something went wrong
+
+<FailureList
+ items={[
+ { symptom: "Bought anti-cheat, still getting robbed", fix: "The exploit is server trust, not injection. Move money, item, and job decisions server-side first, the way the anti-cheat build lesson does." },
+ { symptom: "Anti-cheat tanks server performance", fix: "Measure its resmon cost. It may be doing too many checks per tick or scanning too many entities. If it is heavy, the cure is worse than the disease. Reduce scan frequency, limit entity range, or find a lighter option." },
+ { symptom: "It is an opaque blob with full access", fix: "You are trusting an unknown resource completely. Prefer options you or your community can read and audit." },
+ { symptom: "Sold on hype in the seller's own channel", fix: "Ask about bypass history in neutral communities. How recently public bypasses get patched matters more than marketing." },
+ { symptom: "Relying on a client-side detection script alone", fix: "The cheater controls the client process and can silence or fake its report. Detection that matters runs server-side against requests the client cannot forge." },
+ { symptom: "Anti-cheat blocks legitimate players", fix: "It is too aggressive or poorly configured. Open its config and lower the sensitivity on the false-positive triggers, for example speed checks that fire on fast cars." },
+ { symptom: "Anti-cheat does not catch obvious cheaters", fix: "It is not set up for your framework, or it is missing basic protections. Even the best anti-cheat needs server-side validation. Never trust the client to report its own cheats." },
+ { symptom: "It catches most cheaters but one still got in", fix: "Anti-cheats are detection tools, not prevention. A good one catches most. None catch all. Layer your defenses: ACE permissions, plus server-side validation, plus the anti-cheat. (ACE, short for Access Control Entry, is FiveM's built-in permission system. It decides which players or resources are allowed to run which commands.) No single tool is enough." },
+ ]}
+/>
+
+<Refs
+ items={[
+ { label: "Cfx.re docs · Server security (never trust the client)", href: "https://docs.fivem.net/docs/developers/server-security/" },
+ { label: "Cfx.re docs · Scripting guides (overview)", href: "https://docs.fivem.net/docs/scripting-manual/" },
+ { label: "Cfx.re docs · OneSync and server authority", href: "https://docs.fivem.net/docs/scripting-reference/onesync/" }
+ ]}
+/>
+

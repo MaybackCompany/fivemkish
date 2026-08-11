@@ -1,0 +1,409 @@
+<LessonHero
+ crumbs="Module A1 · Server setup from zero"
+ title="Install, update, disable, and remove any script"
+ meta={[
+ { label: "You'll build", value: "A clean install of one real script and its dependencies, dropped into resources/[scripts], with its SQL imported and its load order set correctly in server.cfg - plus the safe, repeatable way to update, disable, or remove any script later." },
+ { label: "Time", value: "~30 minutes" },
+ { label: "You need", value: "A local FiveM server you can restart (the one you build in this track is fine), a database tool like HeidiSQL pointed at your MariaDB, a text editor, and your framework and oxmysql/ox_lib already running (Track B Frameworks, or the recipe from Step 03)." },
+ { label: "You'll learn", value: "Read the docs and fxmanifest for deps, framework, and config -> install dependencies FIRST -> drop the resource in and set its config to your framework -> import its .sql in HeidiSQL -> ensure it AFTER its deps -> restart and read the console -> disable or fully remove a script -> update one safely without losing your settings or your data. One repeatable checklist for ANY script." },
+ ]}
+>
+ Most beginners install a script by dragging the folder in, typing `ensure`, and hoping. When it works it feels like luck. When it breaks they have no idea why. This lesson replaces luck with a method. The mechanics are simple: a script is a folder, you drop it in `resources`, you add one line to `server.cfg`, you restart. The trouble is always the same short list: a wrong folder name, a missing dependency, or the wrong load order. You will install one script the right way, learn the **order of operations** that makes every other install predictable, and then learn how to disable, remove, and update a script without losing your settings or your data. Dependencies first, resource second, database third, load order fourth, console last.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I can find my server resources folder.",
+ "I can edit server.cfg and restart one resource.",
+ "I can read the txAdmin Live Console.",
+ "I can open my database in HeidiSQL and run a .sql file.",
+ "I have a script to install that contains an fxmanifest.lua.",
+ ]}
+/>
+
+<Callout variant="fivem" title="The whole install in one line">
+ A script is a folder. Put the folder in `resources`, add `ensure folder-name` to `server.cfg`, restart. `ensure` is the FXServer command that starts a resource (or restarts it if it is already running). Most "it doesn't work" cases are one of four things: a wrong folder name, a missing dependency, the wrong load order, or an escrowed asset whose key is not linked to your server. Escrow is Cfx.re's copy protection: part of a paid script is locked and only runs when the purchase is tied to your server's Cfx.re key.
+</Callout>
+
+<Callout variant="fivem" title="Read the order, then run it">
+ The single skill in this lesson is reading what a script needs before you start it. Then you install those needs in dependency order. We will install a fictional but realistic script called `qs_lockpick`. It depends on `oxmysql`, `ox_lib`, and a framework. Follow the order exactly. Once it boots clean, the How it works section explains why each step has to happen when it does, and what breaks if you swap two of them.
+</Callout>
+
+## The mental model: install bottom-up
+
+A script almost never stands alone. It calls into other resources. Those resources must already be running, and must have registered their **exports** (the functions a resource hands out for other resources to call), before your script asks for them. So you do not install top-down, the script you want first. You install **bottom-up**: the things at the base of the stack first, the script that sits on top of them last.
+
+Here is the order, drawn as a stack. Read it from the bottom.
+
+```text
+ ┌─────────────────────────────┐
+ install LAST │ qs_lockpick │ the script you actually want
+ │ needs: oxmysql, ox_lib, │
+ │ a framework │
+ ├─────────────────────────────┤
+ │ es_extended / qb-core │ framework (player data, jobs)
+ │ needs: oxmysql, ox_lib │
+ ├─────────────────────────────┤
+ │ ox_lib │ shared library (UI, callbacks)
+ ├─────────────────────────────┤
+ install FIRST │ oxmysql │ database layer -> MariaDB
+ └─────────────────────────────┘
+ loads top-down in server.cfg,
+ so write deps ABOVE the script
+```
+
+In `server.cfg` the load order is the top-to-bottom order of your `ensure` lines. An `ensure` line tells the server to start that resource. So the resource that everyone depends on, `oxmysql`, gets `ensure`d first. Your script gets `ensure`d last. If you flip that, your script boots before `oxmysql` exists and you get `attempt to call a nil value` the instant it starts. **That one rule prevents most install failures.**
+
+Note the names. `oxmysql`, `ox_lib`, `ox_target`, and `ox_inventory` are **Overextended** community resources, not Cfx.re built-ins. Your database engine is **MariaDB**. A **framework** is the big base resource that owns player data, money, and jobs. The three you will meet are ESX (`es_extended`), QBCore (`qb-core`), and Qbox (`qbx_core`, the modern ox-based fork). They have separate official repositories. Install the framework and exact dependencies named by the script's current documentation.
+
+## Build it
+
+<StepGroup>
+ <Step num={1} title="Read the docs, then the fxmanifest" outcome="You have a written list of what this script depends on and how it wants to be configured.">
+ The single most important habit when installing any script is this: **read its docs first.** The `README.md`, and any documentation page the seller links, are the source of truth. They tell you the dependencies, the framework it supports, the config values you must set, and whether it ships a `.sql`. Ninety percent of "it does not work" is a step the docs already covered. Skim them before you touch a folder.
+
+ Then open the script's `fxmanifest.lua`. It is the resource's manifest file: it tells the server what the resource is and what files to load. Older scripts call this file `__resource.lua`; it still works, treat it exactly like `fxmanifest.lua`. Between the docs and the manifest you are hunting for four things: its dependencies, whether it ships a `.sql` file, which framework it targets, and what its config expects you to set.
+
+ The README usually states it in plain English near the top. The `fxmanifest.lua` states it in machine-readable form with the `dependencies` key:
+
+ ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+author 'SomeDev'
+description 'Lockpick minigame'
+version '1.0.0'
+
+shared_script '@ox_lib/init.lua' -- the @ prefix means: load from another resource
+client_script 'client.lua'
+server_script {
+ '@oxmysql/lib/MySQL.lua', -- pulls oxmysql's query API into this script
+ 'server.lua'
+}
+
+-- These resources MUST be started BEFORE this one:
+dependencies {
+ 'oxmysql',
+ 'ox_lib'
+}
+ ```
+
+ The first line, `fx_version 'cerulean'`, just names the manifest format version this resource was written against. `cerulean` is the current one. You do not change it.
+
+ Write the dependency list down. From the manifest above plus the README, this script needs: `oxmysql`, `ox_lib`, and a framework (say `es_extended`). The `@oxmysql/...` and `@ox_lib/...` paths are a second, louder signal. A script that loads files **from** another resource cannot run unless that resource is already started.
+
+ <Callout variant="fivem" title="What the @ prefix tells you">
+ Any `'@resource/path.lua'` entry in a manifest is a hard dependency. The script is borrowing code from that resource at load time. If you see `@oxmysql` or `@ox_lib`, those two are non-negotiable installs, even if the README forgot to mention them.
+ </Callout>
+
+ The `dependencies` key is not just documentation. Cfx.re's own docs describe it as "requires the specified resource to load before the current resource." If a listed dependency is missing or fails to start, the console names it with a red line (exact wording varies by build) instead of leaving you with a silent nil. Keeping your `ensure` lines in dependency order regardless is still the tidy habit that keeps `server.cfg` readable and predictable.
+ </Step>
+
+ <Step num={2} title="Install the dependencies FIRST" outcome="oxmysql, ox_lib, and your framework are sitting in resources, before the script.">
+ Download each dependency from its official source. The ox resources come from `github.com/overextended` (oxmysql, ox_lib, ox_target, ox_inventory); your framework comes from its own GitHub or docs (see the Refs at the bottom).
+
+ <TechLinks ids={["oxmysql", "ox_lib", "esx", "qbox"]} />
+
+ Place each one in your `resources` folder. A folder whose name is wrapped in `[brackets]` is treated by FiveM as a category container by its name, not a resource; grouping dependencies under one keeps the tree tidy.
+
+ Put the shared base in `[framework]` and standalone libraries in `[standalone]`:
+
+ ```text
+resources/
+ [framework]/
+ oxmysql/ # database layer (Overextended)
+ ox_lib/ # shared library (Overextended)
+ es_extended/ # framework, OR qbx_core / qb-core
+ [standalone]/
+ # other shared deps go here as you add them
+ [scripts]/
+ # qs_lockpick will go here in the next step
+ ```
+
+ Do not rename these folders. FiveM identifies a resource by its folder name. Your script's `dependencies` list and `@oxmysql/...` paths reference those exact names. Rename `oxmysql` to `oxmysql-v2` and every `@oxmysql` reference breaks.
+
+ Before you move on, confirm the dependencies are physically in place, each as a folder with its own `fxmanifest.lua` at the top level.
+
+ <ExpectedOutput>
+ resources/ now contains oxmysql, ox_lib, and your framework folder,
+each with an fxmanifest.lua directly at its root (not nested one folder deep).
+ </ExpectedOutput>
+ </Step>
+
+ <Step num={3} title="Drop the resource in, name it cleanly, and set its config to your framework" outcome="The script folder exists once with a clean name, and its config matches the framework you run.">
+ Unzip the script and place its folder inside `[scripts]`. The folder must contain the `fxmanifest.lua` directly, not nested one level too deep.
+
+ ```text
+resources/[scripts]/
+ qs_lockpick/
+ fxmanifest.lua # this must be here, NOT in a subfolder
+ client.lua
+ server.lua
+ lockpick.sql # the schema this script needs in the database
+ README.md
+ ```
+
+ A common unzip mistake produces `qs_lockpick/qs_lockpick/fxmanifest.lua`, a folder inside a folder. FiveM will not find the manifest and the resource silently does nothing. If you ever see a resource that refuses to appear, check that the `fxmanifest.lua` is at the top level of its folder.
+
+ Keep the official folder name from the README or the release archive. A GitHub source ZIP often adds `-main` to the name; strip it. Rename a folder only when the official install instructions tell you to. Manifests, dependencies, escrow checks, and other resources all reference the exact name, so a changed name breaks them.
+
+ If your server runs on a VPS instead of your own PC, upload the folder with WinSCP or your panel's file manager. A VPS is a rented remote server you connect to over the internet, the alternative to running the server on your own PC.
+
+ <TechLink id="winscp" />
+
+ Now open the script's `config.lua` (or the `config/` folder the docs point you to) and **set it to the framework you run.** Most scripts default to one framework and offer the others; a script left on the wrong framework throws errors even when every dependency is correct. The setting usually looks like one of these:
+
+ ```lua
+ Config.Framework = 'qb'   -- 'qb' | 'esx' | 'qbox' | 'standalone', match YOUR server
+ ```
+
+ The script's docs tell you the exact key and the value for your framework. This is the step beginners skip, then spend an hour debugging a script that was only ever pointed at the wrong framework.
+
+ <Callout variant="warn" title="Installing a bought (escrow-locked) script">
+ A script you bought on Tebex is usually **escrow-locked** (Keymaster). Two things differ from a free script: (1) your server's `sv_licenseKey` must be set in `server.cfg`, or the script prints "you lack the required entitlement" and refuses to start; (2) most files are encrypted, so you can only edit what the seller left open, which is the `config.lua` (and anything listed under `escrow_ignore`). Everything you configure lives in that open config, which is exactly why reading the docs matters.
+ </Callout>
+ </Step>
+
+ <Step num={4} title="Import its .sql into MariaDB" outcome="The tables the script queries now exist in your database.">
+ This script ships `lockpick.sql`, which means it expects tables in your database. If you skip this, the script will boot fine and then crash the first time it runs a query, with a `no such table` error. Import the schema now, before the first run.
+
+ Open HeidiSQL and connect to your MariaDB. In the left tree, **click your FiveM database once so it is selected** (highlighted). Everything you run next lands in that database, so selecting the right one first is the whole game.
+
+ Now the fast, reliable way owners actually do it: open the script's `.sql` file in a text editor, select all, and **copy** it. Back in HeidiSQL, click the **Query** tab to get an empty SQL editor, **paste** the SQL in, and press the **blue run button** (the play arrow in the toolbar, or the F9 key) to execute it. That runs every statement in the file against the database you selected.
+
+ <Mockup app="HeidiSQL">
+ ```text
+ ▾ 127.0.0.1 (root@localhost)      | [ Query* ]  <- the query tab
+ ▾ fivem   <- selected, highlighted |  ┌──────────────────────────┐
+ players                            |  | CREATE TABLE lockpick_... |  <- pasted SQL
+ owned_vehicles                     |  | ...                       |
+                                    |  └──────────────────────────┘
+                                    |  [ >  Run (F9) ]  <- the BLUE play button
+ ```
+ </Mockup>
+
+ For a very large `.sql` you can instead use **File -> Run SQL file**, pick the file, and set the encoding to **UTF-8**. The copy-paste-and-run method above is faster for the small schema files most scripts ship.
+
+ After it runs, confirm the table is really there. Open a Query tab, press **F5** to refresh the table list in the sidebar, and run:
+
+ ```sql
+USE fivem;
+SHOW TABLES LIKE 'lockpick%';
+ ```
+
+ <MockTable
+ head={["Tables_in_fivem (lockpick%)"]}
+ rows={[["lockpick_attempts"]]}
+ caption="HeidiSQL result grid: the table the script needs now exists."
+ />
+
+ Seeing the table name in the grid is your proof the import worked. No row here means the import ran against the wrong database, or the file never ran.
+ </Step>
+
+ <Step num={5} title="Ensure it AFTER its dependencies in server.cfg" outcome="The load order in server.cfg matches the dependency stack.">
+ Now wire the load order. Open `server.cfg` and add the `ensure` lines so every dependency starts **above** the script that needs it. Top to bottom is load order.
+
+ ```cfg
+# --- Database + libraries (the base of the stack) ---
+ensure oxmysql # must start before anything that queries the DB
+ensure ox_lib # shared library used by the framework and scripts
+
+# --- Framework (depends on oxmysql + ox_lib, so it comes after them) ---
+ensure es_extended
+
+# --- Your script (depends on all of the above, so it comes LAST) ---
+ensure qs_lockpick
+ ```
+
+ Your database connection string must also be set, or `oxmysql` cannot connect. It lives on a `set` line: a `set` line in `server.cfg` defines a **convar**, a named config value the server reads at startup. If you deployed with a txAdmin recipe, this convar is already written into `server.cfg` for you, so find it with Ctrl+F rather than adding a second one. Only add it yourself on a hand-built server. Confirm the convar exists, pointing at the MariaDB database you imported into:
+
+ ```cfg
+set mysql_connection_string "mysql://root:yourpassword@localhost:3306/fivem"
+ ```
+
+ Treat this line as a live credential. Replace `root`/`yourpassword` with your real MariaDB user and password. On a public server, create a dedicated database user instead of using `root`. Never paste your `server.cfg` into Discord, a forum, or a screenshot. Anyone who reads this line can connect to your database.
+
+ Prefer `ensure` over `start`. `ensure` starts the resource if it is stopped and restarts it if it is already running, so it is the safe directive. `start` only starts a resource that is currently stopped, so running it again on an already-started resource does nothing useful and will not pick up your changes. Reach for `ensure` every time.
+ </Step>
+
+ <Step num={6} title="Restart and read the console" outcome="The script boots clean, and you can prove it in the console.">
+ You added a brand-new resource folder while the server may be live, so FiveM has not scanned it yet. Go to the txAdmin **Live Console**, the in-browser command box at the bottom of the txAdmin page that runs server commands. Type `refresh` first so the new manifest is detected, then start the script. Type each line and press Enter:
+
+ ```text
+ refresh
+ ensure qs_lockpick
+ ```
+
+ Now read the txAdmin Live Console. A clean install prints the script's own start banner and no red error lines:
+
+ <ExpectedOutput>
+ Started resource qs_lockpick
+ </ExpectedOutput>
+
+ Reading the console is not optional. It is the script telling you, in its own words, whether it found its database, loaded its config, and started. If those lines appear and no red traceback follows, the install is done.
+ </Step>
+
+ <Step num={7} title="Disable or fully remove a script" outcome="You can take a script offline temporarily, or delete it completely, without breaking anything else.">
+ Installing is not a one-way door. Two different needs come up later, and they are not the same action.
+
+ **Disable it (keep the files, stop it running).** For the current session, run `stop qs_lockpick` in the Live Console; the resource halts but its folder and `ensure` line stay put, so `ensure qs_lockpick` (or a server restart) brings it right back. For it to stay off across restarts, comment out or delete its `ensure` line in `server.cfg` (`# ensure qs_lockpick`), save, and restart. Its folder and database tables are untouched, so re-enabling later is just uncommenting the line.
+
+ **Remove it completely.** Stop it first (`stop qs_lockpick`), delete its `ensure` line from `server.cfg`, then delete the resource's folder from `resources/`. If nothing else uses its database tables, drop them too in HeidiSQL; check the script's docs first, since some scripts share tables with their framework or with other scripts, and dropping a shared table breaks everything that reads it. When in doubt, disable instead of dropping tables.
+
+ <ExpectedOutput>
+ stop qs_lockpick prints a "Stopped resource qs_lockpick" line and it no longer appears in the Resources tab as running.
+ </ExpectedOutput>
+ </Step>
+</StepGroup>
+
+## Organize with categories
+
+Once you run more than a handful of scripts, group them with bracketed category folders. Then you can load a whole group at once:
+
+```text
+resources/
+ [framework]
+ [jobs]
+ [vehicles]
+ [custom]
+```
+
+One line loads everything inside a category:
+
+```text
+ensure [vehicles]
+```
+
+The brackets are a FiveM convention. A folder named `[something]` is a category, and `ensure [something]` starts every resource inside it. **Keep each category after its dependencies in `server.cfg`.**
+
+## Update an installed script safely
+
+Installing is one half. Updating a script you already run is where owners lose their settings or, worse, their data. A blind drop-in overwrites your edited `config.lua` and can leave your database a version behind the code. Do it in this order and an update is boring:
+
+1. **Back up two things, not one.** Copy the whole resource folder somewhere safe, and export its database tables. In HeidiSQL, right-click the tables the script owns and choose **Export** (dump to an `.sql` file). The folder backup protects your settings; the table export protects your player data if a migration goes wrong.
+2. **Drop in the new version.** Delete the old folder (you have a backup) and unzip the new release in its place. Keep the exact same folder name so your `server.cfg` `ensure` line and every other resource that references it still match.
+3. **Diff the new config against your old one.** Open the new `config.lua` next to your backup and compare them side by side. New versions add, rename, and remove keys. Re-apply your prices, keybinds, coordinates, and framework setting into the new file by hand. Do not paste your whole old `config.lua` over the new one, or you will drop the new keys the updated code expects.
+4. **Run any new migration `.sql` the update ships.** An update often adds or changes database columns. Look in the release notes or an `update/` or `sql/` subfolder for a new `.sql` file, and import only the new one into your database with HeidiSQL. Skipping a migration is the classic cause of a script that starts clean but errors the moment it reads a column that is not there yet.
+5. **Restart and watch the console.** `restart the-script-name` (or a full server restart if the update touched dependencies), then read the console for a clean start with no red lines, and confirm the feature still works in game.
+
+<Callout variant="fivem" title="Escrow-locked scripts keep working after an update">
+ A paid script protected by Cfx.re escrow (Keymaster or Tebex) does not need re-linking just because you updated it. The escrow check is tied to your server's Cfx.re key, not to the file version. As long as the server key stays the same, the new version keeps working. If an escrowed script errors on the escrow check after an update, the cause is the key, not the update: confirm the purchase is still linked to your current server key in the Cfx.re Portal.
+</Callout>
+
+## How it works
+
+You installed it in a specific order and it booted clean. Now take the order apart. The *why* behind each step is what lets you install any script, not just this one.
+
+### Why dependencies go in first
+
+A resource registers its exports and events only once it has started. `oxmysql` registers its query API when it boots. `ox_lib` registers `lib.*` when it boots. Your framework registers the player object when it boots. Your script calls all of those the moment it starts. If the thing it calls has not started yet, the call resolves to `nil`, and Lua throws `attempt to call a nil value`.
+
+So the rule is not a style preference. It is cause and effect. The dependency must be **running** before the dependent asks it for anything. Installing bottom-up, and ordering `server.cfg` top-down with deps above the script, is how you guarantee that.
+
+### Why the .sql import is its own step
+
+A script's code and a script's database are two separate things you must both provide. The folder you dropped in is the code. The `.sql` file is the shape of the data the code expects: tables, columns, keys. FiveM starts the code whether or not the tables exist, because it has no idea what your script will query. The mismatch only surfaces at runtime, the first time the code runs a `SELECT` or `INSERT` against a table that was never created.
+
+That is why `no such table` is a database error, not a code error. The connection worked. The script ran. The table was never imported. Importing the `.sql` before the first run closes that gap. If a script ships no `.sql` file, do not assume it stores nothing. It may reuse framework tables, create its schema in code, use key-value storage, or call an external service. Read its official installation notes to learn what persistence it uses.
+
+### Why load order is the order of the lines
+
+There is no separate "priority" setting in `server.cfg`. The order resources start in is the order their `ensure` lines appear, read top to bottom. Bracketed `[category]` folders like `[framework]` and `[scripts]` only *group* resources for tidiness. They do not control fine-grained order. So two scripts where one depends on the other must still be ordered by hand in `server.cfg`, dependency first.
+
+<Checkpoint question="Your script errors with 'attempt to call a nil value' on the oxmysql export the instant it starts, even though oxmysql is installed and working. What is almost certainly wrong?">
+ The load order in `server.cfg` is backwards: your script is `ensure`d **above** `ensure oxmysql`, so it starts before oxmysql has registered its exports. At that moment `exports.oxmysql` is still `nil`, the call fails, and you get `attempt to call a nil value`. The fix is not in the code. Move the `ensure oxmysql` line above the `ensure qs_lockpick` line, restart, and the export exists by the time your script asks for it. This is why the install order and the `server.cfg` order have to match the dependency stack.
+</Checkpoint>
+
+### The repeatable checklist
+
+Strip away the specific names and you have a checklist that works for every script you will ever install:
+
+1. **Read the docs.** Read the README and any docs page first, then the `fxmanifest.lua`. List the `dependencies`, note every `@resource/...` path, find any `.sql` file, identify the target framework, and note the config it expects.
+2. **Dependencies first.** Install `oxmysql`, `ox_lib`, the framework, and anything else on the list, into `resources`, with their real folder names.
+3. **Drop the resource and set its config.** Put the script in `resources/[scripts]` with `fxmanifest.lua` at the top level, then set its `config.lua` to your framework. (Bought scripts: set `sv_licenseKey` too.)
+4. **Import the SQL.** If it ships a `.sql`, run it into your MariaDB database with HeidiSQL, then confirm the tables exist.
+5. **Order it.** Add `ensure` lines in `server.cfg` with every dependency above the script.
+6. **Restart and read.** Run `refresh` then `ensure <script>`, and read the console for its start banner and for red.
+7. **Disable or remove when you need to.** `stop` for a temporary halt, delete the `ensure` line and the folder for good, and drop shared tables only when you are sure nothing else reads them.
+
+Seven steps, same order, every time. When step six shows red instead of a clean banner, that is your cue to switch from installing to diagnosing.
+
+## Common mistakes
+
+<FailureList
+ items={[
+ { symptom: "attempt to call a nil value (the script's first oxmysql or framework call)", fix: "Load order is wrong. The script is ensured before its dependency in server.cfg. Move ensure oxmysql / ensure ox_lib / the framework ABOVE the script's ensure line, then restart." },
+ { symptom: "a 'no such table' error naming the table the script queries (wording varies)", fix: "The connection works but the .sql was never imported, or it ran against the wrong database. In HeidiSQL select your fivem database first, run the script's .sql file, then SHOW TABLES to confirm." },
+ { symptom: "Could not find resource qs_lockpick / it does not show in the resource list", fix: "Either the folder is nested (qs_lockpick/qs_lockpick/fxmanifest.lua) so the manifest is one level too deep, or you added it live and never ran refresh. Flatten the folder so fxmanifest.lua is at the top, then run refresh and ensure again." },
+ { symptom: "Unable to establish a connection to the database", fix: "This is oxmysql, not your script. The mysql_connection_string is missing or wrong, or MariaDB is not running. Fix the convar (mysql://user:pass@localhost:3306/db), start the MariaDB service (services.msc, or Get-Service MariaDB*), and for a port 3306 conflict stop the conflicting service, then retry." },
+ { symptom: "A red line naming the resource and a dependency it could not find (exact wording varies by build)", fix: "A named dependency is missing or failed. Confirm ox_lib (and every name in the dependencies block) is actually in resources with that exact folder name and is ensured earlier in server.cfg." },
+ { symptom: "Could not load resource because it was already declared", fix: "The same folder name exists twice in the resources tree (a stray copy in another category folder). FiveM keys resources by folder name, not path. Delete the duplicate." },
+ { symptom: "The folder has __resource.lua instead of fxmanifest.lua", fix: "That is the old manifest filename from early FiveM. It still works. Treat __resource.lua exactly like fxmanifest.lua." },
+ { symptom: "The script needs a framework you do not have", fix: "Read the README. Some scripts ship a standalone config option. If not, install the framework it names (es_extended, qb-core, or qbx_core) before the script." },
+ { symptom: "SQL file import fails with a syntax error", fix: "The .sql may use a table name that already exists or old syntax. Open it in a text editor, check the table names do not clash with existing tables, and run each statement separately to find the bad one." },
+ { symptom: "Escrow / license key error on a paid script", fix: "Escrow is Cfx.re's copy protection: part of a paid script is locked and only runs when tied to your server's Cfx.re key. Link the purchase to your server key at portal.cfx.re (Keymaster assets), then restart." },
+ { symptom: "Works for you but not for other players", fix: "Either the load order is wrong, or client files are not downloading. Confirm files {} in fxmanifest lists everything, then ask the player to reconnect." },
+ { symptom: "Two scripts fight or one stops working", fix: "A conflict: two resources doing the same job (two inventories, two target systems). Run one, not both." },
+ { symptom: "Server crash or console warning on start", fix: "A syntax error in a file you edited, often the config. Check commas, quotes, and parentheses. Revert your edit and re-apply it carefully." },
+ ]}
+/>
+
+For the full list of red console lines with the exact wording and the precise fix for each, see the [FiveM error catalog](/lessons/fivem-error-catalog).
+
+<Callout variant="fivem" title="When it still will not boot">
+ If the console shows a red traceback you cannot place, that is the moment to stop installing and start reading errors line by line. The Debugging like a developer lesson is the error catalog for exactly this. It takes the common red lines, names the root cause, and walks the fix. Install with this checklist; debug with that one.
+</Callout>
+
+<Cheatsheet
+ title="Install cheat sheet"
+ rows={[
+ { cmd: "refresh", desc: "Re-scan the resources folder so the server sees newly added resources." },
+ { cmd: "ensure scriptname", desc: "Start (or restart) a single resource." },
+ { cmd: "stop scriptname", desc: "Halt a resource for this session without deleting it." },
+ { cmd: "ensure [category]", desc: "Start every resource inside a bracketed category folder." },
+ { cmd: "server.cfg", desc: "Where ensure lines live; load order is top to bottom." },
+ { cmd: "fxmanifest.lua", desc: "Marks a folder as a resource and lists its dependencies." },
+ ]}
+/>
+
+## What you can do now
+
+<Recap
+ items={[
+ "Read a script's README and fxmanifest to list its dependencies, spot @resource paths, and find any .sql file.",
+ "Install dependencies bottom-up: oxmysql, then ox_lib, then the framework, before the script itself.",
+ "Drop a resource into resources/[scripts] with its fxmanifest.lua at the top level of the folder, and a clean folder name with no -main suffix.",
+ "Import a script's .sql into MariaDB with HeidiSQL and confirm the tables exist before the first run.",
+ "Order ensure lines in server.cfg so every dependency starts above the script, then refresh, ensure, and read the console for the start banner.",
+ "Group resources with bracketed [category] folders and load a whole group with ensure [category].",
+ "Disable a script with stop or a commented-out ensure line, or remove it fully by deleting its folder and ensure line.",
+ "Update a script safely: back up the folder and the database, drop in the new version, diff the config by hand, run any migration .sql, then restart and read the console.",
+ ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+ Take a real free script you have never installed (pick one from the Cfx.re releases forum that lists `ox_lib` as a dependency) and install it cold using only the checklist above. Write nothing down except what you read out of its own README and fxmanifest. Before you touch `server.cfg`, answer these three on paper:
+
+ - What does its `dependencies` block list, and does the manifest load any `@resource/...` files that the README did not mention?
+ - Does it ship a `.sql` file? If yes, which tables will it create, and which database must you import them into?
+ - Given its dependencies, what is the exact top-to-bottom order of `ensure` lines you will add?
+
+ Then install it, restart, and read the console. If you get a clean start banner on the first try, you have internalized the order. If you get red, do not change code. Re-check your three answers against the failure, because the mistake will almost always be a missing dependency, a skipped import, or a backwards load order, in that frequency. Finally, practice the other half: `stop` the script, then fully remove it (delete the ensure line and the folder) and confirm the Resources tab no longer lists it.
+</Exercise>
+
+<Refs
+ items={[
+ { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+ { label: "FiveM server commands (ensure, refresh, start, stop)", href: "https://docs.fivem.net/docs/server-manual/server-commands/" },
+ { label: "FiveM setting up a server (folders and server.cfg)", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-server-vanilla/" },
+ { label: "Cfx.re docs · Manually adding resources", href: "https://docs.fivem.net/docs/server-manual/setting-up-a-server/" },
+ { label: "oxmysql (Overextended, GitHub)", href: "https://github.com/overextended/oxmysql" },
+ { label: "oxmysql documentation", href: "https://overextended.dev/oxmysql" },
+ { label: "ox_lib (Overextended)", href: "https://github.com/overextended/ox_lib" },
+ { label: "HeidiSQL", href: "https://www.heidisql.com/" },
+ { label: "Lesson · FiveM error catalog", href: "/lessons/fivem-error-catalog" },
+ ]}
+/>
+

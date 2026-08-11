@@ -1,0 +1,611 @@
+<div class="shell shell--no-sidebar">
+    <main class="qu-page">
+      <section class="lesson-hero">
+        <div class="crumbs">
+          <a href="/">Quasar Academy</a> ›
+          <a href="/school/resources">Resources</a> ›
+          <span>Framework matrix</span>
+        </div>
+        <h1>Framework matrix: QBCore vs ESX vs ox_lib</h1>
+        <p class="lede">Same task, three frameworks. Pick the one your server uses, then read the others to understand tutorials, snippets, and Discord answers written for a different stack. Examples are deliberately short. Real code adds checks, error handling, and validation.</p>
+
+        <div class="hero-outcome">
+          <div><dt>Why a matrix</dt><dd>Most FiveM tutorials assume one framework. When yours is different, the names change but the shape is the same.</dd></div>
+          <div><dt>How to read a row</dt><dd>Title is the task. Three cells show how each framework expresses it. n/a means that framework does not provide it directly.</dd></div>
+          <div><dt>ox_lib note</dt><dd>ox_lib is framework-neutral. It works alongside QBCore or ESX. Some rows show ox_lib helpers; others show ox_inventory or ox_target where they replace the base framework feature.</dd></div>
+          <div><dt>Always check docs</dt><dd>API names change across forks (qb-core vs qbox, ESX Legacy vs ESX 1.2). Use this matrix as a map, then confirm with the official docs for your version.</dd></div>
+        </div>
+      </section>
+
+      <section class="callout callout--tip">
+        <header>Use the filter</header>
+        <p>Pick a framework chip to dim the others. Pick a category chip to focus one topic. Search matches title, note, and code text.</p>
+      </section>
+
+      <div class="fw-toolbar" role="region" aria-label="Filter framework matrix">
+        <label class="fw-search" for="fw-q">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="fw-q" type="search" placeholder="Search task or snippet (e.g. money, notify, target)" autocomplete="off">
+        </label>
+        <div class="fw-filter-row">
+          <span class="fw-filter-label" id="fw-fw-label">Framework</span>
+          <div class="fw-chips" role="group" aria-labelledby="fw-fw-label">
+            <button type="button" class="fw-chip" data-fw="all" aria-pressed="true">All</button>
+            <button type="button" class="fw-chip" data-fw="qbcore" aria-pressed="false">QBCore</button>
+            <button type="button" class="fw-chip" data-fw="esx" aria-pressed="false">ESX</button>
+            <button type="button" class="fw-chip" data-fw="ox" aria-pressed="false">ox_lib</button>
+          </div>
+        </div>
+        <div class="fw-filter-row">
+          <span class="fw-filter-label" id="fw-cat-label">Category</span>
+          <div class="fw-chips" role="group" aria-labelledby="fw-cat-label">
+            <button type="button" class="fw-chip" data-cat="all" aria-pressed="true">All</button>
+            <button type="button" class="fw-chip" data-cat="player" aria-pressed="false">Player</button>
+            <button type="button" class="fw-chip" data-cat="money" aria-pressed="false">Money</button>
+            <button type="button" class="fw-chip" data-cat="jobs" aria-pressed="false">Jobs</button>
+            <button type="button" class="fw-chip" data-cat="notify" aria-pressed="false">Notify</button>
+            <button type="button" class="fw-chip" data-cat="ui" aria-pressed="false">UI</button>
+            <button type="button" class="fw-chip" data-cat="inventory" aria-pressed="false">Inventory</button>
+            <button type="button" class="fw-chip" data-cat="target" aria-pressed="false">Target</button>
+            <button type="button" class="fw-chip" data-cat="callback" aria-pressed="false">Callbacks</button>
+            <button type="button" class="fw-chip" data-cat="identifier" aria-pressed="false">Identity</button>
+          </div>
+        </div>
+      </div>
+
+      <ul class="fw-list" id="fw-list">
+
+        <li class="fw-card" data-cat="player">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Get the player object on the server</h2>
+            <span class="fw-card__cat">Player</span>
+          </div>
+          <p class="fw-card__note">Use the FiveM source (player id) to load the framework's player record. Always check it is not nil before reading fields.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>local QBCore = exports['qb-core']:GetCoreObject()
+local Player = QBCore.Functions.GetPlayer(source)
+if not Player then return end
+local cid = Player.PlayerData.citizenid</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>ESX = exports['es_extended']:getSharedObject()
+local xPlayer = ESX.GetPlayerFromId(source)
+if not xPlayer then return end
+local id = xPlayer.identifier</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>-- ox_core (optional). With QBCore/ESX,
+-- use the framework's player object.
+local player = exports.ox_core:GetPlayer(source)</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="player">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Get the player object on the client</h2>
+            <span class="fw-card__cat">Player</span>
+          </div>
+          <p class="fw-card__note">Client-side player data mirrors a subset of server data. Treat it as read-only.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>local QBCore = exports['qb-core']:GetCoreObject()
+local PlayerData = QBCore.Functions.GetPlayerData()
+local cid = PlayerData.citizenid</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>ESX = exports['es_extended']:getSharedObject()
+local xPlayer = ESX.GetPlayerData()
+local job = xPlayer.job and xPlayer.job.name</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox" data-na="true">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>n/a. Use the underlying framework
+or ox_core's client API.</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="identifier">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Stable player identifier</h2>
+            <span class="fw-card__cat">Identity</span>
+          </div>
+          <p class="fw-card__note">The id you save in the database. Different frameworks use different shapes, so saved data does not auto-migrate between them.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>-- citizenid: 8-char string, e.g. "ABCD1234"
+local cid = Player.PlayerData.citizenid</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>-- identifier: license, steam, or fivem hex
+local id = xPlayer.identifier</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>-- ox_core uses charId (number).
+-- For raw FiveM, GetPlayerIdentifierByType
+local lic = GetPlayerIdentifierByType(source, 'license')</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="money">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Add money to a player</h2>
+            <span class="fw-card__cat">Money</span>
+          </div>
+          <p class="fw-card__note">Always run money changes on the server. Never trust the client to ask for money.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>Player.Functions.AddMoney('cash', 250, 'reward-quest-1')</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>xPlayer.addMoney(250)
+-- accounts: xPlayer.addAccountMoney('bank', 250)</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox" data-na="true">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>n/a. Money is a framework concern.
+Use QBCore/ESX/ox_core money API.</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="money">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Remove money from a player</h2>
+            <span class="fw-card__cat">Money</span>
+          </div>
+          <p class="fw-card__note">Check the balance first. The framework will not stop you spending below zero in older forks.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>if Player.PlayerData.money.cash >= 100 then
+  Player.Functions.RemoveMoney('cash', 100, 'shop-buy')
+end</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>if xPlayer.getMoney() >= 100 then
+  xPlayer.removeMoney(100)
+end</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox" data-na="true">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>n/a. Use the framework money API.</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="jobs">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Read a player's job</h2>
+            <span class="fw-card__cat">Jobs</span>
+          </div>
+          <p class="fw-card__note">Both frameworks expose name and grade. Names differ slightly, so always read with a guard.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>local job = Player.PlayerData.job
+local name = job and job.name        -- "police"
+local grade = job and job.grade.level -- 0..N</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>local job = xPlayer.job
+local name = job and job.name         -- "police"
+local grade = job and job.grade        -- number</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox" data-na="true">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>n/a. Read from QBCore/ESX/ox_core.</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="jobs">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Set a player's job</h2>
+            <span class="fw-card__cat">Jobs</span>
+          </div>
+          <p class="fw-card__note">Server-side. Make sure the job exists in shared/jobs.lua before calling this.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>Player.Functions.SetJob('police', 0)</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>xPlayer.setJob('police', 0)</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox" data-na="true">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>n/a. ox_core has its own group/job system.</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="notify">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Show a quick notification</h2>
+            <span class="fw-card__cat">Notify</span>
+          </div>
+          <p class="fw-card__note">Each framework ships a default notify. ox_lib's is the most flexible. Pick one and use it everywhere for visual consistency.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore (client)</span>
+              <pre>QBCore.Functions.Notify('Saved.', 'success')
+-- types: 'success' | 'error' | 'primary'</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX (client)</span>
+              <pre>ESX.ShowNotification('Saved.')
+-- styled by ~g~ ~r~ etc. in legacy</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib (client)</span>
+              <pre>lib.notify({
+  title = 'Saved',
+  description = 'Your changes are live.',
+  type = 'success',
+})</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="notify">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Notify from the server to a client</h2>
+            <span class="fw-card__cat">Notify</span>
+          </div>
+          <p class="fw-card__note">From the server, send a TriggerClientEvent to one source. Do not loop the whole player list unless you mean to broadcast.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>TriggerClientEvent('QBCore:Notify', source,
+  'Saved.', 'success')</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>TriggerClientEvent('esx:showNotification', source,
+  'Saved.')</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>TriggerClientEvent('ox_lib:notify', source, {
+  title = 'Saved', type = 'success'
+})</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="ui">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Open a simple input dialog</h2>
+            <span class="fw-card__cat">UI</span>
+          </div>
+          <p class="fw-card__note">For text/number entry. ox_lib's input is the cleanest cross-framework choice.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore (qb-input)</span>
+              <pre>local res = exports['qb-input']:ShowInput({
+  header = 'Name plate',
+  submitText = 'Save',
+  inputs = {{ text='Plate', name='plate', type='text' }},
+})</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX (esx_textui or addon)</span>
+              <pre>-- ESX has no native input modal.
+-- Use ox_lib.inputDialog or a UI addon.</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>local input = lib.inputDialog('Name plate', {
+  { type = 'input', label = 'Plate', required = true },
+})
+if not input then return end
+local plate = input[1]</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="ui">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Show a context menu</h2>
+            <span class="fw-card__cat">UI</span>
+          </div>
+          <p class="fw-card__note">For action lists like a phone menu, garage menu, or admin tool.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore (qb-menu)</span>
+              <pre>exports['qb-menu']:openMenu({
+  { header = 'Garage' },
+  { header = 'Cars', txt = 'Pick one', params = {
+      event = 'garage:list'
+  }},
+})</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX (esx_menu_default)</span>
+              <pre>ESX.UI.Menu.Open('default', GetCurrentResourceName(),
+  'garage', { title = 'Garage', elements = {
+    { label = 'Cars', value = 'cars' }
+  }}, function(data, menu)
+    -- handle data.current.value
+  end)</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>lib.registerContext({
+  id = 'garage_menu',
+  title = 'Garage',
+  options = {
+    { title = 'Cars', event = 'garage:list' }
+  }
+})
+lib.showContext('garage_menu')</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="inventory">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Add an item to a player</h2>
+            <span class="fw-card__cat">Inventory</span>
+          </div>
+          <p class="fw-card__note">Server-side. The item must exist in the inventory's items table. ox_inventory is recommended for new servers.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore (qb-inventory)</span>
+              <pre>Player.Functions.AddItem('bread', 1)
+TriggerClientEvent('inventory:client:ItemBox',
+  source, QBCore.Shared.Items['bread'], 'add')</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX (legacy)</span>
+              <pre>xPlayer.addInventoryItem('bread', 1)</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_inventory</span>
+              <pre>exports.ox_inventory:AddItem(source, 'bread', 1)</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="inventory">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Check if a player has an item</h2>
+            <span class="fw-card__cat">Inventory</span>
+          </div>
+          <p class="fw-card__note">Always check on the server. Clients can lie about their inventory.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>local item = Player.Functions.GetItemByName('bread')
+if item and item.amount > 0 then
+  -- has bread
+end</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>local item = xPlayer.getInventoryItem('bread')
+if item and item.count > 0 then
+  -- has bread
+end</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_inventory</span>
+              <pre>local count = exports.ox_inventory:GetItemCount(
+  source, 'bread')
+if count > 0 then
+  -- has bread
+end</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="inventory">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Use-item callback (server)</h2>
+            <span class="fw-card__cat">Inventory</span>
+          </div>
+          <p class="fw-card__note">Run code when a player uses an item from their inventory. Each system registers callbacks differently.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>QBCore.Functions.CreateUseableItem('bread',
+function(source, item)
+  -- consume + apply effect
+end)</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>ESX.RegisterUsableItem('bread', function(source)
+  local xPlayer = ESX.GetPlayerFromId(source)
+  xPlayer.removeInventoryItem('bread', 1)
+  -- apply effect
+end)</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_inventory</span>
+              <pre>-- Define in items.lua with:
+-- ['bread'] = { server = { export = 'myres.useBread' } }
+-- then:
+exports('useBread', function(event, item, inventory, slot, data)
+  if event == 'usingItem' then
+    -- effect
+  end
+end)</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="target">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Add an interaction zone on an entity</h2>
+            <span class="fw-card__cat">Target</span>
+          </div>
+          <p class="fw-card__note">Each target system has slightly different option shapes. ox_target is the cross-framework standard.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">qb-target</span>
+              <pre>exports['qb-target']:AddTargetEntity(entity, {
+  options = {{
+    type = 'client',
+    event = 'shop:open',
+    icon  = 'fas fa-store',
+    label = 'Open shop',
+  }},
+  distance = 2.0,
+})</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx" data-na="true">
+              <span class="fw-cell__label">ESX</span>
+              <pre>n/a. ESX does not ship a target system.
+Most servers run ox_target or qb-target.</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_target</span>
+              <pre>exports.ox_target:addLocalEntity(entity, {{
+  name   = 'shop_open',
+  event  = 'shop:open',
+  icon   = 'fa-solid fa-store',
+  label  = 'Open shop',
+  distance = 2.0,
+}})</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="callback">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Server callback (client asks server, gets answer)</h2>
+            <span class="fw-card__cat">Callbacks</span>
+          </div>
+          <p class="fw-card__note">For things like "do I have permission" or "give me my saved data". Always validate the request on the server.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>-- server
+QBCore.Functions.CreateCallback('shop:can-buy',
+function(source, cb, item)
+  cb(Player.PlayerData.money.cash >= Items[item].price)
+end)
+-- client
+QBCore.Functions.TriggerCallback('shop:can-buy',
+function(ok) if ok then ... end, 'bread')</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>-- server
+ESX.RegisterServerCallback('shop:can-buy',
+function(source, cb, item)
+  local xPlayer = ESX.GetPlayerFromId(source)
+  cb(xPlayer.getMoney() >= Items[item].price)
+end)
+-- client
+ESX.TriggerServerCallback('shop:can-buy',
+function(ok) ... end, 'bread')</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>-- server
+lib.callback.register('shop:can-buy',
+function(source, item)
+  return hasMoney(source, Items[item].price)
+end)
+-- client (await)
+local ok = lib.callback.await('shop:can-buy',
+  false, 'bread')</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="callback">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Progress bar / circle while doing an action</h2>
+            <span class="fw-card__cat">UI</span>
+          </div>
+          <p class="fw-card__note">Lock the player into a short action so they cannot move or shoot during it. ox_lib's progressCircle is the most polished.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore (qb-core helper)</span>
+              <pre>QBCore.Functions.Progressbar('lockpick',
+  'Lockpicking...', 5000, false, true, {
+    disableMovement = true, disableCarMovement = true,
+    disableMouse = false, disableCombat = true,
+  }, {}, {}, {}, function() ... end)</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx" data-na="true">
+              <span class="fw-cell__label">ESX</span>
+              <pre>n/a. ESX has no built-in progress bar.
+Use ox_lib.progressCircle or progress addon.</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_lib</span>
+              <pre>if lib.progressCircle({
+  duration = 5000,
+  label = 'Lockpicking...',
+  position = 'bottom',
+  disable = { move = true, combat = true },
+}) then
+  -- success
+end</pre>
+            </div>
+          </div>
+        </li>
+
+        <li class="fw-card" data-cat="player">
+          <div class="fw-card__head">
+            <h2 class="fw-card__title">Listen for player loaded (after spawn)</h2>
+            <span class="fw-card__cat">Player</span>
+          </div>
+          <p class="fw-card__note">Run setup once after the player is fully in the world. Use this for spawning gear, restoring state, or sending welcome data.</p>
+          <div class="fw-grid">
+            <div class="fw-cell" data-fw="qbcore">
+              <span class="fw-cell__label">QBCore</span>
+              <pre>RegisterNetEvent('QBCore:Client:OnPlayerLoaded',
+function()
+  -- ready
+end)</pre>
+            </div>
+            <div class="fw-cell" data-fw="esx">
+              <span class="fw-cell__label">ESX</span>
+              <pre>RegisterNetEvent('esx:playerLoaded')
+AddEventHandler('esx:playerLoaded', function(xPlayer)
+  -- ready
+end)</pre>
+            </div>
+            <div class="fw-cell" data-fw="ox">
+              <span class="fw-cell__label">ox_core / ox_lib</span>
+              <pre>-- raw FiveM works for any framework:
+AddEventHandler('playerSpawned', function()
+  -- ready
+end)</pre>
+            </div>
+          </div>
+        </li>
+
+      </ul>
+
+      <p class="fw-empty" id="fw-empty">No rows match. Try a wider search or a different filter.</p>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/resources">← Resources index</a>
+        <a class="next" href="/school/resources/error-catalog">Next: error catalog →</a>
+      </nav>
+    </main>
+  </div>
+

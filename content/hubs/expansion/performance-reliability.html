@@ -1,0 +1,122 @@
+<div class="progress-top" aria-hidden="true"><span></span></div>
+
+
+  <div class="shell shell--no-sidebar">
+    <main class="lesson expansion-lesson" data-expansion-lesson="performance-reliability">
+      <section class="lesson-hero" id="top">
+        <div class="crumbs"><a href="/">Quasar Academy</a> &rsaquo; <span>Module 12</span></div>
+        <h1>Performance and reliability basics</h1>
+        <p class="lede">You will replace a tight loop with a throttled loop.</p>
+        <div class="hero-outcome">
+          <div><dt>Module</dt><dd>Module 12</dd></div>
+          <div><dt>Time</dt><dd>~35 min</dd></div>
+          <div><dt>Side</dt><dd><code>client</code></dd></div>
+          <div><dt>Template link</dt><dd><a href="/school/templates">Use the starter templates</a></dd></div>
+        </div>
+      </section>
+
+      <section class="strict-template expansion-template" data-expansion-template="advanced-v1">
+        <p class="strict-kicker">Production expansion</p>
+        <h2>Module 12 - Performance</h2>
+
+        <section class="strict-section" id="outcome" data-section="outcome">
+          <h3>Outcome</h3>
+          <p>You will replace a tight loop with a throttled loop.</p>
+        </section>
+
+        <section class="strict-section why-banner" id="why-it-matters" data-section="why">
+          <h3>Why it matters</h3>
+          <p>Fast loops freeze clients. Shared money changes need concurrency checks.</p>
+        </section>
+
+        <section class="strict-section" id="vocabulary" data-section="vocabulary">
+          <h3>Vocabulary</h3>
+          <dl class="vocab-list">
+            <div><dt tabindex="0">Throttle</dt><dd>A delay that limits how often code runs.<br><span>Example: Wait(1000) runs once per second.</span></dd></div>
+            <div><dt tabindex="0">Tight loop</dt><dd>A loop with no meaningful wait.<br><span>Example: while true do Wait(0) for heavy work.</span></dd></div>
+            <div><dt tabindex="0">Race condition</dt><dd>Two actions changing the same value together.<br><span>Example: two deposits at once.</span></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="setup" data-section="setup">
+          <h3>Setup</h3>
+          <dl class="setup-list">
+            <div><dt>Resource</dt><dd><code>qu_reliable_loop</code></dd></div>
+            <div><dt>Side</dt><dd><code>client</code></dd></div>
+            <div><dt>File path</dt><dd><code>resources/qu_reliable_loop/client.lua</code></dd></div>
+            <div><dt>Ensure order</dt><dd><code>ensure qu_reliable_loop</code></dd></div>
+          </dl>
+        </section>
+
+        <section class="strict-section" id="minimal-example" data-section="minimal-example">
+          <h3>Minimal example</h3>
+          <figure class="code" data-expected-output="[QUIET][reliable_loop][tick] prints once per second.">
+            <header><span class="file">qu_reliable_loop/client.lua</span><span class="lang">Lua</span></header>
+            <pre><code class="language-lua">local MODULE = 'reliable_loop'
+
+CreateThread(function()
+    while true do
+        Wait(1000)
+        print(('[QUIET][%s][tick] one safe check'):format(MODULE))
+    end
+end)</code></pre>
+          </figure>
+          <p class="expected-output"><strong>Expected output:</strong> [QUIET][reliable_loop][tick] prints once per second.</p>
+        </section>
+
+        <section class="strict-section" id="checklist" data-section="checklist">
+          <h3>Production checklist</h3>
+          <ol>
+            <li>Confirm the code is on the correct side.</li>
+            <li>Validate every payload before acting.</li>
+            <li>Log with <code>[QUIET][module][action]</code>.</li>
+            <li>Add one cleanup or rollback path.</li>
+            <li>Copy the expected output into your test note.</li>
+          </ol>
+        </section>
+
+        <section class="strict-section" id="things-to-try" data-section="things-to-try">
+          <h3>Things to try</h3>
+          <ul>
+            <li>Change Wait to 5000.</li>
+            <li>Add a cooldown table.</li>
+            <li>Write one race condition risk.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="common-failure-modes" data-section="common-failure-modes">
+          <h3>Common failure modes</h3>
+          <ul class="failure-list">
+            <li><code>attempt to call a nil value</code> means a native, export, or helper is unavailable on this side.</li>
+            <li><code>No such export GetCoreObject in resource qb-core</code> means the dependency is missing or ensured late.</li>
+            <li><code>attempt to index a nil value</code> means a table, player object, or entity handle is missing.</li>
+            <li><code>SQL error: Table 'qu_reliable_loop' doesn't exist</code> means the migration did not run.</li>
+          </ul>
+        </section>
+
+        <section class="strict-section" id="references" data-section="references">
+          <h3>References</h3>
+          <ul>
+            <li><a href="https://docs.fivem.net/natives/" target="_blank" rel="noopener">FiveM native reference</a></li>
+            <li><a href="https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" target="_blank" rel="noopener">FiveM resource manifest reference</a></li>
+            <li><a href="/school/templates">Quasar templates hub</a></li>
+          </ul>
+        </section>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/expansion/advanced-logger">&larr; Previous</a>
+        <a class="next" href="/school/templates">Next &rarr;</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#top">Top</a>
+        <a href="#minimal-example">Example</a>
+        <a href="#common-failure-modes">Failures</a>
+      </nav>
+    </aside>
+  </div>
+

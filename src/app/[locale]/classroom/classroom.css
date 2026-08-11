@@ -1,0 +1,219 @@
+/* ============================================================
+   CLASSROOM (Claude Design import) — landing-consistent token scope.
+
+   These rules MIRROR the electric-blue landing token scope from
+   components/landing-v2/landing-v2.css (`.lv2-root` tokens + the
+   `.lv2-root .brand-shell` nav recolor). We deliberately do NOT import
+   landing-v2.css here: it ships aggressive global element rules
+   (section{padding}, a{}, img/svg{}, .card/.row/.grid/.btn) that would
+   wreck the app markup and collide with classroom class names.
+
+   Base `.brand-shell` / `.brand-shell-link` / `.brand-accent` come from
+   globals.css (already global), so the reused <LandingNav> only needs the
+   token + recolor scope below.
+
+   Everything is scoped under `.lv2-root`, so the legacy classroom (which does
+   not use that class) is unaffected — safe behind the v2 feature flag.
+
+   TODO(debt): extract the shared `.lv2-root` token block to its own file and
+   import it in both landing-v2.css and here to remove this mirror.
+   ============================================================ */
+
+.lv2-root {
+  position: relative;
+  isolation: isolate;
+
+  /* Classroom typeface pair — Plus Jakarta Sans body, JetBrains Mono for
+     code/labels. Overriding the global --font-* vars flips every `font-sans`
+     / `font-display` / `font-mono` utility inside the scope to the design pair
+     without touching the rest of the site. */
+  --font-sans:        var(--font-jakarta), system-ui, sans-serif;
+  --font-display:     var(--font-jakarta), system-ui, sans-serif;
+  --font-display-src: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono:        var(--font-jbmono), ui-monospace, monospace;
+
+  /* ── DESIGN TOKENS (Classroom Player.dc) — dark ──
+     neutrals: near-black blue-tinted panels over the site banner backdrop */
+  --bg:            #0a0e16;
+  --bg-deep:       #070b13;
+  --surface:       #0f141e; /* --panel  */
+  --surface-2:     #151b27; /* --panel2 */
+  --surface-3:     #1a2230; /* --elev   */
+  --surface-hi:    #1a2230;
+  --border:        #222b3a;
+  --border-strong: #2c3648; /* --border2 */
+  --border-hi:     #38445a;
+  --text:          #e9edf6;
+  --text-mute:     #96a1b5; /* --muted */
+  --text-dim:      #697587; /* --faint */
+
+  /* accent — design blue #2f6bff */
+  --accent:        #2f6bff;
+  --accent-2:      #6d9bff;
+  --accent-hover:  #2560e6;
+  --accent-ink:    #ffffff;
+  --accent-ghost:  rgba(47, 107, 255, 0.16); /* --accentSoft */
+  --accent-line:   rgba(47, 107, 255, 0.30);
+
+  /* status */
+  --success:       #33c27f;
+  --success-tint:  rgba(51, 194, 127, 0.16); /* --goodSoft */
+  --danger:        #ff5c6c;
+  --danger-tint:   rgba(255, 92, 108, 0.14); /* --badSoft */
+  --warn:          #f5b740;
+
+  /* legacy orange aliases → accent (parity with landing) */
+  --orange:        var(--accent);
+  --orange-hi:     var(--accent-hover);
+  --orange-text:   var(--accent);
+  --orange-fg:     var(--accent-ink);
+  --orange-soft:   var(--accent-ghost);
+  --orange-ring:   var(--accent-line);
+
+  /* shadcn/Tailwind semantic bridge → design tokens */
+  --background:           var(--bg);
+  --foreground:           var(--text);
+  --card:                 var(--surface);
+  --card-foreground:      var(--text);
+  --popover:              var(--surface);
+  --popover-foreground:   var(--text);
+  --muted:                var(--surface-2);
+  --muted-foreground:     var(--text-mute);
+  --secondary:            var(--surface-2);
+  --secondary-foreground: var(--text);
+  --input:                var(--border-strong);
+  --primary:              var(--accent);
+  --primary-foreground:   var(--accent-ink);
+  --ring:                 var(--accent);
+  --accent-foreground:    var(--accent-ink);
+  --brand:                var(--accent);
+  --brand-hover:          var(--accent-hover);
+  --brand-foreground:     var(--accent-ink);
+  --brand-soft:           var(--accent-ghost);
+  --brand-border:         var(--accent-line);
+  --brand-glow:           var(--accent-line);
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+/* In dark, let the global landing backdrop (body banner, globals.css) show
+   through the classroom shell instead of a flat black canvas — matches the rest
+   of the marketing site. Panels (sidebar/main) keep their own surface. */
+[data-theme="dark"] .lv2-root,
+[data-theme="dark"] .cls-root { background: transparent; }
+
+/* LIGHT — design light tokens (#eef2f9 ground, white panels) */
+[data-theme="light"] .lv2-root {
+  --bg:            #eef2f9;
+  --bg-deep:       #e4e9f2;
+  --surface:       #ffffff; /* --panel  */
+  --surface-2:     #f4f7fd; /* --panel2 */
+  --surface-3:     #ffffff; /* --elev   */
+  --surface-hi:    #ffffff;
+  --border:        #e4e9f2;
+  --border-strong: #d6deea; /* --border2 */
+  --border-hi:     #c4cedd;
+  --text:          #141d33;
+  --text-mute:     #5b6884; /* --muted */
+  --text-dim:      #8593aa; /* --faint */
+
+  --accent-ghost:  rgba(47, 107, 255, 0.10);
+  --success-tint:  rgba(51, 194, 127, 0.12);
+  --danger-tint:   rgba(255, 92, 108, 0.10);
+  color-scheme: light;
+}
+
+/* Nav recolor (matches landing): the flush <LandingNav> stays a pure-black bar
+   with electric-blue brand in both themes. */
+.lv2-root .brand-shell {
+  --bg-deep:   oklch(0 0 0);
+  --bg:        oklch(0 0 0);
+  --surface:   oklch(0.1380 0.0045 270);
+  --surface-2: oklch(0.1560 0.0050 270);
+  --surface-3: oklch(0.1900 0.0060 270);
+  --primary:            var(--accent);
+  --primary-foreground: var(--accent-ink);
+  --accent-foreground:  var(--accent-ink);
+  --brand:            var(--accent);
+  --brand-hover:      var(--accent-hover);
+  --brand-foreground: var(--accent-ink);
+  --brand-soft:       var(--accent-ghost);
+  --brand-border:     var(--accent-line);
+  --brand-glow:       var(--accent-line);
+}
+[data-theme="light"] .lv2-root .brand-shell {
+  --bg-deep:       oklch(0.9645 0.0139 88.7);
+  --bg:            oklch(1 0 0);
+  --surface:       oklch(1 0 0);
+  --surface-2:     oklch(0.9495 0.0140 88.7);
+  --surface-3:     oklch(0.9200 0.0160 88.7);
+  --text:          oklch(0.2316 0.0038 286.1);
+  --text-mute:     oklch(0.4450 0.0090 286.1);
+  --text-dim:      oklch(0.5250 0.0085 286.1);
+  --border:        oklch(0.8642 0.0226 89.8);
+  --border-strong: oklch(0.8000 0.0300 89.0);
+  color-scheme: light;
+}
+
+/* ============================================================
+   APP SHELL — flush nav on top, then a fixed-height region whose sidebar and
+   main scroll independently (the .dc "Player" layout). The flush LandingNav
+   reserves 56px (+ promo ticker) via its own spacer.
+   ============================================================ */
+.cls-root { min-height: 100dvh; background: var(--bg); color: var(--text); }
+
+/* Player wrapper: the member Navbar (flush) now renders OUTSIDE `.lv2-root`, so
+   its 56px spacer already sits above this scope. Cancel the base viewport height here or
+   the fixed-height player (below) would push the page 56px past the viewport.
+   Two classes for specificity so this always beats the base `.cls-root`. */
+.cls-root.cls-root--app { min-height: 0; }
+
+.cls-player {
+  height: calc(100dvh - 56px - var(--promobar-h, 0px));
+  display: flex;
+  min-height: 0;
+}
+.cls-sidebar {
+  width: 336px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cls-main { flex: 1; min-width: 0; overflow-y: auto; }
+.cls-scroll { overflow-y: auto; min-height: 0; }
+
+/* Thin scrollbar on the player's nested scrollers (sidebar list + main pane). */
+.cls-main,
+.cls-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.cls-main::-webkit-scrollbar,
+.cls-scroll::-webkit-scrollbar { width: 8px; }
+.cls-main::-webkit-scrollbar-track,
+.cls-scroll::-webkit-scrollbar-track { background: transparent; }
+.cls-main::-webkit-scrollbar-thumb,
+.cls-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+/* Mobile/tablet: sidebar becomes an off-canvas drawer. Breakpoint matches
+   Tailwind `lg` (1024px) so it aligns with the lg:hidden hamburger + backdrop
+   in CoursePlayerV2 (no 900–1024px dead zone). */
+@media (max-width: 1023.98px) {
+  .cls-sidebar {
+    position: fixed;
+    top: calc(56px + var(--promobar-h, 0px));
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    transform: translateX(-100%);
+    transition: transform 180ms ease;
+  }
+  .cls-sidebar.is-open { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cls-sidebar { transition: none; }
+}
+

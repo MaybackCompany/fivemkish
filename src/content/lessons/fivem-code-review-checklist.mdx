@@ -1,0 +1,139 @@
+<LessonHero
+  title="Production code review checklist"
+  meta={[
+    { label: "You'll build", value: "A checklist to review a FiveM resource before it ships or merges, so the same mistakes stop reaching production." },
+    { label: "Time", value: "~20 minutes." },
+    { label: "You need", value: "A resource to review (yours or a teammate's) and the core concepts from Track B." },
+    { label: "You'll learn", value: "Security checks -> performance checks -> correctness checks -> the questions to ask on every review" },
+  ]}
+>
+  Code review is how teams keep quality up without heroics. This is the FiveM-specific checklist: the handful of things that, if you check them every time, catch most of what blows up a server. Use it on your own code before shipping and on teammates' pull requests before merging.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I understand client vs server authority.",
+    "I know what resmon and the tick budget are.",
+    "I can read a fxmanifest and a resource's file split."
+  ]}
+/>
+
+<Callout variant="fivem" title="Review server trust first">
+  The first question on every FiveM review is the same: does the client decide anything that should be the server's call? Money, items, jobs, admin, prices. If yes, that is the bug, no matter how clean the rest looks.
+</Callout>
+
+## The checklist
+
+<Cheatsheet
+  title="Security"
+  rows={[
+    { cmd: "Server authority", desc: "Does the server validate every money/item/job/admin action, or trust a client event?" },
+    { cmd: "Event safety", desc: "Are net events validated for source and inputs? No raw client value used as truth." },
+    { cmd: "SQL", desc: "Parameterized queries via oxmysql only. No string-concatenated SQL." },
+    { cmd: "Secrets", desc: "No keys, passwords, or webhooks in the code. Read from convars. A hardcoded Discord webhook or DB password ships to every buyer and can be abused the moment the resource leaks." },
+  ]}
+/>
+
+<Cheatsheet
+  title="Performance"
+  rows={[
+    { cmd: "Threads and Wait", desc: "No tight loops without a Wait. Idle loops use long waits, not Wait(0)." },
+    { cmd: "resmon budget", desc: "Does the resource stay well under budget at idle and under load?" },
+    { cmd: "Cleanup", desc: "Every spawned entity has a delete path on stop, drop, and timeout." },
+    { cmd: "Distance work", desc: "Heavy per-frame work is gated by distance or state, not always running." },
+  ]}
+/>
+
+<Cheatsheet
+  title="Correctness"
+  rows={[
+    { cmd: "Config", desc: "Tunables live in a config, not hardcoded magic numbers." },
+    { cmd: "Errors", desc: "Failures are handled and logged, not swallowed silently." },
+    { cmd: "Docs", desc: "A README explains install, dependencies, and config." },
+    { cmd: "Versioning", desc: "Version bumped and changelog updated for the change." },
+  ]}
+/>
+
+## How it works
+
+The checklist tells you what to look for. This section walks the three checks that catch the most damage, so you are reviewing with intent instead of pattern matching. Take one suspect line, ask the right question, and you can usually decide approve or block in seconds.
+
+### Server authority, in practice
+
+Authority means one question: if this value decides money, items, a job, admin rights, or a price, did the server compute it, or did it trust whatever the client sent? Here is the bug you are hunting:
+
+```lua
+-- client.lua  (what an exploited client can send)
+TriggerServerEvent('bank:deposit', 999999)
+
+-- server.lua  (the version you must block)
+RegisterNetEvent('bank:deposit', function(amount)
+    local src = source
+    addMoney(src, amount)   -- trusts the client's number
+end)
+```
+
+The client decided the amount, so a player editing the trigger can deposit nine hundred thousand. The fix is to make the server the source of truth and recompute from server-held state, never from the payload (the `getCash`/`removeCash`/`addBank` helpers below are illustrative placeholders for whatever your framework provides; the pattern, not the exact names, is what matters):
+
+```lua
+-- server.lua  (server authority)
+RegisterNetEvent('bank:deposit', function(amount)
+    local src = source
+    amount = tonumber(amount)
+    if not amount or amount <= 0 then return end   -- validate the input
+    local cash = getCash(src)                       -- server-held truth
+    if cash < amount then return end                -- server decides if it is allowed
+    removeCash(src, amount)
+    addBank(src, amount)
+end)
+```
+
+Note that `source` is only trustworthy because the server fills it in, not the client -- that is what 'validate source' on the checklist means: use the server-set `source`, never an id the client passed inside the payload, and confirm that player is actually allowed to perform the action before you act on it. On a FiveM review, this is the first pass you make: trace every value-bearing net event back to whoever decided the number. If the answer is the client, that is the bug, no matter how clean the rest reads.
+
+### Parameterized queries, in practice
+
+The SQL row on the checklist exists to stop one specific attack. Concatenating a player-supplied value straight into a query string lets that value break out of the data and become SQL. Compare the two forms:
+
+```lua
+-- Vulnerable: `name` is a player-supplied value glued straight into the query string
+MySQL.query('SELECT * FROM users WHERE name = "' .. name .. '"')
+
+-- Safe: oxmysql sends the value as a parameter, never as code
+MySQL.query('SELECT * FROM users WHERE name = ?', { name })
+```
+
+In the first line, a name of `" OR "1"="1` turns the query into one that matches every row, and a more hostile value can drop tables. That is SQL injection. The `?` placeholder form hands the value to MariaDB separately from the query text, so it is always treated as data. The review rule is simple: every value that came from a player must travel as a `?` parameter, never inside the query string.
+
+### resmon and the tick budget, in practice
+
+The performance section assumes two terms from earlier in the track, so here they are in one line each. resmon is the in-game resource monitor you open from the FiveM client console (press F8 in-game to open that console) by typing the `resmon 1` command (type `resmon 0` to close it again); it shows each resource's CPU time per tick in milliseconds. One catch: `resmon` is a developer command. On a normal client it returns `Access denied for command resmon`. To use it you must run the client in developer mode -- launch FiveM with the `+set moo 31337` argument, or use a Beta/Latest update channel -- then reopen the F8 console and run `resmon 1` again. The tick budget is the time a single client frame allows: at 60 frames per second a frame is about 16 milliseconds, shared across every running resource, so any one resource sitting at a fraction of a millisecond at idle is healthy and anything climbing toward a full millisecond while nothing is happening needs a longer `Wait` or distance gating. With those two numbers in hand, the resmon row becomes a concrete check rather than a vibe: read the millisecond figure at idle, then under load, and confirm both stay small.
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "Clean code that still gets exploited", fix: "You reviewed style, not trust. Check server authority on every value-bearing action first." },
+    { symptom: "Approved a resource that tanks resmon", fix: "Add the performance section to every review: threads, budget, cleanup, distance gating." },
+    { symptom: "Merged code with hardcoded secrets", fix: "Block it. Secrets come from convars; the review fails if a key is in the source." },
+    { symptom: "No README, buyers cannot install", fix: "Docs are part of the review. No install/dependency/config doc, no merge." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Review server authority and event/SQL safety before anything else.",
+    "Check threads, resmon budget, cleanup, and distance gating for performance.",
+    "Require config, error handling, docs, and a version bump.",
+    "Run the same checklist on your own code and on every pull request."
+  ]}
+/>
+
+<Refs
+  items={[
+    { label: "Cfx.re docs · scripting manual", href: "https://docs.fivem.net/docs/scripting-manual/" },
+    { label: "oxmysql · parameterized queries", href: "https://overextended.dev/oxmysql" }
+  ]}
+/>
+

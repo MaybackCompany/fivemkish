@@ -1,0 +1,350 @@
+/* ===========================================================================
+   Pricing section token layer (--fc-*).
+
+   Ported 2026-07-26 from MaybackCompany/pricing, adapted in three ways:
+
+   1. SCOPED, not global. Everything lives under .fc-pricing so the rest of the
+      landing keeps its own --accent/--surface tokens untouched. The upstream
+      file put these on :root, which would have recoloured the whole site.
+   2. Theme hook is [data-theme="dark"], not the .dark class. This project sets
+      data-theme on <html> before first paint (src/lib/theme-script.ts), so the
+      section is correct on the first frame with no flash.
+   3. Accent is Quasar cyan #17c0e4 per owner call 2026-07-26. NOTE this is a
+      deliberate exception to the sitewide electric-blue #0091FF lock: the
+      pricing section is cyan, everything else stays blue. Logged in
+      DECISIONS.md. Contrast figures in the comments are the upstream measured
+      values and hold, since the colours are unchanged.
+
+   60/30/10 inside the section: canvas is inherited from the page, --fc-surface
+   is the 30, the accent is the 10 and appears only on the CTA, the selected
+   control state and the featured card's beam.
+=========================================================================== */
+
+.fc-pricing {
+  --fc-radius: 18px;
+  --fc-radius-sm: 12px;
+  --fc-radius-pill: 999px;
+
+  /* 30 — secondary surfaces */
+  --fc-surface: #f4f7fb;
+  --fc-surface-raised: #ffffff;
+  --fc-border: #dfe5ee;
+  --fc-border-strong: #c6cfdd;
+
+  /* 10 — Quasar cyan, read off quasar-store.com. Dark ink on the fill always:
+     white on this cyan is 2.17:1. */
+  --fc-accent: #17c0e4;          /* dark ink on it: 9.37 */
+  --fc-accent-hover: #2ecfef;    /* dark ink: 10.91 */
+  --fc-accent-press: #12aecf;    /* dark ink: 7.71 */
+  --fc-accent-ink: #02060e;
+  --fc-accent-glow: #00eaff;
+  --fc-accent-tint: rgba(23, 192, 228, 0.12);
+  /* Cyan as TEXT has to be much deeper: #17c0e4 on a light card is 2.02:1. */
+  --fc-accent-text: #0b7085;     /* 5.72 on white / 5.32 on the card */
+
+  --fc-beam-from: #17c0e4;
+  --fc-beam-to: #00eaff;
+
+  --fc-text-primary: #0a0e16;
+  --fc-text-secondary: #444d5e;
+  --fc-text-tertiary: #616a7b;
+
+  /* Selection is a different colour from action: the saturated fill is reserved
+     for the one thing we want clicked, a selected control is a state. */
+  --fc-track: #eaeff7;
+  --fc-select: #ffffff;
+  --fc-select-ink: #0a0e16;       /* 17.97 on --fc-select */
+  --fc-select-ring: #17c0e4;      /* 3.16 against the track, clears 1.4.11 */
+  --fc-select-glow: 0 4px 14px -6px rgba(23, 192, 228, 0.45);
+
+  --fc-chip-bg: #eef2f8;
+  --fc-hairline: rgba(10, 20, 40, 0.06);
+  --fc-glow-featured: 0 0 0 1px rgba(23, 192, 228, 0.35), 0 26px 70px -30px rgba(0, 234, 255, 0.45);
+
+  --fc-success: #0b7a4f;
+  --fc-success-ink: #ffffff;      /* 5.37; the deep-ink version failed at 3.57 */
+
+  /* Savings shares the success hue, so green means one thing here: included or
+     beneficial. Solid fill, not a tint — the savings figure has to be the
+     highlighted element. */
+  --fc-save: #08663f;
+  --fc-save-ink: #ffffff;         /* 7.04 on the fill */
+  --fc-save-tint: rgba(8, 102, 63, 0.10);
+
+  --fc-cta-feat-bg: var(--fc-accent);
+  --fc-cta-feat-bg-hover: var(--fc-accent-hover);
+  --fc-cta-feat-bg-press: var(--fc-accent-press);
+  --fc-cta-feat-ink: var(--fc-accent-ink);
+
+  --fc-dur-micro: 130ms;
+  --fc-dur-ui: 220ms;
+  --fc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Liquid slider: the handle overshoots slightly so it settles into a stop,
+     the fill is slower and fully damped so it reads as a body catching up to a
+     head. The two curves differing is the whole effect. */
+  --fc-dur-liquid: 420ms;
+  --fc-dur-liquid-fill: 520ms;
+  --fc-ease-liquid: cubic-bezier(0.34, 1.32, 0.52, 1);
+  --fc-ease-liquid-fill: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .fc-pricing {
+  /* Cool blue-black neutrals, so the accent reads as light emitted from the
+     surface rather than paint sitting on a warm gray. */
+  --fc-surface: #0b0f18;
+  --fc-surface-raised: #121826;
+  --fc-border: #1e2634;
+  --fc-border-strong: #2e3949;
+
+  --fc-accent-tint: rgba(23, 192, 228, 0.16);
+  --fc-accent-text: #5fdcf5;      /* 11.90 on --fc-surface */
+
+  --fc-text-primary: #eef3fa;     /* 15.90 on raised */
+  --fc-text-secondary: #a3b0c2;   /* 8.06 on raised */
+  --fc-text-tertiary: #848f9f;    /* 5.41 on raised */
+
+  /* Selected toggles use an ice surface, not the electric fill: the CTA stays
+     the only saturated element, and a light thumb on a dark track is the
+     segmented-control pattern people know from the OS. */
+  --fc-track: #02060e;
+  --fc-select: #e6eefb;
+  --fc-select-ink: #061020;       /* 16.31 on --fc-select */
+  --fc-select-ring: rgba(23, 192, 228, 0.60);
+  --fc-select-glow: 0 8px 26px -10px rgba(0, 234, 255, 0.55);
+
+  --fc-chip-bg: #02060e;
+  --fc-hairline: rgba(224, 238, 255, 0.09);
+  --fc-glow-featured: 0 0 0 1px rgba(23, 192, 228, 0.45), 0 32px 90px -34px rgba(0, 234, 255, 0.40);
+
+  --fc-success: #3ecf8e;
+  --fc-success-ink: #02060e;      /* 10.17 on the fill */
+  --fc-save: #3ecf8e;
+  --fc-save-ink: #02060e;
+  --fc-save-tint: rgba(62, 207, 142, 0.16);
+}
+
+/* The featured tier is marked by FORM, not by a second hue: in light mode it
+   inverts to a dark panel, which is the strongest attention device available
+   without adding a colour; in dark mode there is nothing to invert to, so it
+   elevates instead. Scoping the token layer to the card means every child --
+   chips, rules, badges, muted rows -- follows with no per-element overrides. */
+.fc-pricing [data-fc-featured] {
+  --fc-surface: #0a0e16;
+  --fc-surface-raised: #141a26;
+  --fc-border: rgba(232, 240, 252, 0.10);
+  --fc-border-strong: rgba(232, 240, 252, 0.22);
+  --fc-text-primary: #f4f7fb;     /* 17.97 on the panel */
+  --fc-text-secondary: #c2cbd9;   /* 11.81 */
+  --fc-text-tertiary: #9aa5b5;    /* 7.75 */
+  --fc-chip-bg: #141a26;
+  --fc-accent-text: #5fdcf5;      /* 11.03 on the panel */
+  --fc-accent-tint: rgba(23, 192, 228, 0.18);
+  /* The dark-mode green: the deep one measures 2.74 on a near-black panel. */
+  --fc-save: #3ecf8e;
+  --fc-save-ink: #02060e;
+  --fc-save-tint: rgba(62, 207, 142, 0.18);
+  --fc-hairline: rgba(224, 238, 255, 0.10);
+}
+
+[data-theme="dark"] .fc-pricing [data-fc-featured] {
+  /* Already dark — elevate rather than invert. */
+  --fc-surface: #121826;
+  --fc-surface-raised: #1a2233;
+  --fc-border: #2e3949;
+  --fc-border-strong: #3d4a5e;
+  --fc-text-primary: #eef3fa;
+  --fc-text-secondary: #a3b0c2;
+  /* One step up from the base tertiary: this panel is lighter AND carries the
+     cyan wash, where #8b96a6 measured 4.43 and failed. */
+  --fc-text-tertiary: #95a1b2;
+  --fc-chip-bg: #0b0f18;
+}
+
+/* Price row entrance. The figure swaps instantly (a price is a claim, not a
+   gauge) and the row lifts 4px so the change still registers. */
+.fc-pricing [data-fc-animate="price"] {
+  animation: fc-price-in var(--fc-dur-ui) var(--fc-ease-out) both;
+}
+@keyframes fc-price-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ===========================================================================
+   Trusted-by marquee. The animation the old LogoSlider used
+   (.scroll-logos-anim / .hover-pause) was swept when that component was
+   deleted, so it is redefined here, scoped to this section.
+
+   Translating by exactly -50% works because the track renders the same set
+   twice: at -50% the second copy sits precisely where the first began, so the
+   restart is invisible. transform only, which stays on the compositor.
+=========================================================================== */
+.fc-pricing .fc-logos {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+}
+.fc-pricing .fc-logos__track {
+  animation: fc-logos-scroll 38s linear infinite;
+  will-change: transform;
+}
+.fc-pricing .fc-logos:hover .fc-logos__track,
+.fc-pricing .fc-logos:focus-within .fc-logos__track { animation-play-state: paused; }
+@keyframes fc-logos-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+/* The one place this section honours reduced motion: a continuously moving
+   strip is the classic vestibular trigger, and the logos are equally readable
+   parked. The rest of the landing runs motion for everyone by decision. */
+@media (prefers-reduced-motion: reduce) {
+  .fc-pricing .fc-logos__track { animation: none; }
+}
+
+/* MONOCHROME marks (owner 2026-07-26), the same flatten the TRUSTED-BY wall in
+   landing-v2.css uses. Every mark collapses to one silhouette regardless of its
+   own colours, which is what makes the row read as a designed strip rather than
+   a jumble of brand palettes.
+
+   It also removes the whole class of bugs the colour version had: no light/dark
+   file pairs to keep straight, and no dependence on the file NAMES being honest
+   (both tebex-*.webp measured white, so "tebex-black" was simply misnamed).
+
+   One height for all of them, so no mark is optically larger than its
+   neighbours; max-width catches the wide wordmarks (ESX is 2.67:1). */
+.fc-pricing .fc-logo {
+  height: 26px;
+  width: auto;
+  max-width: 130px;
+  object-fit: contain;
+  /* light theme: black silhouette */
+  filter: grayscale(1) brightness(0);
+  transition: transform var(--fc-dur-ui) var(--fc-ease-out);
+}
+[data-theme="dark"] .fc-pricing .fc-logo {
+  /* dark theme: white silhouette */
+  filter: grayscale(1) brightness(0) invert(1);
+}
+.fc-pricing .fc-logo-item {
+  opacity: 0.72;
+  text-decoration: none;
+  transition: opacity var(--fc-dur-ui) var(--fc-ease-out);
+}
+.fc-pricing .fc-logo-item:hover,
+.fc-pricing .fc-logo-item:focus-visible { opacity: 1; }
+.fc-pricing .fc-logo-item:hover .fc-logo { transform: scale(1.06); }
+.fc-pricing .fc-logo-item:focus-visible {
+  outline: 2px solid var(--fc-accent);
+  outline-offset: 4px;
+  border-radius: var(--fc-radius-sm);
+}
+/* The name is what a visitor can actually verify; the flattened mark only
+   carries recognition. Mono so the row reads as a credential list. */
+.fc-pricing .fc-logo-name {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--fc-text-tertiary);
+}
+/* A keyboard user has to be able to reach a link without it sliding away. */
+.fc-pricing .fc-logos:focus-within .fc-logos__track { animation-play-state: paused; }
+
+/* ===========================================================================
+   LIQUID SLIDER.
+
+   Ported 2026-07-26 from the standalone fivemcoach-pricing.html in the
+   reference repo, which is NEWER than the bundle the rest of this section came
+   from — the bundle ships the hooks (.fc-slider, data-fc-range) and the tokens
+   but not the two rules that join them, so the control moved on the default
+   micro duration and felt stepped.
+
+   The whole effect is that the two curves DIFFER: the handle overshoots
+   slightly and settles into the stop, the fill is slower and fully damped so it
+   reads as a body catching up to a head. Matched curves look like two
+   rectangles moving; staggered ones look like something flowing.
+
+   Both come off while a pointer is driving the handle (data-fc-dragging, set by
+   slider.tsx) or the handle visibly lags the finger.
+=========================================================================== */
+.fc-pricing .fc-slider > span:has(> [role="slider"]) {
+  transition: left var(--fc-dur-liquid) var(--fc-ease-liquid);
+}
+.fc-pricing .fc-slider [data-fc-range] {
+  transition:
+    left var(--fc-dur-liquid-fill) var(--fc-ease-liquid-fill),
+    right var(--fc-dur-liquid-fill) var(--fc-ease-liquid-fill);
+}
+.fc-pricing .fc-slider[data-fc-dragging] > span:has(> [role="slider"]),
+.fc-pricing .fc-slider[data-fc-dragging] [data-fc-range] {
+  transition: none;
+}
+
+/* ---------------------------------------------------------------------------
+   LIQUID GLASS (owner 2026-07-27).
+
+   The drag itself already worked — Radix gives pointer capture, keyboard and
+   step snapping, and the fill already tracked the thumb. What was missing was
+   the MATERIAL: the fill read as a flat coloured bar.
+
+   Three layers, all cheap:
+     1. the track becomes glass, so the fill sits IN something rather than on it
+     2. the fill gets a 1px top light and a soft inner shadow, which is what
+        makes a surface read as a volume of liquid instead of a rectangle
+     3. a specular highlight travels with the leading edge
+
+   Only background, box-shadow, filter and transform are touched, so nothing
+   here triggers layout. Everything degrades to the flat fill if a browser
+   lacks backdrop-filter.
+--------------------------------------------------------------------------- */
+.fc-pricing .fc-slider [data-slot="slider-track"],
+.fc-pricing .fc-slider > span:first-of-type {
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
+  background: color-mix(in oklab, var(--fc-track) 78%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
+}
+
+.fc-pricing .fc-slider [data-fc-range] {
+  /* Light along the top edge + depth under it: a lit meniscus reads as liquid,
+     a flat fill reads as a progress bar. */
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
+    inset 0 -2px 4px color-mix(in oklab, var(--fc-accent-press) 60%, transparent),
+    0 0 12px -1px var(--fc-accent-glow);
+}
+
+/* Specular head. Sits at the leading edge and brightens while dragging, so the
+   fill has a highlight that travels rather than a uniform glow. */
+.fc-pricing .fc-slider [data-fc-range]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, white 42%, transparent)
+  );
+  opacity: 0.55;
+  transition: opacity var(--fc-dur-ui) var(--fc-ease-out);
+  pointer-events: none;
+}
+.fc-pricing .fc-slider[data-fc-dragging] [data-fc-range]::after { opacity: 1; }
+
+/* No backdrop-filter support: keep the fill and its light, drop the glass. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fc-pricing .fc-slider [data-slot="slider-track"],
+  .fc-pricing .fc-slider > span:first-of-type {
+    background: var(--fc-track);
+  }
+}
+
+/* The travelling highlight is decoration; the fill still states the value. */
+@media (prefers-reduced-motion: reduce) {
+  .fc-pricing .fc-slider [data-fc-range]::after { transition: none; }
+}
+

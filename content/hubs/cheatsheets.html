@@ -1,0 +1,177 @@
+<main class="qu-page" id="content">
+
+    <section class="qu-hero" id="hero">
+      <div class="qu-container">
+        <p class="qu-eyebrow">Cheatsheets <span class="num">·</span> Starter references</p>
+        <h1 class="qu-hero__title">One-page references, <em>pinned beside the lesson.</em></h1>
+        <p class="qu-hero__lede">
+          Each card is a starter reference: the smallest piece of the topic, with a link straight to the lesson where it is taught. Open the card while you read. Pin the lesson when the topic clicks.
+        </p>
+        <p class="qu-hero__sublink">
+          New here? <a href="/#paths">Read how the manual works</a> first, then come back.
+        </p>
+      </div>
+    </section>
+
+    <section class="qu-tools" aria-labelledby="ref-heading">
+      <div class="qu-container">
+        <header class="qu-section-head">
+          <p class="qu-eyebrow">Reference shelf <span class="num">·</span> 12 starters</p>
+          <div>
+            <h2 id="ref-heading" class="qu-section-head__title">Pick the topic, <em>open the lesson.</em></h2>
+            <p class="qu-section-head__lede">These are starter references, not the full manual. The card gives you the shape of the topic. The lesson teaches you why.</p>
+          </div>
+        </header>
+
+        <div class="qu-tools__grid">
+
+          <a class="qu-tool-card" href="/school/cheatsheets/lua-syntax">
+            <span class="qu-tool-card__kicker">Lua syntax</span>
+            <h3>Variables, numbers, strings</h3>
+            <p>The shape of <code>local</code>, types, concatenation with <code>..</code>, and where Lua differs from JavaScript or Python.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lesson 02</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/lessons/if-else-elseif">
+            <span class="qu-tool-card__kicker">Control flow</span>
+            <h3>If, else, elseif</h3>
+            <p>Boolean truth, comparison operators, and the four conditional shapes you will reuse forever.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Lesson 03</span>
+            <span class="qu-tool-card__cta">Open lesson <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/cheatsheets/tables">
+            <span class="qu-tool-card__kicker">Tables</span>
+            <h3>Lists, maps, and pairs</h3>
+            <p>Numeric vs string keys, <code>ipairs</code> vs <code>pairs</code>, and the one mistake that creates silent bugs.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lesson 06</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card qu-tool-card--featured" href="/school/cheatsheets/resource-skeleton">
+            <span class="qu-tool-card__flag">Pin this</span>
+            <span class="qu-tool-card__kicker">Resource skeleton</span>
+            <h3>fxmanifest, client, server</h3>
+            <p>The minimum folder layout. What goes in <code>fx_version</code>, where shared lives, and which scripts must never be in <code>client_scripts</code>.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lesson 07</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card qu-tool-card--featured" href="/school/lessons/client-server-shared">
+            <span class="qu-tool-card__flag">Pin this</span>
+            <span class="qu-tool-card__kicker">Client &middot; server &middot; shared</span>
+            <h3>The wall, in one card</h3>
+            <p>Which side runs which file, what shared can see, and the rule for "do not trust the client" you will repeat in every lesson after.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Lesson 08</span>
+            <span class="qu-tool-card__cta">Open lesson <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/cheatsheets/events">
+            <span class="qu-tool-card__kicker">Events</span>
+            <h3>TriggerEvent, server, client</h3>
+            <p>The four event verbs in one place: <code>TriggerEvent</code>, <code>TriggerServerEvent</code>, <code>TriggerClientEvent</code>, and the secured net wrappers.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lessons 13 &ndash; 14</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/lessons/callbacks">
+            <span class="qu-tool-card__kicker">Callbacks</span>
+            <h3>Ask, wait, answer</h3>
+            <p>The two callback patterns: ox_lib server callbacks and the older async tableback. When to pick which.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Lesson 15</span>
+            <span class="qu-tool-card__cta">Open lesson <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/cheatsheets/ox-lib-ui">
+            <span class="qu-tool-card__kicker">ox_lib</span>
+            <h3>Notify, dialog, context, input</h3>
+            <p>The five UI primitives every modern script reaches for: notify, alertDialog, inputDialog, context menu, progressBar.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lesson 16</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/lessons/frameworks">
+            <span class="qu-tool-card__kicker">Frameworks</span>
+            <h3>QBCore, ESX, Qbox map</h3>
+            <p>Equivalent calls side by side: get player, get money, get job, give item. Which one your server actually has.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Lesson 17</span>
+            <span class="qu-tool-card__cta">Open lesson <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/cheatsheets/ox-target">
+            <span class="qu-tool-card__kicker">ox_target</span>
+            <h3>Zone, entity, model, bone</h3>
+            <p>Four ways to attach an interaction. The shape of an option, icon names, <code>canInteract</code> guards, and the cleanup path.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lesson 18</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card qu-tool-card--featured" href="/school/cheatsheets/oxmysql">
+            <span class="qu-tool-card__flag">Pin this</span>
+            <span class="qu-tool-card__kicker">Parameterized SQL</span>
+            <h3>oxmysql without injection</h3>
+            <p>Five queries: insert, update, select one, select many, delete. Always with <code>?</code> placeholders and a params array. Never with string concatenation.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lesson 22</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/cheatsheets/entity-cleanup">
+            <span class="qu-tool-card__kicker">Entity cleanup</span>
+            <h3>Spawn, register, delete</h3>
+            <p>The registry pattern: every spawned entity gets an id, a cleanup path, and a stop handler. Zero leaks at restart.</p>
+            <span class="qu-tool-card__meta">Cheatsheet <span class="num">·</span> Pairs with lessons 24 &ndash; 25</span>
+            <span class="qu-tool-card__cta">Open cheatsheet <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/lessons/vehicles-spawn-modify-store">
+            <span class="qu-tool-card__kicker">Vehicles</span>
+            <h3>Spawn, modify, store</h3>
+            <p>Request the model, network the vehicle, set props, store the plate. Server validates who may request.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Lesson 26</span>
+            <span class="qu-tool-card__cta">Open lesson <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card qu-tool-card--featured" href="/school/lessons/debug-class">
+            <span class="qu-tool-card__flag">Read early</span>
+            <span class="qu-tool-card__kicker">Debug checklist</span>
+            <h3>What the error means</h3>
+            <p>The plain-English map of the four errors beginners actually hit: <code>nil</code>, missing exports, wrong-side calls, SQL failures. Pin this before lesson 03.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Bonus lesson</span>
+            <span class="qu-tool-card__cta">Open debug class <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/resources/script-planning">
+            <span class="qu-tool-card__kicker">Spec template</span>
+            <h3>Plan before you code</h3>
+            <p>The fill-in-the-blanks spec from the build lessons: data, events, edges, errors, KPIs. Print or copy.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> Resource</span>
+            <span class="qu-tool-card__cta">Open spec template <span aria-hidden="true">→</span></span>
+          </a>
+
+          <a class="qu-tool-card" href="/school/templates">
+            <span class="qu-tool-card__kicker">Templates hub</span>
+            <h3>Copy-safe starter files</h3>
+            <p>Seven copy-safe starters that pair with the cheatsheets above: resource skeleton, event gateway, SQL save and load, entity registry, vehicle spawn, ox_target, debug capture.</p>
+            <span class="qu-tool-card__meta">Starter reference <span class="num">·</span> 7 starters</span>
+            <span class="qu-tool-card__cta">Open templates <span aria-hidden="true">→</span></span>
+          </a>
+
+        </div>
+      </div>
+    </section>
+
+    <footer class="qu-foot">
+      <div class="qu-container">
+        <span><a href="https://quasaracademy.com">Quasar Academy</a> &middot; built by the <a href="https://www.quasar-store.com" target="_blank" rel="noopener">Quasar Store</a> team</span>
+        <span class="spacer"></span>
+        <a href="/">Home</a>
+        <a href="/#paths">Roadmap</a>
+        <a href="/school/templates">Templates</a>
+        <a href="/school/lessons/debug-class">Debug class</a>
+        <a href="https://discord.gg/quasaracademy" target="_blank" rel="noopener">Discord</a>
+      </div>
+    </footer>
+
+  </main>
+

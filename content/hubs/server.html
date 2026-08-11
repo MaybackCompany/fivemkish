@@ -1,0 +1,189 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson owner-path">
+      <section class="lesson-hero" id="top">
+        <div class="crumbs"><a href="/">Quasar Academy</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Server path</span></div>
+        <h1>Choose how you will run a FiveM server.</h1>
+        <p class="eyebrow">Server owner lessons</p>
+        <p class="lede">Start with the decision that matches your role and hosting plan. Owners need a safe operating path. Developers need a local test loop. Hosted teams need panel, database, and rollback proof before installing scripts.</p>
+        <div class="hero-outcome">
+          <div><dt>Owner first outcome</dt><dd>A toolkit, one-page concept, stack decision, and launch-proof checklist.</dd></div>
+          <div><dt>Developer first outcome</dt><dd>A local test server and a clear bridge into your first Lua resource.</dd></div>
+          <div><dt>Hosting rule</dt><dd>Hosted or local is a decision. Do not mix instructions blindly.</dd></div>
+          <div><dt>Duration</dt><dd>10-15 minutes to choose a route.</dd></div>
+          <div><dt>Prerequisites</dt><dd>Know whether you are owning operations, writing scripts, or setting up hosting today.</dd></div>
+          <div><dt>Pass condition</dt><dd>You have selected one route and opened its first proof lesson.</dd></div>
+        </div>
+        <div class="qu-hero__cta" style="margin-top:1.5rem;">
+          <a class="qu-btn qu-btn-arrow" href="#decision">Choose your first step</a>
+        </div>
+      </section>
+
+      <section class="tldr-card">
+        <span class="tldr-card__chip">Start here</span>
+        <div class="tldr-card__body">
+          <p>Do not install 80 resources first. Pick the path below, finish each proof artifact, then move to the next card.</p>
+          <ul class="tldr-card__points">
+            <li><strong>I own the server:</strong> start with tools, concept, stack, staff, and QA.</li>
+            <li><strong>I write scripts:</strong> finish Track 0 local setup, then go to your first Lua resource.</li>
+            <li><strong>I use hosting:</strong> follow the hosted panel proof path before resource installs.</li>
+            <li><strong>I am unsure:</strong> choose local if learning alone, hosted if staff or testers need access now.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="decision">
+        <h2>Decision page: owner vs developer, hosted vs local</h2>
+        <p class="qu-section-head__lede">Pick the route that matches what you are responsible for today. You can switch later, but the first proof step should be clear.</p>
+        <div class="lesson-grid">
+          <a class="lesson-card" href="/school/server/tools-artifacts">
+            <div class="top"><span class="num">Owner</span><span class="status"></span></div>
+            <h3>I want to run a server, not code first</h3>
+            <p>Start here if you are buying scripts, hiring developers, managing staff, or preparing launch.</p>
+            <div class="meta"><span>First step</span><span>Owner toolkit</span></div>
+          </a>
+          <a class="lesson-card" href="/school/lessons/install-fivem-client">
+            <div class="top"><span class="num">Developer</span><span class="status"></span></div>
+            <h3>I want to build scripts from zero</h3>
+            <p>Start with local Track 0 so you can connect, restart resources, and read console output before Lua.</p>
+            <div class="meta"><span>First step</span><span>Local setup</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/goodleaf-hosting">
+            <div class="top"><span class="num">Hosted</span><span class="status"></span></div>
+            <h3>I have a hosting panel or Goodleaf VPS</h3>
+            <p>Use the hosted path if staff or testers need remote access now. Prove files, database, txAdmin, and direct connect.</p>
+            <div class="meta"><span>First proof</span><span>Panel setup</span></div>
+          </a>
+          <a class="lesson-card" href="/school/lessons/artifacts-txadmin">
+            <div class="top"><span class="num">Local</span><span class="status"></span></div>
+            <h3>I am learning alone on my PC</h3>
+            <p>Use local Track 0 if your goal is fast learning, safe mistakes, and a private script test loop.</p>
+            <div class="meta"><span>First proof</span><span>localhost</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section id="route-guide">
+        <h2>Which one should you choose?</h2>
+        <table>
+          <thead><tr><th>Your situation</th><th>Choose</th><th>Why</th><th>Expected proof</th></tr></thead>
+          <tbody>
+            <tr><td>You are a non-coder owner planning a public city.</td><td>Owner path</td><td>You need scope, budget, staff, QA, and rollback before deep code.</td><td><code>server-brief.md</code> and <code>launch-report.md</code>.</td></tr>
+            <tr><td>You want to learn Lua and make resources.</td><td>Track 0 local setup</td><td>You need a server you can break safely while learning.</td><td><code>connect localhost</code> works and console is clean.</td></tr>
+            <tr><td>You already have Goodleaf or another hosting panel.</td><td>Hosted lab</td><td>Your main risk is panel paths, database credentials, and remote file placement.</td><td>txAdmin <code>status</code> and HeidiSQL DB proof.</td></tr>
+            <tr><td>You have staff waiting to test this week.</td><td>Hosted plus owner path</td><td>Staff need remote access, but you still need concept, permissions, and QA.</td><td>Direct connect from another PC and staff permission test.</td></tr>
+            <tr><td>You bought scripts but no server exists yet.</td><td>Owner path, then hosted or local</td><td>Scripts are not the foundation. Tools, DB, framework, and rollback are.</td><td>Artifact pin, stack decision, and one script tested.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="run">
+        <h2>Run: server operations</h2>
+        <p class="qu-section-head__lede">Seven lessons plus one hosted setup video lab. Each ends with a working artifact you can show your staff.</p>
+        <div class="lesson-grid">
+          <a class="lesson-card" href="/school/server/tools-artifacts">
+            <div class="top"><span class="num">01</span><span class="status"></span></div>
+            <h3>Tools and pinned artifacts</h3>
+            <p>Install VS Code, archive tool, WinSCP, MariaDB, HeidiSQL, Cfx.re key, and artifact pin notes.</p>
+            <div class="meta"><span>Install first</span><span>Owner toolkit</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/goodleaf-hosting">
+            <div class="top"><span class="num">Video</span><span class="status"></span></div>
+            <h3>Goodleaf VPS full setup</h3>
+            <p>Follow the hosted setup flow: Goodleaf VPS, MariaDB, server files, direct connect, and Quasar Multi-Character.</p>
+            <div class="meta"><span>Video lab</span><span>Hosted setup</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/concept-scope">
+            <div class="top"><span class="num">02</span><span class="status"></span></div>
+            <h3>Concept and scope</h3>
+            <p>Write the server promise, first-hour loop, must-have-now list, later list, budget, and dependency risks.</p>
+            <div class="meta"><span>Planning</span><span>Owner</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/stack-dependencies">
+            <div class="top"><span class="num">03</span><span class="status"></span></div>
+            <h3>Stack and dependencies</h3>
+            <p>Choose QBCore or ESX. Map MariaDB, oxmysql, inventory, target, phone, jobs, and garages.</p>
+            <div class="meta"><span>Architecture</span><span>Stack</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/txadmin-server-cfg">
+            <div class="top"><span class="num">04</span><span class="status"></span></div>
+            <h3>txAdmin and server.cfg</h3>
+            <p>Use txAdmin, read server.cfg, understand ensure order, and restart resources safely.</p>
+            <div class="meta"><span>Operations</span><span>Basics</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/resources-assets">
+            <div class="top"><span class="num">05</span><span class="status"></span></div>
+            <h3>Resources and assets</h3>
+            <p>Inspect manifests, config files, vectors, stream folders, vehicles, peds, maps, and FPS risk.</p>
+            <div class="meta"><span>Assets</span><span>Hygiene</span></div>
+          </a>
+          <a class="lesson-card" href="/school/resources/install-fivem-script">
+            <div class="top"><span class="num">Guide</span><span class="status"></span></div>
+            <h3>Install any FiveM script</h3>
+            <p>Read provider docs, check dependencies, organize resources, write server.cfg order, and test in txAdmin.</p>
+            <div class="meta"><span>Reference</span><span>Install flow</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/staff-permissions">
+            <div class="top"><span class="num">06</span><span class="status"></span></div>
+            <h3>Staff and permissions</h3>
+            <p>Map txAdmin roles, ACE permissions, test accounts, least privilege, and revoke steps.</p>
+            <div class="meta"><span>Community</span><span>Staff</span></div>
+          </a>
+          <a class="lesson-card" href="/school/server/qa-launch">
+            <div class="top"><span class="num">07</span><span class="status"></span></div>
+            <h3>QA and launch</h3>
+            <p>Run launch rehearsal with owner/developer roles, pass/fail gates, backup restore, rollback, and support escalation.</p>
+            <div class="meta"><span>Launch</span><span>QA</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section id="method">
+        <h2>How to use this path</h2>
+        <ol>
+          <li>Choose the route above: owner, developer, hosted, or local.</li>
+          <li>Open the first lesson for that route.</li>
+          <li>Complete the artifact exactly: checklist, brief, stack decision, backup, permission test, or launch report.</li>
+          <li>Collect proof in txAdmin, F8, HeidiSQL, file manager, or screenshots.</li>
+          <li>Move to the next lesson only when the pass condition is met.</li>
+        </ol>
+      </section>
+
+      <section id="references">
+        <h2>References</h2>
+        <ul>
+          <li><a href="https://docs.fivem.net/docs/server-manual/setting-up-a-server/" target="_blank" rel="noopener">Cfx.re setting up a server</a></li>
+          <li><a href="https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/" target="_blank" rel="noopener">FiveM Windows artifacts</a></li>
+          <li><a href="https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/" target="_blank" rel="noopener">FiveM Linux artifacts</a></li>
+          <li><a href="https://support.cfx.re/hc/en-us" target="_blank" rel="noopener">Cfx.re support</a></li>
+        </ul>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/">&larr; Back to Quasar Academy</a>
+        <a class="next" href="/school/server/tools-artifacts">Start lesson 01 &rarr;</a>
+      </nav>
+    </main>
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#decision">Decision</a>
+        <a href="#route-guide">Route guide</a>
+        <a href="#run">Run</a>
+        <a href="#method">Method</a>
+        <a href="#references">References</a>
+      </nav>
+    </aside>
+  </div>
+  <footer class="qu-site-footer">
+    <div>
+      <a class="brand" href="/" aria-label="Quasar Academy home"><img src="/headlogo.png" alt="" aria-hidden="true"><strong>Quasar Academy</strong></a>
+      <p>Practical FiveM learning for builders, server owners, and developers.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/#paths">Paths</a>
+      <a href="/#server-development">Frameworks</a>
+      <a href="/school/resources">Resources</a>
+      <a href="/school/templates">Templates</a>
+    </nav>
+  </footer>
+

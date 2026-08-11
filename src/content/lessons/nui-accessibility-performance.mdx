@@ -1,0 +1,191 @@
+<LessonHero
+  title="NUI accessibility and performance"
+  meta={[
+    { label: "You'll learn", value: "Focus and input traps, resolution scaling, render cost, and readability, so your in-game UI is fast, scales across monitors, and stays usable, not just visible." },
+    { label: "Time", value: "~20 minutes." },
+    { label: "You need", value: "A working NUI resource (the NUI lessons)." },
+  ]}
+>
+  The NUI lessons get an interface on screen. This one makes it good: it does not trap the player's mouse, it scales from 1080p to 1440p to ultrawide, it does not burn frames when idle, and people can actually read it. These are the details that separate a hobby UI from a sellable one.
+</LessonHero>
+
+<YouTube id="U-Btj6pb_BA" title="UI/UX patterns and usability" caption="RED: UI/UX patterns and usability heuristics for FiveM interfaces." />
+
+<Prereq
+  items={[
+    "I have a NUI resource that renders and takes callbacks.",
+    "I understand SetNuiFocus and SendNUIMessage.",
+    "I can edit the NUI's HTML/CSS/JS."
+  ]}
+/>
+
+<Callout variant="fivem" title="The focus trap that ruins UIs">
+  `SetNuiFocus` controls whether the cursor and keyboard go to your UI or the game. Set focus on when the UI opens and OFF the instant it closes. A UI that grabs focus and never releases it leaves the player frozen, unable to move, the single most common NUI complaint.
+</Callout>
+
+## Make it good, not just visible
+
+<StepGroup>
+  <Step num={1} title="Release focus on every close path" outcome="The player is never stuck with a hidden UI holding focus.">
+    Call `SetNuiFocus(false, false)` on every way the UI can close: button, escape key, and any server-driven close. Test closing it five different ways.
+  </Step>
+
+  <Step num={2} title="Scale with viewport units, not fixed pixels" outcome="The UI looks right at 1080p, 1440p, and ultrawide.">
+    NUI renders at the player's full game resolution, so `vw` and `vh` map straight to their screen. Size with relative units (`vw`, `vh`, `rem`, `%`) and `clamp()`, not hardcoded pixel widths. A panel fixed at 600px is small on a 1440p screen and oversized on 1080p.
+  </Step>
+
+  <Step num={3} title="Stop rendering when hidden" outcome="The UI costs nothing when closed.">
+    Hide the page (`display: none`) when closed and stop any animation loops or timers. A NUI that keeps a `requestAnimationFrame` loop running while hidden burns frames for no reason.
+  </Step>
+
+  <Step num={4} title="Make it readable" outcome="Players can actually use it under pressure.">
+    Sufficient contrast, legible font sizes, clear focus states on buttons, and not relying on color alone for meaning. People read your UI mid-firefight, not in a calm museum.
+  </Step>
+</StepGroup>
+
+## How it works
+
+The four steps above are advice until you see them in code. Here are the three patterns that carry the weight: one close path, one idle-render fix, and one scaling rule. Wire these into the resource you already have.
+
+<Callout variant="info" title="Where these files live and how to apply changes">
+  Open your resource folder (inside your server's `resources/` directory) in VS Code. The browser files sit in the resource's `html/` folder (for example `html/script.js` and the CSS file the page loads); `client.lua` sits in the resource root. After you save an edit, switch to your FXServer console (or the txAdmin Live Console) and run `restart <your-resource-name>` so the new code loads. Then rejoin or re-open the UI to test.
+</Callout>
+
+### One close path, called from everywhere
+
+The frozen-player bug happens because focus is released on some close paths but not others. The fix is to never release focus inline. Funnel every close through a single `closeUI()` function, then call that one function from the X button, the Escape key, and any server-driven close. If focus release lives in one place, no path can forget it.
+
+```js
+// html/script.js
+function closeUI() {
+  document.body.style.display = 'none';   // step 3: stop showing it
+  fetch(`https://${GetParentResourceName()}/close`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
+  });
+}
+
+// X button click
+document.getElementById('close-btn').addEventListener('click', closeUI);
+
+// Escape key
+document.addEventListener('keyup', function (e) {
+  if (e.key === 'Escape') closeUI();
+});
+
+// Server-driven close: Lua sends { type: 'forceClose' }
+window.addEventListener('message', function (e) {
+  if (e.data.type === 'forceClose') closeUI();
+});
+```
+
+Use `https://${GetParentResourceName()}/<endpoint>` so renaming the resource does not break callbacks. `GetParentResourceName()` returns the resource hosting the page. On the Lua side, that endpoint releases focus:
+
+```lua
+-- client.lua
+
+-- OPEN path (shown for context): grab focus AND show the page.
+-- Without this there is nothing to release, so the freeze bug can't even happen.
+RegisterCommand('openui', function()
+    SetNuiFocus(true, true)               -- keyboard + cursor go to the UI
+    SendNUIMessage({ type = 'open' })     -- tell the page to show itself
+end)
+
+-- CLOSE path: release focus. cb('ok') MUST be called or the fetch hangs.
+RegisterNUICallback('close', function(data, cb)
+    SetNuiFocus(false, false)             -- give keyboard + cursor back to the game
+    cb('ok')
+end)
+```
+
+`SetNuiFocus(true, true)` is what routes the keyboard and mouse to your page in the first place; `SetNuiFocus(false, false)` is what gives them back. The freeze bug is releasing the second one on only some close paths.
+
+Now Escape, the X button, and a server `forceClose` all release focus through the same line. Test all three.
+
+<Callout variant="warn" title="Treat every callback payload as hostile">
+  The NUI page runs in a browser the player fully controls, so anything it sends to a `RegisterNUICallback` is untrusted client input. A `close` callback carrying no data is harmless, but the moment a callback carries an item id, an amount, or a target player, you MUST re-check it server-side (does the player own the item? is the amount within range? are they allowed?). Never trust a NUI payload to move money, grant permissions, or spawn anything. The browser can send any value it likes.
+</Callout>
+
+### Stop the loop when the page is hidden
+
+An animation loop that keeps running while the UI is closed is invisible work. It still schedules a frame, recalculates, and repaints every tick even though nobody can see it. Gate the loop on a visible flag and let it die when you close.
+
+```js
+// Before: the loop runs forever, even while display: none
+function animate() {
+  spinner.style.transform = 'rotate(' + (angle += 2) + 'deg)';
+  requestAnimationFrame(animate);   // keeps scheduling, hidden or not
+}
+animate();
+
+// After: the loop early-returns once the UI is hidden, so it stops
+let visible = false;
+function animate() {
+  if (!visible) return;             // closed: do nothing, do not reschedule
+  spinner.style.transform = 'rotate(' + (angle += 2) + 'deg)';
+  requestAnimationFrame(animate);
+}
+
+// Start the loop only when the UI opens
+window.addEventListener('message', function (e) {
+  if (e.data.type === 'open') {
+    visible = true;
+    document.body.style.display = 'block';
+    requestAnimationFrame(animate);
+  }
+});
+```
+
+In `closeUI()` you set `visible = false` and hide the page, so the next frame returns immediately and the chain stops. The same idea applies to `setInterval`: keep the timer id and call `clearInterval` on close. The rule is simple. If the player cannot see it, it should not be rendering.
+
+### Why fixed px breaks across resolutions
+
+NUI has no responsive viewport meta tweaks to lean on. It renders at the player's actual screen resolution, so a width set in pixels is a fixed fraction of a 1080p screen and a smaller fraction of a 1440p or ultrawide one. The panel that looked right while you built it on 1080p shrinks into a corner on a wider monitor. Size against the viewport instead, and use `clamp()` to set a floor and ceiling so it never gets unusable at the extremes.
+
+```css
+/* Before: locked to one resolution */
+.panel { width: 600px; }
+
+/* After: scales with the screen, clamped so it stays sane */
+.panel {
+  width: clamp(360px, 40vw, 720px);  /* min, preferred, max */
+  font-size: clamp(14px, 1.4vh, 20px);
+}
+```
+
+`40vw` means forty percent of the screen width, so the panel keeps the same visual share at every resolution. The `clamp()` floor stops it shrinking below 360px on small displays, and the ceiling stops it sprawling on ultrawide. Open the resource on every resolution you can reach, including a downscaled window, and confirm the panel holds its proportions.
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "Player frozen after closing the UI", fix: "A close path skipped SetNuiFocus(false, false). Route every close through one closeUI() that hits the same callback, so escape, the X button, and server-driven closes cannot forget it." },
+    { symptom: "You froze yourself while testing and can't move", fix: "Recovery: open the F8 console and run a command bound to SetNuiFocus(false, false), or restart the resource from the FXServer/txAdmin console (restart <resource>), which drops its focus. Keep an admin/dev close command bound while developing." },
+    { symptom: "UI still mis-scales on a 4K monitor even with vw/vh", fix: "Known engine limitation: NUI does not respect the Windows 'Scale & layout' setting (citizenfx/fivem issue #2995), so a 3840x2160 display set above 100% scale can still render the UI wrong. vw/vh + clamp is still correct; just test on a 4K machine and don't assume display scaling is applied." },
+    { symptom: "UI is tiny or huge on different monitors", fix: "Fixed pixel widths render as a fixed fraction of the game resolution. Replace them with vw/vh/rem and clamp so the panel keeps its share of the screen." },
+    { symptom: "Frame drops while the menu is closed", fix: "An animation loop is still running off-screen. Gate requestAnimationFrame on a visible flag and set it false on close, or clearInterval your timers." },
+    { symptom: "Players cannot read it", fix: "Raise contrast and font size, add clear button focus states, and never use color as the only signal." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Release NUI focus on every close path by funneling button, escape, and server-driven closes through one closeUI().",
+    "Scale the UI with vw/vh/rem and clamp, because NUI renders at the game resolution and fixed px does not.",
+    "Gate animation loops on a visible flag so nothing renders while the UI is closed.",
+    "Meet basic readability: contrast, font size, focus states, not color alone."
+  ]}
+/>
+
+<Refs
+  items={[
+    { label: "Cfx.re docs · NUI", href: "https://docs.fivem.net/docs/scripting-manual/nui-development/" },
+    { label: "Cfx.re docs · SetNuiFocus", href: "https://docs.fivem.net/natives/?_0x5B98AE30" },
+    { label: "Cfx.re docs · NUI callbacks (GetParentResourceName + RegisterNuiCallback)", href: "https://docs.fivem.net/docs/scripting-manual/nui-development/nui-callbacks/" },
+    { label: "Cfx.re docs · Fullscreen NUI (renders as a full-screen iframe)", href: "https://docs.fivem.net/docs/scripting-manual/nui-development/full-screen-nui/" }
+  ]}
+/>
+

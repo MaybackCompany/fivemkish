@@ -1,0 +1,251 @@
+<div class="shell">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school">FiveM School</a> › <a href="/school/guides">Guides</a> › <span>QBCore Jobs Guide</span></div>
+        <h1>QBCore Jobs Guide</h1>
+        <p class="lede">How jobs are defined in <code>QBCore.Shared.Jobs</code>, how to add or edit them, and a full list of all jobs and grades currently configured.</p>
+
+        <div class="hero-outcome">
+          <div><dt>Jobs live in one file</dt><dd><code>qb-core/shared/jobs.lua</code>, inside the <code>QBCore.Shared.Jobs</code> table.</dd></div>
+          <div><dt>Grades are strings, from '0'</dt><dd>Quote the keys (<code>['0']</code>), start at zero, and never skip a number.</dd></div>
+          <div><dt>Restart qb-core to apply</dt><dd>Editing jobs while live and only restarting dependent scripts will not reload the table.</dd></div>
+        </div>
+      </section>
+
+      <section id="how-jobs-work">
+        <h2>1. How the job system works</h2>
+        <p>Jobs live in <code>qb-core/shared/jobs.lua</code> inside the <code>QBCore.Shared.Jobs</code> table. Each job is a Lua table keyed by a unique <strong>job name</strong> (lowercase, no spaces), containing a label, some optional flags, and a list of <strong>grades</strong> (ranks).</p>
+        <h3>Global setting</h3>
+        <pre><code class="language-lua">QBCore.Shared.ForceJobDefaultDutyAtLogin = true</code></pre>
+        <table>
+          <thead>
+            <tr><th>Value</th><th>Behaviour</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>true</code></td><td>Forces the player's duty state to each job's <code>defaultDuty</code> value every time they log in.</td></tr>
+            <tr><td><code>false</code></td><td>Restores the duty state from the database (whatever it was when they last saved).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="job-structure">
+        <h2>2. Job structure</h2>
+        <pre><code class="language-lua">jobname = {
+    label = 'Display Name',   -- shown in UI / menus
+    type = 'leo',             -- OPTIONAL: groups jobs (leo, ems, mechanic, ...)
+    defaultDuty = true,       -- starting duty state for this job
+    offDutyPay = false,       -- true = player still gets paid while off duty
+    grades = {
+        ['0'] = { name = 'Rank Name', payment = 50 },
+        ['1'] = { name = 'Higher Rank', isboss = true, payment = 150 },
+    },
+},</code></pre>
+        <h3>Job fields</h3>
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>label</code></td><td>Yes</td><td>Human-readable name displayed in menus, paychecks, etc.</td></tr>
+            <tr><td><code>type</code></td><td>No</td><td>Categorizes the job. Used by other scripts to detect e.g. police (<code>leo</code>), EMS (<code>ems</code>), mechanics (<code>mechanic</code>). Omit for normal civilian jobs.</td></tr>
+            <tr><td><code>defaultDuty</code></td><td>Yes</td><td>Whether the player starts <strong>on duty</strong> (<code>true</code>) or <strong>off duty</strong> (<code>false</code>).</td></tr>
+            <tr><td><code>offDutyPay</code></td><td>Yes</td><td>Whether the player is paid while off duty.</td></tr>
+            <tr><td><code>grades</code></td><td>Yes</td><td>Table of ranks for this job (see below).</td></tr>
+          </tbody>
+        </table>
+        <h3>Grade fields</h3>
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>key <code>['0']</code>, <code>['1']</code>...</td><td>Yes</td><td>The grade <strong>level</strong> as a string. Must start at <code>'0'</code> and increase with no gaps.</td></tr>
+            <tr><td><code>name</code></td><td>Yes</td><td>Display name of the rank.</td></tr>
+            <tr><td><code>payment</code></td><td>Yes</td><td>Paycheck amount for that rank.</td></tr>
+            <tr><td><code>isboss</code></td><td>No</td><td><code>true</code> marks the rank as a boss/management role (gets access to boss menus, hiring/firing, society funds).</td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout--warn">
+          <header>Grade keys are strings</header>
+          <p>Grade keys are <strong>strings</strong> (<code>['0']</code>), not numbers (<code>[0]</code>). Always quote them, start at <code>'0'</code>, and don't skip numbers.</p>
+        </div>
+      </section>
+
+      <section id="adding-a-job">
+        <h2>3. Adding a new job</h2>
+        <ol>
+          <li>Open <code>qb-core/shared/jobs.lua</code>.</li>
+          <li>Add a new entry inside <code>QBCore.Shared.Jobs = { ... }</code>. Example, a fishing job with 3 grades:</li>
+        </ol>
+        <pre><code class="language-lua">fisher = {
+    label = 'Fisherman',
+    defaultDuty = true,
+    offDutyPay = false,
+    grades = {
+        ['0'] = { name = 'Deckhand', payment = 50 },
+        ['1'] = { name = 'Fisher', payment = 75 },
+        ['2'] = { name = 'Captain', isboss = true, payment = 125 },
+    },
+},</code></pre>
+        <ol start="3">
+          <li>Save the file and <strong>restart <code>qb-core</code></strong> (or restart the server). Editing jobs while live and only restarting dependent scripts will <strong>not</strong> reload the table; <code>qb-core</code> itself must restart.</li>
+        </ol>
+        <h3>Assigning a job to a player</h3>
+        <p>In game, as an admin:</p>
+        <pre><code>/setjob [id] [jobname] [grade]</code></pre>
+        <p>Example: <code>/setjob 1 police 4</code> puts player 1 in <code>police</code> at grade <code>4</code> (Chief).</p>
+        <p>In code:</p>
+        <pre><code class="language-lua">local Player = QBCore.Functions.GetPlayer(source)
+Player.Functions.SetJob('police', 4)</code></pre>
+      </section>
+
+      <section id="common-mistakes">
+        <h2>4. Common mistakes</h2>
+        <ul>
+          <li><strong>Gaps or numeric keys in grades</strong>: <code>[0]</code> instead of <code>['0']</code>, or jumping <code>'0'</code> to <code>'2'</code>. Breaks grade lookups.</li>
+          <li><strong>Duplicate job names</strong>: the second definition silently overwrites the first.</li>
+          <li><strong>Forgetting <code>type</code></strong>: police/EMS/mechanic scripts often check <code>type</code> (<code>leo</code>, <code>ems</code>, <code>mechanic</code>) rather than the job name, so omitting it can break duty/whitelist features.</li>
+          <li><strong>Editing without restarting <code>qb-core</code></strong>: changes won't apply.</li>
+          <li><strong>Apostrophes in labels</strong>: escape them: <code>'Benny\'s Original Motor Works'</code>.</li>
+        </ul>
+      </section>
+
+      <section id="full-job-list">
+        <h2>5. Full job list (current config)</h2>
+        <h3>Civilian / starter jobs (single grade)</h3>
+        <table>
+          <thead>
+            <tr><th>Job name</th><th>Label</th><th>Default Duty</th><th>Off-Duty Pay</th><th>Grade 0</th><th>Pay</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>unemployed</code></td><td>Civilian</td><td>Yes</td><td>No</td><td>Freelancer</td><td>10</td></tr>
+            <tr><td><code>bus</code></td><td>Bus</td><td>Yes</td><td>No</td><td>Driver</td><td>50</td></tr>
+            <tr><td><code>judge</code></td><td>Honorary</td><td>Yes</td><td>No</td><td>Judge</td><td>100</td></tr>
+            <tr><td><code>lawyer</code></td><td>Law Firm</td><td>Yes</td><td>No</td><td>Associate</td><td>50</td></tr>
+            <tr><td><code>reporter</code></td><td>Reporter</td><td>Yes</td><td>No</td><td>Journalist</td><td>50</td></tr>
+            <tr><td><code>trucker</code></td><td>Trucker</td><td>Yes</td><td>No</td><td>Driver</td><td>50</td></tr>
+            <tr><td><code>tow</code></td><td>Towing</td><td>Yes</td><td>No</td><td>Driver</td><td>50</td></tr>
+            <tr><td><code>garbage</code></td><td>Garbage</td><td>Yes</td><td>No</td><td>Collector</td><td>50</td></tr>
+            <tr><td><code>vineyard</code></td><td>Vineyard</td><td>Yes</td><td>No</td><td>Picker</td><td>50</td></tr>
+            <tr><td><code>hotdog</code></td><td>Hotdog</td><td>Yes</td><td>No</td><td>Sales</td><td>50</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Multi-grade jobs</h3>
+        <h4><code>police</code>: Law Enforcement (type: <code>leo</code>)</h4>
+        <table>
+          <thead><tr><th>Grade</th><th>Name</th><th>Boss</th><th>Pay</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Recruit</td><td></td><td>50</td></tr>
+            <tr><td>1</td><td>Officer</td><td></td><td>75</td></tr>
+            <tr><td>2</td><td>Sergeant</td><td></td><td>100</td></tr>
+            <tr><td>3</td><td>Lieutenant</td><td></td><td>125</td></tr>
+            <tr><td>4</td><td>Chief</td><td>Yes</td><td>150</td></tr>
+          </tbody>
+        </table>
+
+        <h4><code>ambulance</code>: EMS (type: <code>ems</code>)</h4>
+        <table>
+          <thead><tr><th>Grade</th><th>Name</th><th>Boss</th><th>Pay</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Recruit</td><td></td><td>50</td></tr>
+            <tr><td>1</td><td>Paramedic</td><td></td><td>75</td></tr>
+            <tr><td>2</td><td>Doctor</td><td></td><td>100</td></tr>
+            <tr><td>3</td><td>Surgeon</td><td></td><td>125</td></tr>
+            <tr><td>4</td><td>Chief</td><td>Yes</td><td>150</td></tr>
+          </tbody>
+        </table>
+
+        <h4><code>realestate</code>: Real Estate</h4>
+        <table>
+          <thead><tr><th>Grade</th><th>Name</th><th>Boss</th><th>Pay</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Recruit</td><td></td><td>50</td></tr>
+            <tr><td>1</td><td>House Sales</td><td></td><td>75</td></tr>
+            <tr><td>2</td><td>Business Sales</td><td></td><td>100</td></tr>
+            <tr><td>3</td><td>Broker</td><td></td><td>125</td></tr>
+            <tr><td>4</td><td>Manager</td><td>Yes</td><td>150</td></tr>
+          </tbody>
+        </table>
+
+        <h4><code>taxi</code>: Taxi</h4>
+        <table>
+          <thead><tr><th>Grade</th><th>Name</th><th>Boss</th><th>Pay</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Recruit</td><td></td><td>50</td></tr>
+            <tr><td>1</td><td>Driver</td><td></td><td>75</td></tr>
+            <tr><td>2</td><td>Event Driver</td><td></td><td>100</td></tr>
+            <tr><td>3</td><td>Sales</td><td></td><td>125</td></tr>
+            <tr><td>4</td><td>Manager</td><td>Yes</td><td>150</td></tr>
+          </tbody>
+        </table>
+
+        <h4><code>cardealer</code>: Vehicle Dealer</h4>
+        <table>
+          <thead><tr><th>Grade</th><th>Name</th><th>Boss</th><th>Pay</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Recruit</td><td></td><td>50</td></tr>
+            <tr><td>1</td><td>Showroom Sales</td><td></td><td>75</td></tr>
+            <tr><td>2</td><td>Business Sales</td><td></td><td>100</td></tr>
+            <tr><td>3</td><td>Finance</td><td></td><td>125</td></tr>
+            <tr><td>4</td><td>Manager</td><td>Yes</td><td>150</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Mechanic jobs (all type: <code>mechanic</code>)</h3>
+        <p>These jobs share the <strong>same grade structure</strong> (Recruit 50, Novice 75, Experienced 100, Advanced 125, Manager 150 boss). Plus three identically-named LS Customs shops.</p>
+        <table>
+          <thead><tr><th>Job name</th><th>Label</th></tr></thead>
+          <tbody>
+            <tr><td><code>mechanic</code></td><td>LS Customs</td></tr>
+            <tr><td><code>mechanic2</code></td><td>LS Customs</td></tr>
+            <tr><td><code>mechanic3</code></td><td>LS Customs</td></tr>
+            <tr><td><code>beeker</code></td><td>Beeker's Garage</td></tr>
+            <tr><td><code>bennys</code></td><td>Benny's Original Motor Works</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Shared grade table for all mechanic jobs:</strong></p>
+        <table>
+          <thead><tr><th>Grade</th><th>Name</th><th>Boss</th><th>Pay</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>Recruit</td><td></td><td>50</td></tr>
+            <tr><td>1</td><td>Novice</td><td></td><td>75</td></tr>
+            <tr><td>2</td><td>Experienced</td><td></td><td>100</td></tr>
+            <tr><td>3</td><td>Advanced</td><td></td><td>125</td></tr>
+            <tr><td>4</td><td>Manager</td><td>Yes</td><td>150</td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout--tip">
+          <header>Three shops share a label</header>
+          <p><code>mechanic</code>, <code>mechanic2</code>, and <code>mechanic3</code> all use the label <strong>LS Customs</strong>. They are separate jobs (separate societies/funds) but look identical to players. Consider giving them distinct labels if you want players to tell them apart.</p>
+        </div>
+      </section>
+
+      <section id="quick-reference">
+        <h2>6. Quick reference: job count</h2>
+        <ul>
+          <li><strong>Boss-enabled jobs:</strong> police, ambulance, realestate, taxi, cardealer, mechanic, mechanic2, mechanic3, beeker, bennys.</li>
+          <li><strong>Typed jobs:</strong> police (<code>leo</code>), ambulance (<code>ems</code>), 5x mechanic (<code>mechanic</code>).</li>
+          <li>All jobs currently have <code>defaultDuty = true</code> and <code>offDutyPay = false</code>.</li>
+        </ul>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/guides/qbcore-guide">← QBCore Beginner's Guide</a>
+        <a class="next" href="/school/guides/quasar-commands">Next: Quasar Store Commands →</a>
+      </nav>
+    </main>
+
+    <aside class="rail">
+      <nav aria-label="On this page">
+        <p class="rail-title">On this page</p>
+        <a href="#how-jobs-work">How jobs work</a>
+        <a href="#job-structure">Job structure</a>
+        <a href="#adding-a-job">Adding a job</a>
+        <a href="#common-mistakes">Common mistakes</a>
+        <a href="#full-job-list">Full job list</a>
+        <a href="#quick-reference">Quick reference</a>
+      </nav>
+    </aside>
+  </div>
+

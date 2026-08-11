@@ -1,0 +1,88 @@
+/* ============================================================
+   App surface — "Tonal Mono" calm for member + admin.
+
+   Scope: [data-surface="app"] on the member/admin section roots
+   (dashboard, admin, account, classroom, community). Landing,
+   checkout, and blog are NEVER scoped here, so the brand-forward
+   marketing look is untouched.
+
+   Posture: ~90% neutral. The electric-blue brand accent
+   (--orange / --orange-hi / --orange-text / --orange-ring) is KEPT
+   and rationed to the primary action + links + focus only. The
+   DECORATIVE blue (soft fills, big tint washes, glows) and the
+   6-hue rainbow calendar events are neutralized. Status hues
+   (green/amber/red) are untouched — they stay as small marks.
+
+   Token-driven, so this calms the whole subtree without touching
+   components. Fully reversible: delete this file + its import in
+   src/app/layout.tsx and the scope returns to the brand look.
+
+   NOTE: the gold gamification ramp (--lvl-*, --flame, --gold-tint)
+   is intentionally NOT touched here — it is being removed
+   separately; neutralizing it here would collide with that work.
+   ============================================================ */
+
+[data-surface="app"] {
+  /* Active-state fills lose the blue wash but keep a subtle neutral backing
+     so affordance survives (a selected chip still reads as selected). */
+  --orange-soft: var(--surface-2);
+
+  /* Large brand tint washes -> removed entirely (neutral surface shows). */
+  --accent-tint: transparent;
+  --accent-tint-strong: transparent;
+  --cyan-soft: transparent;
+
+  /* No brand glow in product chrome. Pop surfaces fall back to the neutral,
+     soft card shadow; real elevation (modals) still uses --shadow-lift. */
+  --glow-orange: none;
+  --shadow-pop: var(--shadow-card);
+
+  /* Calendar events: collapse the 6-hue rainbow to neutral chips. Color on
+     the calendar is reserved for status, handled per-component. */
+  --event-1-bg: var(--surface-2); --event-1-text: var(--text-mute); --event-1-border: var(--border);
+  --event-2-bg: var(--surface-2); --event-2-text: var(--text-mute); --event-2-border: var(--border);
+  --event-3-bg: var(--surface-2); --event-3-text: var(--text-mute); --event-3-border: var(--border);
+  --event-4-bg: var(--surface-2); --event-4-text: var(--text-mute); --event-4-border: var(--border);
+  --event-5-bg: var(--surface-2); --event-5-text: var(--text-mute); --event-5-border: var(--border);
+  --event-6-bg: var(--surface-2); --event-6-text: var(--text-mute); --event-6-border: var(--border);
+
+  /* Two families only: product headings drop the Space Grotesk display face
+     and the Caveat hand face, rendering in Geist. Numbers get tabular figures
+     for clean alignment in tables/stats. */
+  --font-display: var(--font-body);
+  --font-heading: var(--font-body);
+  --font-hand: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Confident Geist headings replace the display face inside the app surface. */
+[data-surface="app"] :is(h1, h2, h3, h4, h5),
+[data-surface="app"] .font-display {
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Flatten the admin aurora glow (a hardcoded brand gradient that token
+   overrides can't reach) so the admin chrome is calm too. */
+[data-surface="app"] .brand-aurora-bg {
+  background-image: none;
+}
+
+/* ---- CommandOS admin: remap the non-semantic Work-OS statuses ----
+   The status system shipped indigo (in-progress) + pink (review) — decorative
+   category hues. Remap to semantic status: in-progress = the brand accent
+   (the one "active now" thing), review = amber (attention). todo drops to the
+   neutral backlog tone so the accent stays scarce. backlog/blocked/done are
+   already neutral/red/green. Scoped + reversible. */
+[data-surface="app"] .cos,
+[data-surface="app"].cos {
+  --st-todo: var(--st-backlog);
+  --st-inprogress: var(--accent);
+  --st-review: var(--warning);
+}
+/* Keep the filled status pills legible after the remap (white ink would fail
+   on amber; accent + dark ink stay correct). */
+[data-surface="app"] .cos-pill.st-inprogress { color: var(--accent-foreground); }
+[data-surface="app"] .cos-pill.st-review { color: var(--warning-foreground); }
+

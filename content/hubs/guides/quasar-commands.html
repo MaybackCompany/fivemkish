@@ -1,0 +1,472 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school">FiveM School</a> › <a href="/school/guides">Guides</a> › <span>Quasar Store Commands</span></div>
+        <h1>Quasar Store: all <code>/</code> commands</h1>
+        <p class="lede">Every chat command (slash command) from the Quasar Store scripts, grouped by resource. Source: <a href="https://www.quasar-store.com/docs">quasar-store.com/docs</a>.</p>
+        <div class="callout callout--fivem">
+          <header>Reading the commands</header>
+          <p><code>[id]</code>, <code>[item]</code>, and the rest are arguments you fill in yourself. Many admin/debug commands require the proper permissions (ace/job/group) or <code>Config.Debug = true</code>.</p>
+        </div>
+      </section>
+
+      <section id="smartphone">
+        <h2>Smartphone</h2>
+        <ul>
+          <li><code>/phone:toggle</code> Opens or closes the smartphone UI</li>
+          <li><code>/toggleverified</code> Adds/removes verified badges on social media apps (admin only)</li>
+          <li><code>/phonecall</code> Simulates an incoming call for testing (debug only)</li>
+          <li><code>/phonenotify</code> Sends a test push notification to a player (debug only)</li>
+          <li><code>/phoneseed</code> Populates the phone with randomly generated test data (debug only)</li>
+          <li><code>/phoneseedapp</code> Generates fake data for a specific app (debug only)</li>
+          <li><code>/phoneseedstatus</code> Displays the result of the most recent seed operation (debug only)</li>
+        </ul>
+      </section>
+
+      <section id="housing-creator">
+        <h2>Housing Creator</h2>
+        <ul>
+          <li><code>/houseMenu</code> Open the residential menu for furniture, storage and property settings</li>
+          <li><code>/hireRenter</code> Admin: remove a tenant from a property</li>
+          <li><code>/realestate</code> Open the real estate interface to view and manage properties</li>
+          <li><code>/resetentrycoords</code> Admin: restore interior door coordinates to original positions</li>
+          <li><code>/housingfurniture</code> Launch the in-game furniture creation tool</li>
+        </ul>
+      </section>
+
+      <section id="advanced-inventory">
+        <h2>Advanced Inventory</h2>
+        <ul>
+          <li><code>/closeinv</code> Closes the player's inventory instantly</li>
+          <li><code>/inventory</code> Opens the player's inventory instantly</li>
+          <li><code>/hotbar</code> Opens the player's hotbar instantly</li>
+          <li><code>/handsup</code> Raise hands and allow others to draw items from you</li>
+          <li><code>/searchplayer</code> Search the nearest player to steal/check their items</li>
+          <li><code>/randomitems</code> Test command that gives random items</li>
+          <li><code>/resetinv [id]</code> Resets a selected player's inventory</li>
+          <li><code>/clearinv [id]</code> Clears a selected player's inventory completely</li>
+          <li><code>/giveitem [id] [item] [count]</code> Give items to a specific player (ID, item, amount)</li>
+          <li><code>/giveweapon [id] [weapon] [ammo]</code> Give weapons (ID, weapon type, ammo)</li>
+          <li><code>/repairweapon [id]</code> Repairs all weapons of the selected player to 100% durability</li>
+          <li><code>/openinventorytarget [id]</code> Admin: view a target player's inventory</li>
+          <li><code>/admin_giveitem</code> Opens an interactive menu to give items</li>
+          <li><code>/inventoryAddXP [id] [skillCount]</code> Give experience points (XP) to other players</li>
+        </ul>
+      </section>
+
+      <section id="police-creator">
+        <h2>Police Creator</h2>
+        <ul>
+          <li><code>/cad</code> Open the police CAD (dispatch, search, radio, management)</li>
+          <li><code>/policeadmin</code> Open the police admin interface (settings, markers, permissions)</li>
+          <li><code>/rpol [message]</code> Send a radio communication message</li>
+        </ul>
+      </section>
+
+      <section id="medical-creator">
+        <h2>Medical Creator</h2>
+        <ul>
+          <li><code>/hospital_creator</code> Opens the hospital setup/creation menu</li>
+          <li><code>/ambulance</code> Opens the doctors radial menu</li>
+          <li><code>/revive [id]</code> Revives a player by player ID</li>
+          <li><code>/qheal [id]</code> Custom command to heal players (depends on ESX/QB)</li>
+        </ul>
+      </section>
+
+      <section id="appearance">
+        <h2>Appearance</h2>
+        <ul>
+          <li><code>/save-images</code> Starts the clothing photography engine</li>
+          <li><code>/test_cam_saver [component] [componentId]</code> Tests the camera saver functionality</li>
+          <li><code>/create_shop</code> Create clothing stores, barbershops, tattoo parlors or surgeons</li>
+          <li><code>/delete_shop</code> Removes a shop created in-game</li>
+          <li><code>/appearance</code> Opens the customization menu (admin)</li>
+          <li><code>/reloadskin</code> Refreshes the player's character skin</li>
+          <li><code>/clearstuckprops</code> Resolves issues with broken props on a player</li>
+          <li><code>/migrateskins</code> Migrates skins from qb-clothing, esx_skin or fivem-appearance</li>
+          <li><code>/migrateoutfits</code> Migrates outfits from illenium-appearance</li>
+        </ul>
+      </section>
+
+      <section id="drugs-creator">
+        <h2>Drugs Creator</h2>
+        <ul>
+          <li><code>/drugcreator</code> Opens the creation menu</li>
+          <li><code>/labMenu</code> Opens a lab menu</li>
+          <li><code>/labDeco</code> Opens the decoration menu quickly</li>
+        </ul>
+      </section>
+
+      <section id="doorlock-creator">
+        <h2>Doorlock Creator</h2>
+        <ul>
+          <li><code>/doorlockcreator</code> Opens the creation menu to manage door locks</li>
+        </ul>
+      </section>
+
+      <section id="restaurant-creator">
+        <h2>Restaurant Creator</h2>
+        <ul>
+          <li><code>/restcreator</code> Open the restaurant creation menu</li>
+        </ul>
+      </section>
+
+      <section id="crime-creator">
+        <h2>Crime Creator</h2>
+        <ul>
+          <li><code>/crimecreator</code> Open the Crime features edit menu</li>
+          <li><code>/givexp [orgId]</code> Give XP to an organization by its ID</li>
+          <li><code>/police:headbagoff</code> Police: remove a bag from a player's head</li>
+        </ul>
+      </section>
+
+      <section id="inventory">
+        <h2>Inventory</h2>
+        <ul>
+          <li><code>/closeinv</code> Closes the player's inventory instantly</li>
+          <li><code>/inventory</code> Opens the player's inventory instantly</li>
+          <li><code>/hotbar</code> Opens the player's hotbar instantly</li>
+          <li><code>/handsup</code> Raise hands and allow others to draw items from you</li>
+          <li><code>/searchplayer</code> Search the nearest player to steal/check their items</li>
+          <li><code>/randomitems</code> Test command that distributes random items</li>
+          <li><code>/resetinv [id]</code> Resets the selected player's inventory</li>
+          <li><code>/clearinv [id]</code> Clears the selected player's inventory completely</li>
+          <li><code>/giveitem [id] [item] [count]</code> Give items to a specific player (ID, item, amount)</li>
+          <li><code>/giveweapon [id] [weapon] [ammo]</code> Give weapons (ID, weapon type, ammo)</li>
+          <li><code>/repairweapon [id]</code> Sets all weapons of a target player to full durability</li>
+          <li><code>/openinventorytarget [id]</code> Admin: view another player's inventory</li>
+          <li><code>/admin_giveitem</code> Opens an interactive menu to distribute items</li>
+          <li><code>/inventoryAddXP [id] [skillCount]</code> Grant XP to other players</li>
+        </ul>
+      </section>
+
+      <section id="shell-creator">
+        <h2>Shell Creator</h2>
+        <ul>
+          <li><code>/shellcreator</code> Opens the shell creation menu</li>
+        </ul>
+      </section>
+
+      <section id="mechanic-creator">
+        <h2>Mechanic Creator</h2>
+        <ul>
+          <li><code>/mechanic_creator</code> Opens the mechanic shop creator/management menu</li>
+        </ul>
+      </section>
+
+      <section id="bunker-creator">
+        <h2>Bunker Creator</h2>
+        <ul>
+          <li><code>/bunkercreator</code> Opens the bunker creator UI</li>
+        </ul>
+      </section>
+
+      <section id="robberies-creator">
+        <h2>Robberies Creator</h2>
+        <ul>
+          <li><code>/robberycreator</code> Opens the robbery creator NUI (requires allowed ace/group)</li>
+        </ul>
+      </section>
+
+      <section id="shops-creator">
+        <h2>Shops Creator</h2>
+        <ul>
+          <li><code>/shopcreator</code> Opens the management menu to create and configure shops</li>
+        </ul>
+      </section>
+
+      <section id="city-builder">
+        <h2>City Builder</h2>
+        <ul>
+          <li><code>/citybuilder</code> Opens the creation menu to build city elements</li>
+          <li><code>/citybuilderfurniture</code> Opens the in-game furniture creation menu</li>
+        </ul>
+      </section>
+
+      <section id="dispatch-mdt">
+        <h2>Dispatch and MDT</h2>
+        <ul>
+          <li><code>/police [message]</code> Sends a dispatch call to the police</li>
+          <li><code>/ambulance [message]</code> Sends a dispatch call to ambulance/medics</li>
+          <li><code>/mechanic [message]</code> Sends a dispatch call to mechanics</li>
+          <li><code>/panic [message]</code> Panic call sent by an officer to all other officers</li>
+        </ul>
+      </section>
+
+      <section id="diamond-casino">
+        <h2>Diamond Casino</h2>
+        <ul>
+          <li><code>/givechips [id] [amount]</code> Admin: give chips (requires membership)</li>
+          <li><code>/deletemarket [id]</code> Command for the employee to open the job menu</li>
+        </ul>
+      </section>
+
+      <section id="crafting-creator">
+        <h2>Crafting Creator</h2>
+        <ul>
+          <li><code>/crafting_creator</code> Opens the crafting creation menu</li>
+        </ul>
+      </section>
+
+      <section id="admin-menu">
+        <h2>Admin Menu</h2>
+        <ul>
+          <li><code>/admin</code> Opens or closes the full admin menu</li>
+          <li><code>/quick_admin</code> Opens or closes the quick admin bar</li>
+        </ul>
+      </section>
+
+      <section id="3d-sound">
+        <h2>3D Sound</h2>
+        <ul>
+          <li><code>/bx-create</code> Creates/places a boombox</li>
+          <li><code>/bx-pickup</code> Picks up a boombox</li>
+          <li><code>/TogglePhone</code> Drops a boombox</li>
+          <li><code>/clearalarms</code> Removes/destroys a boombox</li>
+          <li><code>/recipe</code> Opens the boombox interface</li>
+        </ul>
+      </section>
+
+      <section id="crosshair-creator">
+        <h2>Crosshair Creator</h2>
+        <ul>
+          <li><code>/crosshair</code> Toggles the crosshair panel on or off</li>
+        </ul>
+      </section>
+
+      <section id="motels-creator">
+        <h2>Motels Creator</h2>
+        <ul>
+          <li><code>/setmotelowner</code> Assign ownership of a motel room to a player</li>
+          <li><code>/createmotel</code> Create a new motel</li>
+          <li><code>/editmotel</code> Edit settings of an existing motel</li>
+          <li><code>/deletemotel</code> Remove a motel from the server</li>
+          <li><code>/save-motel</code> Save motel data</li>
+          <li><code>/shareMotelKey [id]</code> Give another player access to the room</li>
+          <li><code>/raid</code> Start a police raid on a motel</li>
+        </ul>
+      </section>
+
+      <section id="licenses-creator">
+        <h2>Licenses Creator</h2>
+        <ul>
+          <li><code>/adminpanel</code> Open the admin panel</li>
+        </ul>
+      </section>
+
+      <section id="multicharacter">
+        <h2>Multicharacter</h2>
+        <ul>
+          <li><code>/addslot [id]</code> Add an extra character slot to a player</li>
+          <li><code>/qs:logout</code> Log out (can be changed in config.lua)</li>
+        </ul>
+      </section>
+
+      <section id="advanced-garages">
+        <h2>Advanced Garages</h2>
+        <ul>
+          <li><code>/mdv</code> Remove the nearest vehicle and send it to impound (alternative to /dv)</li>
+          <li><code>/mdvall</code> Send all vehicles out of the garage to impound</li>
+          <li><code>/repairvehicle</code> Repair the nearest/current vehicle</li>
+          <li><code>/addJobVehicle</code> Add the current vehicle to a job garage</li>
+          <li><code>/deleteJobVehicle</code> Remove a work vehicle from the garage</li>
+          <li><code>/creategaragemenu</code> Open the garage creation menu (requires job permission)</li>
+          <li><code>/garagemenu</code> Edit garage settings (owner only)</li>
+          <li><code>/impound</code> Send vehicles to impound (requires job permission)</li>
+          <li><code>/givecar [id] [model] [plate]</code> Send a vehicle to a specific player</li>
+          <li><code>/giveboat [id] [model] [plate]</code> Send a boat to a specific player</li>
+          <li><code>/giveplane [id] [model] [plate]</code> Send a plane to a specific player</li>
+          <li><code>/garagecreator</code> Open the garage creation interface</li>
+          <li><code>/garagedecorate</code> Open decoration options for a personal garage</li>
+          <li><code>/garagefurniture</code> Open the in-game furniture creator</li>
+          <li><code>/migratev5</code> Migrate database from v4 to v5 (console only)</li>
+        </ul>
+      </section>
+
+      <section id="trading-cards">
+        <h2>Trading Cards</h2>
+        <ul>
+          <li><code>/givecards</code> Exclusive command to give yourself cards</li>
+        </ul>
+      </section>
+
+      <section id="motorhome">
+        <h2>Motorhome</h2>
+        <ul>
+          <li><code>/vanGiveKey [id]</code> Give another player access to the motorhome</li>
+          <li><code>/vanLocation</code> Define interaction points (stash, wardrobe, charger)</li>
+          <li><code>/vanDecoration</code> Customize the motorhome's appearance/decoration</li>
+          <li><code>/vanCamp</code> Set up a campsite outside the motorhome</li>
+          <li><code>/rt</code> Return to bucket 0</li>
+        </ul>
+      </section>
+
+      <section id="vehicleshop-creator">
+        <h2>Vehicleshop Creator</h2>
+        <ul>
+          <li><code>/vehicleshop</code> Open the creator menu to manage and customize your creations</li>
+          <li><code>/opendealership</code> Open the job menu for the current player job</li>
+        </ul>
+      </section>
+
+      <section id="yacht-creator">
+        <h2>Yacht Creator</h2>
+        <ul>
+          <li><code>/yachtMenu</code> Opens the customizable yacht menu</li>
+        </ul>
+      </section>
+
+      <section id="interface">
+        <h2>Interface</h2>
+        <ul>
+          <li><code>/quasar_notify</code> Test command that shows a styled test notification</li>
+        </ul>
+      </section>
+
+      <section id="radial-menu">
+        <h2>Radial Menu</h2>
+        <ul>
+          <li><code>/radialmenu</code> Opens the radial menu (alternative: F3 key)</li>
+          <li><code>/radialrefresh</code> Reloads the radial menu for debugging</li>
+        </ul>
+      </section>
+
+      <section id="multijob">
+        <h2>Multijob</h2>
+        <ul>
+          <li><code>/job</code> Opens the multijob player menu</li>
+        </ul>
+      </section>
+
+      <section id="advanced-racing">
+        <h2>Advanced Racing</h2>
+        <ul>
+          <li><code>/openracingui</code> Opens the racing UI (requires <code>Config.AccessTabletWithKey</code>)</li>
+          <li><code>/race_cams</code> Enables the race camera feature (requires <code>Config.Debug</code>)</li>
+        </ul>
+      </section>
+
+      <section id="tv-billboards">
+        <h2>TV &amp; Billboards</h2>
+        <ul>
+          <li><code>/billboards</code> Open the function to create billboards and TVs</li>
+          <li><code>/billboard</code> Open the billboard menu</li>
+          <li><code>/billboarddebug</code> Show debug data for billboards</li>
+          <li><code>/tvhelp</code> Show a help menu for the TV system</li>
+          <li><code>/tvstats</code> Show TV statistics</li>
+          <li><code>/tvreload</code> Reload all TVs from the database</li>
+        </ul>
+      </section>
+
+      <section id="vehicle-keys">
+        <h2>Vehicle Keys</h2>
+        <ul>
+          <li><code>/usekey</code> Locks/unlocks the nearest vehicle you have keys to</li>
+          <li><code>/hotwire</code> Attempts to hotwire the vehicle you're in without valid keys</li>
+          <li><code>/stealnpckey</code> Attempts to steal car keys from a nearby NPC driver</li>
+          <li><code>/keytransfer</code> Opens the key transfer menu to share keys</li>
+          <li><code>/givekeys [playerId]</code> Transfer current car keys to another player (or nearest)</li>
+          <li><code>/engine</code> Toggles the engine on/off on the current vehicle</li>
+          <li><code>/lockpick</code> Starts the lockpicking minigame on the nearest valid vehicle</li>
+          <li><code>/tracker</code> Opens the GPS tracker management menu</li>
+          <li><code>/diagnostic</code> Runs a diagnostic scan on the nearest vehicle</li>
+          <li><code>/anchor</code> Toggles the anchor on/off on the boat you're steering</li>
+          <li><code>/vkadmin</code> Opens the Vehicle Keys admin panel</li>
+          <li><code>/vehiclekeys_interaction</code> Opens the Vehicle Keys interaction menu</li>
+        </ul>
+      </section>
+
+      <section id="shutters-creator">
+        <h2>Shutters Creator</h2>
+        <ul>
+          <li><code>/shuttercreator</code> Command to create shutters</li>
+        </ul>
+      </section>
+
+      <section id="sit-everywhere">
+        <h2>Sit Everywhere</h2>
+        <ul>
+          <li><code>/sit</code> Opens the sit animation menu</li>
+          <li><code>/lay</code> Opens the lay-down animation menu</li>
+        </ul>
+      </section>
+
+      <section id="biohazard-creator">
+        <h2>Biohazard Creator</h2>
+        <ul>
+          <li><code>/biohazard [time | stop]</code> Triggers a biohazard event for a number of seconds, or stops an active event (e.g. <code>/biohazard 200</code> / <code>/biohazard stop</code>)</li>
+        </ul>
+      </section>
+
+      <section id="backrooms">
+        <h2>Backrooms</h2>
+        <ul>
+          <li><code>/sendbackrooms [id]</code> Sends the specified player to the backrooms</li>
+        </ul>
+      </section>
+
+      <section id="love-match">
+        <h2>Love Match</h2>
+        <ul>
+          <li><code>/match</code> Opens the Love Match application</li>
+        </ul>
+      </section>
+
+      <section id="safezone-creator">
+        <h2>Safezone Creator</h2>
+        <ul>
+          <li><code>/safezonecreator</code> Opens the creator menu to create safezones</li>
+        </ul>
+      </section>
+
+      <section id="lottery-creator">
+        <h2>Lottery Creator</h2>
+        <ul>
+          <li><code>/lotterycreator</code> Opens the function to create lottery machines</li>
+        </ul>
+      </section>
+
+      <section id="vending-machine-creator">
+        <h2>Vending Machine Creator</h2>
+        <ul>
+          <li><code>/vendingmachinecreator</code> Opens the function to create vending machines</li>
+          <li><code>/removevendingmachine</code> Removes vending machines</li>
+        </ul>
+      </section>
+
+      <section id="waypoint">
+        <h2>Waypoint</h2>
+        <ul>
+          <li><code>/waypoint</code> Opens the waypoint color configuration</li>
+        </ul>
+      </section>
+
+      <section id="apartments">
+        <h2>Apartments</h2>
+        <ul>
+          <li><code>/Apartment</code> Lets the player choose their first apartment</li>
+          <li><code>/ApartmentLocation</code> Defines interaction points (stash, wardrobe, charger)</li>
+          <li><code>/ApartmentDecoration</code> Customize the apartment's appearance/decoration</li>
+        </ul>
+      </section>
+
+      <section id="intro-tutorial">
+        <h2>Intro Tutorial</h2>
+        <ul>
+          <li><code>/tutorial</code> Starts the interactive tutorial (name configurable in config.lua)</li>
+          <li><code>/resettutorial</code> Resets the player's tutorial progress (name configurable)</li>
+        </ul>
+      </section>
+
+      <section id="no-commands">
+        <h2>Resources with no chat commands</h2>
+        <p>These Quasar Store resources ship no slash commands (they are configured in-game, via exports, or through their own UI): Club House, Realistic Gym, Royale Restaurant, Deathmatch, Banking and Cards, Fuel Stations, Treasure Hunting, Newspaper Job, Fishing Job, Miner Job, Foundations Living, Paleto House Interiors, Camera, Trucker Job, Lumberjack Job, Outfit Bag, Hunter Job, Scoreboard, Black Market, Taxi Job, Gangwars, Bus Driver Job, Garbage Job, Dog Walker Job, Job Center, Billing, Text UI (exports only), Everyday Home, Wood Living, Pause Menu, Spooky Missions, Modern Garages (Living), Books Creator, Crutches, and Loading Screen.</p>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/guides/qbcore-jobs-guide">← QBCore Jobs Guide</a>
+        <a class="next" href="/school/guides">All guides →</a>
+      </nav>
+    </main>
+  </div>
+

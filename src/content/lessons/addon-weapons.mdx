@@ -1,0 +1,137 @@
+<LessonHero
+  title="Stream add-on weapons and custom loadouts"
+  meta={[
+    { label: "You'll build", value: "An add-on weapon resource with custom model, textures, and weapons.meta, then hand it out as an inventory item." },
+    { label: "Time", value: "~20 minutes" },
+    { label: "You need", value: "A local FiveM server, an add-on weapon download (folder with .yft/.ytd/weapons.meta)." },
+    { label: "You'll learn", value: "Weapon asset types (.yft, .ytd, .meta), weapons.meta structure, data_file lines, and giving a weapon as an inventory item with /giveitem." },
+  ]}
+>
+  Custom weapons are second only to custom vehicles in popularity. The process is similar to vehicles but uses different metadata files. This lesson covers the full pipeline and the common mistakes that leave weapons invisible or unshootable.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I have read the add-on vehicles lesson - weapons follow the same pattern.",
+    "I have a downloaded add-on weapon folder.",
+    "I can create and restart resources.",
+  ]}
+/>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Prepare the resource" outcome="All files are in the right folders.">
+    ```text
+resources/my_weapon/
+  fxmanifest.lua
+  data/
+    weapons.meta
+  stream/
+    w_ar_myrifle.yft
+    w_ar_myrifle.ytd
+    ```
+
+    An add-on weapon needs at minimum: the model (`.yft`), the textures (`.ytd`), and the metadata (`.meta`). Some downloads include sounds (`.awc`/`.dat`) - include those if present.
+  </Step>
+
+  <Step num={2} title="Check weapons.meta" outcome="You know the weapon's spawn name.">
+    ```xml weapons.meta
+<Weapon type="WEAPON_MYRIFLE">
+    <modelName>w_ar_myrifle</modelName>
+    <animGroup>rifle</animGroup>
+    <ClipSize>30</ClipSize>
+    <Damage>35.000000</Damage>
+    <Recoil>0.350000</Recoil>
+    ...
+</Weapon>
+    ```
+
+    The `<modelName>` is your spawn name. The `<Weapon type>` is a GTA weapon slot - adding to `WEAPON_ASSAULTRIFLE` means it shares ammo and animations with the assault rifle class.
+  </Step>
+
+  <Step num={3} title="Write fxmanifest" outcome="FiveM loads the weapon model, textures, and metadata.">
+    ```lua fxmanifest.lua
+fx_version 'cerulean'
+game 'gta5'
+
+files {
+    'data/weapons.meta',
+    'data/weaponanimations.meta',
+    'stream/*.yft',
+    'stream/*.ytd',
+}
+
+data_file 'WEAPONINFO_FILE_PATCH'    'data/weapons.meta'
+data_file 'WEAPON_ANIMATIONS_FILE'   'data/weaponanimations.meta'
+    ```
+
+    Use `WEAPONINFO_FILE_PATCH` (not the bare `WEAPONINFO_FILE`) for add-on weapons. `WEAPONINFO_FILE` replaces a whole weapon set; the `_PATCH` mounter adds your weapon on top of the existing set, which is what an add-on needs. The `WEAPON_ANIMATIONS_FILE` line loads `weaponanimations.meta` so the weapon is held and animated correctly. If your download has no `weaponanimations.meta`, drop that one line and its `files {}` entry.
+
+    Restart the resource. The weapon is now registered under the name in `<Weapon type>` (for example `WEAPON_MYRIFLE`), ready to be handed out as an inventory item in the next section.
+  </Step>
+</StepGroup>
+
+## Give a weapon as an inventory item (no code)
+
+As a server owner on a framework, you want the weapon to live in the inventory, so players receive, drop, and store it like any other item. You do this by adding a row to your inventory's item file, then handing it out with the `/giveitem` command. No Lua required.
+
+<Callout variant="gotcha" title="Developer aside: GiveWeaponToPed">
+  A developer can also hand a weapon straight to a ped in code with the `GiveWeaponToPed` native, passing the weapon hash from `<Weapon type>`. That skips the inventory entirely and is a scripting path, not an owner one. As an owner, stay on the `/giveitem` route below.
+</Callout>
+
+<Callout variant="gotcha" title="Uppercase in weapons.meta, lowercase in some inventories">
+  The weapon hash in `weapons.meta` is UPPERCASE, like `WEAPON_M6IC`. ox_inventory keeps that uppercase key. But qb-inventory uses a LOWERCASE key like `weapon_pistol`. Mixing the two cases is the most common reason `/giveitem` silently does nothing.
+</Callout>
+
+### ox_inventory
+
+In ox_inventory, weapons are defined in `data/weapons.lua` (NOT `items.lua`). The key is the UPPERCASE `WEAPON_` hash:
+
+```lua data/weapons.lua
+['WEAPON_M6IC'] = {
+    label = 'Rifle',
+    weight = 3300,
+    durability = 0.03,
+    ammoname = 'ammo-rifle2',
+},
+```
+
+Give it in-game with:
+
+```text
+/giveitem 1 WEAPON_M6IC 1
+```
+
+Ammo is a SEPARATE item. The `ammoname` field points at an ammo item (for example `ammo-9`). Giving only the gun leaves it unloadable, so you also have to give the matching ammo item. (Source: docs.qbox.re)
+
+### qb-inventory
+
+In qb-inventory the weapon is a row in `qb-core/shared/items.lua`. Use a LOWERCASE key like `weapon_pistol`, set `type = 'weapon'`, and name the ammo type:
+
+```lua qb-core/shared/items.lua
+['weapon_pistol'] = {
+    name = 'weapon_pistol',
+    label = 'Pistol',
+    weight = 1000,
+    type = 'weapon',
+    ammotype = 'AMMO_PISTOL',
+    unique = true,
+},
+```
+
+Give it in-game with `/giveitem`, using the same lowercase key you defined above.
+
+### Which path to use
+
+Contrast the two paths so you pick the right one: the `GiveWeaponToPed` native from the developer aside above is the DEVELOPER path (a script hands the weapon directly to a ped). The items-file plus `/giveitem` method here is the OWNER path (the weapon becomes a normal inventory item your players can carry, drop, and store). As an owner, use the `/giveitem` path.
+
+## Common failures
+
+| Exact error | Cause | Fix |
+|---|---|---|
+| Weapon invisible in hands | `.yft` or `.ytd` not in `files {}` | List every model/texture file in `files {}` |
+| `/giveitem` gives nothing or the wrong item | Item key case mismatch between weapons.meta and the inventory item file | ox_inventory keeps the UPPERCASE `WEAPON_` key; qb-inventory uses a lowercase key. Match the case your inventory expects |
+| No weapon sounds | Sound files missing or not loaded | Add audio files and `data_file 'AUDIO_WAVEPACK'` line |
+| Weapon animates or holds wrong (T-pose grip, no reload) | `weaponanimations.meta` not registered | Add `data_file 'WEAPON_ANIMATIONS_FILE' 'data/weaponanimations.meta'` and confirm the file is in `files {}` |
+

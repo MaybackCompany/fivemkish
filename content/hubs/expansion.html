@@ -1,0 +1,105 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson expansion-path">
+      <section class="lesson-hero" id="top">
+        <div class="crumbs"><a href="/">Quasar Academy</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Expansion</span></div>
+        <h1>Expansion modules for production FiveM</h1>
+        <p class="lede">After the 28-lesson core, these modules pick up where the curriculum ends: thread budgets, native families, framework patterns, SQL discipline, persistence, and rollback.</p>
+        <div class="hero-outcome">
+          <div><dt>Audience</dt><dd>Devs who finished the core curriculum.</dd></div>
+          <div><dt>Time per module</dt><dd>~30 min each.</dd></div>
+          <div><dt>Prereq</dt><dd>Lessons 0 through 27 complete.</dd></div>
+          <div><dt>Format</dt><dd>Strict template, runnable, audit-ready.</dd></div>
+        </div>
+      </section>
+
+      <section class="tldr-card">
+        <span class="tldr-card__chip">Use this when</span>
+        <div class="tldr-card__body">
+          <p>Your scripts work in a sandbox but break under load, scale, or staff turnover. Each module fixes one production failure pattern.</p>
+        </div>
+      </section>
+
+      <section id="modules">
+        <h2>Modules</h2>
+        <div class="lesson-grid">
+          <a class="lesson-card" href="/school/expansion/native-families">
+            <div class="top"><span class="num">01</span><span class="status"></span></div>
+            <h3>Native families</h3>
+            <p>Group natives by entity, ped, vehicle, and HUD use. Read side restrictions and test cost before shipping.</p>
+            <div class="meta"><span>Client</span><span>~30 min</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/natives-reading-checklist">
+            <div class="top"><span class="num">02</span><span class="status"></span></div>
+            <h3>Natives reading checklist</h3>
+            <p>How to scan a native page on docs.fivem.net before calling it: side, return shape, GTA edge cases.</p>
+            <div class="meta"><span>Reference</span><span>~20 min</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/framework-patterns">
+            <div class="top"><span class="num">03</span><span class="status"></span></div>
+            <h3>Framework patterns</h3>
+            <p>QBCore, ESX, and ox framework patterns for jobs, identity, money, and inventory without leaking internals.</p>
+            <div class="meta"><span>QBCore</span><span>ESX</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/entity-ownership-cleanup">
+            <div class="top"><span class="num">04</span><span class="status"></span></div>
+            <h3>Entity ownership and cleanup</h3>
+            <p>Network ids, ownership transfer, existence checks, registries, and cleanup paths on resource stop.</p>
+            <div class="meta"><span>Server</span><span>Cleanup</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/prop-ped-systems">
+            <div class="top"><span class="num">05</span><span class="status"></span></div>
+            <h3>Prop and ped systems</h3>
+            <p>Model loading, placement, target/interact flow, collision basics, and despawn discipline.</p>
+            <div class="meta"><span>World</span><span>Targeting</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/vehicle-persistence">
+            <div class="top"><span class="num">06</span><span class="status"></span></div>
+            <h3>Vehicle persistence</h3>
+            <p>Plate, mods, owner, last-known position. How to save, restore, and avoid orphan vehicles.</p>
+            <div class="meta"><span>Server</span><span>oxmysql</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/sql-migrations">
+            <div class="top"><span class="num">07</span><span class="status"></span></div>
+            <h3>SQL migrations</h3>
+            <p>Idempotent migrations, rollback steps, and how to add columns without breaking live servers.</p>
+            <div class="meta"><span>SQL</span><span>Schema</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/sql-failures">
+            <div class="top"><span class="num">08</span><span class="status"></span></div>
+            <h3>SQL failures</h3>
+            <p>Query timeouts, deadlocks, missing tables, and bad parameter binding. How to read the error.</p>
+            <div class="meta"><span>SQL</span><span>Debug</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/advanced-logger">
+            <div class="top"><span class="num">09</span><span class="status"></span></div>
+            <h3>Advanced logger</h3>
+            <p>Structured logs, levels, correlation ids, redaction, and rotation that survive a real incident.</p>
+            <div class="meta"><span>Ops</span><span>Logging</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/spec-logging-rollback">
+            <div class="top"><span class="num">10</span><span class="status"></span></div>
+            <h3>Spec, logging, rollback</h3>
+            <p>Write the spec, log every state transition, prepare the rollback before deploy.</p>
+            <div class="meta"><span>Process</span><span>Discipline</span></div>
+          </a>
+          <a class="lesson-card" href="/school/expansion/performance-reliability">
+            <div class="top"><span class="num">11</span><span class="status"></span></div>
+            <h3>Performance and reliability</h3>
+            <p>Thread budgets, statebag chunking, native cost ranking, and where to draw the synchronous boundary.</p>
+            <div class="meta"><span>Perf</span><span>Senior</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section id="prereq" class="strict-section">
+        <h2>Before you start</h2>
+        <p>These modules assume you can: ship a working resource, write parameterized SQL, read a native page, and run txAdmin restarts without panic. If any of those is uncertain, finish the <a href="/#paths">core curriculum</a> first.</p>
+      </section>
+
+      <nav class="lesson-pager" aria-label="Module navigation">
+        <a class="prev" href="/school/lessons/debugging-like-a-developer">&larr; Back to lesson 27</a>
+        <a class="next" href="/school/expansion/native-families">Start expansion 01 &rarr;</a>
+      </nav>
+    </main>
+  </div>
+

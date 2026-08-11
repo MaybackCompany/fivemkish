@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FiveM Coach by Quasar · Brand Preview</title>
+  <style>
+    .dark{color-scheme:dark;--bg-deep:#0B0907;--bg:#100E0B;--surface:#1A1611;--surface-2:#241F18;--surface-3:#2F2920;--border:rgba(255,250,240,.08);--border-strong:rgba(255,250,240,.15);--text:#F2EEE6;--text-mute:#ABA395;--text-dim:#837B6C;--accent:#2FD4EC;--accent-hi:#5FE0F2;--accent-text:#58DAEE;--accent-fg:#04262C;--accent-soft:rgba(47,212,236,.10);--accent-ring:rgba(47,212,236,.34);--danger:#F26464;--danger-fg:#2A0606;--shadow:0 24px 80px rgba(7,6,5,.32);--shadow-soft:0 18px 48px rgba(7,6,5,.22)}
+    .light{color-scheme:light;--bg-deep:#EFEADC;--bg:#F7F3E9;--surface:#FFFFFF;--surface-2:#F1ECDF;--surface-3:#E6DECC;--border:rgba(28,22,12,.10);--border-strong:rgba(28,22,12,.18);--text:#161109;--text-mute:#5A5247;--text-dim:#74695A;--accent:#0B7E94;--accent-hi:#0A6F82;--accent-text:#0A6B7E;--accent-fg:#FFFFFF;--accent-soft:rgba(11,126,148,.09);--accent-ring:rgba(11,126,148,.30);--danger:#C9332E;--danger-fg:#FFFFFF;--shadow:0 24px 80px rgba(28,22,12,.10);--shadow-soft:0 18px 48px rgba(28,22,12,.08)}
+    *{box-sizing:border-box}
+    html{background:var(--bg-deep);min-height:100%}
+    body{margin:0;min-height:100%;background:linear-gradient(180deg,var(--bg) 0%,var(--bg-deep) 28%,var(--bg) 100%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.55;text-rendering:geometricPrecision}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(255,250,240,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,250,240,.018) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(180deg,rgba(12,10,8,.7),transparent 58%)}
+    a{color:inherit;text-decoration:none}
+    button,input,select{font:inherit}
+    .page{width:min(100% - 32px,1100px);margin:0 auto;padding:24px 0 72px;position:relative}
+    .nav-shell{position:sticky;top:18px;z-index:4;margin-bottom:80px}
+    .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 10px 10px 18px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--surface) 82%,transparent);box-shadow:var(--shadow-soft);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    .wordmark{display:inline-flex;align-items:center;gap:10px;min-width:max-content;color:var(--text);font-weight:760;letter-spacing:-.02em}
+    .mark{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--surface-3);border:1px solid var(--border-strong);color:var(--accent-text);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:12px;font-weight:800;line-height:1}
+    .nav-links{display:flex;align-items:center;gap:8px;color:var(--text-mute);font-size:14px}
+    .nav-link,.login-link,.theme-toggle{border-radius:999px;color:var(--text-mute);transition:color 160ms ease,background-color 160ms ease,transform 160ms ease}
+    .nav-link{padding:8px 12px}
+    .nav-link:hover,.login-link:hover,.theme-toggle:hover{color:var(--text);background:var(--surface-2)}
+    .nav-actions{display:flex;align-items:center;gap:8px;min-width:max-content}
+    .theme-toggle{border:1px solid var(--border);background:transparent;padding:8px 12px;cursor:pointer}
+    .login-link{padding:8px 12px;font-size:14px}
+    .button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;gap:8px;padding:0 18px;border-radius:999px;border:1px solid transparent;font-weight:760;letter-spacing:-.01em;cursor:pointer;white-space:nowrap;transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease,box-shadow 160ms ease,transform 160ms ease,opacity 160ms ease}
+    .button:hover,.button.is-hover{transform:translateY(-1px)}
+    .button:active{transform:translateY(0)}
+    .button:focus-visible,.theme-toggle:focus-visible,.nav-link:focus-visible,.login-link:focus-visible,.input:focus-visible,.select:focus-visible,.checkbox input:focus-visible+span{outline:3px solid var(--accent-ring);outline-offset:3px}
+    .button-primary{background:var(--accent);color:var(--accent-fg);box-shadow:0 10px 28px rgba(47,212,236,.16)}
+    .light .button-primary{box-shadow:0 10px 28px rgba(11,126,148,.14)}
+    .button-primary:hover,.button-primary.is-hover{background:var(--accent-hi)}
+    .button-ghost{background:color-mix(in srgb,var(--surface-2) 72%,transparent);color:var(--text);border-color:var(--border)}
+    .button-ghost:hover,.button-ghost.is-hover{border-color:var(--border-strong);background:var(--surface-3)}
+    .button-danger{background:var(--danger);color:var(--danger-fg)}
+    .button.is-disabled,.button:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+    .hero{padding:48px 0 92px}
+    .eyebrow{margin:0 0 18px;color:var(--text-dim);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:12px;font-weight:760;letter-spacing:.08em;text-transform:uppercase}
+    .eyebrow .dot,.accent-text{color:var(--accent-text)}
+    h1,h2,h3,p{margin-top:0}
+    h1{max-width:920px;margin-bottom:24px;color:var(--text);font-size:clamp(3.2rem,8vw,6.9rem);line-height:.9;letter-spacing:-.052em;font-weight:830}
+    h1 span{color:var(--accent-text)}
+    .hero-copy{max-width:710px;color:var(--text-mute);font-size:clamp(1.08rem,2vw,1.28rem);line-height:1.58;margin-bottom:30px}
+    .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}
+    .inline-link{color:var(--accent-text);font-weight:760;padding:8px 2px;border-radius:8px}
+    .inline-link:focus-visible{outline:3px solid var(--accent-ring);outline-offset:3px}
+    .note{color:var(--text-dim);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:12px}
+    .section{padding:64px 0}
+    .section-head{max-width:720px;margin:0 auto 34px;text-align:center}
+    h2{margin-bottom:14px;color:var(--text);font-size:clamp(2.15rem,4.8vw,4.2rem);line-height:.98;letter-spacing:-.045em;font-weight:820}
+    .section-head p{margin-bottom:0;color:var(--text-mute);font-size:1.05rem}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .card{border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 92%,var(--bg) 8%);border-radius:22px;box-shadow:var(--shadow-soft)}
+    .feature-card{position:relative;min-height:390px;padding:24px;overflow:hidden}
+    .feature-top{display:flex;align-items:center;gap:12px;padding-right:96px;margin-bottom:28px}
+    .icon-chip{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-ring)}
+    .icon-chip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .category{margin:0;color:var(--text-dim);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:11px;font-weight:780;letter-spacing:.08em;text-transform:uppercase}
+    .value-badge{position:absolute;top:22px;right:22px;display:grid;justify-items:end;gap:0;padding:8px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-ring);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;line-height:1}
+    .value-badge strong{font-size:15px;letter-spacing:-.02em}
+    .value-badge span{margin-top:4px;color:var(--text-dim);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+    .logo-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+    .logo-tile{width:50px;height:42px;display:grid;place-items:center;border-radius:12px;background:#FFFFFF;color:#2B251D;border:1px solid rgba(28,22,12,.08);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:13px;font-weight:850;letter-spacing:-.03em}
+    .feature-card h3{margin-bottom:10px;color:var(--text);font-size:1.28rem;line-height:1.1;letter-spacing:-.025em}
+    .feature-card p{margin-bottom:30px;color:var(--text-mute);font-size:.96rem}
+    .included{position:absolute;left:24px;right:24px;bottom:22px;display:flex;align-items:center;gap:8px;padding-top:16px;border-top:1px solid var(--border);color:var(--accent-text);font-weight:760}
+    .check{color:var(--accent-text);font-weight:900}
+    .value-band{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(240px,.9fr);align-items:end;gap:26px;padding:34px;border-radius:26px;border:1px solid var(--border);background:linear-gradient(135deg,color-mix(in srgb,var(--surface-2) 84%,transparent),var(--surface));box-shadow:var(--shadow)}
+    .value-band .eyebrow{margin-bottom:10px}
+    .value-band p{max-width:620px;margin-bottom:0;color:var(--text-mute)}
+    .value-stack{justify-self:end;text-align:right}
+    .value-stack strong{display:block;color:var(--accent-text);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:clamp(3.1rem,8vw,5.4rem);line-height:.86;letter-spacing:-.07em}
+    .value-stack span{display:block;margin-top:12px;color:var(--text-mute);font-weight:720}
+    .pricing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+    .price-card{position:relative;display:flex;flex-direction:column;min-height:430px;padding:26px;border-radius:24px}
+    .price-card.featured{border-color:var(--accent-ring);box-shadow:0 0 0 1px var(--accent-ring),0 24px 80px rgba(47,212,236,.10),var(--shadow-soft)}
+    .light .price-card.featured{box-shadow:0 0 0 1px var(--accent-ring),0 24px 80px rgba(11,126,148,.09),var(--shadow-soft)}
+    .popular-tag{position:absolute;top:18px;right:18px;padding:7px 10px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:10px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}
+    .tier-name{margin:0 0 14px;color:var(--text);font-size:1.08rem;font-weight:820;letter-spacing:-.02em}
+    .price{margin:0 0 20px;color:var(--text);font-size:3.1rem;line-height:.96;letter-spacing:-.055em;font-weight:840}
+    .price span{color:var(--text-dim);font-size:1rem;letter-spacing:0;font-weight:650}
+    .features{display:grid;gap:12px;margin:0 0 26px;padding:0;list-style:none;color:var(--text-mute)}
+    .features li{display:flex;gap:9px;align-items:flex-start}
+    .price-card .button{margin-top:auto;width:100%}
+    .specimen-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:18px;border-radius:24px}
+    .specimen{display:grid;gap:8px;min-width:0}
+    .specimen .button{width:100%;min-width:0;padding-inline:14px}
+    .spec-label{color:var(--text-dim);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:10px;font-weight:760;letter-spacing:.08em;text-transform:uppercase}
+    .form-card{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;padding:26px;border-radius:24px}
+    .field{display:grid;gap:8px}
+    .field label,.checkbox-label{color:var(--text);font-size:14px;font-weight:760;letter-spacing:-.01em}
+    .input,.select{width:100%;min-height:48px;border:1px solid var(--border-strong);border-radius:14px;background:var(--surface-2);color:var(--text);padding:0 14px;transition:background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease}
+    .input::placeholder{color:var(--text-dim)}
+    .input.focus-demo{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-ring)}
+    .helper{margin:0;color:var(--text-dim);font-size:13px}
+    .checkbox{grid-column:1 / -1;display:flex;align-items:flex-start;gap:10px;color:var(--text-mute);cursor:pointer}
+    .checkbox input{position:absolute;opacity:0;pointer-events:none}
+    .checkbox span:first-of-type{width:20px;height:20px;margin-top:2px;flex:0 0 auto;display:grid;place-items:center;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:900}
+    .badge-card{padding:22px;border-radius:24px}
+    .badge-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .chip{display:inline-flex;align-items:center;min-height:34px;gap:8px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-mute);font-size:13px;font-weight:720}
+    .chip-included{background:var(--accent-soft);border-color:var(--accent-ring);color:var(--accent-text)}
+    .chip-danger{background:color-mix(in srgb,var(--danger) 12%,transparent);border-color:color-mix(in srgb,var(--danger) 38%,transparent);color:var(--danger)}
+    .status-dot{width:8px;height:8px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+    .type-block{display:grid;gap:16px;padding:28px;border-radius:24px}
+    .type-line{margin:0;letter-spacing:-.02em}
+    .type-line.primary{color:var(--text);font-size:clamp(1.9rem,4vw,3.2rem);line-height:1.05;font-weight:830}
+    .type-line.secondary{color:var(--text-mute);font-size:1.1rem;line-height:1.55;max-width:760px}
+    .type-line.tertiary{color:var(--text-dim);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+    @media (max-width:920px){.nav{border-radius:24px;flex-wrap:wrap}
+    .nav-links{order:3;width:100%;justify-content:center}
+    .feature-grid,.pricing-grid,.value-band,.form-card{grid-template-columns:1fr}
+    .value-stack{justify-self:start;text-align:left}
+    .specimen-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:620px){.page{width:min(100% - 22px,1100px);padding-top:12px}
+    .nav-shell{top:10px;margin-bottom:44px}
+    .nav{align-items:flex-start;padding:12px}
+    .wordmark{width:100%}
+    .nav-actions{width:100%;flex-wrap:wrap}
+    .nav-actions .button,.theme-toggle,.login-link{flex:1 1 auto}
+    .hero{padding:30px 0 58px}
+    h1{font-size:clamp(3rem,16vw,4.9rem)}
+    .section{padding:42px 0}
+    .feature-card,.price-card,.value-band,.form-card,.type-block{padding:20px}
+    .feature-top{padding-right:0;margin-bottom:84px}
+    .value-badge{top:76px;right:auto;left:20px}
+    .specimen-row{grid-template-columns:1fr}
+    }
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto !important;transition-duration:1ms !important}
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="nav-shell">
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="wordmark" href="#">
+          <span class="mark">Q</span>
+          <span>FiveM Coach by Quasar</span>
+        </a>
+        <div class="nav-links" aria-label="Product links">
+          <a class="nav-link" href="#products">Products</a>
+          <a class="nav-link" href="#pricing">Pricing</a>
+          <a class="nav-link" href="#team">Team</a>
+        </div>
+        <div class="nav-actions">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false">Light mode</button>
+          <a class="login-link" href="#">Log in</a>
+          <a class="button button-primary" href="#">Sign up</a>
+        </div>
+      </nav>
+    </div>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow"><span class="dot">●</span> Your partner in FiveM success</p>
+      <h1 id="hero-title">Build, launch &amp; grow your <span>FiveM server.</span></h1>
+      <p class="hero-copy">
+        Coaching, launch planning, monetization guidance, and server audits for FiveM founders who want a cleaner path from rough idea to active community.
+      </p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="#">Run my free Checkup ➜</a>
+        <a class="button button-ghost" href="#pricing">See the plans</a>
+        <a class="inline-link" href="#included">Compare included bonuses</a>
+      </div>
+      <p class="note">Free. 2-minute scan. No account needed.</p>
+    </section>
+
+    <section class="section" id="included" aria-labelledby="included-title">
+      <div class="section-head">
+        <p class="eyebrow"><span class="dot">●</span> 05 · What's included</p>
+        <h2 id="included-title">Everything you need, included the day you join.</h2>
+        <p>Core playbooks, technical reviews, and founder support are bundled into every plan so the work starts with momentum.</p>
+      </div>
+
+      <div class="feature-grid" id="products">
+        <article class="card feature-card">
+          <div class="feature-top">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h4l2 5 4-10 2 5h2"/><path d="M4 19h16"/></svg>
+            </span>
+            <p class="category">Server audit</p>
+          </div>
+          <div class="value-badge"><strong>$650</strong><span>value</span></div>
+          <div class="logo-row" aria-label="Compatible systems">
+            <span class="logo-tile">qb</span>
+            <span class="logo-tile">ESX</span>
+            <span class="logo-tile">Qx</span>
+            <span class="logo-tile">Lua</span>
+          </div>
+          <h3>Launch-readiness scan</h3>
+          <p>We review your economy, onboarding flow, support pressure points, and first-session experience before players find the gaps.</p>
+          <div class="included"><span class="check">✓</span> Included</div>
+        </article>
+
+        <article class="card feature-card">
+          <div class="feature-top">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 18V6"/><path d="M7 6h9l-2 4 2 4H7"/></svg>
+            </span>
+            <p class="category">Founder plan</p>
+          </div>
+          <div class="value-badge"><strong>$950</strong><span>value</span></div>
+          <div class="logo-row" aria-label="Compatible systems">
+            <span class="logo-tile">CRM</span>
+            <span class="logo-tile">Ops</span>
+            <span class="logo-tile">VIP</span>
+            <span class="logo-tile">Tx</span>
+          </div>
+          <h3>90-day growth map</h3>
+          <p>Weekly priorities, role design, staff accountability, launch messaging, and community rituals that make growth less chaotic.</p>
+          <div class="included"><span class="check">✓</span> Included</div>
+        </article>
+
+        <article class="card feature-card">
+          <div class="feature-top">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M6 16l4-4 3 3 6-7"/><path d="M6 20h13"/></svg>
+            </span>
+            <p class="category">Revenue systems</p>
+          </div>
+          <div class="value-badge"><strong>$1.2k</strong><span>value</span></div>
+          <div class="logo-row" aria-label="Compatible systems">
+            <span class="logo-tile">Tb</span>
+            <span class="logo-tile">Sub</span>
+            <span class="logo-tile">Ads</span>
+            <span class="logo-tile">API</span>
+          </div>
+          <h3>Monetization review</h3>
+          <p>Offer structure, package clarity, upgrade paths, and retention levers shaped for player trust and long-term server health.</p>
+          <div class="included"><span class="check">✓</span> Included</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Total bonus value">
+      <div class="value-band">
+        <div>
+          <p class="eyebrow"><span class="dot">●</span> Total bonus value</p>
+          <p>The coaching stack is priced like a premium operator toolkit, but the bonus library is included so every team starts with the same baseline.</p>
+        </div>
+        <div class="value-stack">
+          <strong>$2,800+</strong>
+          <span>Included free in every plan</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
+      <div class="section-head">
+        <p class="eyebrow"><span class="dot">●</span> Pricing</p>
+        <h2 id="pricing-title">Choose the coaching depth your server needs.</h2>
+        <p>Start with launch fundamentals, add operating support, or bring Quasar into your full growth cadence.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="card price-card">
+          <h3 class="tier-name">Builder</h3>
+          <p class="price">$97<span>/mo</span></p>
+          <ul class="features">
+            <li><span class="check">✓</span> Free Checkup review</li>
+            <li><span class="check">✓</span> Launch checklist library</li>
+            <li><span class="check">✓</span> Monthly strategy call</li>
+            <li><span class="check">✓</span> Included bonus templates</li>
+          </ul>
+          <a class="button button-ghost" href="#">Start Builder</a>
+        </article>
+
+        <article class="card price-card featured">
+          <span class="popular-tag">Most popular</span>
+          <h3 class="tier-name">Elite</h3>
+          <p class="price">$249<span>/mo</span></p>
+          <ul class="features">
+            <li><span class="check">✓</span> Everything in Builder</li>
+            <li><span class="check">✓</span> Weekly founder coaching</li>
+            <li><span class="check">✓</span> Economy and funnel review</li>
+            <li><span class="check">✓</span> Staff playbook feedback</li>
+          </ul>
+          <a class="button button-primary" href="#">Join Elite</a>
+        </article>
+
+        <article class="card price-card">
+          <h3 class="tier-name">Enterprise</h3>
+          <p class="price">Custom</p>
+          <ul class="features">
+            <li><span class="check">✓</span> Multi-server planning</li>
+            <li><span class="check">✓</span> Private operator sessions</li>
+            <li><span class="check">✓</span> Launch and relaunch support</li>
+            <li><span class="check">✓</span> Priority Quasar roadmap input</li>
+          </ul>
+          <a class="button button-ghost" href="#">Talk to Quasar</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="states-title">
+      <div class="section-head">
+        <p class="eyebrow"><span class="dot">●</span> State specimen</p>
+        <h2 id="states-title">Buttons stay calm until the action matters.</h2>
+        <p>Cyan is reserved for conversion, focus, active states, and included value signals. Error language uses red only.</p>
+      </div>
+
+      <div class="card specimen-row">
+        <div class="specimen">
+          <span class="spec-label">Primary</span>
+          <button class="button button-primary" type="button">Run Checkup</button>
+        </div>
+        <div class="specimen">
+          <span class="spec-label">Hover look</span>
+          <button class="button button-primary is-hover" type="button">Run Checkup</button>
+        </div>
+        <div class="specimen">
+          <span class="spec-label">Disabled</span>
+          <button class="button button-primary is-disabled" type="button" disabled>Run Checkup</button>
+        </div>
+        <div class="specimen">
+          <span class="spec-label">Ghost</span>
+          <button class="button button-ghost" type="button">See plans</button>
+        </div>
+        <div class="specimen">
+          <span class="spec-label">Danger</span>
+          <button class="button button-danger" type="button">Delete draft</button>
+        </div>
+        <div class="specimen">
+          <span class="spec-label">Text link</span>
+          <a class="inline-link" href="#">View report</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="form-title">
+      <div class="section-head">
+        <p class="eyebrow"><span class="dot">●</span> Form specimen</p>
+        <h2 id="form-title">Focused inputs make the next step obvious.</h2>
+        <p>Labels, helper text, and visible focus rings keep the interface readable in both themes.</p>
+      </div>
+
+      <form class="card form-card">
+        <div class="field">
+          <label for="email">Work email</label>
+          <input class="input focus-demo" id="email" name="email" type="email" value="founder@northline-rp.gg" aria-describedby="email-help">
+          <p class="helper" id="email-help">Used for your Checkup report and launch notes.</p>
+        </div>
+        <div class="field">
+          <label for="stage">Server stage</label>
+          <select class="select" id="stage" name="stage">
+            <option>Pre-launch</option>
+            <option>Live under 90 days</option>
+            <option>Scaling community</option>
+          </select>
+        </div>
+        <label class="checkbox">
+          <input type="checkbox" checked>
+          <span aria-hidden="true">✓</span>
+          <span><span class="checkbox-label">Send the launch checklist</span><br>Include the first coaching checklist with the report.</span>
+        </label>
+      </form>
+    </section>
+
+    <section class="section" aria-labelledby="badges-title">
+      <div class="section-head">
+        <p class="eyebrow"><span class="dot">●</span> Chips &amp; badges</p>
+        <h2 id="badges-title">Small labels carry meaning without noise.</h2>
+        <p>Neutral chips do the everyday work. Cyan only marks status, inclusion, or the active path.</p>
+      </div>
+
+      <div class="card badge-card">
+        <div class="badge-row">
+          <span class="chip chip-included"><span class="check">✓</span> Included</span>
+          <span class="chip">Server audit</span>
+          <span class="chip chip-danger">Error: payment failed</span>
+          <span class="chip"><span class="status-dot" aria-hidden="true"></span> Report ready</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="type-title">
+      <div class="section-head">
+        <p class="eyebrow"><span class="dot">●</span> Text hierarchy</p>
+        <h2 id="type-title">Grays set the hierarchy before color enters.</h2>
+        <p>Primary, secondary, and tertiary text stay distinct without relying on pure extremes.</p>
+      </div>
+
+      <div class="card type-block">
+        <p class="type-line primary">Primary: Your server has a clear launch path.</p>
+        <p class="type-line secondary">Secondary: Muted copy explains the work, sets expectations, and keeps longer paragraphs comfortable to scan.</p>
+        <p class="type-line tertiary">Tertiary · Audit status · Report ready in 02:14</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const toggle = document.querySelector("[data-theme-toggle]");
+
+    function syncThemeButton() {
+      const isLight = root.classList.contains("light");
+      toggle.textContent = isLight ? "Dark mode" : "Light mode";
+      toggle.setAttribute("aria-pressed", String(isLight));
+    }
+
+    toggle.addEventListener("click", () => {
+      root.classList.toggle("dark");
+      root.classList.toggle("light");
+      syncThemeButton();
+    });
+
+    syncThemeButton();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,227 @@
+<LessonHero
+  title="TriggerEvent: how scripts talk to each other"
+  meta={[
+    { label: "You'll learn", value: "TriggerEvent -> AddEventHandler -> passing arguments -> the same-side rule for local events" },
+    { label: "Time", value: "~22 minutes" },
+    { label: "Prereqs", value: "Module 03 complete, you understand client vs server as separate processes." },
+    { label: "Outcome", value: "Two resources that hold a conversation on the same side, one firing events, the other reacting." },
+  ]}
+>
+  A real FiveM server runs lots of resources at the same time. They do not share variables directly, so they need a way to talk. That is what events are. An event is just a named message. One script fires it, another script listens for it. This lesson starts with the simplest version: same-side events using `TriggerEvent`.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds `TriggerEvent` and `AddEventHandler` on the same client side as a working FiveM resource named `qu_trigger_event`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes it apart line by line so you know why two lines print from one command.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_trigger_event
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_trigger_event/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    No `lua54 'yes'` line. As of June 2025 that directive is deprecated and you no longer need to enable it: Lua 5.3 has been deprecated and every Lua script now runs on Lua 5.4 automatically, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this. Two handlers listen for the same event name, and one command fires that event:
+
+    ```lua
+AddEventHandler('qu_trigger_event:shout', function(message)
+    print('[qu_trigger_event] handler one ' .. message)
+end)
+
+AddEventHandler('qu_trigger_event:shout', function(message)
+    print('[qu_trigger_event] handler two ' .. message)
+end)
+
+RegisterCommand('shout', function(_, args)
+    TriggerEvent('qu_trigger_event:shout', table.concat(args, ' '))
+end, false)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_trigger_event
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_trigger_event
+    ```
+
+    This is a `client_script`, so the command runs from inside the game. Run `/shout hello` in chat, or type `shout hello` without a slash in F8.
+
+    ```text
+    Chat: /shout hello
+    F8: shout hello
+    ```
+
+    <ExpectedOutput>
+      [qu_trigger_event] handler one hello
+[qu_trigger_event] handler two hello
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## How it works
+
+One command, two printed lines. That is the whole lesson in one observation. You fired a single event and two separate handlers reacted to it. Now take the code apart so you understand the rule behind it, because this exact mechanism is how every resource on your server reacts to things without ever touching each other's variables.
+
+### An event is a named message
+
+Look at the string `'qu_trigger_event:shout'`. That is an event name. It is not a function, not a variable, not a file. It is just a label that two sides agree on. One side fires the label with `TriggerEvent`, and any side that called `AddEventHandler` with the matching label runs its code. The colon in the middle is not special to FiveM. It is a naming convention: `resourceName:action`. Namespacing your event names this way stops a clash the day another resource also wants an event called `shout`.
+
+The reason events exist at all is the rule from the intro: resources do not share variables. Your `qu_trigger_event` resource cannot reach into another resource and read its tables, and it should not be able to. Each resource is its own sandbox. Events are the seam between those sandboxes. One resource announces that something happened, and any resource that cares has registered a handler to react. That decoupling is the point. The firing side does not know or care who is listening, and the listening side does not know or care who fired.
+
+### Two handlers, one event, both run
+
+Here are the two listeners:
+
+```lua
+AddEventHandler('qu_trigger_event:shout', function(message)
+    print('[qu_trigger_event] handler one ' .. message)
+end)
+
+AddEventHandler('qu_trigger_event:shout', function(message)
+    print('[qu_trigger_event] handler two ' .. message)
+end)
+```
+
+`AddEventHandler` says: when the event named in the first argument fires, run this function. Both calls use the same name, so both handlers run. Do not write code that depends on which handler runs first.
+
+This is the part the old version of this lesson never said out loud, and it is the entire reason the demo prints twice. One event can have many listeners. That is not a bug to design around, it is the feature. A `playerDied` event in a real server might be heard by the medical resource, the scoreboard resource, and the anticheat resource all at once, none of them aware of the others.
+
+### Firing the event
+
+```lua
+RegisterCommand('shout', function(_, args)
+    TriggerEvent('qu_trigger_event:shout', table.concat(args, ' '))
+end, false)
+```
+
+`TriggerEvent` is the line that fires the message. It takes the event name, then any values you want to pass to the handlers. Here you pass one value, the reconstructed message string, and both handlers receive it as their `message` parameter.
+
+The rule to keep is that `TriggerEvent` is **same-side only**. The docs put it plainly: you can only trigger an event in the same section you are in, client or server. This code is a `client_script`, so only client-side handlers for that name hear it. It never crosses the network to the server. To reach the server you use a different function, which is the next lesson.
+
+### Why args is a table, and what table.concat does
+
+The command handler signature is `function(_, args)`. FiveM hands a command handler three values: the source (who ran it), an `args` array, and the raw text. The first underscore is a throwaway name for the source, which we do not use here. The second, `args`, is the interesting one.
+
+FiveM splits whatever you typed after the command on spaces and gives you the pieces as a **table** (a list). The docs show this directly: `/car zentorno unused` makes `args` end up as `{ 'zentorno', 'unused' }`. So `/shout hello world` gives `args[1]` as `"hello"` and `args[2]` as `"world"`, not the single string `"hello world"`. FiveM hands you the split pieces and lets you decide what to do with them.
+
+That is why `table.concat(args, ' ')` is there. `table.concat` glues the elements of a table back into one string, putting the separator you pass (here a single space) between each piece. So the list `{ "hello", "world" }` becomes the string `"hello world"`. Without it, you would only ever pass `args[1]` and `/shout hello world` would shout just `hello`. Concatenating with a space rebuilds the full sentence the player typed.
+
+### The distinction that protects your server: AddEventHandler vs RegisterNetEvent
+
+This is the most important paragraph in the lesson. There are two ways to register a handler in FiveM, and choosing the wrong one is either a silent failure or a security hole.
+
+- `AddEventHandler` registers a handler for **local, same-side events only**. The event must be fired on the same side, by `TriggerEvent`. That is what you used here.
+- `RegisterNetEvent` registers a handler that is allowed to receive an event **from across the network**, fired by `TriggerServerEvent` (client to server) or `TriggerClientEvent` (server to client). That is the next lesson.
+
+Here is why mixing them up bites you. If you register a networked event with plain `AddEventHandler` and a client tries to trigger it across the network, FiveM blocks it and your handler silently never runs. You will swear the code is correct and lose an hour. Conversely, if you use `RegisterNetEvent` for everything out of habit, you have just told FiveM that any connected player is allowed to fire that event with any arguments they invent. A networked handler that trusts its inputs is the single most common way FiveM servers get exploited. A player can fire your `giveMoney` event from a cheat menu with `amount = 999999999` if you registered it as net and never checked the values.
+
+The rule to carry forward: use `AddEventHandler` when the event stays on one side, and reach for `RegisterNetEvent` only when an event genuinely needs to cross the network, and then validate every argument as if a cheater sent it, because one might have.
+
+<Checkpoint question="Why did one /shout print two lines, and what would happen if you changed both AddEventHandler calls to RegisterNetEvent?">
+  Two lines printed because both `AddEventHandler` calls registered a handler for the same event name, `qu_trigger_event:shout`. The event being local and same-side does not limit how many handlers can listen, only where it can be fired from.
+
+  Switching both to `RegisterNetEvent` would still print two lines here, because `TriggerEvent` fires locally and `RegisterNetEvent` handlers also catch local triggers. But it would be the wrong choice: you would have flagged a purely local event as network-capable, which means any client could now fire `qu_trigger_event:shout` across the wire with arguments you never sanitized. Nothing in this demo needs that, so `AddEventHandler` is correct and safer.
+</Checkpoint>
+
+### When you reach for this pattern
+
+Same-side events are how you keep one resource's parts loosely joined so you can change one without breaking the others. Three real cases:
+
+- **Fan-out within a resource.** One thing happens (a job ends, a round finishes) and several independent systems need to react. Fire one event, let each system register its own handler. You can add a fourth reaction later without touching the firing code.
+- **A clean seam for testing.** Wrap the real trigger condition behind an event, then fire that event by hand from a command while building. You exercise the reaction without setting up the real situation.
+- **Built-in FiveM events.** The platform fires events like `onResourceStart` and `playerSpawned` on your side for free. You listen for them with `AddEventHandler`, exactly like you listened for your own `shout`. You did not fire those, FiveM did, but the listening half is identical.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Only one line prints, not two", fix: "The two AddEventHandler calls use different event names, or you deleted one. Both must register the exact same string, qu_trigger_event:shout, for both to fire from one TriggerEvent." },
+    { symptom: "Nothing prints at all when you run /shout", fix: "The name in TriggerEvent does not match the name in AddEventHandler. A single typo, a missing colon, or a capital letter difference means the fired event matches no handler and nothing runs. Compare the strings character by character." },
+    { symptom: "attempt to concatenate a nil value", fix: "A handler used message but the value never arrived, usually because TriggerEvent passed nothing. Confirm table.concat(args, ' ') is the second argument to TriggerEvent so a string is always sent." },
+    { symptom: "/shout works but only shows the first word", fix: "You passed args[1] instead of table.concat(args, ' '). args is a table split on spaces; concat rebuilds the full message." },
+    { symptom: "Resource qu_trigger_event does not exist", fix: "Check the folder is inside resources and the ensure line uses the exact same name." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain that an event is a named message, and that resources use events because they cannot share variables directly.",
+    "Register two handlers for one event name with AddEventHandler and predict that both run without relying on their order.",
+    "Fire a local event with TriggerEvent and state that it stays on the same side.",
+    "Explain why a command's args arrives as a table and what table.concat(args, ' ') rebuilds.",
+    "State the rule: AddEventHandler for same-side events, RegisterNetEvent only for events that cross the network, and why mixing them up is a silent failure or a security hole.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Make the two handlers do different work so you can prove that each handler runs independently. Right now both just print. Change handler two so it reacts to the content of the message instead of echoing it:
+
+  ```lua
+  AddEventHandler('qu_trigger_event:shout', function(message)
+      print('[qu_trigger_event] handler one ' .. message)
+  end)
+
+  AddEventHandler('qu_trigger_event:shout', function(message)
+      print('[qu_trigger_event] handler two heard ' .. #message .. ' characters')
+  end)
+  ```
+
+  Restart `qu_trigger_event`, then run `/shout hello world` in chat or `shout hello world` in F8. Handler one should echo `hello world`, and handler two should report `11 characters`. The `#` operator on this ASCII string returns its byte length. You just proved the two handlers are independent: they receive the same value but do different things with it.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM AddEventHandler reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/AddEventHandler/" },
+    { label: "FiveM TriggerEvent reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/TriggerEvent/" },
+    { label: "FiveM events introduction", href: "https://docs.fivem.net/docs/scripting-manual/working-with-events/listening-for-events/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

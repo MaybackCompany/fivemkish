@@ -1,0 +1,36 @@
+<svg width="960" height="640" viewBox="0 0 960 640" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">GTA V roleplay community launch map</title>
+  <desc id="desc">A Quasar-styled community map showing Discord onboarding, player loop, launch checklist, and review support for GTA V roleplay servers.</desc>
+  <rect width="960" height="640" rx="42" fill="#101A25"/>
+  <rect x="1" y="1" width="958" height="638" rx="41" stroke="#2FE5FF" stroke-opacity=".18" stroke-width="2"/>
+  <circle cx="148" cy="126" r="156" fill="#2FE5FF" opacity=".15"/>
+  <circle cx="780" cy="500" r="168" fill="#E59A31" opacity=".14"/>
+  <rect x="78" y="78" width="804" height="484" rx="30" fill="#17293C" stroke="#FFFFFF" stroke-opacity=".12"/>
+  <text x="112" y="154" font-family="Arial, sans-serif" font-size="40" font-weight="800" fill="#EEF7FF">Community launch map</text>
+  <text x="114" y="188" font-family="Arial, sans-serif" font-size="18" fill="#AFC0CF">Turn a GTA V RP idea into onboarding, player loop, launch checklist, and reviews.</text>
+  <g stroke="#2FE5FF" stroke-opacity=".4" stroke-width="4" stroke-linecap="round">
+    <path d="M254 372C330 314 418 314 494 372"/>
+    <path d="M494 372C570 430 658 430 734 372"/>
+  </g>
+  <g font-family="Arial, sans-serif">
+    <rect x="128" y="258" width="206" height="152" rx="24" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+    <text x="154" y="304" font-size="18" font-weight="800" fill="#7CE7FF">Discord flow</text>
+    <text x="154" y="338" font-size="15" fill="#AFC0CF">roles · tickets · rules</text>
+    <text x="154" y="370" font-size="15" fill="#AFC0CF">staff paths · onboarding</text>
+    <rect x="378" y="238" width="206" height="184" rx="24" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+    <text x="404" y="286" font-size="18" font-weight="800" fill="#7CE7FF">Player loop</text>
+    <text x="404" y="322" font-size="15" fill="#AFC0CF">why they join</text>
+    <text x="404" y="354" font-size="15" fill="#AFC0CF">why they return</text>
+    <text x="404" y="386" font-size="15" fill="#AFC0CF">what they buy</text>
+    <rect x="626" y="258" width="206" height="152" rx="24" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+    <text x="652" y="304" font-size="18" font-weight="800" fill="#7CE7FF">Launch review</text>
+    <text x="652" y="338" font-size="15" fill="#AFC0CF">checklist · fixes</text>
+    <text x="652" y="370" font-size="15" fill="#AFC0CF">Tebex-ready plan</text>
+  </g>
+  <circle cx="254" cy="372" r="14" fill="#E59A31"/>
+  <circle cx="494" cy="372" r="14" fill="#69E7B4"/>
+  <circle cx="734" cy="372" r="14" fill="#E59A31"/>
+  <rect x="306" y="478" width="348" height="46" rx="23" fill="#E59A31"/>
+  <text x="384" y="507" font-family="Arial, sans-serif" font-size="17" font-weight="800" fill="#111827">Launch with a cleaner build order</text>
+</svg>
+

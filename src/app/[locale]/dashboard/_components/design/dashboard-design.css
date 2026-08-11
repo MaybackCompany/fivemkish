@@ -1,0 +1,234 @@
+/* ============================================================
+   Dashboard design reskin — layout + interaction styles, scoped
+   to `.dc-dashboard` (the dashboard body inside <DcSurface>).
+
+   Owned by src/app/[locale]/dashboard/** — does NOT touch the
+   shared dc-surface token layer. Recreates the design export's
+   grid template, its 1080px collapse media query, and the
+   transform/opacity hover affordances (all <= 200ms, with a
+   prefers-reduced-motion guard).
+   ============================================================ */
+
+/* ---------- Page shell ---------- */
+.dc-dashboard {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 18px 22px;
+}
+
+/* Loading spinner (scoped; matches the app's reduced-motion guard). */
+@keyframes dc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-dashboard [role="status"] span {
+    animation: none !important;
+  }
+}
+
+/* ---------- Main + profile-sidebar columns (1fr / 340px) ---------- */
+.dc-maincols {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.dc-maincol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dc-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Workspace + tools grids ---------- */
+.dc-ws-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.dc-tools-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+/* ---------- Collapse at 1080px: stack the sidebar BELOW the main column
+   (not hidden) so identity, refer & earn, and next event stay reachable on
+   narrow screens. ---------- */
+@media (max-width: 1080px) {
+  .dc-maincols {
+    grid-template-columns: 1fr;
+  }
+  .dc-ws-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dc-tools-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Hover affordances (transform/opacity + color, <= 150ms) ---------- */
+.dc-tile {
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+.dc-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-2);
+}
+
+.dc-tool {
+  transition: border-color 0.15s ease;
+}
+.dc-tool:hover {
+  border-color: var(--border-2);
+}
+
+.dc-cta {
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+.dc-cta:hover {
+  transform: translateY(-1px);
+}
+
+.dc-btn-soft {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.dc-btn-soft:hover {
+  border-color: var(--border-2);
+  background: var(--surface-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-tile,
+  .dc-tool,
+  .dc-cta,
+  .dc-btn-soft {
+    transition: none;
+  }
+  .dc-tile:hover,
+  .dc-cta:hover {
+    transform: none;
+  }
+}
+
+/* ── Continue-course CTA button (shared by the whop course card) ──────────── */
+.dc-nextstep-cta {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 18px;
+  border-radius: 10px; background: var(--accent); color: #fff;
+  font-size: 14px; font-weight: 700; text-decoration: none;
+  transition: filter 150ms ease;
+}
+.dc-nextstep-cta:hover { filter: brightness(1.06); }
+
+/* ── Whop continue-course card (art panel + progress + EXPLORE footer) ─────── */
+.dc-course {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.dc-course-art {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  background: linear-gradient(140deg, var(--accent), var(--accent-2) 70%);
+}
+.dc-course-body { padding: 26px 30px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dc-course-eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--accent);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+.dc-course-title { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; color: var(--text); }
+.dc-course-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 60ch; }
+
+.dc-progress-track {
+  flex: 1; height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden;
+}
+.dc-progress-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+/* EXPLORE footer strip (spans the card, own top border) */
+.dc-explore {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 13px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.dc-explore-label {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--faint);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+.dc-explore-items { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.dc-explore-item {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 13px; color: var(--text-2); text-decoration: none;
+  transition: color 150ms ease;
+}
+.dc-explore-item:hover { color: var(--accent); }
+.dc-explore-cta {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: 99px;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  font-size: 12.5px; font-weight: 600; color: var(--accent); text-decoration: none;
+  transition: border-color 150ms ease;
+}
+.dc-explore-cta:hover { border-color: var(--accent); }
+
+/* Section pill link (e.g. "Open community") */
+.dc-sec-link {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 13px; border: 1px solid var(--accent-line); border-radius: 99px;
+  font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none;
+  transition: background-color 150ms ease;
+}
+.dc-sec-link:hover { background: var(--accent-soft); }
+
+/* Sidebar "GO TO" pill nav */
+.dc-goto { display: flex; flex-wrap: wrap; gap: 8px; }
+.dc-goto-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border: 1px solid var(--border); border-radius: 99px;
+  font-size: 12.5px; font-weight: 500; color: var(--text-2); text-decoration: none;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.dc-goto-item:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Continue-course art panel collapses under the body on narrow screens. */
+@media (max-width: 620px) {
+  .dc-course { grid-template-columns: 1fr; }
+  .dc-course-art { min-height: 116px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-explore-item,
+  .dc-explore-cta,
+  .dc-sec-link,
+  .dc-goto-item {
+    transition: none;
+  }
+}
+

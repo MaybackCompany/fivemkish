@@ -1,0 +1,197 @@
+<LessonHero
+  title="From localhost to VPS with Git"
+  meta={[
+    { label: "You'll build", value: "A safe deploy loop: develop on your PC, commit with GitHub Desktop, push to a private repo, then pull onto your VPS and restart, with no secrets ever leaving your machine." },
+    { label: "Time", value: "~30 minutes." },
+    { label: "You need", value: "GitHub Desktop set up (the version-control lesson), a GitHub account, and a VPS you can reach over SSH." },
+    { label: "You'll learn", value: "A private repo -> .gitignore for secrets -> clone on the VPS -> the edit/commit/push/pull/restart loop -> roll back a bad deploy" },
+  ]}
+>
+  Editing files straight on a live server is how beginners take their server down at 2am with no way back. The professional loop is different: you code on your PC, you commit when it works, you push, and the VPS pulls a known-good version. Git is the time machine that lets you roll back the moment a deploy breaks. This lesson wires that loop end to end for one resource.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can commit and push with GitHub Desktop (the version-control lesson).",
+    "I have a VPS and can open an SSH session or its web console.",
+    "My resource runs locally and I can restart it in txAdmin."
+  ]}
+/>
+
+<Callout variant="danger" title="Secrets never go in Git">
+  Your license key, database password, and any Discord webhook are secrets. If you commit one, treat it as leaked the instant it reaches GitHub, even a private repo. You will use a `.gitignore` and server convars so secrets stay on each machine and never enter the repo. There is a recovery step at the bottom if you slip.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Add a .gitignore before the first commit" outcome="Secret files are invisible to Git from the start.">
+    Open your resource folder in VS Code and create a file named `.gitignore` at its root. List anything that holds a secret or is machine-specific:
+
+    ```text
+# secrets and machine-specific files, never committed
+*.env
+license-key.txt
+db-creds.txt
+config.secret.lua
+node_modules/
+    ```
+
+    Keep real config out of code. Instead of writing a key into a committed file, set it as a convar in `server.cfg` (which lives on the server and is never in the repo) and read it at runtime. The convars lesson goes deep on this, but here is the shape so the secrets claim is not hand-waved:
+
+    ```lua
+-- server.cfg (on the VPS, NOT in the repo):
+--   set my_license_key "your-real-key-here"
+
+-- server.lua (in the repo, no secret in sight):
+local key = GetConvar('my_license_key', 'unset')
+print('license key loaded:', key ~= 'unset')
+    ```
+
+    The code ships the variable name, not the value. Each machine supplies its own value through its own `server.cfg`.
+
+    <ExpectedOutput>
+      In GitHub Desktop, the Changes list does NOT show license-key.txt, .env, or db-creds.txt.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={2} title="Publish a PRIVATE repository" outcome="Your code is on GitHub, private, with the secret files excluded.">
+    In GitHub Desktop, commit your work, then choose **Publish repository**. Crucial: untick **Keep this code private** only if you truly want the world to read it. For a server, leave it **private**.
+
+    <TechLinks ids={["github-desktop", "github"]} />
+
+    <ExpectedOutput>
+      The repo appears on github.com with a "Private" badge, and no secret files are listed in it.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={3} title="Install Git on the VPS and clone into resources" outcome="A first copy of the resource exists on the VPS, pulled from GitHub.">
+    Open an SSH session to your VPS (on Windows, type `ssh user@your-vps-ip` in PowerShell or Windows Terminal; or use the browser-based console in your VPS provider's control panel). Install Git if it is missing (`sudo apt update && sudo apt install -y git` on Ubuntu/Debian). Because the repo is private, GitHub will not accept your account password on clone. You need a credential the VPS can use. The fastest one to create is a fine-grained personal access token:
+
+    1. On github.com, go to **Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens -> Generate new token**.
+    2. Scope it to **Only select repositories** and pick this one repo. Under **Repository permissions**, set **Contents** to **Read-only**. That token can pull this repo and nothing else.
+    3. Set a short expiry (30 to 90 days) and copy the token once. GitHub shows it a single time.
+
+    Now clone into the server's resources folder. When Git asks for a username, enter your GitHub username; when it asks for a password, paste the token (not your real password):
+
+    <TechLink id="git" />
+
+    ```bash
+cd /home/fivem/server-data/resources
+git clone https://github.com/your-username/your-resource.git qu_deploy_demo
+    ```
+
+    The last word, `qu_deploy_demo`, is the folder name Git creates on the VPS (it overrides the repo's own name). Every command later in this lesson uses that exact name, so if you pick a different folder name, swap it in everywhere `qu_deploy_demo` appears.
+
+    A read-only token is the safer choice for a deploy box: even if the VPS is compromised, the attacker can only read one repo, never push or touch your account. An SSH deploy key (a keypair added to the repo's **Deploy keys**) achieves the same scoping and avoids token expiry if you prefer keys. Then `ensure qu_deploy_demo` in `server.cfg` and restart the server once so it loads.
+
+    <ExpectedOutput>
+      Cloning into 'qu_deploy_demo'...
+      remote: Enumerating objects ... done.
+      Resolving deltas: 100% ... done.
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={4} title="Run the update loop" outcome="A change made on your PC reaches the VPS with two commands and a restart.">
+    This is the loop you repeat forever. On your PC: make the change, test locally, then commit and push in GitHub Desktop. On the VPS: pull and restart.
+
+    On the VPS, inside the resource folder:
+
+    ```bash
+cd /home/fivem/server-data/resources/qu_deploy_demo
+git pull
+    ```
+
+    Then in the txAdmin Live Console:
+
+    ```bash
+restart qu_deploy_demo
+    ```
+
+    <ExpectedOutput>
+      Example only - your hashes and filenames will differ:
+      Updating a1b2c3d..e4f5g6h
+      Fast-forward
+       client.lua | 2 +-
+       1 file changed, 1 insertion(+), 1 deletion(-)
+    </ExpectedOutput>
+  </Step>
+
+  <Step num={5} title="Roll back a bad deploy" outcome="You can return the VPS to the last working commit in seconds.">
+    A deploy breaks the server. Stay calm: Git remembers every version. On the VPS, see recent commits and reset to the last good one:
+
+    ```bash
+git log --oneline -n 5
+git reset --hard <good_commit_hash>
+    ```
+
+    `git log --oneline -n 5` lists your last five commits, newest first; each line starts with a short hash like `a1b2c3d` followed by its message. Replace `<good_commit_hash>` with the short hash from the line of the last commit you know worked (read the messages to find it). Do not type the angle brackets.
+
+    Then `restart qu_deploy_demo`. The resource is back to that exact known-good state. This is why you push working code in small commits: every commit is a save point you can return to.
+
+    <ExpectedOutput>
+      HEAD is now at a1b2c3d your last working commit message
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+## How it works
+
+The loop works because every machine plays one fixed role, and Git moves a known-good snapshot between them in one direction only. Four ideas make that safe.
+
+### Why the pull was a fast-forward
+
+When you ran `git pull`, the output said `Updating a1b2c3d..e4f5g6h` and `Fast-forward`. That range is two commit hashes: where the VPS was (`a1b2c3d`) and where GitHub now is (`e4f5g6h`). A fast-forward means the VPS had not made any commits of its own, so Git did not have to merge anything. It just slid the VPS's pointer forward to match GitHub and updated the files. No merge, no conflict, no decision to make. That is exactly what you want on a deploy box, and it only stays this clean if the VPS never commits.
+
+### What the one-directional flow buys you
+
+Your PC is the source of truth. The VPS is a read-only consumer that only ever pulls. The instant someone edits a file directly on the VPS, the VPS has a change GitHub does not know about, and the next `git pull` stops with `local changes would be overwritten`. Git is refusing to silently throw that edit away. The fix is never to edit on the VPS in the first place: make the change on your PC, push, and let the VPS pull it. One direction in, no surprises.
+
+### What `git reset --hard` actually does
+
+`git reset --hard <hash>` does two things at once. It moves `HEAD` (your current position) back to that commit, and it overwrites the working files on disk to match, discarding anything uncommitted. That is what makes it perfect for a rollback (snap the whole resource back to a known-good commit in one move) and dangerous everywhere else: a softer command like `git revert` records a new commit that undoes a change while keeping history and your other edits intact. Reach for `reset --hard` only when you genuinely want to erase whatever is currently on the VPS.
+
+### Why a leaked secret stays leaked
+
+A `.gitignore` pattern is matched against file paths: `*.env` blocks any file ending in `.env`, and `node_modules/` blocks that whole folder. But ignoring only works before the first commit of a file. If you already committed `license-key.txt`, deleting it in a later commit removes it from the latest version, not from history. Anyone can still check out the old commit and read it. That is why a committed secret is leaked the moment it reaches GitHub: the only real fix is to rotate the secret, then add the file to `.gitignore` so it never lands again.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "I committed license-key.txt / a password / a webhook", fix: "Treat it as leaked NOW. Revoke and regenerate the key on portal.cfx.re, change the DB password, and rotate the webhook. Then add the file to .gitignore. Deleting it in a later commit does not un-leak it." },
+    { symptom: "git: command not found on the VPS", fix: "Install Git: sudo apt install -y git (Debian/Ubuntu). Confirm with git --version." },
+    { symptom: "fatal: not a git repository", fix: "You are in the wrong folder. cd into the cloned resource folder (the one that contains a hidden .git folder) before git pull." },
+    { symptom: "Authentication failed on clone/pull", fix: "Private repos reject account passwords. Use a GitHub personal access token or an SSH deploy key for the VPS." },
+    { symptom: "git pull says 'local changes would be overwritten'", fix: "Someone edited files directly on the VPS. That breaks the loop. Note that git reset --hard origin/<your-branch> (your default branch is usually main, but some repos use master; run git branch to see it) will permanently discard those VPS edits to match GitHub, so first copy out anything you want to keep. If the edit matters, paste it into your PC copy, commit and push, then pull on the VPS instead. After that, only ever edit on your PC." },
+    { symptom: "Pulled but nothing changed in game", fix: "You forgot the restart. git pull only updates files; restart qu_deploy_demo loads them." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Exclude secrets with .gitignore before the first commit, and read them at runtime with GetConvar.",
+    "Publish a private GitHub repo from GitHub Desktop.",
+    "Install Git on a VPS and clone a private repo into resources with a token or deploy key.",
+    "Run the edit/commit/push on your PC, then pull and restart on the VPS.",
+    "Roll back a broken deploy to the last good commit with git reset --hard."
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Change one printed string in your resource on your PC, commit and push, then `git pull` and `restart` on the VPS. Confirm the new string appears in the server console. Then run `git log --oneline` on the VPS and find the commit you just deployed.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "GitHub Desktop", href: "https://desktop.github.com/" },
+    { label: "GitHub docs · About README and private repos", href: "https://docs.github.com/en/repositories" },
+    { label: "Git docs · git reset", href: "https://git-scm.com/docs/git-reset" },
+    { label: "Cfx.re docs · Server commands and convars", href: "https://docs.fivem.net/docs/server-manual/server-commands/" }
+  ]}
+/>
+

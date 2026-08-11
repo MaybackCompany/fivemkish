@@ -1,0 +1,27 @@
+<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quasar Academy tablet mascot">
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#00b8e6" flood-opacity=".24"/>
+  </filter>
+  <g filter="url(#shadow)">
+    <path d="M42 67c-9-24-13-41-6-48 8-8 31 12 44 25h20c13-13 36-33 44-25 7 7 3 24-6 48 8 12 12 27 12 45 0 39-24 61-60 61s-60-22-60-61c0-18 4-33 12-45Z" fill="#F8FCFF"/>
+    <path d="M39 24c8 4 22 16 35 30-9 2-20 6-30 13-7-20-9-35-5-43Z" fill="#4DD9F0"/>
+    <path d="M141 24c-8 4-22 16-35 30 9 2 20 6 30 13 7-20 9-35 5-43Z" fill="#4DD9F0"/>
+    <path d="M42 67c-8 12-12 27-12 45 0 39 24 61 60 61 30 0 52-15 58-43-14 16-34 24-58 24-35 0-58-22-58-57 0-11 3-21 10-30Z" fill="#DCEBFA"/>
+    <path d="M59 28c-6-6-15-11-19-9-5 3-3 18 4 41" stroke="#243F80" stroke-width="7" stroke-linecap="round"/>
+    <path d="M121 28c6-6 15-11 19-9 5 3 3 18-4 41" stroke="#243F80" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="67" cy="90" rx="12" ry="16" fill="#27284D"/>
+    <ellipse cx="113" cy="90" rx="12" ry="16" fill="#27284D"/>
+    <circle cx="63" cy="84" r="4" fill="#F8FCFF"/>
+    <circle cx="109" cy="84" r="4" fill="#F8FCFF"/>
+    <path d="M78 113c5 8 19 8 24 0" stroke="#29334F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M87 105h6l-3 4-3-4Z" fill="#29334F"/>
+    <rect x="54" y="118" width="72" height="45" rx="12" fill="#202946" stroke="#6EA9C8" stroke-width="4"/>
+    <circle cx="90" cy="140" r="8" fill="#101725"/>
+    <path d="M67 129h16M97 129h16" stroke="#7FA9C8" stroke-width="4" stroke-linecap="round"/>
+    <path d="M43 124c-9 2-16 11-17 22 8-2 18-9 25-18l-8-4Z" fill="#F8FCFF"/>
+    <path d="M137 124c9 2 16 11 17 22-8-2-18-9-25-18l8-4Z" fill="#F8FCFF"/>
+    <path d="M33 111c8 5 21 5 31 0" stroke="#BFD9F5" stroke-width="3" stroke-linecap="round"/>
+    <path d="M116 111c10 5 23 5 31 0" stroke="#BFD9F5" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
+

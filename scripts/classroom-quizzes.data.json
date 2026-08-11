@@ -1,0 +1,1000 @@
+{
+ "Class 1/18 Zero to Hero – FiveM Development": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A resource loads but never starts and the console shows no errors. Most likely cause?",
+    "choices": [
+     "The fxmanifest is missing its fx_version and game lines",
+     "The server.lua printed the wrong string to your console",
+     "The print function only runs on the game client",
+     "The resource folder must sit outside the resources directory"
+    ],
+    "correct": 0,
+    "explanation": "A resource with no fx_version and game declared silently fails to load, unlike a wrong print string which would still run."
+   },
+   {
+    "id": "q2",
+    "q": "It works on Windows but the same resource will not start on a Linux host. Likely reason?",
+    "choices": [
+     "The ensure line only works on a Windows host",
+     "The folder name case does not match on Linux",
+     "The fx_version cerulean is not supported on Linux builds",
+     "The server console hides output when running on Linux"
+    ],
+    "correct": 1,
+    "explanation": "Linux hosts are case-sensitive, so a folder name that mismatches the ensure entry stops the resource; ensure itself works on both systems."
+   },
+   {
+    "id": "q3",
+    "q": "You restart the server but your new resource code never runs. What did you most likely skip?",
+    "choices": [
+     "Saving the print output shown inside the game client",
+     "Declaring the fx_version value directly inside the server.cfg file",
+     "Adding the ensure line for the resource in server.cfg",
+     "Renaming the folder to match the game client build"
+    ],
+    "correct": 2,
+    "explanation": "Without an ensure line in server.cfg the resource never starts, so the code cannot run no matter how correct it is."
+   },
+   {
+    "id": "q4",
+    "q": "After restarting, where do you look to confirm print('hello world') actually ran?",
+    "choices": [
+     "In the game chat box for every player",
+     "In the fxmanifest file right beside the fx_version",
+     "In a popup shown on the player screen",
+     "In the server console where the script runs"
+    ],
+    "correct": 3,
+    "explanation": "print writes to the server console, not chat, a popup, or the manifest."
+   }
+  ]
+ },
+ "CLASS 2/18 - LUA FROM ZERO TO HERO": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Your condition never behaves right and you wrote 'if x = 5 then'. What is the fix?",
+    "choices": [
+     "Use two equals signs to compare the value",
+     "Use one equals sign to compare the value",
+     "Use the word equals to compare the value",
+     "Use a colon symbol to compare the value"
+    ],
+    "correct": 0,
+    "explanation": "Comparison needs two equals signs; a single equals sign is assignment and breaks the condition."
+   },
+   {
+    "id": "q2",
+    "q": "You set a value inside a function without 'local' and now it is readable everywhere, causing bugs. Why?",
+    "choices": [
+     "Missing local makes the variable constant forever",
+     "Missing local makes the variable global everywhere",
+     "Missing local makes the variable a string",
+     "Missing local makes the variable reset instantly"
+    ],
+    "correct": 1,
+    "explanation": "A variable declared without local becomes global and visible everywhere, causing hard-to-find bugs."
+   },
+   {
+    "id": "q3",
+    "q": "You loop a list starting at index 0 and the first item is always skipped. Why?",
+    "choices": [
+     "Lua tables start counting at index zero",
+     "Lua tables start counting at index nil",
+     "Lua tables start counting at index one",
+     "Lua tables start counting at index two"
+    ],
+    "correct": 2,
+    "explanation": "Lua is 1-indexed, so starting at 0 skips the first element."
+   },
+   {
+    "id": "q4",
+    "q": "You reference a variable you never declared. What value does it hold?",
+    "choices": [
+     "It is zero because undeclared globals default zero",
+     "It is empty because undeclared globals default blank",
+     "It is false because undeclared globals default false",
+     "It is nil because undeclared globals default nil"
+    ],
+    "correct": 3,
+    "explanation": "Undeclared globals evaluate to nil by default, not zero, blank, or false."
+   }
+  ]
+ },
+ "Zero to hero by RED - Part 2 / Module 2": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You loop a list with ipairs but it stops halfway through. Likely cause?",
+    "choices": [
+     "There is a nil gap stopping the ipairs loop",
+     "There is a string key breaking the ipairs loop",
+     "There are too many items for the ipairs loop",
+     "There is a number key confusing the ipairs loop"
+    ],
+    "correct": 0,
+    "explanation": "ipairs stops at the first nil gap, so a hole in the sequence ends the loop early."
+   },
+   {
+    "id": "q2",
+    "q": "You edit a table passed into a function and the original table changes too. Why?",
+    "choices": [
+     "Tables are passed by value not reference",
+     "Tables are passed by reference not copied",
+     "Tables are cloned automatically on each call",
+     "Tables are converted to strings when passed"
+    ],
+    "correct": 1,
+    "explanation": "Tables are passed by reference, so editing the parameter edits the original table too."
+   },
+   {
+    "id": "q3",
+    "q": "A function has no return statement. What does calling it give back?",
+    "choices": [
+     "It returns zero because nothing was returned",
+     "It returns true because nothing was returned",
+     "It returns nil because nothing was returned",
+     "It returns error because nothing was returned"
+    ],
+    "correct": 2,
+    "explanation": "A function with no return implicitly returns nil, not zero or an error."
+   },
+   {
+    "id": "q4",
+    "q": "You iterate a table of string keys with pairs and expect a fixed order. Reality?",
+    "choices": [
+     "pairs gives a sorted order over the keys",
+     "pairs gives insertion order over the added keys",
+     "pairs gives reverse order over the numeric keys",
+     "pairs gives no guaranteed order over the keys"
+    ],
+    "correct": 3,
+    "explanation": "pairs has no guaranteed order, so you cannot rely on it being sorted or by insertion."
+   }
+  ]
+ },
+ "Class 3.5/18 Zero to Hero - RED": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A resource loads but your server event never fires when the client triggers it. Likely cause?",
+    "choices": [
+     "The event was never registered with RegisterNetEvent first",
+     "The event was called with a wrong argument",
+     "The event was blocked by the server console",
+     "The event was cached from a previous restart"
+    ],
+    "correct": 0,
+    "explanation": "RegisterNetEvent must run before the handler can fire; a wrong argument or the console would not stop registration."
+   },
+   {
+    "id": "q2",
+    "q": "You change a player's money inside a net event using values the client sent. What is the risk?",
+    "choices": [
+     "The server slows down and drops the event",
+     "The client can forge values and exploit you",
+     "The values arrive late and break your loop",
+     "The event fires twice and doubles the reward"
+    ],
+    "correct": 1,
+    "explanation": "Trusting client-sent values lets an attacker forge them, which is the classic money exploit."
+   },
+   {
+    "id": "q3",
+    "q": "In which context can you reliably read the player source?",
+    "choices": [
+     "Only inside a client-side net event handler",
+     "Only inside the shared fxmanifest event handler",
+     "Only inside a server-side net event handler",
+     "Only inside a looping thread event handler"
+    ],
+    "correct": 2,
+    "explanation": "The source is only reliable inside a server-side net event handler."
+   },
+   {
+    "id": "q4",
+    "q": "Which native sends data from the client to the server?",
+    "choices": [
+     "TriggerClientEvent sends the data to the server",
+     "RegisterNetEvent sends the data to the server",
+     "AddEventHandler sends the data to the server",
+     "TriggerServerEvent sends the data to the server"
+    ],
+    "correct": 3,
+    "explanation": "TriggerServerEvent goes client-to-server; TriggerClientEvent goes the other way and the others do not send."
+   }
+  ]
+ },
+ "Zero to Hero by professor RED (2nd Module)": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You call a server callback and use its result on the very next line, but it is nil. Why?",
+    "choices": [
+     "The callback is async so you must await it",
+     "The callback is broken so you must restart it",
+     "The callback is cached so you must clear it",
+     "The callback is server-only so you must move it"
+    ],
+    "correct": 0,
+    "explanation": "Callbacks are async, so you must await the result rather than reading it on the next line."
+   },
+   {
+    "id": "q2",
+    "q": "A native worked last month but errors after a server update. First thing to check?",
+    "choices": [
+     "Whether the callback returned before the game loaded",
+     "Whether the native changed across the game build",
+     "Whether the server console printed the wrong string",
+     "Whether the resource folder used the wrong case"
+    ],
+    "correct": 1,
+    "explanation": "Native behavior can change between game builds, so check the build column first."
+   },
+   {
+    "id": "q3",
+    "q": "Why can a plain event not hand a value back to the caller like a callback can?",
+    "choices": [
+     "Events are server-only and return no value",
+     "Events are async-only and return no value",
+     "Events are fire-and-forget and return no value",
+     "Events are client-only and return no value"
+    ],
+    "correct": 2,
+    "explanation": "Events are fire-and-forget and return no value, which is exactly why callbacks exist."
+   },
+   {
+    "id": "q4",
+    "q": "Your resource idles at high ms because of a tight loop. What overuse is the cause?",
+    "choices": [
+     "Too many callbacks and events firing every frame",
+     "Too many natives being cached before every frame",
+     "Too many prints and logs written every frame",
+     "Too many threads and waits running every frame"
+    ],
+    "correct": 3,
+    "explanation": "Too many threads and waits running every frame is what drives idle ms up."
+   }
+  ]
+ },
+ "Professor RED Lua Beginner RE-CAP": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Which pair does this recap name as the usual beginner culprits?",
+    "choices": [
+     "Global variable leaks and zero-index array assumptions",
+     "Global function names and one-index array assumptions",
+     "Local variable scope and typed array assumptions",
+     "Nested table loops and sorted array assumptions"
+    ],
+    "correct": 0,
+    "explanation": "The recap names global variable leaks and zero-index assumptions as the usual beginner culprits."
+   },
+   {
+    "id": "q2",
+    "q": "A recap snippet feels shaky and you cannot predict its output. Best next move?",
+    "choices": [
+     "Rewrite the snippet using more global variables",
+     "Replay the matching Zero to Hero lesson",
+     "Skip ahead to the advanced scripting lessons",
+     "Wrap the whole snippet in a pcall"
+    ],
+    "correct": 1,
+    "explanation": "If a recap point feels shaky, replay the matching Zero to Hero lesson before moving on."
+   },
+   {
+    "id": "q3",
+    "q": "Which flow does the recap say you should be able to trace confidently?",
+    "choices": [
+     "The Tebex and payment checkout flow",
+     "The wireframe and design approval flow",
+     "The event and callback communication flow",
+     "The anti-cheat and detection reporting flow"
+    ],
+    "correct": 2,
+    "explanation": "The recap targets the event and callback communication flow as a must-know."
+   },
+   {
+    "id": "q4",
+    "q": "The recap's self-test asks you to do what with several snippets?",
+    "choices": [
+     "Rewrite the printed output after running them",
+     "Translate the printed output into another language",
+     "Optimize the printed output while running them",
+     "Predict the printed output before running them"
+    ],
+    "correct": 3,
+    "explanation": "The self-test asks you to predict the printed output before running the snippet."
+   }
+  ]
+ },
+ "High performance LUA code - Professor RED": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A loop with Citizen.Wait(0) still shows high ms in resmon. Why?",
+    "choices": [
+     "Wait zero still runs the loop every frame",
+     "Wait zero pauses the loop for one minute",
+     "Wait zero stops the loop after one frame",
+     "Wait zero moves the loop onto the server"
+    ],
+    "correct": 0,
+    "explanation": "Wait(0) still executes the loop body every frame, so it does not cut ms."
+   },
+   {
+    "id": "q2",
+    "q": "You want your distance checks to cost less. Best approach?",
+    "choices": [
+     "Run the distance check on every single tick",
+     "Run the distance check on a slower timer",
+     "Run the distance check inside the render loop",
+     "Run the distance check on the client thread"
+    ],
+    "correct": 1,
+    "explanation": "Distance checks belong on a slower timer, not on every tick."
+   },
+   {
+    "id": "q3",
+    "q": "Before optimizing unreadable code, what does RED say to do first?",
+    "choices": [
+     "Rewrite the resource in another language first",
+     "Cache the resource natives inside every loop",
+     "Measure the resource with resmon before optimizing",
+     "Split the resource across many small files"
+    ],
+    "correct": 2,
+    "explanation": "RED says to measure with resmon first rather than optimize blindly."
+   },
+   {
+    "id": "q4",
+    "q": "An expensive native is called every frame. Cheapest fix?",
+    "choices": [
+     "Call it twice and average the two values",
+     "Move it into a much tighter looping thread",
+     "Wrap it inside a pcall block for safety",
+     "Cache its result and reuse the stored value"
+    ],
+    "correct": 3,
+    "explanation": "Caching an expensive native's result and reusing it avoids repeat calls each frame."
+   }
+  ]
+ },
+ "Making a time reward script with professor RED! - Mastering LUA": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Where must playtime be tracked so a player cannot cheat it?",
+    "choices": [
+     "On the server where the client cannot touch",
+     "On the client where the timer runs faster",
+     "On the client where the player can see",
+     "On the browser where the UI stays open"
+    ],
+    "correct": 0,
+    "explanation": "Playtime must be tracked server-side because a client timer is trivially spoofed."
+   },
+   {
+    "id": "q2",
+    "q": "Players who disconnect keep earning rewards. What did you forget?",
+    "choices": [
+     "A timer so connected players earn double rewards",
+     "A guard so disconnected players stop accruing time",
+     "A cache so returning players skip the wait",
+     "A menu so offline players claim their rewards"
+    ],
+    "correct": 1,
+    "explanation": "Without a guard, disconnected players keep accruing time and rewards."
+   },
+   {
+    "id": "q3",
+    "q": "How often should you write accumulated time to the database?",
+    "choices": [
+     "On every single second to stay perfectly current",
+     "On the client tick to stay perfectly synced",
+     "On a sensible cadence rather than every second",
+     "On resource restart only to save disk writes"
+    ],
+    "correct": 2,
+    "explanation": "Write to the database on a sensible cadence, not every second."
+   },
+   {
+    "id": "q4",
+    "q": "A reconnecting player's accumulated time resets to zero. What is missing?",
+    "choices": [
+     "Notifying the player so reconnects earn it",
+     "Guarding the interval so reconnects pause it",
+     "Caching the native so reconnects load it",
+     "Persisting the time so reconnects keep it"
+    ],
+    "correct": 3,
+    "explanation": "Persisting the time means a reconnect keeps the accumulated total instead of resetting."
+   }
+  ]
+ },
+ "Professor RED UI/UX Masterclass / Quasar University #1": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "What is NUI, technically?",
+    "choices": [
+     "An embedded browser layer following normal web rules",
+     "A native game menu following special console rules",
+     "A server-side script following strict Lua timing rules",
+     "A compiled overlay following fixed resolution scaling rules"
+    ],
+    "correct": 0,
+    "explanation": "NUI is an embedded browser layer, so normal web rules apply."
+   },
+   {
+    "id": "q2",
+    "q": "A menu shows every option at once and reads as amateur. First fix?",
+    "choices": [
+     "Add more animated effects between the options",
+     "Establish a clear visual hierarchy between options",
+     "Copy a popular server's exact option layout",
+     "Increase the resolution of every option icon"
+    ],
+    "correct": 1,
+    "explanation": "A cluttered menu needs a clear visual hierarchy before anything else."
+   },
+   {
+    "id": "q3",
+    "q": "Why is copying another server's UI wholesale a bad idea?",
+    "choices": [
+     "It breaks under your own server load",
+     "It conflicts with your own server framework",
+     "It clashes with your own server identity",
+     "It exceeds your own server memory budget"
+    ],
+    "correct": 2,
+    "explanation": "Copying another server's UI wholesale clashes with your own identity."
+   },
+   {
+    "id": "q4",
+    "q": "When does RED say to plan a UI?",
+    "choices": [
+     "After writing the entire finished page HTML",
+     "During the final styling pass on HTML",
+     "While the server compiles your finished HTML",
+     "Before writing a single line of HTML"
+    ],
+    "correct": 3,
+    "explanation": "RED says plan the UI before writing any HTML."
+   }
+  ]
+ },
+ "Professor RED UI/UX - Session 3: Wireframing & Information Architecture": {
+  "passThreshold": 3,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Why wireframe on paper before coding a menu?",
+    "choices": [
+     "Wireframing cheaply avoids wasting hours in code",
+     "Wireframing quickly compiles faster than raw code",
+     "Wireframing early hides bugs inside the code",
+     "Wireframing first removes the need for code"
+    ],
+    "correct": 0,
+    "explanation": "Wireframing is cheap and avoids wasting hours discovering problems in code."
+   },
+   {
+    "id": "q2",
+    "q": "A menu has fifteen top-level options and overwhelms players. Fix?",
+    "choices": [
+     "Show every action and flatten the rest",
+     "Group related actions and nest the rest",
+     "Animate each action and highlight the rest",
+     "Duplicate common actions across all the rest"
+    ],
+    "correct": 1,
+    "explanation": "Too many top-level options overwhelm, so group related actions and nest the rest."
+   },
+   {
+    "id": "q3",
+    "q": "What does skipping information architecture leave you with?",
+    "choices": [
+     "A fast but insecure menu to navigate",
+     "A simple but incomplete menu to navigate",
+     "A pretty but confusing menu to navigate",
+     "A heavy but stable menu to navigate"
+    ],
+    "correct": 2,
+    "explanation": "Skipping information architecture yields a pretty but confusing menu."
+   },
+   {
+    "id": "q4",
+    "q": "After wireframing, the next deliverable in this session is what?",
+    "choices": [
+     "A finished server script from the wireframe",
+     "A styled color palette from the wireframe",…17407 tokens truncated…reen success message",
+     "The resource was renamed after the last restart",
+     "The license key was regenerated on the portal",
+     "The database was created and connection_string matches it"
+    ],
+    "correct": 3,
+    "explanation": "Data saves only when the named database exists and connection_string matches it; a green F8 message is not what persists player rows."
+   },
+   {
+    "id": "q5",
+    "q": "What single test best confirms the whole setup works?",
+    "choices": [
+     "Connect in-game and the first resource runs cleanly",
+     "The server folder contains all the artifact files",
+     "The terminal prints the MariaDB version on boot",
+     "The config file lists every ensure you wrote"
+    ],
+    "correct": 0,
+    "explanation": "Connecting in-game and seeing the resource run proves the whole chain works; the folder merely holding artifact files proves nothing ran."
+   }
+  ]
+ },
+ "FiveM Scripting Fundamentals — Debugging, Natives, Vectors & Polyzones": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "A native call does nothing and prints no error. Likely cause?",
+    "choices": [
+     "You ran the polyzone check once per frame",
+     "You passed argument types the native never expected",
+     "You stored the coordinate inside a vector4 value",
+     "You printed the distance to the server console"
+    ],
+    "correct": 1,
+    "explanation": "Wrong argument types make a native fail quietly, so nothing happens; a once-per-frame polyzone check would hurt performance, not silence the call."
+   },
+   {
+    "id": "q2",
+    "q": "Detecting proximity to fifty points, your FPS drops hard. Fix?",
+    "choices": [
+     "Move the whole detection loop onto the server",
+     "Print each computed distance to the F8 console",
+     "Throttle checks with Wait and skip far points",
+     "Cast every coordinate into a vector3 value first"
+    ],
+    "correct": 2,
+    "explanation": "Throttling with Wait and skipping far points cuts the work per frame; moving the loop to the server does not fix a client-side FPS drop."
+   },
+   {
+    "id": "q3",
+    "q": "Which best detects a player entering a defined area?",
+    "choices": [
+     "An ox_lib zone firing an onEnter callback",
+     "A per-frame loop measuring distance to everything",
+     "A print statement showing the player coordinates",
+     "A client event fired when resources start"
+    ],
+    "correct": 0,
+    "explanation": "An ox_lib zone with an onEnter callback detects entry efficiently; a per-frame distance loop measuring everything is the slow approach it replaces."
+   },
+   {
+    "id": "q4",
+    "q": "A native returns nil that works fine elsewhere. Why?",
+    "choices": [
+     "You passed a vector3 where vector4 was needed",
+     "You ran the zone check without any Wait",
+     "You printed the result before the value returned",
+     "You called a client-only native on the server"
+    ],
+    "correct": 3,
+    "explanation": "A client-only native called on the server returns nil; passing vector3 for vector4 would error differently, not silently return nil there."
+   },
+   {
+    "id": "q5",
+    "q": "What proves you can trigger logic at a point?",
+    "choices": [
+     "The native reference lists every argument it takes",
+     "The distance value prints in the server console",
+     "Reaching the spot fires your logic exactly once",
+     "The vector3 stores three numbers without any error"
+    ],
+    "correct": 2,
+    "explanation": "Logic firing exactly when you reach the spot proves location triggering works; a distance value merely printing does not prove anything triggered."
+   }
+  ]
+ },
+ "FiveM Debugging - Understand how errors work on FiveM": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "The F8 console shows five errors at once. Which do you fix first?",
+    "choices": [
+     "The last one, since it stopped the resource",
+     "The longest one, since it holds more detail",
+     "The red one, since color marks real problems",
+     "The first one, since later errors often cascade"
+    ],
+    "correct": 3,
+    "explanation": "The first error is usually the root cause and later ones cascade from it; the last error is often just a symptom of the first."
+   },
+   {
+    "id": "q2",
+    "q": "An error prints in F8 only. Which side is it?",
+    "choices": [
+     "Server-side, because errors always start on server",
+     "Client-side, because F8 is the client console",
+     "Shared-side, because both consoles received the message",
+     "Either-side, because F8 mirrors the server output"
+    ],
+    "correct": 1,
+    "explanation": "F8 is the client console, so an error printing only there is client-side; errors do not always originate on the server."
+   },
+   {
+    "id": "q3",
+    "q": "A stack trace hands you three useful things. Which set?",
+    "choices": [
+     "The file, the line, and the message",
+     "The player, the ping, and the region",
+     "The native, the arg, and the return",
+     "The zone, the point, and the radius"
+    ],
+    "correct": 0,
+    "explanation": "A stack trace names the file, the line, and the message so you can locate the fault; player ping and region are not in a trace."
+   },
+   {
+    "id": "q4",
+    "q": "A line throws an error. Which is the worst response?",
+    "choices": [
+     "Reproducing the error to learn its real cause",
+     "Reading the trace back to the exact file",
+     "Deleting the line so the error disappears entirely",
+     "Checking whether the message names a nil value"
+    ],
+    "correct": 2,
+    "explanation": "Deleting the failing line hides the symptom without understanding the cause, so the bug returns; reproducing it to learn the cause is the right move."
+   },
+   {
+    "id": "q5",
+    "q": "You truly understand an error when you can:",
+    "choices": [
+     "Count how many times it has printed today",
+     "Name its side and trace its exact line",
+     "Guess the resource that most likely caused it",
+     "Delete the line and restart the whole server"
+    ],
+    "correct": 1,
+    "explanation": "You understand an error when you can name its side and trace its exact line; counting how often it printed tells you nothing about the cause."
+   }
+  ]
+ },
+ "Debug Like a Pro in FiveM — Trigger Bugs on Purpose & Fix Them (Client/Server)": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You change five things and the bug vanishes. What is the problem?",
+    "choices": [
+     "You left debug prints spamming the live console",
+     "You debugged the client when it was server",
+     "You never formed a hypothesis before you started",
+     "You cannot tell which change actually fixed it"
+    ],
+    "correct": 3,
+    "explanation": "Changing five things at once means you cannot tell which one fixed it; leaving prints running is a separate, later cleanup problem."
+   },
+   {
+    "id": "q2",
+    "q": "Why deliberately trigger a bug you are chasing?",
+    "choices": [
+     "To leave permanent prints inside the shipped resource",
+     "To confirm the cause before changing any code",
+     "To make the client console print more errors",
+     "To change several variables and observe the result"
+    ],
+    "correct": 1,
+    "explanation": "Triggering the bug on purpose confirms the cause before you touch any code; leaving permanent prints in the shipped resource is the opposite of good practice."
+   },
+   {
+    "id": "q3",
+    "q": "You shipped and the console floods with prints. Why?",
+    "choices": [
+     "You triggered the bug on the wrong side",
+     "You forgot to remove debug prints after fixing",
+     "You changed one variable and tested it carefully",
+     "You formed a hypothesis about the real cause"
+    ],
+    "correct": 1,
+    "explanation": "A flooded production console means you forgot to remove debug prints after fixing; debugging the wrong side would not cause the prints to remain."
+   },
+   {
+    "id": "q4",
+    "q": "Your server print never appears. Likely reason?",
+    "choices": [
+     "You removed the print before the last restart",
+     "You changed too many things at one time",
+     "You put the print in a client script",
+     "You never reproduced the bug on purpose first"
+    ],
+    "correct": 2,
+    "explanation": "A server print never appears if you put it in a client script; removing it before restart is not why a misplaced print stays silent."
+   },
+   {
+    "id": "q5",
+    "q": "You have debugged well when you can:",
+    "choices": [
+     "Reproduce, isolate the cause, and confirm the fix",
+     "Delete the line and hope it stays gone",
+     "Change many things and watch the bug vanish",
+     "Leave prints running so you never miss it"
+    ],
+    "correct": 0,
+    "explanation": "Good debugging means you can reproduce, isolate the cause, and confirm the fix; deleting the line and hoping proves nothing was actually understood."
+   }
+  ]
+ },
+ "Callbacks vs Events in FiveM (Lua) — Server ↔ Client Explained": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "You need the player's balance back from the server. Use what?",
+    "choices": [
+     "An event, because event messages are always one-way",
+     "A callback, because you need a value returned",
+     "A loop, because polling returns the newest value",
+     "A native, because natives read the value directly"
+    ],
+    "correct": 1,
+    "explanation": "A callback is right when you need a value returned, like a balance; an event is one-way and cannot hand a value back."
+   },
+   {
+    "id": "q2",
+    "q": "Two events fake a request-response flow. What breaks?",
+    "choices": [
+     "The server trusts the client input completely again",
+     "The client thread freezes waiting for a reply",
+     "Race conditions when replies arrive out of order",
+     "The callback returns before the value is ready"
+    ],
+    "correct": 2,
+    "explanation": "Faking request-response with two events creates race conditions when replies arrive out of order; it does not by itself make the server trust the client."
+   },
+   {
+    "id": "q3",
+    "q": "A callback receives a shop item id from a client. What must the server do?",
+    "choices": [
+     "Validate the id before trusting it at all",
+     "Return the value without doing any server-side checking",
+     "Trust the id because callbacks are inherently safe",
+     "Reply with two events instead of one callback"
+    ],
+    "correct": 0,
+    "explanation": "The server must validate the id before trusting it, because callback inputs come from the client too; callbacks are not inherently safe to trust."
+   },
+   {
+    "id": "q4",
+    "q": "Awaiting a callback the wrong way freezes the game. Cause?",
+    "choices": [
+     "You validated the input on the wrong side",
+     "You used an event where a callback fit",
+     "You returned the value before it was ready",
+     "You blocked the thread instead of awaiting cleanly"
+    ],
+    "correct": 3,
+    "explanation": "Blocking the thread instead of awaiting cleanly freezes the client; validating on the wrong side would be an authority bug, not a freeze."
+   },
+   {
+    "id": "q5",
+    "q": "A notification needs no reply from the server. Best tool?",
+    "choices": [
+     "A callback, since replies confirm safe delivery",
+     "A native, since it reads values instantly",
+     "An event, since nothing needs to return",
+     "A loop, since polling keeps state fresh"
+    ],
+    "correct": 2,
+    "explanation": "An event is right for a notification that needs no reply; a callback is wasteful here because nothing needs to return."
+   }
+  ]
+ },
+ "Skill Check System in FiveM — Build a Lockpicking Mini-Game (NUI)": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "The NUI reports 'pass' and grants the reward directly. What is the exploit?",
+    "choices": [
+     "The mouse stays trapped after the game ends",
+     "The player waits forever with no timeout set",
+     "Cheaters spoof the pass and auto-grant the reward",
+     "The skill check never starts from the interaction"
+    ],
+    "correct": 2,
+    "explanation": "If the NUI reports a pass and grants the reward, cheaters spoof that pass and auto-grant it; a trapped mouse is a focus bug, not the reward exploit."
+   },
+   {
+    "id": "q2",
+    "q": "How do you stop the auto-pass exploit?",
+    "choices": [
+     "Have the NUI hide its result from cheaters",
+     "Have the server decide and grant the reward",
+     "Have the client double-check its own reported pass",
+     "Have the interaction add a longer overall timeout"
+    ],
+    "correct": 1,
+    "explanation": "The server must decide the outcome and grant the reward so a spoofed pass fails; hiding the NUI result does not stop a forged client message."
+   },
+   {
+    "id": "q3",
+    "q": "The mini-game has no timeout. What happens?",
+    "choices": [
+     "The server grants the reward without any check",
+     "A player can get stuck in it forever",
+     "The mouse focus releases before the game loads",
+     "The interaction fires twice from a single press"
+    ],
+    "correct": 1,
+    "explanation": "With no timeout a player can get stuck in the mini-game forever; a missing timeout does not make the server grant rewards unchecked."
+   },
+   {
+    "id": "q4",
+    "q": "After the game ends the mouse is stuck. Cause?",
+    "choices": [
+     "The server rejected the spoofed pass correctly",
+     "The timeout cancelled the game too early",
+     "The interaction started from the wrong zone",
+     "You never released the NUI focus afterward"
+    ],
+    "correct": 3,
+    "explanation": "A stuck mouse means you never released NUI focus after the game; the server rejecting a spoofed pass is unrelated to the cursor."
+   },
+   {
+    "id": "q5",
+    "q": "The system is correct when a spoofed pass is:",
+    "choices": [
+     "Accepted by the client as a win",
+     "Hidden inside the NUI from other players",
+     "Rejected on the server before any reward",
+     "Delayed until the timeout finally runs out"
+    ],
+    "correct": 2,
+    "explanation": "The system is correct when a spoofed pass is rejected on the server before any reward; the client accepting it as a win is exactly the exploit."
+   }
+  ]
+ },
+ "Build a “Drug Script” in FiveM (Lua + ox_lib) - Step-by-Step (Part 1)": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "Items appear when the progress bar finishes on the client. What is the risk?",
+    "choices": [
+     "The zone check runs slowly on every frame",
+     "The progress bar shows before the target fires",
+     "The interaction starts outside the defined processing zone",
+     "Players dupe items by faking the client completion"
+    ],
+    "correct": 3,
+    "explanation": "Granting items when the client-side bar finishes lets players dupe by faking completion; a slow per-frame zone check is a performance issue, not duping."
+   },
+   {
+    "id": "q2",
+    "q": "Where should the items actually be granted?",
+    "choices": [
+     "On the client once the bar fills",
+     "On the server after progress genuinely completes",
+     "In the NUI when focus is released",
+     "Inside the zone before processing even starts"
+    ],
+    "correct": 1,
+    "explanation": "Items should be granted on the server after progress genuinely completes; granting on the client once the bar fills is the exploitable path."
+   },
+   {
+    "id": "q3",
+    "q": "The loop has no cooldown or limit. Result?",
+    "choices": [
+     "The zone checks run once per frame",
+     "The loop becomes an infinite money exploit",
+     "The items get granted only on client",
+     "The progress bar never reaches full completion"
+    ],
+    "correct": 1,
+    "explanation": "With no cooldown the loop becomes infinite money; zone checks running per frame is a performance concern, not the money exploit."
+   },
+   {
+    "id": "q4",
+    "q": "Your per-frame zone checks tank performance. Fix?",
+    "choices": [
+     "Grant the items on the client for speed",
+     "Show the progress bar before the interaction fires",
+     "Use ox_lib points instead of per-frame distance checks",
+     "Remove the cooldown so the loop runs faster"
+    ],
+    "correct": 2,
+    "explanation": "ox_lib points replace per-frame distance checks and restore performance; granting items on the client would trade performance for a duplication exploit."
+   },
+   {
+    "id": "q5",
+    "q": "The loop is safe when every item change:",
+    "choices": [
+     "Happens on the client for instant feedback",
+     "Happens inside the NUI after focus release",
+     "Happens once the progress bar visually fills",
+     "Happens on the server behind real validation"
+    ],
+    "correct": 3,
+    "explanation": "The loop is safe when every item change happens on the server behind real validation; client-side changes for instant feedback are exploitable."
+   }
+  ]
+ },
+ "Creating an ATM Robbery Script in GTA 5 FiveM - with OxLib": {
+  "passThreshold": 4,
+  "questions": [
+   {
+    "id": "q1",
+    "q": "An ATM pays out but players farm one machine forever. Fix?",
+    "choices": [
+     "Add a longer progress bar to slow them",
+     "Add a client timer that blocks repeat presses",
+     "Add a per-ATM cooldown checked on the server",
+     "Add a police alert on every single robbery"
+    ],
+    "correct": 2,
+    "explanation": "A per-ATM cooldown checked on the server stops farming one machine; a longer progress bar only slows farming without preventing it."
+   },
+   {
+    "id": "q2",
+    "q": "The cash is added client-side after the skill check. What is the risk?",
+    "choices": [
+     "The police alert fires before the robbery starts",
+     "Players spoof the check and mint free cash",
+     "The cooldown resets whenever the player rejoins nearby",
+     "The target prompt appears on the wrong prop"
+    ],
+    "correct": 1,
+    "explanation": "Adding cash client-side after the check lets players spoof it and mint free cash; a mistimed police alert does not create money."
+   },
+   {
+    "id": "q3",
+    "q": "You require a hacking tool to start. Where do you check it?",
+    "choices": [
+     "On the client, since it feels more responsive",
+     "On the server, or players skip the requirement",
+     "In the NUI, since it renders the prompt",
+     "In the config, since it lists the tool"
+    ],
+    "correct": 1,
+    "explanation": "The tool requirement must be checked on the server or players simply skip it; a client-side check feels responsive but is trivially bypassed."
+   },
+   {
+    "id": "q4",
+    "q": "What is the safest place to grant the payout?",
+    "choices": [
+     "The client, right when the skill check passes",
+     "The NUI, once the player releases the focus",
+     "The config, where the payout amount is stored",
+     "The server, after validating the cooldown and tool"
+    ],
+    "correct": 3,
+    "explanation": "The payout belongs on the server after validating the cooldown and tool; paying on the client when the check passes is a duplication exploit."
+   },
+   {
+    "id": "q5",
+    "q": "The ATM is correct when a robbery pays out:",
+    "choices": [
+     "Instantly on the client for the best feel",
+     "Every time the skill check visibly shows success",
+     "Whenever the config lists a new ATM prop",
+     "Once per cooldown, validated entirely on the server"
+    ],
+    "correct": 3,
+    "explanation": "The ATM is correct when it pays out once per cooldown, validated entirely on the server; instant client payout is the exploit to avoid."
+   }
+  ]
+ }
+}

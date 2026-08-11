@@ -1,0 +1,222 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school/server">Server Owner Path</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Video lab</span></div>
+        <h1>Goodleaf Hosting full setup</h1>
+        <p class="lede">Use this hosted path when you want a server online for staff and testers without running FXServer on your own PC. The goal is a hosted FiveM server with MariaDB, txAdmin proof, file paths, and one verified script.</p>
+        <div class="hero-outcome">
+          <div><dt>Outcome</dt><dd>A running hosted FiveM server with database proof, direct connect proof, and one resource install note.</dd></div>
+          <div><dt>Best time</dt><dd>Use after Lesson 1 if you chose hosted instead of local.</dd></div>
+          <div><dt>Owner rule</dt><dd>Panel access first, database proof second, server files third, one script at a time.</dd></div>
+          <div><dt>Duration</dt><dd>45-75 minutes.</dd></div>
+          <div><dt>Prerequisites</dt><dd>Hosting login, Cfx.re account, database credentials, and SFTP access if provided.</dd></div>
+          <div><dt>Pass condition</dt><dd>Panel, database, txAdmin, direct connect, and one script proof are captured.</dd></div>
+        </div>
+      </section>
+
+      <section class="tldr-card">
+        <span class="tldr-card__chip">Video source</span>
+        <div class="tldr-card__body">
+          <p>This lab pairs the hosted-panel checklist with the Goodleaf walkthrough. Hosting panels can change, so use the stable labels and proof steps below even if button placement moves.</p>
+          <ul class="tldr-card__points">
+            <li><strong>Watch:</strong> <a href="https://www.loom.com/share/81886632cbdd481e8f29e48ab88e167f" target="_blank" rel="noopener">Creating a FiveM Server with Goodleaf Hosting</a></li>
+            <li><strong>Manual:</strong> <a href="https://ptb.discord.com/channels/1314332305233281165/1451803770391363704" target="_blank" rel="noopener">Discord written reference</a></li>
+            <li><strong>Support:</strong> <a href="https://discord.gg/quasaracademy" target="_blank" rel="noopener">Quasar Academy Discord</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="paths">
+        <h2>Choose hosted or local</h2>
+        <table>
+          <thead><tr><th>Choose</th><th>Use when</th><th>First proof</th></tr></thead>
+          <tbody>
+            <tr><td>Goodleaf hosted</td><td>You want a panel, remote server, and staff testing soon.</td><td>Panel shows the server service online and txAdmin opens.</td></tr>
+            <tr><td>Other hosted panel</td><td>Your provider has a FiveM game panel, file manager, database page, and startup settings.</td><td>Same proof steps, but labels may differ.</td></tr>
+            <tr><td>Local PC</td><td>You are learning alone or testing scripts before hosting.</td><td><code>connect 127.0.0.1:30120</code> works from FiveM.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="step" id="step-1">
+        <header><span class="step-num">Step 1</span><h2>Confirm hosting access and write down panel facts</h2></header>
+        <p class="step-outcome">Outcome: you know where the server is managed before uploading files.</p>
+        <div class="step-body">
+          <ol>
+            <li>Confirm the current Goodleaf benefit, package, and onboarding instructions in Discord.</li>
+            <li>Open the Goodleaf panel link you were given.</li>
+            <li>Find the service name, server IP, SFTP host, SFTP username, and game port.</li>
+            <li>Save them in <code>hosting-notes.md</code>. Do not paste passwords into Discord or public docs.</li>
+          </ol>
+          <figure class="code">
+            <header><span class="file">hosting-notes.md</span><span class="lang">Markdown</span></header>
+            <pre><code># Hosting notes
+Provider: Goodleaf
+Panel URL:
+Server name:
+Server IP:
+Game port: 30120
+txAdmin port:
+SFTP host:
+SFTP user:
+Root path:
+Database host:
+Database name:
+Rollback folder:</code></pre>
+          </figure>
+          <p class="expected">Expected screenshot</p>
+          <p>To confirm, the hosted panel's service overview shows your server name and a running status.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-2">
+        <header><span class="step-num">Step 2</span><h2>Open the file manager or SFTP path</h2></header>
+        <p class="step-outcome">Outcome: you can see where <code>server.cfg</code> and <code>resources/</code> live.</p>
+        <div class="step-body">
+          <ol>
+            <li>In the panel, open <strong>Files</strong> or <strong>File Manager</strong>.</li>
+            <li>If the panel provides SFTP, open WinSCP.</li>
+            <li>Use the SFTP host, username, and password or key from the panel.</li>
+            <li>Navigate to the server root. Common paths are <code>/home/container/</code>, <code>/server-data/</code>, or a provider-specific game folder.</li>
+            <li>Find or create these locations: <code>server.cfg</code>, <code>resources/</code>, and <code>backups/</code>.</li>
+          </ol>
+          <p class="expected">Expected proof</p>
+          <p>The file tree shows <code>server.cfg</code> and <code>resources/</code>. To confirm, the panel file manager (or WinSCP) lists both <code>server.cfg</code> and the <code>resources</code> folder.</p>
+          <div class="callout callout--gotcha">
+            <header>If your host uses a different path</header>
+            <p>Do not guess. Search the panel docs for "FiveM server.cfg path" or ask support: "Where is the active server.cfg that FXServer reads on boot?"</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-3">
+        <header><span class="step-num">Step 3</span><h2>Create the hosted database and prove it connects</h2></header>
+        <p class="step-outcome">Outcome: MariaDB exists and accepts a real login before txAdmin or scripts depend on it.</p>
+        <div class="step-body">
+          <ol>
+            <li>In the hosting panel, open <strong>Databases</strong> or <strong>MySQL</strong>.</li>
+            <li>Create a database named something clear, such as <code>fivem</code> or the provider's assigned name.</li>
+            <li>Copy host, port, database name, username, and password into your private password manager.</li>
+            <li>Open HeidiSQL on your PC.</li>
+            <li>Create a session named <code>Hosted FiveM</code>.</li>
+            <li>Use the panel database host, user, password, port, and database name.</li>
+            <li>Click <strong>Open</strong>.</li>
+          </ol>
+          <p class="expected">Expected proof</p>
+          <p>HeidiSQL connects and the left tree shows the hosted database.</p>
+          <figure class="code">
+            <header><span class="file">server.cfg</span><span class="lang">CFG</span></header>
+            <pre><code>set mysql_connection_string "mysql://DB_USER:DB_PASSWORD@DB_HOST:3306/DB_NAME?charset=utf8mb4"</code></pre>
+          </figure>
+          <div class="callout callout--warn">
+            <header>Secret handling</header>
+            <p>The database password belongs in private notes and <code>server.cfg</code> only. Blur it in screenshots. Rotate it if posted publicly.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-4">
+        <header><span class="step-num">Step 4</span><h2>Set startup, artifact, and txAdmin proof</h2></header>
+        <p class="step-outcome">Outcome: the hosted service starts and txAdmin opens.</p>
+        <div class="step-body">
+          <ol>
+            <li>Open the panel's <strong>Startup</strong> or <strong>Settings</strong> page.</li>
+            <li>Confirm the FiveM artifact or build setting. Use a pinned known-good build when the panel allows it.</li>
+            <li>Confirm the license key variable or <code>sv_licenseKey</code> line is set.</li>
+            <li>Start or restart the service.</li>
+            <li>Open txAdmin from the panel button or the txAdmin URL/port provided by the host.</li>
+            <li>Run <code>status</code> in txAdmin Live Console.</li>
+          </ol>
+          <p class="expected">Expected output</p>
+          <p>txAdmin shows the server online. Live Console prints a <code>status</code> response with players, uptime, and endpoint information.</p>
+        </div>
+      </section>
+
+      <section class="step" id="step-5">
+        <header><span class="step-num">Step 5</span><h2>Install one first resource only</h2></header>
+        <p class="step-outcome">Outcome: one script proves the full hosted workflow before you install a pack.</p>
+        <div class="step-body">
+          <ol>
+            <li>Make a backup folder: <code>backups/before-first-resource/</code>.</li>
+            <li>Copy <code>server.cfg</code> and the resource's config into that backup folder.</li>
+            <li>Upload the resource folder to <code>resources/[quasar]/RESOURCE_NAME/</code> or the category folder your docs require.</li>
+            <li>Import SQL through HeidiSQL if the resource includes it.</li>
+            <li>Add dependencies above the resource in <code>server.cfg</code>.</li>
+            <li>Run <code>refresh</code>, then <code>ensure RESOURCE_NAME</code> in txAdmin.</li>
+            <li>Join with FiveM direct connect: <code>connect SERVER_IP:30120</code>.</li>
+            <li>Check txAdmin console and F8.</li>
+          </ol>
+          <p class="expected">Expected output</p>
+          <p>txAdmin prints <code>Started resource RESOURCE_NAME</code>, F8 has no repeating error, and the script's first visible feature works in-game.</p>
+        </div>
+      </section>
+
+      <section id="fallback">
+        <h2>Fallback for non-Goodleaf hosting</h2>
+        <p>If your provider is not Goodleaf, keep the same proof sequence and translate labels:</p>
+        <table>
+          <thead><tr><th>Goodleaf-style label</th><th>Other providers may call it</th><th>Proof you need</th></tr></thead>
+          <tbody>
+            <tr><td>Files</td><td>File Manager, SFTP, Server Files</td><td>You can see active <code>server.cfg</code> and <code>resources/</code>.</td></tr>
+            <tr><td>Databases</td><td>MySQL, MariaDB, DB Manager</td><td>HeidiSQL connects from your PC or panel console.</td></tr>
+            <tr><td>Startup</td><td>Variables, Startup Command, Build, Artifact</td><td>Artifact/build, license key, and ports are visible.</td></tr>
+            <tr><td>Console</td><td>Live Console, Logs, Terminal</td><td><code>status</code> returns server information.</td></tr>
+            <tr><td>Backup</td><td>Snapshots, Backups, Archives</td><td>You can restore <code>server.cfg</code> and database dump.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="recovery">
+        <h2>Failure recovery</h2>
+        <details class="explain">
+          <summary>HeidiSQL cannot connect to the hosted database</summary>
+          <div class="callout callout--danger">
+            <p>Check whether the host blocks remote database access. Some panels require using the panel import tool instead of HeidiSQL from your PC. Ask support for the allowed host, port, and remote access rule.</p>
+          </div>
+        </details>
+        <details class="explain">
+          <summary>txAdmin opens but the server will not start</summary>
+          <div class="callout callout--danger">
+            <p>Read the first red console line. Common causes are missing license key, wrong database connection string, bad artifact setting, or <code>server.cfg</code> path mismatch.</p>
+          </div>
+        </details>
+        <details class="explain">
+          <summary>The first resource fails</summary>
+          <div class="callout callout--danger">
+            <p>Stop the resource, restore the backup copy of its config, check dependencies, verify SQL import, and ask the seller with console proof. Do not install a second resource while the first one is broken.</p>
+          </div>
+        </details>
+      </section>
+
+      <section>
+        <h2>Copyable setup checklist</h2>
+        <figure class="code">
+          <header><span class="file">hosted-setup-checklist.md</span><span class="lang">Markdown</span></header>
+          <pre><code># Hosted owner setup
+[ ] Hosting access confirmed
+[ ] Panel URL saved privately
+[ ] Server IP and port saved
+[ ] File path found
+[ ] server.cfg found
+[ ] resources folder found
+[ ] Database created
+[ ] HeidiSQL or panel DB proof complete
+[ ] mysql_connection_string set
+[ ] Artifact/build pinned or recorded
+[ ] txAdmin opens
+[ ] status command works
+[ ] Direct connect works
+[ ] One first resource installed
+[ ] Console and F8 checked
+[ ] Backup and rollback note created
+Decision: pass / blocked</code></pre>
+        </figure>
+      </section>
+
+      <nav class="lesson-nav">
+        <a class="prev" href="/school/server/tools-artifacts">&larr; Tools and artifacts</a>
+        <a class="next" href="/school/server/txadmin-server-cfg">Next: txAdmin and server.cfg &rarr;</a>
+      </nav>
+    </main>
+  </div>
+

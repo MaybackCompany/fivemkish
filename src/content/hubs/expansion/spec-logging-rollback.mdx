@@ -1,0 +1,107 @@
+<LessonHero
+  crumbs="Module 06A"
+  title="Spec, logging, and rollback plan"
+  meta={[
+    { label: "Module", value: "Module 06A" },
+    { label: "Time", value: "~25 min" },
+    { label: "Side", value: "shared" },
+    { label: "Template link", value: "Use the starter templates" },
+  ]}
+>
+  You will write a small feature spec before code changes.
+</LessonHero>
+
+## Outcome
+
+You will write a small feature spec before code changes.
+
+<Callout variant="tip" title="Why it matters">
+  A spec makes rollback possible. Logs make broken rules visible.
+</Callout>
+
+## Vocabulary
+
+| Term | Description |
+| --- | --- |
+| Spec | A short contract for a feature. Example: inputs, rules, outputs, logs. |
+| Rollback | A fast path back to the last safe version. Example: disable one resource. |
+| Metric | A number that proves behavior. Example: failedDeposits counts rejects. |
+
+## Setup
+
+<Cheatsheet title="Setup"
+  rows={[
+    { cmd: "Resource", desc: "qu_spec_plan" },
+    { cmd: "Side", desc: "shared" },
+    { cmd: "File path", desc: "resources/qu_spec_plan/shared.lua" },
+    { cmd: "Ensure order", desc: "ensure qu_spec_plan" },
+  ]}
+/>
+
+## Minimal example
+
+```lua
+local MODULE = 'spec'
+
+local featureSpec = {
+    input = 'amount number',
+    output = 'accepted or rejected log',
+    rollback = 'disable qu_spec_plan',
+}
+
+print(('[QUIET][%s][ready] rollback=%s'):format(MODULE, featureSpec.rollback))
+```
+
+<ExpectedOutput>
+  Expected output:
+
+  [QUIET][spec][ready] prints the rollback plan.
+</ExpectedOutput>
+
+## Production checklist
+
+1. Confirm the code is on the correct side.
+2. Validate every payload before acting.
+3. Log with `[QUIET][module][action]`.
+4. Add one cleanup or rollback path.
+5. Copy the expected output into your test note.
+
+## Things to try
+
+- Write a spec for a reward command.
+- Add one reject log.
+- Name the fastest rollback step.
+
+## Common failure modes
+
+attempt to call a nil value
+
+means a native, export, or helper is unavailable on this side.
+
+No such export GetCoreObject in resource qb-core
+
+means the dependency is missing or ensured late.
+
+attempt to index a nil value
+
+means a table, player object, or entity handle is missing.
+
+SQL error: Table 'qu_spec_plan' doesn't exist
+
+means the migration did not run.
+
+<FailureList
+  items={[
+    { symptom: "attempt to call a nil value", fix: "a native, export, or helper is unavailable on this side." },
+    { symptom: "No such export GetCoreObject in resource qb-core", fix: "the dependency is missing or ensured late." },
+    { symptom: "attempt to index a nil value", fix: "a table, player object, or entity handle is missing." },
+    { symptom: "SQL error: Table 'qu_spec_plan' doesn't exist", fix: "the migration did not run." },
+  ]}
+/>
+
+## References
+
+- [FiveM native reference](https://docs.fivem.net/natives/)
+- [FiveM resource manifest reference](https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/)
+- [Quasar templates hub](/school/templates)
+

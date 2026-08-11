@@ -1,0 +1,331 @@
+<LessonHero
+  title="Jobs framework: clock-in, grades, paychecks"
+  meta={[
+    { label: "You will learn", value: "Duty state machine, framework detection, reading job and grade, a payroll loop, and an audit print." },
+    { label: "Time", value: "~35 min" },
+    { label: "Project", value: "qu_jobs_framework" },
+  ]}
+>
+  A job is a small state machine: *off-duty* or *on-duty*, plus a job name and grade that decide what the player may do. This lesson builds a framework-reading demo that keeps its own temporary duty table, gates one action by both job and grade, and calculates payroll on a timer. It prints the calculated pay; it does not change framework money or framework duty state.
+</LessonHero>
+
+<YouTube id="OZCpgsSWQe4" title="FiveM job center script from zero" caption="Cruze: building a job center script from zero." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output.",
+    "I have one framework running: Qbox (qbx_core), QBCore (qb-core), or ESX (es_extended)."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a working server-side resource named `qu_jobs_framework` that reads your job and grade, toggles a local demo duty flag, gates an action, and prints calculated payroll on a clock. Follow the folder names, file names, code, restart command, and expected output exactly.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_jobs_framework
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_jobs_framework/
+  fxmanifest.lua
+  server.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.lua'
+    ```
+
+    No `lua54 'yes'` line. As of June 2025 that directive is deprecated and ignored: Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `server.lua` and paste this:
+
+    ```lua
+-- qu_jobs_framework: a framework-agnostic job spine.
+-- Reads job + grade from whichever framework is running, toggles duty,
+-- gates one grade-locked action, and pays players on a clock.
+
+local duty = {}                 -- duty[src] = true|false, keyed by server id
+local PAY_INTERVAL_MS = 60000   -- pay every 60 seconds while on duty
+local BOSS_JOB = 'police'       -- the job allowed to use /jobaudit
+local BOSS_GRADE = 2            -- minimum grade.level allowed to run /jobaudit
+
+-- Return a normalised { name, grade, label } for the player on src,
+-- regardless of which framework is installed. nil if no player is found.
+local function getJob(src)
+    if GetResourceState('qbx_core') == 'started' then
+        local player = exports.qbx_core:GetPlayer(src)
+        if not player then return nil end
+        local job = player.PlayerData.job
+        return { name = job.name, grade = job.grade.level, label = job.grade.name }
+    elseif GetResourceState('qb-core') == 'started' then
+        local QBCore = exports['qb-core']:GetCoreObject()
+        local player = QBCore.Functions.GetPlayer(src)
+        if not player then return nil end
+        local job = player.PlayerData.job
+        return { name = job.name, grade = job.grade.level, label = job.grade.name }
+    elseif GetResourceState('es_extended') == 'started' then
+        local ESX = exports.es_extended:getSharedObject()
+        local player = ESX.GetPlayerFromId(src)
+        if not player then return nil end
+        local job = player.getJob()
+        return { name = job.name, grade = job.grade, label = job.grade_label }
+    end
+    return nil
+end
+
+RegisterCommand('clockin', function(src)
+    local job = getJob(src)
+    if not job then
+        print(('[qu_jobs_framework] %s has no framework player (are you a loaded character?)'):format(GetPlayerName(src)))
+        return
+    end
+
+    duty[src] = not duty[src]
+    print(('[qu_jobs_framework] %s job %s grade %d (%s) duty %s'):format(
+        GetPlayerName(src), job.name, job.grade, job.label, tostring(duty[src])
+    ))
+end, false)
+
+-- Grade-gated action: only a player at BOSS_GRADE or higher may run it.
+RegisterCommand('jobaudit', function(src)
+    local job = getJob(src)
+    if not job then return end
+    if job.name ~= BOSS_JOB or job.grade < BOSS_GRADE then
+        print(('[qu_jobs_framework] %s denied /jobaudit (%s grade %d)'):format(GetPlayerName(src), job.name, job.grade))
+        return
+    end
+    print(('[qu_jobs_framework] %s ran /jobaudit as %s grade %d'):format(GetPlayerName(src), job.name, job.grade))
+end, false)
+
+-- Payroll loop: every interval, pay everyone currently on duty.
+CreateThread(function()
+    while true do
+        Wait(PAY_INTERVAL_MS)
+        for src, onDuty in pairs(duty) do
+            if onDuty then
+                local job = getJob(src)
+                if job then
+                    local pay = 50 + (job.grade * 25)   -- base + grade bonus
+                    print(('[qu_jobs_framework] payroll: %s (%s grade %d) earned $%d'):format(
+                        GetPlayerName(src), job.name, job.grade, pay
+                    ))
+                end
+            end
+        end
+    end
+end)
+
+-- Clear duty state when a player leaves, or the table leaks server ids forever.
+AddEventHandler('playerDropped', function()
+    duty[source] = nil
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line below your framework's `ensure` line so the framework loads first:
+
+    ```text
+    ensure qu_jobs_framework
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_jobs_framework
+    ```
+
+    Join the server with a loaded character, then run this from the F8 client console (these commands are server commands; the player's input is relayed to the server):
+
+    ```text
+    clockin
+    ```
+
+    Read the result in txAdmin Live Console. On a typical default setup an unemployed character produces a line like this; your starting job and grade label can differ:
+
+    <ExpectedOutput>
+      [qu_jobs_framework] yourName job unemployed grade 0 (Freelancer) duty true
+    </ExpectedOutput>
+
+    Leave the duty toggle on and wait one minute. The payroll loop fires and prints:
+
+    <ExpectedOutput>
+      [qu_jobs_framework] payroll: yourName (unemployed grade 0) earned $50
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+<EventFlow
+  direction="toServer"
+  event="qu_jobs:clockIn"
+  validate
+  note="The client requests clock-in; the server decides whether the job and grade allow it."
+/>
+
+## How it works
+
+You ran it and three things happened: duty flipped, a grade-gated command answered, and a paycheck printed on a timer. That is the full job spine in miniature. Now take it apart so the next time you build a job you are deciding, not pasting. The whole file is built around one idea: read the player's job from whatever framework is installed, then make small decisions from the job name and the grade number.
+
+### Detecting the framework at runtime
+
+```lua
+if GetResourceState('qbx_core') == 'started' then
+```
+
+`GetResourceState` is a FiveM native that asks the server, what is the status of the resource with this name? It returns a string such as `started`, `stopped`, `missing`, or `starting`. You are not loading the framework here. You are asking whether it is already running so you know which API to call. This is why the resource works on three different stacks without you editing it: it checks `qbx_core` first, then `qb-core`, then `es_extended`, and uses the first one that is `started`.
+
+The order is deliberate because Qbox provides a QB compatibility surface. Check the native `qbx_core` resource before the compatibility name `qb-core`, then check a standalone QBCore install, then ESX. This detects an installed stack; it is not a recommendation that one framework is automatically right for every server.
+
+<Checkpoint question="Your server runs Qbox, but the resource keeps printing 'no framework player'. What is the first thing to check?">
+  Check that `qbx_core` actually started before `qu_jobs_framework`, and that you joined with a fully loaded character. `GetResourceState('qbx_core')` only returns `started` once Qbox has finished loading, and `exports.qbx_core:GetPlayer(src)` only returns a player object after that character is selected and loaded in. If you call `clockin` from the bare server console (source 0) or before your character loads, there is no framework player for that source and `getJob` correctly returns `nil`. Put `ensure qu_jobs_framework` below the framework's `ensure` line in `server.cfg`.
+</Checkpoint>
+
+### Reading job and grade out of each framework
+
+The three branches all do the same job: hand back a small table shaped `{ name, grade, label }`. They just speak to different APIs.
+
+```lua
+local player = exports.qbx_core:GetPlayer(src)
+local job = player.PlayerData.job
+return { name = job.name, grade = job.grade.level, label = job.grade.name }
+```
+
+On Qbox and QBCore, `GetPlayer(src)` returns the server-side player object for that server id. Everything about that character hangs off `player.PlayerData`, and the part you want is `PlayerData.job`, a table that looks roughly like `{ name = 'police', label = 'Police', grade = { level = 2, name = 'Sergeant' } }`. So `job.name` is the machine name you branch on in code, `job.grade.level` is the number you compare for permissions, and `job.grade.name` is the human label you show. QBCore exposes the same shape through `exports['qb-core']:GetCoreObject()` first, then `QBCore.Functions.GetPlayer(src)`.
+
+```lua
+local ESX = exports.es_extended:getSharedObject()
+local player = ESX.GetPlayerFromId(src)
+local job = player.getJob()
+return { name = job.name, grade = job.grade, label = job.grade_label }
+```
+
+ESX stores the same facts under different names. `ESX.GetPlayerFromId(src)` returns the player, `player.getJob()` returns the job table, and there the grade number is just `job.grade` with the label at `job.grade_label`. By normalising all three into one `{ name, grade, label }` table inside `getJob`, the rest of the file never has to care which framework is underneath. That is the real lesson: **wrap the framework behind one small function, and your job logic stops being framework-specific.**
+
+### The duty state machine
+
+```lua
+duty[src] = not duty[src]
+```
+
+`duty` is a plain Lua table used as a set, keyed by server id. A job has two states, off-duty and on-duty, and this one line is the entire transition: `not duty[src]` flips whatever was there. If `duty[src]` was `nil` or `false`, it becomes `true`; if it was `true`, it becomes `false`. The first time a player runs `/clockin`, the key did not exist, `not nil` is `true`, and they go on duty. That is a state machine with two states and one toggle. Anything fancier, like a shift timer or a max-on-duty cap, is just more bookkeeping hung off this same table.
+
+### Where grade gating actually hooks in
+
+```lua
+if job.name ~= BOSS_JOB or job.grade < BOSS_GRADE then
+    print(('[qu_jobs_framework] %s denied /jobaudit ...'))
+    return
+end
+```
+
+This is the point of reading both the job name and grade. A grade number alone is not permission because an unrelated job can also have grade 2. This demo requires the `police` job and then checks `BOSS_GRADE`. The early return keeps the protected action below one clear gate.
+
+Security note: this is a demo gate, not real authorization. Because `/jobaudit` is registered with `RegisterCommand(..., false)`, any player can type it, and the only thing stopping them is the job/grade your framework reports for that source. For an action that actually matters (emptying a boss stash, firing an employee, paying real money), enforce authority on the server: gate it with an ACE permission via `IsPlayerAceAllowed(src, 'group.boss')` (registered with `add_ace`/`add_principal` in your server.cfg) or your framework's own boss-permission check, and never trust a value the client could influence. Treat the job/grade read here as convenience, not a security boundary.
+
+### The payroll loop
+
+```lua
+CreateThread(function()
+    while true do
+        Wait(PAY_INTERVAL_MS)
+        for src, onDuty in pairs(duty) do
+            ...
+        end
+    end
+end)
+```
+
+A paycheck calculation on a clock is a loop that sleeps, then acts, forever. `CreateThread` starts a coroutine that FiveM manages for you, and `Wait(PAY_INTERVAL_MS)` yields it for 60 seconds before each pass. Each pass walks the local `duty` table and re-reads the current job. The demo only prints the amount. Real Qbox code can call `exports.qbx_core:AddMoney(src, 'bank', pay, 'salary')`; QBCore and ESX use their documented money APIs. Before doing that, sync duty through the framework, verify the expected job again, and disable any overlapping framework payroll so you do not double-pay.
+
+### The leak you must close
+
+```lua
+AddEventHandler('playerDropped', function()
+    duty[source] = nil
+end)
+```
+
+Here is the bug the naive version of this lesson left in. `duty` is keyed by server id, and server ids are reused as players come and go. If you never clear a player's entry when they disconnect, the table grows forever, and worse, a new player can be handed a server id that still carries the old player's duty state. `playerDropped` is a server event that fires when a player leaves, and inside it `source` is that player's server id. Setting `duty[source] = nil` removes the key. Any table you key by server id needs a matching cleanup on `playerDropped`. Forgetting it is one of the most common slow leaks in FiveM server scripts.
+
+<Checkpoint question="Why is the payroll loop wrapped in CreateThread instead of just calling Wait at the top of the file?">
+  Because `Wait` yields a coroutine, and only code running inside a thread can yield. The top level of `server.lua` runs once when the resource starts and is not a thread you may pause, so calling `Wait` there does nothing useful. `CreateThread` hands FiveM a function to run as its own managed coroutine; inside it, `Wait(60000)` pauses that coroutine for sixty seconds without blocking the rest of the server. That is the standard shape for any repeating timed task in FiveM: a `CreateThread` wrapping a `while true do ... Wait(n) end` loop.
+</Checkpoint>
+
+### When you reach for this pattern
+
+You reach for the framework-detection wrapper any time you write a resource you want to ship to more than one server. A script that hard-codes `QBCore.Functions.GetPlayer` only runs on QBCore; the same script behind a `getJob` wrapper runs everywhere. You reach for the duty table and the grade gate the moment a feature should behave differently for on-duty staff or for high grades: a mechanic menu that only opens on duty, a `/cuff` that only police may use, a stash only the boss can empty. And you reach for the `CreateThread` plus `Wait` payroll loop for anything that repeats on a clock, not just salaries: hunger and thirst ticks, rent collection, decaying buffs. This one small file is the skeleton under all of them.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "has no framework player", fix: "You ran the command before your character loaded, from source 0 (the bare console), or the framework started after this resource. Join with a loaded character and put ensure qu_jobs_framework below your framework's ensure line in server.cfg." },
+    { symptom: "attempt to index a nil value (field 'PlayerData')", fix: "GetPlayer returned nil because the character is not loaded yet. The getJob nil-check guards this, so confirm you pasted the if not player then return nil end lines in every branch." },
+    { symptom: "attempt to call a nil value (field 'GetPlayer')", fix: "The framework export name is wrong for your stack. Qbox uses exports.qbx_core:GetPlayer, QBCore uses GetCoreObject then QBCore.Functions.GetPlayer, ESX uses ESX.GetPlayerFromId. Match the branch to the framework you actually run." },
+    { symptom: "No payroll line ever prints", fix: "You must stay on duty and wait the full 60 seconds. Confirm duty true printed first, and that PAY_INTERVAL_MS is 60000, not a typo. The loop reads the duty table once per minute." },
+    { symptom: "Grade gate lets the wrong job through", fix: "Require both job.name == BOSS_JOB and job.grade >= BOSS_GRADE. Grade numbers are local to each job and are not a global permission level." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Detect which framework is running with GetResourceState and call the right API for Qbox, QBCore, or ESX.",
+    "Normalise job and grade from any framework into one { name, grade, label } table behind a single getJob function.",
+    "Toggle a two-state duty machine with a table keyed by server id.",
+    "Gate an action by grade with an early-return permission check.",
+    "Pay on-duty players on a clock with a CreateThread and Wait loop.",
+    "Clear duty[source] on playerDropped so the table does not leak server ids."
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Add a shift timer so the payroll loop pays for time actually worked, not a flat amount. When a player clocks in, record the time with `os.time()` into a `clockedInAt[src]` table. When they clock out, or on each payroll pass, compute the minutes elapsed and pay proportionally. Then add a hard cap: after 8 hours of continuous duty, auto clock the player out and print a notice.
+
+  ```lua
+  local clockedInAt = {}
+
+  -- inside the clockin handler, when duty becomes true:
+  clockedInAt[src] = os.time()
+
+  -- inside the payroll pass, for an on-duty player:
+  local minutes = math.floor((os.time() - clockedInAt[src]) / 60)
+  ```
+
+  Remember to clear `clockedInAt[source]` in the `playerDropped` handler too, the same way you clear `duty`. Confirm a player clocked in for two minutes is paid for two minutes, and that the 8-hour cap forces them off duty. You have turned a flat paycheck into a real shift system.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM GetResourceState reference", href: "https://docs.fivem.net/natives/?_0x4039B485" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "Qbox documentation", href: "https://docs.qbox.re/" },
+    { label: "ESX Legacy documentation", href: "https://documentation.esx-framework.org/" }
+  ]}
+/>
+

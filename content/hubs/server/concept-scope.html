@@ -1,0 +1,219 @@
+<div class="shell shell--no-sidebar">
+    <main class="lesson">
+      <section class="lesson-hero">
+        <div class="crumbs"><a href="/school/server">Server Owner Path</a> <span class="crumbs__sep" aria-hidden="true">&rsaquo;</span> <span>Lesson 2</span></div>
+        <h1>Concept and scope</h1>
+        <p class="lede">Write the server before buying the server. A non-technical owner can make good build decisions when the city promise, first-hour loop, must-have systems, budget, and later list are written on one page.</p>
+        <div class="hero-outcome">
+          <div><dt>Outcome</dt><dd>A completed one-page city brief that a developer can quote from.</dd></div>
+          <div><dt>Why</dt><dd>Vague servers become random script piles. Clear scope keeps money, dependencies, and staff work under control.</dd></div>
+          <div><dt>Artifact</dt><dd>Server concept, audience, first-hour player loop, v1 systems, later systems, budget decisions, and dependency notes.</dd></div>
+          <div><dt>Duration</dt><dd>30-45 minutes.</dd></div>
+          <div><dt>Prerequisites</dt><dd>Owner toolkit folder from Lesson 1 and one server idea.</dd></div>
+          <div><dt>Pass condition</dt><dd><code>server-brief.md</code> explains the first hour, v1 scope, later list, and budget limits.</dd></div>
+        </div>
+      </section>
+
+      <section class="tldr-card">
+        <span class="tldr-card__chip">Owner rule</span>
+        <div class="tldr-card__body">
+          <p>If you cannot explain what a new player does in the first hour, you are not ready to install scripts. Plan the first hour first, then buy only the systems that support it.</p>
+        </div>
+      </section>
+
+      <section id="concept">
+        <h2>The sample server concept</h2>
+        <p>Use this worked example as the shape of your own brief. The point is not to copy the theme. The point is to see how a server idea turns into install decisions.</p>
+        <div class="cheatsheet">
+          <span class="label">Worked concept</span>
+          <dl>
+            <div><dt>Server name</dt><dd>Harbor County RP</dd></div>
+            <div><dt>Target player</dt><dd>Adults who want relaxed civilian roleplay, legal work, small business ownership, and police interaction without a heavy gang focus.</dd></div>
+            <div><dt>Promise</dt><dd>A new player can arrive, get an ID, earn first money, meet one staff-guided contact, and understand the main city loop in under 60 minutes.</dd></div>
+            <div><dt>Tone</dt><dd>Grounded, helpful, low-drama, economy-first.</dd></div>
+            <div><dt>First social moment</dt><dd>The player meets a city guide or taxi driver at spawn, then gets sent to a legal starter job.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="step" id="step-1">
+        <header><span class="step-num">Step 1</span><h2>Create the planning file</h2></header>
+        <p class="step-outcome">Outcome: a file named <code>server-brief.md</code> exists before any shopping starts.</p>
+        <div class="step-body">
+          <ol>
+            <li>Open your project folder. Example: <code>Documents\FiveM\HarborCounty\</code>.</li>
+            <li>Create a folder named <code>planning</code>.</li>
+            <li>Open VS Code.</li>
+            <li>Click <strong>File</strong> &rarr; <strong>Open Folder</strong> &rarr; choose <code>Documents\FiveM\HarborCounty\planning</code>.</li>
+            <li>Create a new file named <code>server-brief.md</code>.</li>
+          </ol>
+          <p class="expected">Expected output</p>
+          <p>VS Code's left file tree shows <code>planning/server-brief.md</code>. To confirm, the <code>planning</code> folder is expanded with <code>server-brief.md</code> selected.</p>
+          <div class="callout callout--gotcha">
+            <header>If the file becomes server-brief.md.txt</header>
+            <p>Windows is hiding file extensions. Open File Explorer &rarr; <strong>View</strong> &rarr; <strong>Show</strong> &rarr; turn on <strong>File name extensions</strong>, then rename it to <code>server-brief.md</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="step-2">
+        <header><span class="step-num">Step 2</span><h2>Write the first-hour player loop</h2></header>
+        <p class="step-outcome">Outcome: the server has one clear beginner route.</p>
+        <div class="step-body">
+          <p>Do not start with "we need gangs, shops, drugs, apartments, and ten jobs." Start with what a brand-new player sees and does.</p>
+          <figure class="code">
+            <header><span class="file">server-brief.md</span><span class="lang">Markdown</span></header>
+            <pre><code># First-hour loop
+1. Player joins and spawns at city hall.
+2. Player creates a character and receives an ID.
+3. Player takes a starter route: taxi, delivery, or sanitation.
+4. Player earns first legal money.
+5. Player meets one staff guide or another player at a public hub.
+6. Player buys food, rents a basic vehicle, and learns where to return tomorrow.</code></pre>
+          </figure>
+          <p class="expected">Expected proof</p>
+          <p>A staff member can read the six lines and explain where the player goes without asking you in Discord.</p>
+        </div>
+      </section>
+
+      <section id="must-have">
+        <h2>Must-have now vs later</h2>
+        <p>This is where owners save money. A must-have system is required for the first-hour loop. A later system can be exciting and still be wrong for v1.</p>
+        <table>
+          <thead><tr><th>Decision</th><th>Harbor County example</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Must have now</td><td>Character creation, identity, spawn, legal job, banking, inventory, vehicle rental, basic police</td><td>These support the first hour and data persistence.</td></tr>
+            <tr><td>Must have now</td><td>txAdmin roles, test accounts, database backup, rollback notes</td><td>These protect the server before public players arrive.</td></tr>
+            <tr><td>Later</td><td>Custom housing, full businesses, complex crime, casino, racing, advanced phone apps</td><td>They add dependencies and staff load before the core loop is proven.</td></tr>
+            <tr><td>Not for this concept</td><td>Military roleplay, zombie survival, heavy gang wars</td><td>They fight the grounded civilian promise.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="step" id="step-3">
+        <header><span class="step-num">Step 3</span><h2>Make dependency and budget decisions</h2></header>
+        <p class="step-outcome">Outcome: every planned paid script has a reason and a risk note.</p>
+        <div class="step-body">
+          <p>Before purchase, ask three questions: does it support the first hour, what framework does it require, and who will maintain it when it breaks?</p>
+          <figure class="code">
+            <header><span class="file">budget-decisions.md</span><span class="lang">Markdown</span></header>
+            <pre><code># Budget and dependency decisions
+Framework: QBCore
+Reason: beginner-friendly ecosystem, broad script support, easier to hire help.
+
+Database: MariaDB + oxmysql
+Reason: common FiveM persistence path.
+
+Buy now:
+- Multi-character: required for identity flow.
+- Inventory: required for food, work items, and starter loop.
+- Phone: only if it supports QBCore and does not require a full economy rewrite.
+
+Wait:
+- Housing: not needed for first public beta.
+- Racing: fun, but not part of the first-hour loop.
+- Advanced crime: increases police, economy, and staff complexity.
+
+Monthly budget cap:
+- Hosting:
+- Scripts:
+- Developer hours:
+- Emergency reserve:</code></pre>
+          </figure>
+          <div class="callout callout--warn">
+            <header>Owner safety rule</header>
+            <p>Never buy a script only because a showcase video looks good. Require framework support, install docs, dependency list, update history, and a rollback plan.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="completed-example">
+        <h2>Completed example</h2>
+        <p>This is the minimum quality bar for your own brief. It is specific enough for a developer to estimate and narrow enough for staff to test.</p>
+        <figure class="code">
+          <header><span class="file">server-brief.md</span><span class="lang">Markdown</span></header>
+          <pre><code># Harbor County RP brief
+Audience: adults who want relaxed civilian roleplay.
+Promise: first legal money and first social contact in 60 minutes.
+Framework: QBCore.
+Hosting path: hosted VPS first, local staging for experiments.
+
+First hour:
+1. Spawn at city hall.
+2. Create character.
+3. Receive ID and starter cash.
+4. Choose taxi, delivery, or sanitation.
+5. Earn first money.
+6. Meet a guide at the diner.
+7. Rent a vehicle and learn the return route.
+
+Must-have v1:
+- Multi-character
+- Inventory
+- Banking
+- Starter jobs
+- Basic police and EMS
+- Vehicle rental
+- Staff permissions
+- Daily database backup
+
+Later:
+- Housing
+- Player-owned businesses
+- Racing
+- Advanced crime
+- Casino
+
+Dependency risks:
+- Phone requires ox_lib and framework bridge.
+- Inventory may replace framework default inventory.
+- Vehicle keys must match garage and rental scripts.
+
+Pass condition:
+A new test player can finish the first-hour loop with no staff teleporting them.</code></pre>
+        </figure>
+      </section>
+
+      <section id="developer-questions">
+        <h2>Questions to ask a developer</h2>
+        <ol>
+          <li>Which framework best supports this first-hour loop: QBCore, ESX, or Qbox?</li>
+          <li>Which systems replace default framework behavior, such as inventory, vehicles, housing, or phone?</li>
+          <li>Which scripts require SQL imports?</li>
+          <li>Which scripts must be installed before others?</li>
+          <li>What can be staged locally before touching production?</li>
+          <li>What is the rollback command or restore step if the script fails?</li>
+        </ol>
+      </section>
+
+      <section id="recovery">
+        <h2>Failure recovery</h2>
+        <details class="explain">
+          <summary>The concept is still too broad</summary>
+          <div class="callout callout--danger">
+            <p>Cut the v1 list until it has one player loop, one economy route, one staff route, and one rollback plan. Anything that does not support those four goes to later.</p>
+          </div>
+        </details>
+        <details class="explain">
+          <summary>Staff disagree about the server direction</summary>
+          <div class="callout callout--danger">
+            <p>Use the first-hour loop as the tie-breaker. The system that improves the first hour wins. The system that only sounds exciting waits.</p>
+          </div>
+        </details>
+        <details class="explain">
+          <summary>A bought script does not fit the framework</summary>
+          <div class="callout callout--danger">
+            <p>Do not force it into production. Put it in <code>later</code>, ask the seller about framework support, and keep the server on the planned stack.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="pass">
+        <h2>Pass condition</h2>
+        <p>You are done when <code>server-brief.md</code> names the audience, first-hour loop, framework direction, must-have v1 list, later list, budget cap, dependency risks, and pass condition. To confirm, the completed <code>server-brief.md</code> is open in VS Code with every section filled.</p>
+      </section>
+
+      <nav class="lesson-nav"><a class="prev" href="/school/server/tools-artifacts">&larr; Tools</a><a class="next" href="/school/server/stack-dependencies">Next: stack and dependencies &rarr;</a></nav>
+    </main>
+  </div>
+

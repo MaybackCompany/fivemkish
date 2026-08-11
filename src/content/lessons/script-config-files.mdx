@@ -1,0 +1,333 @@
+<LessonHero
+  title="Reading and editing config.lua"
+  meta={[
+    { label: "You'll do", value: "Read a real config.lua, understand the keys most scripts expose, and make a clean before/after edit on an installed script that you prove by restarting it and checking in game." },
+    { label: "Time", value: "~18 minutes" },
+    { label: "You need", value: "A local FiveM practice setup you can restart, one installed script with a config.lua, a text editor, and the txAdmin Live Console open." },
+    { label: "You'll learn", value: "The Config = {} table pattern, the keys most scripts expose, why editing config is safe but editing core logic is risky, and exactly how one missing comma breaks a whole resource" },
+  ]}
+>
+  Ninety percent of the time you spend with a downloaded script is not writing code. It is opening one file, `config.lua`, changing a few values, and restarting. This lesson shows you what that file actually is, how a script reads it, and where the landmines are. By the end you will read any `config.lua` with confidence and know the difference between a safe edit and one that takes the resource offline.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read the txAdmin Live Console for output and errors."
+  ]}
+/>
+
+<Callout variant="fivem" title="Read the shape, then understand it">
+  A downloaded script ships its settings in a `config.lua` that builds one big `Config` table, and its secrets in a server-only file. This lesson walks that shape key by key so you know which lines are safe to touch and which are not, then has you make a real edit on a script you already run and prove it the way an owner always does: restart the script and check the result in game or in the console.
+</Callout>
+
+## What a config file is
+
+A `config.lua` is just a Lua file that builds one big table and leaves it where the rest of the script can find it. There is no magic. The whole pattern is this:
+
+```lua
+Config = {}
+Config.Debug = true
+Config.MaxPlayers = 32
+```
+
+`Config = {}` creates an empty **table**, a container that holds named values. Each line after it drops one more value in under a name. `Config.Debug` is the name `Debug` inside the `Config` table, and you read it back the same way you set it. That is the entire idea. A real script just has more lines.
+
+When a script author wants you to change behavior, they pull those changeable values out of the code and into this one file. You edit the file, you do not edit the code. That separation is the point of a config: the risky logic stays sealed, and the safe knobs sit in one place with your name on them.
+
+## What a real config file looks like
+
+Open the `config.lua` of any script you have installed and you will see a bigger version of the same table. Here is a representative one. Every key on it is a knob the author put there for you to turn:
+
+```lua
+Config = {}
+
+Config.Framework = 'qbox'          -- 'qbox' | 'esx' | 'standalone'
+Config.Locale = 'en'               -- language file to load
+Config.Debug = false               -- true prints extra logs
+
+Config.OpenKey = 'F6'              -- key binding to open the menu
+
+Config.Prices = {
+    water = 5,
+    bandage = 25,
+    repairkit = 150,
+}
+
+Config.Locations = {
+    { label = 'Legion Square', coords = vec3(215.0, -810.0, 30.0) },
+    { label = 'Sandy Shores',  coords = vec3(1960.0, 3740.0, 32.0) },
+}
+```
+
+Read it top to bottom and nothing is a mystery. `Config.Framework` is a string. `Config.Debug` is a boolean. `Config.Prices` is a table of numbers. `Config.Locations` is a list of entries. You do not need to know how the code uses any of these. You only need to know their type, which the next sections cover, so you can change a value without breaking the file.
+
+### Where the file sits, and how the script loads it
+
+A script names its config in `fxmanifest.lua`, the manifest that lists which files load and in what order. A typical one looks like this:
+
+```lua
+fx_version 'cerulean'
+game 'gta5'
+
+shared_script 'config.lua'
+server_script 'server-config.lua'
+server_script 'server.lua'
+```
+
+Order matters here. `shared_script 'config.lua'` is listed first, so FiveM runs it before `server.lua`, the actual code that reads it. A **shared script** is also sent to clients and runs on both client and server, so a well-built script keeps only player-safe settings in `config.lua`. Anything secret belongs in a **server-only** file like `server-config.lua`, which clients never download.
+
+You do not edit the manifest to change a setting. You edit `config.lua`. The manifest is just the wiring that tells you which file holds the knobs.
+
+### Where the secrets live
+
+A secret like a Discord webhook must never sit in a `shared_script`, because shared files are downloaded by every connecting client. A well-built script reads it from a server-only convar instead:
+
+```lua
+-- inside the script's server-only file, not config.lua
+ServerConfig = {}
+ServerConfig.Webhook = GetConvar('qu_config_webhook', '')
+```
+
+The real value lives in your private `server.cfg`, which never leaves the server and is never committed to version control:
+
+```cfg
+set qu_config_webhook "https://discord.com/api/webhooks/replace-me"
+```
+
+So when a script's install notes tell you to "set your webhook", they mean this convar line in `server.cfg`, not a line you paste into `config.lua`. If the script only offers a `config.lua` slot for a webhook and it is a `shared_script`, treat that value as public and rotate it the moment you suspect a leak.
+
+## The keys you will meet everywhere
+
+Different authors name things slightly differently, but the same handful of keys show up in nearly every `config.lua`. Here is what each one controls and whether it is safe to change.
+
+<MockTable
+  head={["Key", "What it does", "Safe to edit?"]}
+  rows={[
+    ["Config.Framework", "Which base your server runs: qbox, esx, or standalone", "Yes, set it to your actual framework"],
+    ["Config.Locale", "Which language file the script loads, e.g. en, fr, de", "Yes, if that locale file exists"],
+    ["Config.Debug", "true prints extra logs while you set up; false for live", "Yes, flip freely"],
+    ["Config.Prices", "Numbers the script charges for items or services", "Yes, change the numbers"],
+    ["Config.Locations", "Coordinates and labels for blips, shops, or job points", "Yes, add or edit entries"],
+    ["Config.Items", "Item names the script gives or takes", "Careful: names must match your inventory exactly"],
+    ["Config.OpenKey", "The key binding that opens the menu", "Yes, use a valid key name"],
+    ["ServerConfig.Webhook", "A server-only webhook read from a private convar", "Set the convar outside shared files and version control"],
+  ]}
+  caption="The common config surface. Values are yours to change. The code that uses them is not."
+/>
+
+A few of these deserve a closer look, because the type of the value matters as much as the value itself.
+
+### Booleans: true and false, never quoted
+
+```lua
+Config.Debug = false
+```
+
+`Config.Debug` is a **boolean**. It is either `true` or `false`, with no quotes. This is the single most common type to get wrong. If you write `Config.Debug = 'false'` with quotes, you have stored the text `"false"`, which is a string, and a string is always treated as true when the script checks it. So the debug logs you tried to turn off stay on. Booleans are bare words: `true` or `false`.
+
+### Numbers stay bare, strings get quotes
+
+```lua
+Config.Prices = {
+    water = 5,
+    bandage = 25,
+}
+```
+
+A price is a **number**, so it has no quotes: `water = 5`. A name like the framework is a **string**, so it sits inside quotes: `Config.Framework = 'qbox'`. Mixing these up is the second most common config break. Write `water = '5'` and the script may try to do math on text and error, or silently misbehave. The rule: numbers bare, text in quotes.
+
+### The Discord webhook
+
+```lua
+ServerConfig.Webhook = GetConvar('qu_config_webhook', '')
+```
+
+A **webhook** is a URL the script posts to so log messages appear in a Discord channel. Treat it like a password: anyone who has it can post through it. Never put one in `config.lua` when that file is declared as a `shared_script`, because shared files are downloaded by clients. Keep the value in a private server convar and let `server-config.lua` read it with `GetConvar`. If a webhook is exposed, rotate it in Discord instead of merely deleting it from the file.
+
+<Checkpoint question="Why does Config.Debug = 'false' fail to turn debugging off?">
+  Because the quotes turn it into a string, not a boolean. When the script checks `if Config.Debug then`, Lua treats any non-empty string as true, including the text `"false"`. So the check passes and the debug logs keep printing. The fix is to remove the quotes so it is the real boolean `false`. In Lua only `false` and `nil` count as false; every other value, including `0` and the string `"false"`, counts as true. That is a Lua rule worth memorizing early, because it surprises people coming from other languages.
+</Checkpoint>
+
+## Safe edits versus risky edits
+
+Here is the mental line that keeps your server alive. There are two kinds of files in a downloaded script.
+
+### The config is the cockpit
+
+`config.lua` is built to be edited. The author put values there on purpose so you can tune them. Changing a documented price, key bind, coordinate, or boolean is the intended customization surface, but it is not risk-free: a wrong type, missing item name, invalid coordinate, or exposed secret can still break behavior. Back up the file, make one change, restart, and test the documented range.
+
+### The logic is the engine
+
+The other files, usually `server.lua`, `client.lua`, and anything in a `server/` or `client/` folder, hold the actual logic: how the script talks to the database, how it validates a player, how it moves money. Editing those is a **risky edit**. You can break things you cannot see, introduce a security hole, or make the script impossible to update later because your changes get wiped by the next version. As a rule: if a value is not exposed in `config.lua`, the author did not intend for you to change it. Touching the engine is an advanced move, not a setup step.
+
+```text
+resources/the-script-name/
+  config.lua         <- shared settings. Clients can read every value here.
+  server-config.lua  <- server-only settings and private convar reads.
+  server.lua         <- the engine. Read it, learn from it, do not casually edit.
+  fxmanifest.lua     <- the wiring. Only touch when adding or renaming files.
+```
+
+The whole reason a `config.lua` exists is to give you a safe surface so you never need to open the engine just to set a price.
+
+## A real before/after edit
+
+Pick a script you actually run that exposes a price in its `config.lua`, for example a shop or a store script. Let us change one item's price and turn debug on. This is the most common edit you will ever make, and it is completely safe. Back up the file first, then change exactly two values.
+
+**Before:**
+
+```lua
+Config.Debug = false
+
+Config.Prices = {
+    water = 5,
+    bandage = 25,
+    repairkit = 150,
+}
+```
+
+**After:**
+
+```lua
+Config.Debug = true
+
+Config.Prices = {
+    water = 12,
+    bandage = 25,
+    repairkit = 150,
+}
+```
+
+Two values changed, nothing else. Now save, then restart the real script in the txAdmin Live Console (use the actual resource name, not the placeholder):
+
+```text
+restart the-script-name
+```
+
+Then prove the edit the owner's way, by checking the result where it shows up:
+
+- **In game:** join the server, walk to that shop, and confirm the water price now reads what you set. A visible price change in the world is the proof.
+- **In the console:** with `Config.Debug` on, the script prints its extra startup logs on restart. A clean restart with no red error, plus the louder debug output, confirms the file parsed and your edit took.
+
+That is the entire loop you will repeat hundreds of times: back up `config.lua`, change a value, save, restart the resource, confirm in game or in the console. A config edit only takes effect after a restart, because the resource reads the file once at start. Saving the file alone changes nothing until you restart.
+
+### Reskinning the UI is a config edit too
+
+Many scripts expose their menu accent color as a config value, so a "before/after" can be visual as well as numeric. If a script ships something like `Config.AccentColor`, switching the brand color is the same safe edit: change the value, restart, done.
+
+<Swatch colors={[{ hex: '#7c5cff', label: 'before' }, { hex: '#0fb6c4', label: 'after' }]} />
+
+You did not open the engine to do that. You changed one exposed value. That is the difference between a config edit and a logic edit, even when the result is something you can see on screen.
+
+## How a bad edit breaks the resource
+
+This is where most beginners lose an evening. A `config.lua` is real Lua, so it follows Lua's rules to the letter. A single missing comma or quote does not produce a friendly "you made a typo here" message. It stops the whole resource from loading, and the script that depended on it does nothing.
+
+### A missing comma
+
+Delete the comma after `water = 12` so two entries run together:
+
+```lua
+Config.Prices = {
+    water = 12
+    bandage = 25,
+}
+```
+
+The resource will not start. In the console you get something like:
+
+<Mockup app="txAdmin · Live Console">
+  ```text
+  Error parsing script @the-script-name/config.lua in resource the-script-name:
+  config.lua: '}' expected (to close '{' ...) near 'bandage'
+  Failed to load script config.lua.
+  ```
+
+  (Illustrative: the exact line number and wording depend on your server build and where the error sits in your file. What matters is the shape: `'}' expected ... near 'bandage'`.)
+</Mockup>
+
+Read it backwards. Lua reached `bandage` while it was still expecting either another item or the `}` that closes the table, because nothing told it the `water = 12` line had ended. The comma is the separator between entries. Without it, Lua cannot tell where one value stops and the next begins, so it gives up and the resource never loads.
+
+### A missing quote
+
+Now break a string instead. Drop the closing quote on the framework value:
+
+```lua
+Config.Framework = 'qbox
+```
+
+<Mockup app="txAdmin · Live Console">
+  ```text
+  Error parsing script @the-script-name/config.lua in resource the-script-name:
+  config.lua:3: unfinished string near ''qbox'
+  Failed to load script config.lua.
+  ```
+</Mockup>
+
+A string needs a fence on both ends. With only an opening quote, Lua reads to the end of the line looking for the closing one, never finds it, and reports an unfinished string. Same outcome: the resource fails to load and everything that reads `Config` is dead until you fix the quote.
+
+### The wrong type
+
+The nastiest break is the one that does not error at all. Quote a number that the code does math on:
+
+```lua
+Config.Prices = {
+    water = '12',
+}
+```
+
+The file loads fine. No red text. But when the script later runs `playerMoney - Config.Prices.water`, it is subtracting a string from a number, and Lua throws a runtime error at that moment instead of at startup. So the resource looks healthy until a player tries to buy water, then it breaks mid-action with an error that points at the code, not at your config. This is why type matters: numbers bare, strings quoted, booleans bare. Get the type right and the value almost takes care of itself.
+
+<Checkpoint question="You changed one value in config.lua and now the whole resource will not start. The error names a line near the bottom of the file. Where do you actually look?">
+  Start at the line the error names, then scan the lines just above it. A parse error like "'}' expected" or "unfinished string" usually points at the first place Lua got confused, which is often one line past the real mistake. The missing comma or quote is almost always on the line above the one named, or on the line you just edited. Reading the error backwards, from the symbol it expected to the value it choked on, points you straight at it. And because you only changed one value, the culprit is whatever you last touched. Undo that one edit and the resource loads again, which confirms you found it.
+</Checkpoint>
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "'}' expected (to close '{' ...) near 'bandage'", fix: "A comma is missing between two table entries. Every entry inside a { } table needs a comma after it, including a trailing one is fine. Add the comma after the value on the line above the one named." },
+    { symptom: "unfinished string near ''qbox'", fix: "A quote is missing on one end of a string. Strings need a matching quote at the start and the end. Re-add the closing quote on the value named in the error." },
+    { symptom: "attempt to perform arithmetic on a string value", fix: "You quoted a number that the code does math on, like a price. Remove the quotes so it is a real number: water = 12, not water = '12'." },
+    { symptom: "attempt to index a nil value (global 'Config' or 'ServerConfig')", fix: "A config file did not load first. In fxmanifest.lua, list shared_script 'config.lua', then server_script 'server-config.lua', then server_script 'server.lua'." },
+    { symptom: "I changed a value but nothing changed in game", fix: "A config edit only applies after a restart. Save the file, then run restart the-script-name in the console (using the real resource name) and check in game or in the console again." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Recognize the Config = {} table pattern and read any value back with Config.Name.",
+    "Name common config keys such as Framework, Locale, Debug, Prices, Locations, Items, and key bindings, while keeping webhooks and other secrets server-only.",
+    "Tell a safe config edit from a risky logic edit, and know that anything not exposed in config.lua was not meant for you to change.",
+    "Set the right type every time: numbers bare, strings quoted, booleans as bare true or false.",
+    "Read a parse error backwards to find a missing comma or quote, and know a wrong type can break at runtime instead of at startup.",
+    "Run the full loop: back up config.lua, edit a value, save, restart the resource, confirm the change in game or in the console.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Take one installed script that exposes a price or a boolean in its `config.lua`, and prove you can change its behavior safely.
+
+  1. Back up the `config.lua` first (copy it somewhere safe).
+  2. Change one documented number, for example a shop price, and set `Config.Debug` to `true` if the script has it.
+  3. Save, then `restart the-script-name` in the txAdmin Live Console (use the real resource name). Confirm a clean restart with no red error, then join the server and confirm the price changed in game.
+  4. Now break it on purpose: delete a comma between two table entries, save, and restart. Watch the resource fail to load with a `'}' expected` parse error.
+  5. Fix the comma, restart, and confirm it loads clean again. Restore your backup if you changed anything you did not mean to.
+
+  You have now made a safe config edit, proven it in game and in the console, and seen first hand how one missing comma decides whether your edit is safe or takes the script offline.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/" },
+    { label: "FiveM script loading (client/server/shared)", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/#scripts" },
+    { label: "Lua 5.4 reference manual: tables", href: "https://www.lua.org/manual/5.4/manual.html#2.1" }
+  ]}
+/>
+

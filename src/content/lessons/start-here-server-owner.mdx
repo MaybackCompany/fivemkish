@@ -1,0 +1,69 @@
+<LessonHero
+ crumbs="Module A0 · Start here"
+ title="Start here: running a FiveM server"
+ meta={[
+ { label: "This track is for", value: "Anyone who wants to run their own FiveM server: install it, manage it, add scripts and assets, and fix it when it breaks. No coding required." },
+ { label: "Time", value: "~6 minutes to read, then follow the path" },
+ { label: "You need", value: "A Windows PC or a VPS, a legal copy of GTA V, and patience. Everything else is installed as you go." },
+ { label: "You'll learn", value: "What a FiveM server actually is -> the exact path from nothing to a live server -> and where in this track each skill lives." },
+ ]}
+>
+ If you want to run a FiveM roleplay server and you have never done it before, you are in the right place. This track takes you from an empty folder to a live, stable server that other people can join, and it never asks you to write code. You install, you configure, you manage. That is the job of a server owner, and this is the map.
+</LessonHero>
+
+<Prereq
+ items={[
+ "I own a legal copy of GTA V (Legacy edition, not Enhanced only).",
+ "I have a Windows PC I can install programs on, or a VPS I can access.",
+ "I am willing to read console output instead of guessing."
+ ]}
+/>
+
+## What a server owner actually does
+
+A developer writes scripts. A server owner runs the server those scripts sit on. Those are two different jobs, and this is the owner one. As an owner you:
+
+- Install the server software and the tools around it.
+- Add scripts and assets other people made, and configure them.
+- Set up the database the scripts store their data in.
+- Manage permissions, jobs, and who can do what.
+- Read the console when something breaks, and fix it.
+
+You do not need to know Lua. You need to know where files go, what each config value does, and how to read an error. If you ever want to write your own scripts, that is the developer track, and it is a separate path.
+
+## The four layers every server runs on
+
+<Callout variant="fivem" title="Hold these four in your head">
+ 1. **The artifacts** (FXServer): the server program itself. The engine.
+ 2. **The framework** (QBCore, ESX, or Qbox): the base that jobs, money, and inventory plug into.
+ 3. **The resources** (scripts and assets): everything you add on top, each in its own folder.
+ 4. **The database** (MariaDB): where players, characters, and items are saved.
+</Callout>
+
+Almost every problem you will ever hit is one of these four layers not talking to the next. Once you can name the layer, you can find the fix.
+
+## The path, in order
+
+This track is built to be done top to bottom. Each module assumes the one before it.
+
+| Module | You will be able to |
+|--------|---------------------|
+| **A1 Setup from zero** | Install the client, MariaDB, HeidiSQL, the artifacts, and txAdmin, and boot your first framework server. |
+| **A2 Scripts and data** | Install any script the right way: folders, `fxmanifest`, config files, SQL import, and load order. |
+| **A3 Frameworks and permissions** | Understand QBCore and ESX, add jobs, and control who is an admin. |
+| **A4 Assets** | Add cars, weapons, peds, clothing, and maps as streamed resources. |
+| **A5 Operate, secure, and debug** | Read console, txAdmin, and F8 errors, back up your database, and keep the server healthy. |
+
+## How to use this track
+
+<Callout variant="warn" title="Two rules that save you hours">
+ - **Change one thing, then test.** Edit a single config value or add a single resource, restart, and check the console before the next change. Batch edits hide which one broke the server.
+ - **Read the console, do not guess.** When a resource fails, the console tells you the resource, the file, and often the line. The error-reading lessons in A5 teach you to turn that text into a fix.
+</Callout>
+
+You do not have to memorize anything. You have to know where to look. This track is that reference.
+
+## Start now
+
+Begin with [FiveM in 2026: orientation](/lessons/fivem-2026-orientation), then work straight down Module A1. By the end of A1 you will have a real server you can join.
+

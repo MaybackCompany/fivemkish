@@ -1,0 +1,39 @@
+<svg width="960" height="640" viewBox="0 0 960 640" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Lua FiveM developer path</title>
+  <desc id="desc">A code editor style visual for Lua, client server logic, SQL, NUI, and debugging inside a FiveM resource path.</desc>
+  <rect width="960" height="640" rx="42" fill="#0F1B27"/>
+  <rect x="1" y="1" width="958" height="638" rx="41" stroke="#2FE5FF" stroke-opacity=".18" stroke-width="2"/>
+  <circle cx="788" cy="96" r="156" fill="#2FE5FF" opacity=".18"/>
+  <circle cx="180" cy="560" r="180" fill="#E59A31" opacity=".12"/>
+  <rect x="78" y="72" width="804" height="496" rx="30" fill="#15283A" stroke="#FFFFFF" stroke-opacity=".13"/>
+  <rect x="78" y="72" width="804" height="54" rx="30" fill="#0B1420"/>
+  <circle cx="116" cy="99" r="7" fill="#F87171"/>
+  <circle cx="140" cy="99" r="7" fill="#FBBF24"/>
+  <circle cx="164" cy="99" r="7" fill="#34D399"/>
+  <text x="108" y="178" font-family="Arial, sans-serif" font-size="38" font-weight="800" fill="#EEF7FF">Lua resource builder</text>
+  <text x="110" y="212" font-family="Arial, sans-serif" font-size="18" fill="#AFC0CF">Learn the real FiveM loop: files, events, callbacks, database, NUI, debug.</text>
+  <rect x="108" y="260" width="220" height="238" rx="20" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <g font-family="Arial, sans-serif" font-size="17" font-weight="700">
+    <rect x="132" y="290" width="120" height="36" rx="10" fill="#21384F"/>
+    <text x="154" y="314" fill="#FFFFFF">client.lua</text>
+    <rect x="132" y="342" width="124" height="36" rx="10" fill="#21384F"/>
+    <text x="153" y="366" fill="#FFFFFF">server.lua</text>
+    <rect x="132" y="394" width="118" height="36" rx="10" fill="#21384F"/>
+    <text x="154" y="418" fill="#FFFFFF">config.lua</text>
+    <rect x="132" y="446" width="94" height="30" rx="15" fill="#E59A31"/>
+    <text x="152" y="466" fill="#111827" font-size="14">events</text>
+  </g>
+  <rect x="370" y="260" width="210" height="238" rx="20" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <text x="394" y="304" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#7CE7FF">Server/client flow</text>
+  <path d="M424 356h102M526 356l-18-14M526 356l-18 14M526 412H424M424 412l18-14M424 412l18 14" stroke="#E59A31" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="410" y="472" font-family="Arial, sans-serif" font-size="15" fill="#AFC0CF">callbacks · exports · SQL</text>
+  <rect x="620" y="260" width="220" height="238" rx="20" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <text x="644" y="304" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#7CE7FF">Review checklist</text>
+  <g font-family="Arial, sans-serif" font-size="15" fill="#D9E7F3">
+    <circle cx="655" cy="350" r="7" fill="#69E7B4"/><text x="674" y="356">events named clearly</text>
+    <circle cx="655" cy="386" r="7" fill="#69E7B4"/><text x="674" y="392">server validation</text>
+    <circle cx="655" cy="422" r="7" fill="#69E7B4"/><text x="674" y="428">SQL query safety</text>
+    <circle cx="655" cy="458" r="7" fill="#69E7B4"/><text x="674" y="464">resource packaging</text>
+  </g>
+</svg>
+

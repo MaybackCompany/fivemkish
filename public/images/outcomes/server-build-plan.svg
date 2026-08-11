@@ -1,0 +1,42 @@
+<svg width="960" height="640" viewBox="0 0 960 640" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">FiveM server build plan preview</title>
+  <desc id="desc">A Quasar-styled dashboard showing framework, script conflicts, Discord readiness, and launch sequence for a FiveM server.</desc>
+  <rect width="960" height="640" rx="42" fill="#102133"/>
+  <rect x="1" y="1" width="958" height="638" rx="41" stroke="#2FE5FF" stroke-opacity=".18" stroke-width="2"/>
+  <circle cx="118" cy="80" r="114" fill="#18C9EA" opacity=".22"/>
+  <circle cx="810" cy="530" r="180" fill="#E59A31" opacity=".16"/>
+  <path d="M90 118h780" stroke="#FFFFFF" stroke-opacity=".08"/>
+  <rect x="70" y="70" width="820" height="500" rx="28" fill="#172A3E" stroke="#FFFFFF" stroke-opacity=".12"/>
+  <rect x="100" y="102" width="132" height="34" rx="17" fill="#E59A31"/>
+  <text x="122" y="124" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#111827">BUILD PLAN</text>
+  <text x="100" y="178" font-family="Arial, sans-serif" font-size="42" font-weight="800" fill="#EEF7FF">Server stack audit</text>
+  <text x="102" y="213" font-family="Arial, sans-serif" font-size="18" fill="#AFC0CF">Framework, scripts, Discord, VPS, and launch order reviewed together.</text>
+  <rect x="100" y="260" width="250" height="210" rx="22" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <text x="124" y="300" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#7CE7FF">Framework</text>
+  <text x="124" y="338" font-family="Arial, sans-serif" font-size="34" font-weight="800" fill="#FFFFFF">QBCore</text>
+  <rect x="124" y="372" width="178" height="12" rx="6" fill="#253A51"/>
+  <rect x="124" y="372" width="118" height="12" rx="6" fill="#E59A31"/>
+  <text x="124" y="422" font-family="Arial, sans-serif" font-size="15" fill="#AFC0CF">Discord readiness</text>
+  <text x="286" y="422" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">62%</text>
+  <rect x="382" y="260" width="220" height="210" rx="22" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <text x="406" y="300" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#7CE7FF">Resource check</text>
+  <text x="406" y="345" font-family="Arial, sans-serif" font-size="64" font-weight="800" fill="#FFFFFF">28</text>
+  <text x="494" y="345" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#AFC0CF">scripts</text>
+  <rect x="406" y="382" width="148" height="38" rx="19" fill="#3A1517"/>
+  <text x="428" y="406" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#FF8A7A">4 conflicts</text>
+  <rect x="632" y="260" width="214" height="210" rx="22" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <text x="656" y="300" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#7CE7FF">Next sequence</text>
+  <g font-family="Arial, sans-serif" font-size="15" font-weight="700">
+    <rect x="656" y="326" width="132" height="34" rx="17" fill="#102F2A"/>
+    <text x="674" y="348" fill="#69E7B4">1. Stack</text>
+    <rect x="656" y="374" width="151" height="34" rx="17" fill="#2D2510"/>
+    <text x="674" y="396" fill="#F1C75B">2. Discord</text>
+    <rect x="656" y="422" width="164" height="34" rx="17" fill="#2D1F11"/>
+    <text x="674" y="444" fill="#F0A64A">3. Launch</text>
+  </g>
+  <path d="M240 512C360 548 548 548 720 512" stroke="#2FE5FF" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="240" cy="512" r="8" fill="#2FE5FF"/>
+  <circle cx="480" cy="540" r="8" fill="#E59A31"/>
+  <circle cx="720" cy="512" r="8" fill="#69E7B4"/>
+</svg>
+

@@ -1,0 +1,498 @@
+<LessonHero
+  title="Blips, markers, and checkpoints"
+  meta={[
+    { label: "You'll build", value: "A client resource that drops a map blip and a glowing cylinder at one coordinate, then prints to F8 the moment your ped walks into the cylinder." },
+    { label: "Time", value: "~20 minutes" },
+    { label: "You need", value: "Your qu_natives_toolbox mental model: PlayerPedId, GetEntityCoords, and a client_script you can restart. Plus the FiveM native docs open in your browser." },
+    { label: "You'll learn", value: "Map blips with AddBlipForCoord -> the BeginTextCommandSetBlipName naming dance -> per-frame DrawMarker with distance gating -> detecting a player inside a zone with #(coords - target)" },
+  ]}
+>
+  A blip is the icon on the minimap. A marker is the glowing shape on the ground you walk up to. A checkpoint is the logic that fires when you arrive. Almost every job, shop, garage, and interaction in FiveM is built from these three pieces stacked together. In this lesson you place all three at a single coordinate and prove each one: the blip shows on the map, the marker draws on the ground, and a line prints the instant you stand inside it.
+</LessonHero>
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output.",
+    "I know PlayerPedId() and GetEntityCoords() return my ped handle and a vector3 position."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds a blip, a marker, and an in-zone check as a working FiveM resource named `qu_world_indicators`. Every native here reads or draws on your own screen, so all of it lives in one `client_script`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it runs, the next section takes every line apart so you can place any blip or marker without copying.
+</Callout>
+
+## The three ways to mark the world
+
+Before any code, get the three layers straight in your head. They look similar in game but they are three different systems and you will mix them up if you do not separate them now.
+
+- **A blip** is a minimap and pause-map icon. You create it once and the game keeps drawing it for you. It lives in 2D map space, not the 3D world. You set it up and forget it.
+- **A marker** is a shape rendered in the 3D world: a cylinder, a chevron, a ring. The game does **not** remember it. You have to call `DrawMarker` every single frame or it vanishes. That per-frame cost is why you gate it by distance.
+- **A checkpoint** here means the detection logic: measuring how far the player is from the target and acting when that distance crosses a threshold. We do this by hand with `#(coords - target)` rather than the built-in `CreateCheckpoint` native, because the hand-built version is the pattern every framework actually uses and it teaches you the math.
+
+<Cheatsheet
+  title="Common blip sprite IDs (from the KB)"
+  rows={[
+    { cmd: "1", desc: "White dot, the default" },
+    { cmd: "41", desc: "Police" },
+    { cmd: "59", desc: "Mask (heists)" },
+    { cmd: "110", desc: "Ammu-nation" },
+    { cmd: "402", desc: "Wrench / mechanic (repair)" },
+    { cmd: "431", desc: "Circled dollar sign" },
+  ]}
+/>
+
+<Cheatsheet
+  title="Common marker type IDs (from the KB)"
+  rows={[
+    { cmd: "0", desc: "Upside-down triangle, no texture" },
+    { cmd: "1", desc: "Vertical cylinder, the one you want for a zone" },
+    { cmd: "2", desc: "Thick chevron, the default arrow" },
+    { cmd: "21", desc: "Double upward chevron" },
+    { cmd: "25", desc: "Flat ring" },
+    { cmd: "27", desc: "Horizontal split-arrow circle" },
+    { cmd: "29", desc: "Dollar sign" },
+  ]}
+/>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_world_indicators
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_world_indicators/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    Every native this lesson uses draws on your own screen and reads your own ped, so all the code lives in one `client_script`. There is no `server_script` here on purpose: blips and markers are local to each player's game, not something the server draws. Older tutorials add a `lua54 'yes'` line in the manifest. As of June 2025 that setting is deprecated and ignored, so leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+-- One target coordinate near Legion Square. Everything points here.
+local target = vector3(195.0, -933.0, 30.69)
+local radius = 1.5
+
+-- 1) The blip: created once, the game keeps drawing it on the map.
+CreateThread(function()
+    local blip = AddBlipForCoord(target.x, target.y, target.z)
+    SetBlipSprite(blip, 431)   -- circled dollar sign
+    SetBlipColour(blip, 2)     -- green
+    SetBlipScale(blip, 0.9)
+    SetBlipAsShortRange(blip, true)
+
+    -- The name "dance": three calls that set the label shown in the pause map.
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName('QU Checkpoint')
+    EndTextCommandSetBlipName(blip)
+end)
+
+-- 2) The marker + 3) the in-zone check, in one distance-gated thread.
+CreateThread(function()
+    local inside = false
+    while true do
+        local sleep = 1000 -- far away: sleep a full second, do nothing
+        local ped = PlayerPedId()
+        local coords = GetEntityCoords(ped)
+        local dist = #(coords - target)
+
+        if dist < 25.0 then
+            sleep = 0 -- close enough to see it: run every frame and draw
+            DrawMarker(
+                1,                          -- type 1, vertical cylinder
+                target.x, target.y, target.z - 0.95, -- position, sunk so it sits on the floor
+                0.0, 0.0, 0.0,              -- direction (unused for a cylinder)
+                0.0, 0.0, 0.0,              -- rotation (unused for a cylinder)
+                radius * 2, radius * 2, 1.0, -- scale x, y, z
+                0, 150, 255, 120,           -- colour r, g, b, a
+                false, false, 2,            -- bobUpDown, faceCamera, p19
+                false, nil, nil, false      -- rotate, textureDict, textureName, drawOnEnts
+            )
+
+            -- The checkpoint: detect crossing the edge, fire once on enter.
+            if dist < radius and not inside then
+                inside = true
+                print('[qu_world_indicators] entered the zone')
+            elseif dist >= radius and inside then
+                inside = false
+                print('[qu_world_indicators] left the zone')
+            end
+        end
+
+        Wait(sleep)
+    end
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_world_indicators
+    ```
+
+    Save the file. Now open your server's console. If you run your server through txAdmin (the web dashboard most people use), this is the **Live Console** tab. If you launched the server by double-clicking `FXServer.exe`, it is the black **FXServer console window** that opened. In whichever one you have, type this and press Enter:
+
+    ```text
+    restart qu_world_indicators
+    ```
+
+    `restart` reloads the resource if it is already running, or starts it for the first time if it was not loaded yet (which is the case here, since you only just added the `ensure` line).
+
+    Join the server so your ped exists. Open the pause map and confirm a green dollar-sign blip sits near Legion Square. Then walk your ped to that spot. As you get close a blue cylinder appears on the ground. Step into it and watch the F8 console. (Press the **F8** key while you are in the game to open FiveM's in-game client console. Because this is a `client_script`, your `print` lines show up here, not in the server console.) You should see:
+
+    <ExpectedOutput>
+      [qu_world_indicators] entered the zone
+[qu_world_indicators] left the zone
+    </ExpectedOutput>
+
+    The first line prints the frame you step into the cylinder. The second prints the frame you step back out. Walk in and out a few times and you get one matched pair each time, never a flood of repeats.
+  </Step>
+</StepGroup>
+
+## How it works
+
+You ran it and all three layers proved out: the icon on the map, the shape on the ground, and the line in the console. Now take the code apart so the next time you place a zone you are deciding, not copying.
+
+### The target and why it is a vector3
+
+```lua
+local target = vector3(195.0, -933.0, 30.69)
+local radius = 1.5
+```
+
+`vector3(x, y, z)` bundles three numbers into one value, the same shape `GetEntityCoords` hands back. Storing the destination as a single `target` instead of three loose variables is what makes the distance math on the last line read so cleanly. The `radius` is how wide the trigger is in meters. Keep this number separate and named so the marker and the in-zone check stay in agreement: if you widen one you widen both.
+
+### The blip: create once, forget it
+
+```lua
+local blip = AddBlipForCoord(target.x, target.y, target.z)
+SetBlipSprite(blip, 431)   -- circled dollar sign
+SetBlipColour(blip, 2)     -- green
+SetBlipScale(blip, 0.9)
+SetBlipAsShortRange(blip, true)
+```
+
+`AddBlipForCoord(x, y, z)` is a CLIENT native that creates a map icon at a fixed world position and returns a **blip handle**, the same kind of number handle a ped or vehicle gives you. A fresh blip is a plain white dot, so the next three calls dress it up, and every one of them takes that handle as its first argument:
+
+- `SetBlipSprite(blip, 431)` swaps the icon. `431` is the circled dollar sign from the KB sprite table. Change this number to change the picture.
+- `SetBlipColour(blip, 2)` tints it. `2` is green. These are blip colour indices, not red-green-blue, so a single number picks a whole color.
+- `SetBlipScale(blip, 0.9)` shrinks it slightly. The default of `1.0` is a touch large on a crowded map.
+- `SetBlipAsShortRange(blip, true)` hides the blip from the full pause map until the player is near. This stops a busy server's map from drowning in icons.
+
+You do this once inside a thread that runs and exits. There is no loop, because a blip is not redrawn frame by frame. The game owns it from the moment you create it. That is the opposite of a marker, and the contrast is the single most important idea in this lesson.
+
+### The blip name dance
+
+```lua
+BeginTextCommandSetBlipName('STRING')
+AddTextComponentSubstringPlayerName('QU Checkpoint')
+EndTextCommandSetBlipName(blip)
+```
+
+You cannot just hand a blip a label as a plain argument. GTA's text system is built around a three-call ritual, and naming a blip follows it exactly:
+
+1. `BeginTextCommandSetBlipName('STRING')` opens a text command. The `'STRING'` argument tells the game you are about to supply raw text, as opposed to a built-in localized game string.
+2. `AddTextComponentSubstringPlayerName('QU Checkpoint')` feeds in the actual text. Despite the name, this native is the standard way to push any custom string into a text command, not just player names.
+3. `EndTextCommandSetBlipName(blip)` closes the command and applies the assembled text to that blip handle.
+
+Run all three in that order or the label does not take. Skip the middle call and the blip shows up with no name at all. This same begin / add / end pattern shows up across GTA's UI, from on-screen subtitles to help text, so learning it once on a blip pays off everywhere.
+
+<Checkpoint question="Why does the blip need a three-call dance just to set a name, when SetBlipSprite took the value directly?">
+  Because a sprite is a single number the native can read in one shot, but a label is text routed through GTA's localized text system. That system was designed to assemble strings from pieces, so it works in three stages: begin a text command, add one or more text components, then end and apply it. `BeginTextCommandSetBlipName('STRING')` says "raw text is coming," `AddTextComponentSubstringPlayerName(...)` supplies that text, and `EndTextCommandSetBlipName(blip)` commits it to the handle. The sprite and colour natives skip all of this because a number does not need assembling.
+</Checkpoint>
+
+### The marker: drawn every single frame
+
+```lua
+DrawMarker(
+    1,                          -- type 1, vertical cylinder
+    target.x, target.y, target.z - 0.95,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    radius * 2, radius * 2, 1.0,
+    0, 150, 255, 120,
+    false, false, 2,
+    false, nil, nil, false
+)
+```
+
+`DrawMarker` is the long one, and the argument count scares people, but it is just a few ideas padded with options you rarely touch. Read it in groups:
+
+- **`1`** is the marker type. `1` is the vertical cylinder, the shape you want for a "stand here" zone. Swap it for `2` to get the bouncing chevron arrow, or any ID from the marker table above.
+- **`target.x, target.y, target.z - 0.95`** is the position. The `- 0.95` sinks the cylinder so its base sits flush on the ground instead of floating with its middle at the player's waist. Markers draw from their center, so you almost always nudge the z down.
+- The two `0.0, 0.0, 0.0` rows are **direction** and **rotation**. A cylinder does not use them, so they stay zero. Arrow-type markers do.
+- **`radius * 2, radius * 2, 1.0`** is the **scale** in x, y, z. Tying the width to `radius * 2` makes the visible cylinder match the trigger size: the player sees exactly the area that will fire. The `1.0` is the height.
+- **`0, 150, 255, 120`** is the **colour** as red, green, blue, alpha, each `0` to `255`. This is a translucent blue. Unlike a blip, a marker takes real RGBA, and the alpha of `120` is what makes it glow rather than look like solid plastic.
+- The trailing `false, false, 2, false, nil, nil, false` are options: bob up and down, face the camera, a draw-order value, rotate, and a texture dict and name you only set for image markers. Leave them as shown for a plain cylinder.
+
+The reason this whole call sits inside a `while true` loop is the one rule that defines markers: the game forgets a marker the instant the frame ends. There is no "create marker" handle to keep, the way there was for the blip. If `DrawMarker` does not run this frame, there is no marker this frame. So you redraw it forever, which is exactly why the next idea matters so much.
+
+### The distance gate, so you are not drawing across the map
+
+```lua
+local sleep = 1000
+local ped = PlayerPedId()
+local coords = GetEntityCoords(ped)
+local dist = #(coords - target)
+
+if dist < 25.0 then
+    sleep = 0
+    DrawMarker(...)
+    -- in-zone check here
+end
+
+Wait(sleep)
+```
+
+A naive marker loop calls `Wait(0)` every frame for the life of the server, computing and drawing a cylinder the player cannot even see from two miles away. On a real server with dozens of these, that is wasted frames stacked on wasted frames. The fix is a distance gate.
+
+`#(coords - target)` is the magnitude operator. `coords - target` subtracts two vector3 values into the vector pointing from the target to the player, and the `#` in front collapses that vector into its length: the straight-line distance in meters. It is the vector form of the distance formula, written in one symbol. This single expression is the workhorse of nearly every proximity feature in FiveM.
+
+Now follow the `sleep` variable. It starts at `1000`, meaning when the player is far the loop yields for a full second between checks and does nothing else. That is almost free. Only when `dist < 25.0`, the player is within drawing range, do you set `sleep = 0` so the loop runs every frame and draws the marker smoothly. The `Wait(sleep)` at the bottom is what cashes this in: a one-second nap when idle, a per-frame tick when active. You get a smooth marker up close and near-zero cost from across the map.
+
+### The checkpoint: fire once on the edge, not every frame
+
+```lua
+if dist < radius and not inside then
+    inside = true
+    print('[qu_world_indicators] entered the zone')
+elseif dist >= radius and inside then
+    inside = false
+    print('[qu_world_indicators] left the zone')
+end
+```
+
+Here is the trap that catches everyone. The obvious version is "if the player is inside the radius, do the thing." But this code runs every frame, so a plain `if dist < radius then print(...)` would print sixty times a second the entire time you stand in the cylinder. That is a flood, not a checkpoint.
+
+The `inside` flag fixes it by tracking state across frames. You declared it once above the loop as `false`. The logic only acts on a **change**:
+
+- You **enter** when the distance drops below the radius **and** `inside` was still `false`. You print once and flip `inside` to `true`, so the next frame's check fails and stays quiet.
+- You **leave** when the distance climbs back to the radius or beyond **and** `inside` was `true`. You print once and flip it back to `false`.
+
+This edge detection, comparing now against a remembered last state, is how every interaction prompt in FiveM works: show "press E to open" once on entry, hide it once on exit, never spam in between. The `print` lines you have now are placeholders. In a real script this is where you would open a menu, give a job, or show a help prompt.
+
+<Checkpoint question="If you delete the inside flag and just write `if dist < radius then print(...) end`, what happens, and why?">
+  The console floods with the "entered" line as fast as the loop runs, which is every frame while you stand in the cylinder, so dozens of identical prints per second. The reason is that the loop has no memory: it re-evaluates `dist < radius` from scratch each frame and the answer stays `true` the whole time you are inside. The `inside` flag gives the loop that memory. By only acting when the current frame's result differs from the remembered last state, you turn a continuous condition into two single events, an enter and a leave. Edge detection, not level detection, is what makes it a checkpoint.
+</Checkpoint>
+
+### When you reach for this pattern
+
+Blip plus marker plus in-zone check is the skeleton of almost every interactable place in FiveM, and you will rebuild it constantly:
+
+- **Shops, jobs, and garages.** A clothing store, a job sign-up point, a vehicle garage: each is a blip on the map so players can find it, a marker on the ground so they can see it, and an in-zone check that opens the menu when they arrive.
+- **Quest and mission objectives.** A delivery point or a "go here next" objective is the same three layers, often with the blip and marker created and then destroyed once the step is done.
+- **Admin and debug zones.** Mark a coordinate you are testing so you can find it again, and print when you reach it to confirm the trigger fires where you expect. You just built exactly that.
+
+## Going configurable: many blips from one table
+
+Everything above hardcodes a single blip inside a thread. That is fine when you are learning, but on a real server you will place dozens of blips, and you do not want to edit Lua every time you move a shop or add a garage. The fix is the pattern this course is named for: pull every blip out of the code and into a **config table** a server owner can edit without touching logic. The code becomes a loop; the data becomes the thing you change.
+
+<Callout variant="info" title="Why a config table is a contract, not a convenience">
+  A config table is a promise between the person who writes the script and the person who runs the server: "give me a list of blips shaped like this, and I will draw all of them." The script author never edits coordinates again; the server owner never edits logic. That separation is the single reason configurable resources scale. Every blip you add is one more row of data, not one more block of code to get wrong.
+</Callout>
+
+This build extends the same `qu_world_indicators` resource you already have. You will add a config file, a loop that creates one blip per entry, and a command that deletes them all at runtime. The marker and in-zone check from the first build stay exactly as they are.
+
+<StepGroup>
+  <Step num={1} title="Add config.lua to the resource" outcome="The server owner has one file to edit, with no Lua logic in it.">
+    Inside `resources/qu_world_indicators`, create a new file named `config.lua` and paste this:
+
+    ```lua
+Config = {}
+
+-- Each entry is one blip. A server owner edits this table, never the code below.
+Config.Blips = {
+    { name = 'Police Station', coords = vector3(425.1, -979.5, 30.7),  sprite = 60,  color = 29, scale = 1.0 },
+    { name = 'Hospital',       coords = vector3(295.8, -584.9, 43.1),  sprite = 61,  color = 2,  scale = 1.2 },
+    { name = 'Garage',         coords = vector3(215.8, -810.1, 30.7),  sprite = 50,  color = 3,  scale = 0.8 },
+}
+    ```
+
+    `Config` is a plain Lua table declared as a global so other files in the resource can read it. `Config.Blips` is a list of small tables, each one describing a single blip with the same four properties you set by hand earlier: a name, a `vector3` position, a sprite ID, a colour index, and a scale. Adding a fourth blip is now one more line here, nothing else.
+  </Step>
+
+  <Step num={2} title="Load config.lua before client.lua in the manifest" outcome="Config exists in memory before any code tries to read it.">
+    Open `fxmanifest.lua` and change the client section so both files load, config first:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_scripts {
+    'config.lua',
+    'client.lua',
+}
+    ```
+
+    Order matters. FiveM loads `client_scripts` top to bottom, so `config.lua` runs first and defines the global `Config`. If you listed `client.lua` first, the loop would read `Config.Blips` while `Config` was still `nil` and crash. This is the most common mistake people hit the first time they split a config out: a file that depends on another must be listed after it.
+  </Step>
+
+  <Step num={3} title="Add the load + delete logic to client.lua" outcome="Every config blip appears on resource start, and one command removes them all.">
+    Open `client.lua` and add this **below** the existing blip and marker threads (do not remove anything you already have):
+
+    ```lua
+-- Handles of every blip we created, kept so we can delete them later.
+local createdBlips = {}
+
+local function loadConfigBlips()
+    for _, b in ipairs(Config.Blips) do
+        local blip = AddBlipForCoord(b.coords.x, b.coords.y, b.coords.z)
+        SetBlipSprite(blip, b.sprite)
+        SetBlipColour(blip, b.color)
+        SetBlipScale(blip, b.scale)
+        SetBlipAsShortRange(blip, true)
+
+        BeginTextCommandSetBlipName('STRING')
+        AddTextComponentSubstringPlayerName(b.name)
+        EndTextCommandSetBlipName(blip)
+
+        createdBlips[#createdBlips + 1] = blip
+    end
+    print(('[qu_world_indicators] loaded %d config blips'):format(#createdBlips))
+end
+
+-- Create the config blips once, when this resource starts on the client.
+AddEventHandler('onClientResourceStart', function(resourceName)
+    if GetCurrentResourceName() ~= resourceName then return end
+    loadConfigBlips()
+end)
+
+-- Remove every blip we created. true = restricted, so only an ACE-allowed
+-- identity can run it; the server console always can.
+RegisterCommand('deleteallblips', function()
+    for _, blip in ipairs(createdBlips) do
+        if DoesBlipExist(blip) then
+            RemoveBlip(blip)
+        end
+    end
+    createdBlips = {}
+    print('[qu_world_indicators] all config blips deleted')
+end, true)
+    ```
+  </Step>
+
+  <Step num={4} title="Restart and test" outcome="Config blips appear on the map, and the command clears them.">
+    In your server console (txAdmin **Live Console**, or the **FXServer console window** if you launched by double-clicking `FXServer.exe`), type:
+
+    ```text
+    restart qu_world_indicators
+    ```
+
+    Join the server, open the pause map, and confirm the three config blips (police, hospital, garage) sit at their coordinates alongside the cash-drop blip from the first build. Then, because the command is restricted, run it from the **server console** (which bypasses the ACE check), or set up an ACE grant for yourself first:
+
+    ```text
+    deleteallblips
+    ```
+
+    Watch the **server console** for the load and delete lines, and the pause map for the blips disappearing:
+
+    <ExpectedOutput>
+    [qu_world_indicators] loaded 3 config blips
+    [qu_world_indicators] all config blips deleted
+    </ExpectedOutput>
+  </Step>
+</StepGroup>
+
+### How the configurable build works
+
+**`createdBlips` is the cleanup ledger.** `AddBlipForCoord` hands back a numeric handle, and once the thread that created the blip exits, that number is the only way to ever reach the blip again. If you do not store it, you can never delete the blip without restarting the whole resource. So every time you create one, you append its handle with `createdBlips[#createdBlips + 1] = blip`. The table is your record of "things I made and am responsible for."
+
+**`onClientResourceStart` is the right moment to build them.** You create the config blips inside this handler, guarded by `if GetCurrentResourceName() ~= resourceName then return end`. That guard matters because the event fires for *every* resource that starts, not just yours; without it you would run `loadConfigBlips` once for every resource on the server. Inside the guard, you know it is your resource starting, so you build exactly once. This is cleaner than the bare `CreateThread` you used for the single blip because it also re-runs correctly on a `restart`.
+
+**`DoesBlipExist` before `RemoveBlip` avoids acting on a dead handle.** A blip can already be gone, for example if another script removed it or the resource half-restarted. Calling `RemoveBlip` on a handle that no longer points to anything is a silent no-op at best and a source of confusing bugs at worst. `DoesBlipExist(blip)` asks the game "is this handle still real?" and you only delete when the answer is yes. After the loop you reset `createdBlips = {}` so the ledger does not keep stale numbers that point to nothing.
+
+**The command is restricted on purpose.** `RegisterCommand('deleteallblips', fn, true)` passes `true` as the third argument, which makes the command **restricted**: it only runs for an identity that has been granted the matching ACE permission, and the server console can always run it. A command that changes state for players, even just wiping their map blips, must never be left open for anyone to type. The Feb-2025 version of this guide registered it with `false` (unrestricted), which would let any player on the server clear blips at will. Always default state-changing commands to restricted and grant access explicitly.
+
+<Callout variant="warn" title="AddTextComponentString vs AddTextComponentSubstringPlayerName">
+  Older blip tutorials, including the source this lesson is built from, use `AddTextComponentString` for the middle call of the name dance. The current, idiomatic native is `AddTextComponentSubstringPlayerName`, the same one the first build used. Both push a raw string into the text command, so keep one name throughout your resource rather than mixing them, and prefer the `Substring` form to match modern FiveM code you will read elsewhere.
+</Callout>
+
+<Checkpoint question="You add a fourth blip to Config.Blips and restart the resource, but it never appears on the map, while the original three still do. Where do you look first?">
+  First check that `config.lua` is listed in the manifest's `client_scripts` **before** `client.lua`, and that you actually restarted the resource so the new config file was re-read. If load order were wrong you would see no blips at all, so the fact that three appear tells you the table loaded; the likely culprit is the fourth entry itself. Look for a malformed row: a missing comma between table entries, a `sprite` or `color` that is a string instead of a number, or coordinates copied with the wrong sign. A blip with a valid handle but an off-map or underground coordinate is created successfully and simply draws somewhere you are not looking, which reads as "missing" even though the loop ran fine.
+</Checkpoint>
+
+## Common mistakes
+
+<FailureList
+  items={[
+    { symptom: "The blip shows on the map but has no name", fix: "The name dance is broken. You must call all three in order: BeginTextCommandSetBlipName('STRING'), then AddTextComponentSubstringPlayerName('your text'), then EndTextCommandSetBlipName(blip). Skipping the middle call leaves the blip unnamed." },
+    { symptom: "No marker appears even though you are standing on the spot", fix: "DrawMarker only draws for the single frame it runs in. It must live inside a while-true thread that calls it every frame. If your DrawMarker is in a thread that runs once and exits (like the blip thread), the cylinder flashes for one frame and is gone." },
+    { symptom: "The cylinder floats at waist height instead of sitting on the ground", fix: "Markers draw from their center, so the z must be lowered. Subtract roughly 0.95 to 1.0 from target.z in the DrawMarker position so the base of the cylinder rests on the floor." },
+    { symptom: "The enter line prints dozens of times per second while you stand inside", fix: "You are doing level detection, not edge detection. Add an inside boolean declared above the loop and only print when dist crosses the radius (dist < radius and not inside). Flip the flag so it fires once per crossing." },
+    { symptom: "The whole server hitches and the script eats frames even when no player is near", fix: "Your loop is running Wait(0) at all times. Gate it: default sleep to 1000, compute #(coords - target), and only set sleep to 0 and draw when the player is within about 25 meters." },
+    { symptom: "attempt to perform arithmetic on a nil value near GetEntityCoords", fix: "PlayerPedId() ran before your ped existed. Join and spawn into the server before the thread reads coords, or guard the loop until the ped is valid." },
+    { symptom: "attempt to index a nil value (global 'Config') when the resource starts", fix: "client.lua ran before config.lua defined the Config global. In fxmanifest.lua, list the files under client_scripts with config.lua first and client.lua second. FiveM loads them top to bottom, so a file that reads Config must come after the file that creates it." },
+    { symptom: "Blips from the config never go away, even after /deleteallblips, until you restart the whole resource", fix: "You created the blips but never stored their handles, so the delete loop has nothing to iterate. Append each handle as you create it (createdBlips[#createdBlips + 1] = blip) and delete by looping over that table. A blip handle is the only way to reach a blip after its creating thread exits." },
+    { symptom: "Calling RemoveBlip throws or silently does nothing on some entries", fix: "You are removing a handle that no longer points to a live blip. Guard every removal with if DoesBlipExist(blip) then RemoveBlip(blip) end, and reset createdBlips = {} after the loop so you never reuse stale handles." },
+    { symptom: "Any player can type /deleteallblips and wipe the map for themselves", fix: "The command was registered unrestricted. Register state-changing commands with true as the third argument of RegisterCommand so they require an ACE grant; the server console always bypasses the check, and you grant trusted identities explicitly with add_principal / add_ace." }
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Create a map blip with AddBlipForCoord and dress it with SetBlipSprite, SetBlipColour, and SetBlipScale using the KB sprite IDs.",
+    "Run the three-call name dance (Begin / AddTextComponentSubstringPlayerName / End) to label a blip in the pause map.",
+    "Explain why a blip is created once while a marker must be redrawn every frame inside a thread.",
+    "Read every group of DrawMarker arguments: type, position, scale, and RGBA, and sink the z so a cylinder sits on the ground.",
+    "Gate a per-frame marker loop by distance so it costs almost nothing until the player is close.",
+    "Use #(coords - target) to measure distance and an inside flag to fire a checkpoint once on enter and once on leave, not every frame.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Add a second target so you have two zones, each with its own blip, marker color, and printed message. Instead of one `target` and one `radius`, store a list of zones and loop over it:
+
+  ```lua
+  local zones = {
+      { coords = vector3(195.0, -933.0, 30.69), sprite = 431, color = 2,  label = 'Cash drop',  rgb = { 0, 150, 255 } },
+      { coords = vector3(-47.0, -1757.0, 29.42), sprite = 52,  color = 5, label = 'Yellow shop', rgb = { 255, 200, 0 } },
+  }
+  ```
+
+  Create one blip per zone in the setup thread, looping over `zones` and running the name dance for each `label`. In the draw thread, loop over `zones` every frame, compute `#(coords - zone.coords)` for each, and draw a marker tinted with that zone's `rgb`. Keep the distance gate so you only draw and check the zones the player is actually near, and give each zone its own `inside` flag so they fire independently. Test by walking between both spots and confirming each prints its own enter and leave lines without the other one firing.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "AddBlipForCoord native", href: "https://docs.fivem.net/natives/?_0x5A039BB0BCA604B6" },
+    { label: "SetBlipSprite native", href: "https://docs.fivem.net/natives/?_0xDF735600A4696DAF" },
+    { label: "DrawMarker native", href: "https://docs.fivem.net/natives/?_0x28477EC23D892089" },
+    { label: "FiveM blips game reference", href: "https://docs.fivem.net/docs/game-references/blips/" },
+    { label: "FiveM markers game reference", href: "https://docs.fivem.net/docs/game-references/markers/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "oxmysql (CommunityOx)", href: "https://github.com/communityox/oxmysql" }
+  ]}
+/>
+

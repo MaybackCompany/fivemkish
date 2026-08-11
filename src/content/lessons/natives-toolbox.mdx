@@ -1,0 +1,282 @@
+<LessonHero
+  title="FiveM natives: the toolbox"
+  meta={[
+    { label: "You'll build", value: "A reusable native practice script: print your own coordinates and health, then teleport yourself to a coordinate and land safely on the ground." },
+    { label: "Time", value: "~22 minutes" },
+    { label: "You need", value: "Your qu_hello mental model from Module 02, plus the official FiveM native reference open in your browser." },
+    { label: "You'll learn", value: "What a native is -> how to find one -> how to read the CLIENT/SERVER badge -> how to turn the docs into one small working script, line by line" },
+  ]}
+>
+  Natives are the buttons that make the game do things, and your real skill is knowing how to look one up. A native is just a built-in game function. FiveM ships thousands of them, and they do the real stuff: move a ped (a character), draw text, spawn a car, read someone's health. Nobody memorizes the list. Good developers look them up. You already know some Lua and you know there's a client side and a server side. This lesson teaches you to read a native straight from the docs, then proves you can by building a script that reads your position and health and teleports you cleanly onto the ground.
+</LessonHero>
+
+<LessonVideo loomId="d8ce78503fcc4fbcaf36d6ff15cbe7b6" title="FiveM scripting fundamentals" caption="Scripting fundamentals: natives, vectors, and debugging." />
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds `PlayerPedId`, `GetEntityCoords`, `GetEntityHealth`, and a real safe teleport as a working FiveM resource named `qu_natives_toolbox`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it runs, the next section takes every line apart so you can read any native and use it without copying.
+</Callout>
+
+## Find a native
+
+Here's the deal: you don't remember natives, you find them. A **native** is a built-in function the game (or Cfx) hands to your script, and there are thousands. Look the one you need up in the official native reference, then use the Lua manual for the plain language stuff around it.
+
+<TechLinks ids={["natives", "fivem-docs", "lua"]} />
+
+When you open a native, read three things before you use it:
+
+- **The side badge.** The docs call this the **API set**: a native is marked **client**, **server**, or **shared** (runs on both). A client-only native like `GetEntityCoords` will not run in a `server_script`, and a server-only one will not run in a `client_script`. Match the native's side to the file it lives in.
+- **The arguments.** The signature shows what to pass in and in what order, for example `GetEntityCoords(entity)`. Pass the wrong type and you get `nil` or a crash.
+- **The return value.** Some natives hand you something back (coords, health, a handle); some just do a thing and return nothing.
+
+<Checkpoint question="A native is marked CLIENT. Can you call it from your server.lua?">
+  No. A `client` native only runs in client scripts (loaded with `client_script`), and a `server` native only runs in server scripts. (A `shared` native runs in both.) The API-set badge in the docs tells you which file the call belongs in. Calling across the line is the single most common beginner native error. Every native you use in this lesson is a client native, which is exactly why the file you build is a `client_script` and not a `server_script`.
+</Checkpoint>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_natives_toolbox
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_natives_toolbox/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    One file, client side, that's it. Every native this lesson uses is a client native that acts on your local ped, so all the code lives in a single `client_script`. (The server can reach a player's ped too under OneSync, but that uses different server-side natives and a different set of handle numbers - not what we're doing here.)
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+RegisterCommand('whereami', function()
+    local ped = PlayerPedId()
+    local coords = GetEntityCoords(ped)
+    local health = GetEntityHealth(ped)
+    print(('[qu_natives_toolbox] x %.2f y %.2f z %.2f health %d'):format(coords.x, coords.y, coords.z, health))
+end, false)
+
+RegisterCommand('tpsafe', function()
+    local ped = PlayerPedId()
+    local x, y = 215.0, -810.0
+
+    -- Stream in collision at the destination so we have ground to stand on.
+    RequestCollisionAtCoord(x, y, 100.0)
+
+    -- Drop the ped at a high z first so the world below has a chance to load.
+    SetEntityCoords(ped, x, y, 100.0, false, false, false, false)
+
+    -- Wait until the ground under that x,y is known, then snap down onto it.
+    local groundZ = 0.0
+    local found = false
+    local tries = 0
+    while not found and tries < 20 do
+        Wait(50)
+        found, groundZ = GetGroundZFor_3dCoord(x, y, 100.0, false)
+        tries = tries + 1
+    end
+
+    if found then
+        SetEntityCoords(ped, x, y, groundZ, false, false, false, false)
+        print(('[qu_natives_toolbox] teleported to %.2f %.2f %.2f'):format(x, y, groundZ))
+    else
+        print('[qu_natives_toolbox] ground not found, staying at safe height')
+    end
+end, false)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the correct console.">
+    Three places, three jobs. You edit `server.cfg` in your text editor. You type `restart qu_natives_toolbox` in the server console (the txAdmin Live Console or the FXServer window). You run `/whereami` and `/tpsafe` in-game, either in the chat box (with `/`) or the F8 client console (without `/`). Because this is a `client_script`, the `print` output shows up in the F8 console, not the server one.
+
+    Open `server.cfg` in your text editor and add this line:
+
+    ```text
+    ensure qu_natives_toolbox
+    ```
+
+    Save, then run:
+
+    ```text
+    restart qu_natives_toolbox
+    ```
+
+    Join the server so your ped exists. In chat run `/whereami` then `/tpsafe`, or in F8 type the same command names without `/`:
+
+    ```text
+    Chat: /whereami then /tpsafe
+    F8: whereami then tpsafe
+    ```
+
+    <ExpectedOutput>
+      [qu_natives_toolbox] x -1037.62 y -2737.84 z 20.17 health 200
+[qu_natives_toolbox] teleported to 215.00 -810.00 30.29
+    </ExpectedOutput>
+
+    These lines are illustrative. Your `/whereami` numbers depend on where you are standing, and the exact health and ground z will vary by character and server build. What must always be true is the *shape*: `/whereami` prints one `x y z health` line, and `/tpsafe` prints one `teleported to 215.00 -810.00 <groundZ>` line where the x and y match the hard-coded spot near Legion Square and the z is whatever solid ground the game reports there (roughly 30, not 100.0 and not 0.0).
+  </Step>
+</StepGroup>
+
+## How it works
+
+You ran it and the lines appeared. Now take the code apart so the next time you open the native docs you are deciding, not copying. Every line below is a native you looked up, used, and can now read on your own.
+
+### Reading your ped: PlayerPedId and GetEntityCoords
+
+```lua
+local ped = PlayerPedId()
+local coords = GetEntityCoords(ped)
+local health = GetEntityHealth(ped)
+```
+
+`PlayerPedId()` hands you a ticket that points at your own character. That ticket is called a **handle**: just a number the game uses to mean "this one entity." You almost never read the number; you hand it to other natives so they know which entity you mean. That's why nearly every client script that touches your character opens with this call. It's a client native, takes no arguments, and gives you back one value.
+
+`GetEntityCoords(ped)` takes that handle and gives you where the entity is standing. The docs say it returns a **vector3**: one value that packs three numbers together, an x, a y, and a z. You grab each with `coords.x`, `coords.y`, and `coords.z`. In GTA V, x and y are your spot on the flat map and z is your height. So `coords.z` climbing means you're going up a hill or onto a roof.
+
+`GetEntityHealth(ped)` returns a plain number, not a vector. The exact maximum depends on the ped and server setup; do not hard-code `200` as a universal full-health rule. Notice the shape of the pattern: one native produces a handle and other natives consume it.
+
+### Building the output line: the :format method
+
+```lua
+print(('[qu_natives_toolbox] x %.2f y %.2f z %.2f health %d'):format(coords.x, coords.y, coords.z, health))
+```
+
+The string here has placeholders in it. `%.2f` means insert a floating point number rounded to two decimal places. `%d` means insert a whole integer. `:format(...)` is a **method** you call directly on the string: it walks left to right, replacing the first `%.2f` with `coords.x`, the second with `coords.y`, the third with `coords.z`, and the `%d` with `health`. The result is one clean line instead of a string glued together with lots of `..` joins.
+
+Why bother rounding? `GetEntityCoords` returns coordinates with many decimal places, which is noise when you are reading the console. `%.2f` trims each one to two places so the line stays scannable. The leading `[qu_natives_toolbox]` tag is text you typed on purpose, so you can pick your own output out of a console where twenty resources are all printing at once.
+
+### A real safe teleport, not a nudge
+
+A safe teleport loads the ground first, then drops you onto it. This is the part most beginner tutorials get wrong. Moving a ped is not just setting its coordinates, because the world at those coordinates may not have loaded yet. Set the position blind and you fall through the unloaded map into the water, or get stuck inside a hill.
+
+```lua
+local x, y = 215.0, -810.0
+RequestCollisionAtCoord(x, y, 100.0)
+SetEntityCoords(ped, x, y, 100.0, false, false, false, false)
+```
+
+`RequestCollisionAtCoord(x, y, z)` tells the game to load the solid floor at that spot. Collision is the physical mesh you actually stand on; without it loaded, there's literally no floor at the destination. Then `SetEntityCoords` drops you in at a high z of `100.0`, above any building, so you hang in the air over the spot while the world underneath finishes loading.
+
+Now look at `SetEntityCoords`' arguments. The first is the ped handle and the next three are the x, y, z you are moving it to. The four `false` values at the end are boolean flags the docs spell out:
+
+- **alive, deadFlag, ragdollFlag** (the first three booleans): low-level physics flags the engine uses for dead and ragdolling peds. `alive` is effectively unused by the game; for a normal living ped you leave all three `false`. (Older guides mislabel these as `xAxis/yAxis/zAxis` "keep alignment" flags, which is wrong.)
+- **clearArea** (the last boolean): whether to clear nearby objects and peds around the destination. `false` leaves the area as it is.
+
+You do not need to memorize those four; you need to know they exist and where to read them, because a native with trailing booleans is exactly the kind of signature you must look up rather than guess.
+
+```lua
+local groundZ = 0.0
+local found = false
+local tries = 0
+while not found and tries < 20 do
+    Wait(50)
+    found, groundZ = GetGroundZFor_3dCoord(x, y, 100.0, false)
+    tries = tries + 1
+end
+```
+
+`GetGroundZFor_3dCoord(x, y, z, includeWater)` answers one question: "how high is the ground here?" It returns **two values**: a true/false for whether it found ground, and the z height of that ground. Passing `false` for `includeWater` means water does not count as ground, so you land on solid terrain. Right after a teleport the answer is often `false` for a frame or two, because the collision you asked for has not finished loading. (It also only gives a real height when the target x,y is close enough to be loaded around you, which is why this works for moving yourself but not for checking ground far across the map.) So you loop: `Wait(50)` pauses fifty milliseconds, you ask again, and you stop the instant `found` turns `true`. The `tries < 20` guard caps the wait at one second so a bad coordinate never hangs the loop forever.
+
+```lua
+if found then
+    SetEntityCoords(ped, x, y, groundZ, false, false, false, false)
+    print(('[qu_natives_toolbox] teleported to %.2f %.2f %.2f'):format(x, y, groundZ))
+else
+    print('[qu_natives_toolbox] ground not found, staying at safe height')
+end
+```
+
+Once you know the real ground height, you call `SetEntityCoords` one final time to snap the ped down onto it. That is the whole trick: drop high, wait for the ground to be known, then place onto the ground. Compare this with a naive `SetEntityCoords(ped, x, y, z, ...)` to a guessed z. A guessed z that is too low buries you in terrain; too high drops you from the sky. The two-step pattern is why this teleport is called *safe*.
+
+<Checkpoint question="Why teleport to z 100.0 first and only then snap to the ground, instead of going straight to the final z?">
+  Because the destination's collision mesh has to stream in before the game can tell you where the ground actually is. `RequestCollisionAtCoord` starts that load, the high drop at z 100.0 parks you safely above everything while it finishes, and `GetGroundZFor_3dCoord` keeps returning `false` until the ground exists. Once it returns `true` with a real height, you snap down onto it. Skip the wait and `GetGroundZFor_3dCoord` hands you a stale or zero height, so you teleport into terrain or under the map. The loop is not busywork; it is you waiting for the world to be real before you stand on it.
+</Checkpoint>
+
+### When you reach for this pattern
+
+Reading a ped and moving it safely are the two most common things a client script does, and the workflow you just used is the one you repeat for every new native:
+
+- **Reading state for a feature.** Any job, robbery, or interaction script starts by reading where the player is and what condition they are in. `PlayerPedId` plus `GetEntityCoords` is the opening move every single time.
+- **Admin and respawn teleports.** A `/tp` command, a "return to last position" feature, or a respawn point all need the safe-teleport pattern, or players fall through the map the first time the destination has not loaded.
+- **Capturing coordinates while building.** Run `/whereami`, stand somewhere, read the line, and you have the exact x, y, z to hard code into a spawn point or a blip. That is how developers harvest the coordinates you see baked into scripts.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "Coordinates read as 0,0,0 or the command behaves before spawn", fix: "Wait until your player has spawned and verify DoesEntityExist(PlayerPedId()) before reading the ped. GetEntityCoords is not documented to return nil for an invalid handle." },
+    { symptom: "The command prints nothing in F8", fix: "This is a client_script, so output lands in the F8 console, not txAdmin. Open F8 in game after joining and run /whereami there." },
+    { symptom: "tpsafe says 'ground not found, staying at safe height'", fix: "Collision did not stream in within one second, often a network or distance issue. Re-run /tpsafe once you are loaded, or raise the tries cap above 20." },
+    { symptom: "After /tpsafe you fall through the map or land in terrain", fix: "You skipped the wait loop or guessed the z. Keep the RequestCollisionAtCoord call and only snap to groundZ after GetGroundZFor_3dCoord returns found = true." },
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Read a native in the docs by its three parts: the CLIENT/SERVER side badge, the argument list, and the return value.",
+    "Get a handle to your own ped with PlayerPedId() and feed it into other natives like GetEntityCoords and GetEntityHealth.",
+    "Pull x, y, z out of the vector3 that GetEntityCoords returns, and format numbers cleanly with %.2f and %d.",
+    "Explain why GetEntityCoords and PlayerPedId being CLIENT natives is the reason this resource is a client_script.",
+    "Teleport a ped safely: request collision, drop high, wait for GetGroundZFor_3dCoord to return a real ground height, then snap down onto it.",
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Turn `tpsafe` into a `/tpto` command that teleports you to coordinates you type, instead of the hard coded Legion Square spot. FiveM passes the typed words into the handler as the second argument, a table called `args`, where each word arrives as a string.
+
+  ```lua
+  RegisterCommand('tpto', function(source, args)
+      local x = tonumber(args[1])
+      local y = tonumber(args[2])
+      if not x or not y then
+          print('[qu_natives_toolbox] usage: /tpto x y')
+          return
+      end
+      -- Reuse the same safe-teleport steps from tpsafe, but with this x and y.
+  end, false)
+  ```
+
+  Fill in the body with the request-collision, drop-high, wait-for-ground, snap-down pattern you just learned. `tonumber` converts the typed strings into numbers, and the `if not x or not y` guard prints a usage line and bails when someone forgets an argument. Test it with `/tpto 215.0 -810.0` and confirm you land on the ground at the same spot the original command used. Then try a coordinate you captured earlier with `/whereami`.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "FiveM native reference", href: "https://docs.fivem.net/natives/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

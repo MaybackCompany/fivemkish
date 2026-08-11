@@ -1,0 +1,337 @@
+<LessonHero
+  title="CreateThread, Wait, and the tick budget"
+  meta={[
+    { label: "You'll learn", value: "What CreateThread actually creates, why Wait is mandatory inside loops, and how to pick the right wait time per use case" },
+    { label: "Time", value: "~15 minutes" },
+    { label: "Prereqs", value: <><a href="/lessons/loops">Loops</a> and <a href="/lessons/natives-toolbox">natives</a></> },
+    { label: "Outcome", value: "You can split client work across coroutines and keep polling from consuming unnecessary client frame time" },
+  ]}
+>
+  Here's the deal: a loop that never pauses freezes the whole game. `CreateThread` starts a background loop, and `Wait(ms)` is the line inside it that pauses and hands the game back control. No `Wait`, total freeze. The other half of the skill is picking the pause length: too short and you burn frame time for nothing, too long and you miss the keypress or the feature feels laggy.
+</LessonHero>
+<LessonVideo src="/lesson-videos/clase-8.mp4" caption="Quasar School: loops, threads, and client/server comms." />
+
+
+<Prereq
+  items={[
+    "I can find my server resources folder.",
+    "I can edit server.cfg and restart one resource.",
+    "I can read txAdmin Live Console and F8 output."
+  ]}
+/>
+
+<Callout variant="fivem" title="Build the proof, then understand it">
+  This lesson builds two CreateThread loops with safe Wait values as a working client resource named `qu_createthread_and_wait`. Follow the folder names, file names, code, restart command, and expected output exactly. Once it works, the next section takes both threads apart and explains why each one picks the Wait value it does.
+</Callout>
+
+## Build it
+
+<StepGroup>
+  <Step num={1} title="Make the resource folder" outcome="The server has one folder for this lesson.">
+    Inside your server's `resources` folder, create this folder:
+
+    ```text
+    resources/qu_createthread_and_wait
+    ```
+  </Step>
+
+  <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
+    Create this exact file layout:
+
+    ```text
+resources/qu_createthread_and_wait/
+  fxmanifest.lua
+  client.lua
+    ```
+  </Step>
+
+  <Step num={3} title="Write fxmanifest.lua" outcome="FiveM knows which files to load.">
+    Open `fxmanifest.lua` and paste this:
+
+    ```lua
+fx_version 'cerulean'
+game 'gta5'
+
+client_script 'client.lua'
+    ```
+
+    Older tutorials add a `lua54 'yes'` line here. As of June 2025 that setting is deprecated and ignored: Lua 5.4 is now the only Lua runtime, so you leave it out.
+  </Step>
+
+  <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
+    Open `client.lua` and paste this:
+
+    ```lua
+local enabled = false
+
+RegisterCommand('threadtoggle', function()
+    enabled = not enabled
+    print('[qu_createthread_and_wait] enabled ' .. tostring(enabled))
+end, false)
+
+-- Slow tick: a heartbeat that only needs to fire occasionally.
+CreateThread(function()
+    while true do
+        Wait(5000)
+        if enabled then
+            print('[qu_createthread_and_wait] slow tick')
+        end
+    end
+end)
+
+-- Fast poll: must run every frame to catch the exact frame E is pressed.
+CreateThread(function()
+    while true do
+        Wait(0)
+        if enabled and IsControlJustPressed(0, 38) then
+            print('[qu_createthread_and_wait] E pressed')
+        end
+    end
+end)
+    ```
+  </Step>
+
+  <Step num={5} title="Start and test it" outcome="The expected proof appears in the F8 console.">
+    Open `server.cfg` and add this line:
+
+    ```text
+    ensure qu_createthread_and_wait
+    ```
+
+    Save, then run this in the txAdmin Live Console:
+
+    ```text
+    restart qu_createthread_and_wait
+    ```
+
+    Now join the server. Run `/threadtoggle` in chat, or type `threadtoggle` without a slash in F8. Wait a few seconds for the slow tick, then press E.
+
+    ```text
+    Chat: /threadtoggle
+    F8: threadtoggle
+    ```
+
+    <ExpectedOutput>
+      [qu_createthread_and_wait] enabled true
+[qu_createthread_and_wait] slow tick
+[qu_createthread_and_wait] E pressed
+    </ExpectedOutput>
+
+    The order of the last two lines depends on your timing. The point is that both threads are alive at once: one fires roughly every five seconds on its own, the other fires the instant you tap E. Two loops, two different Wait values, one resource.
+  </Step>
+</StepGroup>
+
+## How it works
+
+Two `while true` loops running side by side, and neither one freezes the game. That is the whole trick. It rests on three ideas: what `CreateThread` really makes, why `Wait` is not optional, and how to pick the Wait value on purpose instead of copying it.
+
+### What CreateThread actually creates
+
+The name oversells it. `CreateThread` does not start a real operating-system thread. It starts a **coroutine** - a function that can pause itself halfway, hand control back, and later pick up from the exact line where it paused. Think of a worker who can hit a "pause" button mid-task, step aside, and resume right where they stopped. Every resource on your server gets one Lua VM (one engine) to run all of its coroutines in.
+
+FiveM runs a **scheduler** - a turn-taker. Once per frame it walks the coroutines that are due, resumes each one, lets it work until it pauses, then moves to the next. Two `CreateThread` blocks means two coroutines, and the scheduler runs them one after the other inside that single engine. They are not actually parallel. They take turns, fast enough that to a player they look simultaneous.
+
+That is why one heavy client loop can drag down everything else and the game frame: the scheduler cannot move on until the current coroutine pauses. Server-side loops work the same way, except they tax the server runtime instead of a player's screen.
+
+### Why Wait is mandatory
+
+Look at the shape of either loop with the `Wait` removed:
+
+```lua
+CreateThread(function()
+    while true do
+        -- no Wait here
+        if enabled then print('tick') end
+    end
+end)
+```
+
+`while true` never ends on its own - there is no condition that ever turns false. With no `Wait` inside, the coroutine spins forever and never pauses. The scheduler handed it the turn and never got it back. So the engine cannot draw the next frame, cannot run any other coroutine, cannot read input. The game **hard freezes**. Not slows down - freezes solid, until the runtime kills the resource with a script timeout.
+
+`Wait(ms)` is the pause. When your coroutine calls it, it stops itself, tells the scheduler "leave me alone for at least this many milliseconds," and hands the turn back. Now the engine is free to draw frames and run everything else. When the time is up, the scheduler resumes your coroutine on the next frame, right after the `Wait` line, and the loop goes around again. Here's the key: the real job of `Wait` is not "pause for a bit." Its job is to give the frame back. The number is just how long you give it back for.
+
+<Checkpoint question="Why does a while-true loop with no Wait freeze the entire game and not just the one resource?">
+  Because all of a resource's coroutines share one Lua VM, and the engine resumes coroutines one at a time on the main thread. A `while true` loop with no `Wait` never yields, so the scheduler that resumed it never gets control back. It cannot advance to the next coroutine, cannot draw the next frame, and cannot read input. The single stuck loop blocks the whole main thread, so the symptom is a total freeze, not a slow resource. The `Wait` is what hands the frame back and lets everything else run.
+</Checkpoint>
+
+### What the Wait value actually means
+
+Both numbers pause you. The number just sets how soon the scheduler is allowed to wake you up.
+
+- `Wait(0)` means "wake me on the very next frame." At 60 fps that loop runs about 60 times a second. It is the most expensive thing you can do, because the body fires on every single frame.
+- `Wait(5000)` means "leave me alone for 5000 milliseconds." That loop runs once every five seconds. Between runs it costs nothing - the coroutine is asleep and the scheduler skips right past it.
+
+That is the contrast the two loops in this lesson are built to show. The slow tick uses `Wait(5000)` because a heartbeat that prints "slow tick" has no reason to fire more than once every few seconds. Running it every frame would do the exact same job for 300 times the work. The keypress poll uses `Wait(0)` because it has no choice - and that is the next idea.
+
+### Why the keypress poll needs Wait(0)
+
+`IsControlJustPressed` is `true` for exactly one frame: the frame the button goes down. The very next frame, even with E still held, it flips back to `false`. "Just pressed" means the moment of the press, not "is being held."
+
+That one-frame window is why this check has to live in a `Wait(0)` loop. Poll it inside `Wait(5000)` and you only glance at the control once every five seconds. The odds your single glance lands on the one frame the key went down are almost zero, so you would miss nearly every press. To reliably catch a one-frame event, you have to look every frame - which means `Wait(0)`. The cost of `Wait(0)` is simply the price of never missing the press.
+
+### The tick budget and resmon
+
+Every `Wait(0)` loop you add costs something, and **resmon** is the tool that shows you exactly how much. Open the in-game console with F8 and run:
+
+```text
+resmon
+```
+
+You get a live table of client resources and how much script time each one eats. At 60 fps the whole client frame is about 16.6 ms, shared between the game and every client resource. A resource that consistently burns several milliseconds is eating a visible chunk of that player's frame budget. Note: `resmon` only measures client time - for server-side performance you use the server profiler instead.
+
+Your two-loop resource will sit near zero, because all the `Wait(0)` loop does each frame is one cheap true/false check. The cost problem shows up when people stuff expensive work - native calls, drawing, distance math - inside a `Wait(0)` loop that never needed to run every frame. Which is exactly what the next pattern fixes.
+
+### The pattern you are building toward: adaptive Wait
+
+Most real polling loops do not need one fixed Wait. They need a long Wait almost all the time and a short Wait only in the rare moment that matters. The standard FiveM shape for this is the **adaptive wait** - sleep long by default, speed up only when you get close:
+
+```lua
+CreateThread(function()
+    local target = vector3(200.0, -900.0, 30.0)
+    while true do
+        local wait = 1000 -- default: sleep a full second
+        local coords = GetEntityCoords(PlayerPedId())
+        if #(coords - target) < 20.0 then
+            wait = 0 -- close enough to matter: run every frame
+            -- draw a marker, check for E, do the per-frame work here
+        end
+        Wait(wait)
+    end
+end)
+```
+
+Each pass starts by assuming it can sleep a full second. Only when the player gets within 20 metres does it drop `wait` to `0` and do the expensive per-frame work. Standing across the map, the loop costs almost nothing - it runs once a second. Standing on the marker, it runs every frame, exactly when that is worth paying for. One loop, two speeds, picked by a cheap distance check. This is the whole point of the lesson: `Wait(0)` is not your default. It is a tool you reach for only on the frames that actually need it.
+
+### A loop that ends: bounded loops vs while true
+
+Every loop so far has been `while true` - it never stops on its own, so it needs a `Wait` to stay alive without freezing. But a loop does not have to run forever. When the work has a clear finish line, you give the loop a real exit condition. The moment that condition turns false, the loop ends, the function returns, and the coroutine is just gone. The scheduler never wakes it again because there is nothing left to wake.
+
+A countdown is the cleanest example. Add this third thread to `client.lua`, restart `qu_createthread_and_wait`, and run `/threadtoggle`:
+
+```lua
+-- Bounded loop: counts down once, then the coroutine ends.
+CreateThread(function()
+    local remaining = 5
+    while remaining > 0 do
+        print('[qu_createthread_and_wait] countdown ' .. remaining)
+        Wait(1000)
+        remaining = remaining - 1
+    end
+    print('[qu_createthread_and_wait] countdown done')
+end)
+```
+
+The condition is `remaining > 0`, not `true`. Each pass prints the number, pauses one second with `Wait(1000)`, then subtracts one. After five passes `remaining` hits `0`, the `while` condition is false, the loop exits, the final `print` runs once, and the function returns. That return ends the coroutine for good.
+
+Two things worth saying out loud. First, this loop still needs its `Wait(1000)`. A bounded loop with no `Wait` would still race to its end with no pause in between and could still hitch the frame, so "every loop pauses" holds even when the loop is finite. Second, this thread runs once and it's done. Want the countdown again? Start a fresh `CreateThread`, because the old coroutine is gone, not paused. That is the real difference from the slow-tick and keypress loops above: they use `while true` because they must keep watching forever. Pick `while true` when the job never ends, and a real condition when it does.
+
+### When a loop talks to the server: do not spam the wall
+
+Loops and network events meet at one dangerous spot. A network event - a message this client fires up to the server, like `TriggerServerEvent('myresource:server:doThing')` - is cheap to send once. It is a disaster to send sixty times a second. Drop a `TriggerServerEvent` straight into a `Wait(0)` loop and you flood the server with packets every frame, from every player running your resource at once. A busy server feels it instantly.
+
+The fix is the same Wait discipline from this whole lesson, plus a guard so each press fires the event exactly once:
+
+```lua
+-- Good: the network call only fires on the frame the key goes down.
+CreateThread(function()
+    while true do
+        Wait(0)
+        if enabled and IsControlJustPressed(0, 38) then
+            TriggerServerEvent('qu_createthread_and_wait:server:ePressed')
+        end
+    end
+end)
+```
+
+The loop still polls every frame because it has to catch the one-frame press, but the network call sits behind `IsControlJustPressed`, so it fires once per tap, not once per frame. The loop's job is watching; the event's job is the moment something actually changed. Never put a raw, unguarded `TriggerServerEvent` inside `Wait(0)`.
+
+<Callout variant="warn" title="The loop runs on the client, so the server must not trust it">
+  Anything inside a client `CreateThread` runs on the player's own machine, and a player can edit or fake what their client sends. A loop that decides "the player earned $500, tell the server to pay them" and fires that as a network event is an open door: a cheater triggers the same event by hand and pays themselves forever. The loop may *notice* the event (the keypress, the proximity), but the server must *re-check the facts and own the outcome* - does this player exist, are they actually where they claim, should this be allowed. Treat every value a loop sends across the wall as a request, never as a result.
+</Callout>
+
+This lesson stops at "a loop can fire a network event safely." The full round trip - how the server receives it with `RegisterNetEvent`, who `source` is, and how the server answers the one player who asked versus everyone - is its own build. See the [TriggerServerEvent and TriggerClientEvent lesson](/lessons/trigger-server-client-event) for that.
+
+## If something went wrong
+
+<FailureList
+  items={[
+    { symptom: "The game hard freezes the moment the resource starts", fix: "A while-true loop is missing its Wait, so the coroutine never yields. Add Wait(0) (or a larger value) inside every while true loop before any other change." },
+    { symptom: "Warning: script timeout / thread hitch warning in console", fix: "A loop is running too long without yielding. Make sure the Wait is inside the loop body, not after the loop, and that no expensive work blocks the path to it." },
+    { symptom: "Pressing E never prints", fix: "Run /threadtoggle first so enabled is true, then press E. IsControlJustPressed also only fires for the in-game E control (38), so make sure the game window has focus when you press it." },
+    { symptom: "The slow tick never prints", fix: "It only prints while enabled is true and only once every five seconds. Run /threadtoggle, then wait the full five seconds before deciding it failed." },
+    { symptom: "FPS drops while the resource runs", fix: "Open F8, run resmon, and read this resource's ms per frame. If it is high, move per-frame work out of the Wait(0) loop and behind an adaptive wait." },
+    { symptom: "The countdown prints once and never repeats after it finishes", fix: "That is correct: a bounded `while remaining > 0` loop ends when the condition turns false, and the coroutine is gone, not paused. To run it again, start a fresh CreateThread. Use `while true` only when the job should never end." },
+    { symptom: "Server console floods with the same event, or the server lags when players run the resource", fix: "A TriggerServerEvent is sitting unguarded inside a Wait(0) loop, so it fires every frame. Put the network call behind a condition like IsControlJustPressed so it sends once per real action, not once per frame." }
+  ]}
+/>
+
+## What you can do now
+
+<Recap
+  items={[
+    "Explain that CreateThread starts a Lua coroutine in the resource's single VM, not an OS thread, and that the scheduler resumes coroutines one at a time per frame.",
+    "Say why Wait is mandatory: without a yield a while-true loop never hands the frame back and the whole game freezes.",
+    "Read Wait(0) as resume next game tick (frame-rate dependent) and Wait(5000) as resume after roughly five seconds, and pick the value on purpose.",
+    "Explain why a one-frame event like IsControlJustPressed must be polled inside a Wait(0) loop.",
+    "Open resmon and read a resource's ms per frame to judge whether it is within the tick budget.",
+    "Apply the adaptive wait pattern so a polling loop sleeps when idle and only drops to Wait(0) when it matters.",
+    "Choose between an infinite `while true` loop and a bounded loop with a real exit condition, and know that a bounded loop's coroutine ends for good when the condition turns false.",
+    "Fire a TriggerServerEvent from inside a loop safely by guarding it so it sends once per real action, and treat every value the client loop sends as a request the server must re-validate, never a result."
+  ]}
+/>
+
+## Try it yourself
+
+<Exercise>
+  Turn the fixed keypress poll into an adaptive one and prove the cost difference on resmon.
+
+  Replace the `Wait(0)` poll with a loop that defaults to `Wait(500)` and only drops to `Wait(0)` while `enabled` is true:
+
+  ```lua
+  CreateThread(function()
+      while true do
+          local wait = 500
+          if enabled then
+              wait = 0
+              if IsControlJustPressed(0, 38) then
+                  print('[qu_createthread_and_wait] E pressed')
+              end
+          end
+          Wait(wait)
+      end
+  end)
+  ```
+
+  Restart `qu_createthread_and_wait`. Open F8, run `resmon`, and watch this resource's ms column. With `enabled` false the loop runs twice a second and the ms reads near zero. Run `/threadtoggle` to flip `enabled` true and watch the same loop jump to running every frame. You have just felt the difference between a loop that sleeps and a loop that polls, on the same code, measured in real numbers instead of guessed at.
+</Exercise>
+
+<Exercise>
+  Make the countdown announce itself across the wall - once, not sixty times.
+
+  This resource is client-only. To send a network event you need a server file, so first add `server_script 'server.lua'` to `fxmanifest.lua` (below the existing `client_script` line) and create `server.lua` next to `client.lua`. In `server.lua`, register the event and print which player fired it:
+
+  ```lua
+  RegisterNetEvent('qu_createthread_and_wait:server:countdownDone', function()
+      local src = source
+      print('[qu_createthread_and_wait] player ' .. src .. ' finished the countdown')
+  end)
+  ```
+
+  Now modify the bounded countdown loop in `client.lua` so that on the line where it currently prints `countdown done`, it also fires the event exactly once:
+
+  ```lua
+  TriggerServerEvent('qu_createthread_and_wait:server:countdownDone')
+  ```
+
+  Restart `qu_createthread_and_wait` and run `/threadtoggle`. Watch the countdown tick down in F8 (the client console), then watch the single `player N finished the countdown` line appear in the txAdmin Live Console (the server console). The lesson here is in the placement: because the event sits after the loop ends, not inside the `Wait(1000)` body, it fires once per countdown, not once per second. Move the `TriggerServerEvent` up into the loop body and restart, and you will see the server console fill with one line every second instead. That is exactly the mistake the warning above tells you never to ship.
+</Exercise>
+
+<Refs
+  items={[
+    { label: "FiveM CreateThread reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/Citizen.CreateThread/" },
+    { label: "FiveM Wait reference", href: "https://docs.fivem.net/docs/scripting-reference/runtimes/lua/functions/Citizen.Wait/" },
+    { label: "FiveM resource manifest reference", href: "https://docs.fivem.net/docs/scripting-reference/resource-manifest/resource-manifest/" },
+    { label: "Lua 5.4 reference manual", href: "https://www.lua.org/manual/5.4/" }
+  ]}
+/>
+

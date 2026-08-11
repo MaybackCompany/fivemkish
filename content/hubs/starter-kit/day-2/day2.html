@@ -1,0 +1,186 @@
+<main class="day-main">
+    <a class="kit-back" href="/school/starter-kit">← Back to the 7-day path</a>
+
+    <section style="margin-top: 20px">
+      <div class="day-eyebrow">Day 2 · Lua · ~25 min</div>
+      <h1 class="day-title">Variables, conditionals, tables</h1>
+      <p class="day-lede">Yesterday you made code run. Today you make code <em>remember things</em>, <em>choose between options</em>, and <em>group related values together</em>. This is still beginner territory. No fancy math. No hidden tricks. Just three building blocks you will use in almost every FiveM script you ever touch.</p>
+    </section>
+
+    <h2 class="day-section-title">Day 2 in plain English</h2>
+    <div class="prose">
+      <p>Think of today like this:</p>
+      <p><strong>A variable</strong> is a labelled box. You put one value in it so you can reuse it later.</p>
+      <p><strong>A conditional</strong> is a fork in the road. If something is true, go this way. Otherwise, go that way.</p>
+      <p><strong>A table</strong> is a backpack. It can hold many values under one name.</p>
+      <p>If you understand those three sentences, you already understand the point of the whole day.</p>
+    </div>
+
+    <h2 class="day-section-title">Concepts</h2>
+    <div class="prose">
+      <div class="concept">
+        <h4>Variables: <code style="background:transparent;border:0;padding:0">local</code> by default</h4>
+        <p>Always prefix with <code class="inline">local</code>. <code class="inline">local cash = 500</code> lives only inside the current file or block. A global like <code class="inline">cash = 500</code> leaks into every other script on the server and is a common source of bugs.</p>
+      </div>
+      <div class="concept">
+        <h4>Conditionals: <code style="background:transparent;border:0;padding:0">if / elseif / else</code></h4>
+        <p>Lua reads top to bottom. The first condition that's true runs; the rest skip. Always close with <code class="inline">end</code>. Use <code class="inline">==</code> to compare, <code class="inline">~=</code> for "not equal" (not <code class="inline">!=</code>).</p>
+      </div>
+      <div class="concept">
+        <h4>Tables: arrays, dictionaries, and both at once</h4>
+        <p>A table is Lua's one data structure. It can be an array: <code class="inline">{'apple', 'bread'}</code>. It can be a map: <code class="inline">{cash = 500, bank = 1000}</code>. It can be both. You iterate arrays with <code class="inline">ipairs</code>, maps with <code class="inline">pairs</code>.</p>
+      </div>
+    </div>
+
+    <h2 class="day-section-title">The goal of Lab 1 -> in plain English</h2>
+    <div class="prose">
+      <p>Imagine your server has a player counter. You want one tiny function that looks at that number and prints a mood:</p>
+      <ul>
+        <li><code class="inline">0</code> players means <code class="inline">empty</code></li>
+        <li><code class="inline">1</code> to <code class="inline">5</code> means <code class="inline">cozy</code></li>
+        <li><code class="inline">6</code> to <code class="inline">15</code> means <code class="inline">busy</code></li>
+        <li>Anything above <code class="inline">15</code> means <code class="inline">packed</code></li>
+      </ul>
+      <p>This is just an <code class="inline">if / elseif / else</code> ladder. Read it as plain English: <em>if the number is this, print this. otherwise if the number is that, print that.</em></p>
+    </div>
+
+    <h2 class="day-section-title">Lab 1 · Classify a server's online count</h2>
+    <p class="prose">You're writing a snippet for your admin panel: given the number of online players, print a one-word status. <code class="inline">empty</code> for 0, <code class="inline">cozy</code> for 1 to 5, <code class="inline">busy</code> for 6 to 15, <code class="inline">packed</code> for anything higher. Wrap it in a function and call it four times with the test values.</p>
+    <p class="prose"><strong>What to do:</strong></p>
+    <ol class="prose">
+      <li>Write <code class="inline">local function classifyOnline(n)</code>.</li>
+      <li>Inside it, start with the most specific check: <code class="inline">if n == 0 then</code>.</li>
+      <li>Add the middle ranges with <code class="inline">elseif</code>.</li>
+      <li>End with <code class="inline">else</code> for the biggest values.</li>
+      <li>Inside each branch, print the exact word the test wants.</li>
+    </ol>
+
+    <div class="lab"
+         data-day-id="day-2"
+         data-lab-id="lab1"
+         data-lab-title="classifyOnline: print status by player count"
+         data-lab-objective="Define a local function classifyOnline(n). Branch on n: 0 prints 'empty', 1-5 prints 'cozy', 6-15 prints 'busy', >15 prints 'packed'. Call it with 0, 3, 10, 50.">
+      <template class="lab-template">local function classifyOnline(n)
+  -- your code here
+end
+
+classifyOnline(0)
+classifyOnline(3)
+classifyOnline(10)
+classifyOnline(50)
+</template>
+      <template class="lab-tests">[
+        { "name": "Prints 'empty' for 0",   "assert": { "type": "hasPrint", "text": "empty" } },
+        { "name": "Prints 'cozy' for 3",    "assert": { "type": "hasPrint", "text": "cozy" } },
+        { "name": "Prints 'busy' for 10",   "assert": { "type": "hasPrint", "text": "busy" } },
+        { "name": "Prints 'packed' for 50", "assert": { "type": "hasPrint", "text": "packed" } },
+        { "name": "Exactly four prints",     "assert": { "type": "printCount", "expected": 4 } }
+      ]</template>
+    </div>
+
+    <div class="prose">
+      <p><strong>If the print-count test fails:</strong> one of your branches is printing twice, or you added an extra debug <code class="inline">print</code>. The right answer prints exactly four lines, one for each function call below the function.</p>
+      <p><strong>If a word test fails:</strong> compare the exact spelling. <code class="inline">packed</code> and <code class="inline">busy</code> must match exactly.</p>
+    </div>
+
+    <h2 class="day-section-title">The goal of Lab 2 -> in plain English</h2>
+    <div class="prose">
+      <p>Now you have a table that works like a tiny inventory:</p>
+      <ul>
+        <li><code class="inline">water = 3</code></li>
+        <li><code class="inline">bread = 7</code></li>
+        <li><code class="inline">bandage = 2</code></li>
+      </ul>
+      <p>Your job is to open the backpack, look at each item, and print one readable line for each entry. You do that with a loop. Because this is a key-value table, the loop shape is <code class="inline">for name, count in pairs(inventory) do ... end</code>.</p>
+    </div>
+
+    <h2 class="day-section-title">Lab 2 · Print an inventory receipt</h2>
+    <p class="prose">You've been handed a pre-made inventory table. Loop over it with <code class="inline">pairs</code> and print one line per entry in the format <code class="inline">item: water x 3</code>. Order doesn't matter, content does.</p>
+    <p class="prose"><strong>What to do:</strong></p>
+    <ol class="prose">
+      <li>Start a loop with <code class="inline">for name, count in pairs(inventory) do</code>.</li>
+      <li>Inside the loop, glue text together with <code class="inline">..</code>.</li>
+      <li>Print exactly: <code class="inline">item: </code> then the item name, then <code class="inline"> x </code>, then the count.</li>
+      <li>Close the loop with <code class="inline">end</code>.</li>
+    </ol>
+
+    <div class="lab"
+         data-day-id="day-2"
+         data-lab-id="lab2"
+         data-lab-title="Iterate a table and print each item"
+         data-lab-objective="Loop over the inventory table. For each entry, print 'item: <name> x <count>'.">
+      <template class="lab-template">local inventory = {
+  water    = 3,
+  bread    = 7,
+  bandage  = 2,
+}
+
+-- your loop here
+</template>
+      <template class="lab-tests">[
+        { "name": "Prints water line",   "assert": { "type": "hasPrint", "text": "item: water x 3" } },
+        { "name": "Prints bread line",   "assert": { "type": "hasPrint", "text": "item: bread x 7" } },
+        { "name": "Prints bandage line", "assert": { "type": "hasPrint", "text": "item: bandage x 2" } },
+        { "name": "Exactly three lines",  "assert": { "type": "printCount", "expected": 3 } }
+      ]</template>
+    </div>
+
+    <div class="hint">
+      <strong>Pattern.</strong> <code class="inline">for name, count in pairs(inventory) do print('item: ' .. name .. ' x ' .. count) end</code>.
+      <p style="margin: 10px 0 0 0;"><strong>If the order looks different:</strong> that's fine. <code class="inline">pairs</code> does not promise order. The tests only care that all three lines exist.</p>
+    </div>
+
+    <h2 class="day-section-title">Before you move on</h2>
+    <div class="prose">
+      <p>If Day 2 landed properly, you should now be able to say:</p>
+      <ul>
+        <li>"A variable stores one value under a name."</li>
+        <li>"An <code class="inline">if</code> block decides which branch runs."</li>
+        <li>"A table groups many values together."</li>
+      </ul>
+      <p>Day 3 uses all three ideas immediately. If those sentences still feel fuzzy, run today's labs one more time before moving on.</p>
+    </div>
+
+    <section class="lesson-recap" id="recap">
+      <h2>What you learned today</h2>
+      <ul>
+        <li><code class="inline">local</code> creates a variable that stays inside the current file or block. Always use it so your value does not leak into other scripts.</li>
+        <li><code class="inline">if / elseif / else / end</code> makes decisions. Lua checks each condition from top to bottom and runs the first branch that is true.</li>
+        <li>Tables store lists and maps under one name. Curly braces <code class="inline">{}</code> create them. They are the backbone of almost every FiveM script.</li>
+        <li><code class="inline">pairs()</code> iterates over a table's keys and values so you can look at every entry one at a time.</li>
+      </ul>
+    </section>
+
+    <section id="mistakes">
+      <h2>Common mistakes</h2>
+      <details class="explain">
+        <summary>Variable works inside the function but is nil outside</summary>
+        <div class="callout callout--danger">
+          <p>You forgot the <code class="inline">local</code> keyword, or you put <code class="inline">local</code> inside a block and tried to read it outside. A <code class="inline">local</code> variable only exists in the block where it was created. If you need it outside, declare it at a higher scope.</p>
+        </div>
+      </details>
+      <details class="explain">
+        <summary>Condition never triggers even though the value looks correct</summary>
+        <div class="callout callout--danger">
+          <p>You used a single <code class="inline">=</code> instead of <code class="inline">==</code>. In Lua, <code class="inline">=</code> assigns a value. <code class="inline">==</code> compares two values. Writing <code class="inline">if n = 0 then</code> is a syntax error. Write <code class="inline">if n == 0 then</code>.</p>
+        </div>
+      </details>
+      <details class="explain">
+        <summary>First item in my table is nil or the loop skips index 0</summary>
+        <div class="callout callout--danger">
+          <p>Lua tables start at index 1, not 0. If you wrote <code class="inline">inventory[0]</code> expecting the first item, you will get <code class="inline">nil</code>. Use <code class="inline">inventory[1]</code> for the first entry. This catches almost every beginner who has seen other languages before.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="reading-panel" style="margin-top: 32px;">
+      <h3>Before you move on</h3>
+      <p>Write one sentence that explains what you built today and how it works. If you cannot explain it simply, redo the labs until it clicks.</p>
+    </section>
+
+    <nav class="day-nav">
+      <a href="/school/starter-kit/day-1/day1">← Day 1</a>
+      <a class="day-nav-next" href="/school/starter-kit/day-3/day3">Day 3 · Events &amp; net messaging →</a>
+    </nav>
+  </main>
+

@@ -1,0 +1,204 @@
+{
+  "nav": {
+    "features": "Features",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "login": "Log in",
+    "getStarted": "See the plans"
+  },
+  "pricing": {
+    "sectionTitle": "Choose the level of support you need",
+    "sectionSubtitle": "Builder é para construir por conta própria. Elite é para construir com orientação. Enterprise é para execução prática.",
+    "billing": {
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "yearly": "Yearly",
+      "lifetime": "Lifetime"
+    },
+    "save": "save {amount}",
+    "perMonth": "/mo",
+    "perQuarter": "/qtr",
+    "perYear": "/yr",
+    "oneTime": "one-time",
+    "tiers": {
+      "pro": {
+        "name": "Builder",
+        "sub": "Construa por conta própria.",
+        "cta": "Comece com Builder",
+        "ctaSub": "Start monthly. Upgrade anytime.",
+        "inc": "What's included:"
+      },
+      "elite": {
+        "name": "Elite",
+        "sub": "Build with guidance.",
+        "cta": "Go Elite",
+        "ctaSub": "Start monthly. Switch to yearly anytime.",
+        "inc": "Tudo do Builder, mais:"
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "sub": "We execute with you.",
+        "cta": "Get my Enterprise plan",
+        "ctaSub": "Hands-on implementation with defined scope.",
+        "inc": "Everything in Elite, plus:"
+      }
+    },
+    "mostPopular": "Most popular",
+    "footnote": "That's {perMonth}/mo — less than one hour of a FiveM freelance dev."
+  },
+  "comparison": {
+    "eyebrow": "Still wondering if free content is enough?",
+    "heading": "YouTube gives fragments. Quasar gives a build order.",
+    "columns": {
+      "topic": "What matters",
+      "youtube": "YouTube",
+      "quasar": "Quasar"
+    },
+    "topics": {
+      "timeToLive": "Build order",
+      "support": "Support when stuck",
+      "freshness": "Content freshness",
+      "feedback": "Feedback on your work",
+      "structure": "Path structure",
+      "cost": "Real cost"
+    },
+    "youtubeItems": {
+      "timeToLive": {
+        "label": "Random sequence",
+        "desc": "tutorials that may not match your stack"
+      },
+      "support": {
+        "label": "Comment section",
+        "desc": "little context when your setup breaks"
+      },
+      "freshness": {
+        "label": "Random",
+        "desc": "content updates, often outdated"
+      },
+      "feedback": {
+        "label": "None",
+        "desc": "feedback on your real project"
+      },
+      "structure": {
+        "label": "Piece it together",
+        "desc": "yourself, no diagnostic"
+      },
+      "cost": {
+        "label": "$0 upfront",
+        "desc": "but expensive when it causes bad purchases"
+      }
+    },
+    "quasarItems": {
+      "timeToLive": {
+        "label": "Diagnostic first",
+        "desc": "roadmap before scripts and tutorials"
+      },
+      "support": {
+        "label": "Plan-based support",
+        "desc": "community, reviews, or private guidance"
+      },
+      "freshness": {
+        "label": "Current frameworks",
+        "desc": "ESX, QBCore, QBox (updated)"
+      },
+      "feedback": {
+        "label": "Project reviews",
+        "desc": "setup, code, or Tebex feedback by plan"
+      },
+      "structure": {
+        "label": "Roadmap milestones",
+        "desc": "diagnose, build, review, launch"
+      },
+      "cost": {
+        "label": "Clear plan boundaries",
+        "desc": "Suporte Builder, Elite ou Enterprise"
+      }
+    },
+    "punchline": "The team behind Quasar Store helps you decide what to build, what to avoid, and which support level fits the project.",
+    "cta": "See the plans",
+    "youtubeBrand": "YouTube tutorials",
+    "youtubeTagline": "Fragments without diagnosis",
+    "quasarBrand": "FiveM Coach",
+    "quasarTagline": "Roadmap before execution",
+    "shortcutBadge": "Roadmap first"
+  },
+  "faq": {
+    "sectionTitle": "Common questions",
+    "sectionSubtitle": "Everything you want to know before you start.",
+    "items": {
+      "q1": "What is FiveM Coach by Quasar?",
+      "q2": "O FiveM Coach by Quasar é só uma biblioteca de cursos?",
+      "q3": "Do you install scripts for me?",
+      "q4": "What if I do not know whether I use ESX, QBCore, or QBox?",
+      "q5": "Can you help me get more players?",
+      "q6": "Can I make money with FiveM?",
+      "q7": "Is Tebex required?",
+      "q8": "What plan should I choose?",
+      "q9": "Do I get Quasar Store discounts?",
+      "q10": "Do you guarantee income or players?",
+      "q11": "How is FiveM Coach by Quasar different from free YouTube tutorials?",
+      "q12": "What if it doesn't work for me?"
+    },
+    "answers": {
+      "q1": "FiveM Coach by Quasar é o braço de coaching e execução da Quasar Store, o principal marketplace de scripts FiveM, com mais de 60.000 scripts vendidos e 6 prêmios Tebex Legends Awards.\n\nEle existe para três perfis: donos de servidor que querem um servidor de roleplay funcionando, desenvolvedores Lua que querem lançar resources e empreendedores criando uma loja Tebex. Você recebe um diagnóstico do seu stack atual, um plano de build na ordem certa e uma equipe que trabalha com você, puxada da forma como a equipe da Quasar Store realmente opera.",
+      "q2": "Não. Trilhas de build são uma parte do Builder. O restante do FiveM Coach é construído em torno de verificações de setup, planos de build, revisões técnicas e orientação direta.\n\nBuilder oferece trilhas de build self-service e acesso à comunidade. Elite adiciona revisões privadas do plano de build e um canal de orientação. Enterprise é execução prática, onde a equipe constrói com você. Conteúdo sozinho não corrige um servidor quebrado; trabalhar com alguém que já fez isso corrige.",
+      "q3": "A instalação está incluída no Enterprise. Builder é self-service. Elite é revisão guiada e feedback enquanto você instala.\n\nBuilder orienta você na instalação segura de scripts (dependências, ordem do server.cfg, compatibilidade de framework). Elite revisa sua instalação antes de você colocá-la no ar. Enterprise é onde a equipe Quasar instala, configura e adapta scripts para você dentro de um escopo mensal definido.",
+      "q4": "That is exactly why the Project Diagnostic exists. We help identify your current stack, whether it is ESX, QBCore, QBox, standalone, or unclear, then recommend what to do next before you buy more scripts.",
+      "q5": "We can help with niche, community structure, launch planning, retention systems, Discord setup, and monetization strategy. We cannot guarantee player numbers.",
+      "q6": "You can learn how to package products, structure a Tebex store, and build monetization systems, but results depend on execution, product quality, audience, and compliance with FiveM/Cfx and Tebex rules.",
+      "q7": "For FiveM/Cfx monetization, official documentation identifies Tebex as the authorized monetization partner, and monetization is subject to platform rules and Tebex policies.",
+      "q8": "A maioria dos donos sérios escolhe Elite: um roadmap com revisões de projeto e suporte direto. Escolha Builder para seguir em self-service, ou Enterprise quando quiser que a equipe Quasar execute trabalho com escopo definido a cada mês.\n\nSe você não sabe em que ponto da jornada está, agende uma call estratégica. Essa é a decisão de maior impacto porque o plano errado desperdiça semanas. Builder serve para pessoas autônomas com tempo e orçamento menor. Elite é o padrão para donos de servidor sérios. Enterprise é para operadores que precisam de entregas prontas, não de tentativa e erro.",
+      "q9": "Sim. Membros Elite e Enterprise têm acesso com desconto a scripts da Quasar Store e a um launch pack curado no valor de mais de US$ 2.800 em recursos FiveM.\n\nOs valores exatos de desconto e benefícios elegíveis ficam nos nossos dados centrais de pricing para que checkout, preços e FAQ nunca se desencontrem. Membros Builder recebem preço de comunidade em bundles selecionados quando promoções estão abertas.",
+      "q10": "No. The guarantee is about access, roadmap clarity, and support delivery, not revenue, income, player counts, or a guaranteed launch result.",
+      "q11": "Seu primeiro roadmap chega em até 48 horas após o intake de onboarding nos planos Elite e Enterprise.\n\nBuilder entrega as trilhas estruturadas imediatamente para você começar sem esperar uma revisão. Roadmaps Elite incluem escolha de framework, shortlist de scripts e checklist de lançamento. Enterprise adiciona uma call estratégica em que a equipe Quasar define o escopo dos seus próximos 30 dias.",
+      "q12": "Then we keep showing up. The Ship It Guarantee is not a money-back promise. On Elite you get your roadmap, reviews, and direct answers at set response times while you build. On Enterprise our team builds until the agreed server is delivered, at no extra cost.\n\nBuilder is cancel anytime, no lock-in, so you are never stuck paying for something that is not moving you forward. Tell us where you are blocked and we point you at the next step."
+    }
+  },
+  "guarantee": {
+    "title": "A Garantia Ship It",
+    "body": "Conclua as etapas de onboarding necessárias e participe das sessões combinadas. Continuamos trabalhando com você individualmente até o seu servidor estar no ar, sem custo adicional. Cancele quando quiser, sem fidelidade.",
+    "cancel": "Cancel anytime in one click.",
+    "xray": "Entregamos o seu X-Ray em até {days} dias. Se não cumprirmos, seguimos trabalhando sem custo adicional até entregar."
+  },
+  "landingNav": {
+    "howItWorks": "Como funciona",
+    "learn": "Aprender",
+    "tools": "Ferramentas",
+    "pricing": "Precos",
+    "blog": "Blog",
+    "partners": "Parceiros",
+    "affiliates": "Afiliados",
+    "services": "Servicos",
+    "hireDeveloper": "Contratar um desenvolvedor",
+    "customScripts": "Scripts personalizados",
+    "partnersDesc": "Ferramentas e equipes com quem trabalhamos",
+    "blogDesc": "Guias de configuracao, correcao e crescimento no FiveM",
+    "affiliatesDesc": "Seja parceiro do FiveM Coach",
+    "more": "Mais",
+    "startHere": "Comece aqui",
+    "startHereDesc": "Escolha seu caminho em uma pergunta",
+    "about": "Sobre",
+    "aboutDesc": "O time por tras da Quasar Store",
+    "scriptStore": "Script Store",
+    "scriptStoreDesc": "Scripts FiveM do time da Quasar Store",
+    "compatibility": "Compatibilidade",
+    "compatibilityDesc": "ESX, QBCore, QBox comparados",
+    "contact": "Contato",
+    "contactDesc": "Suporte e duvidas",
+    "primary": "Principal",
+    "getPlan": "Ver meu plano",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "memberArea": "Area do membro",
+    "tapProfile": "Tocar no perfil",
+    "signedIn": "Conectado",
+    "language": "Idioma: {name}",
+    "selectLanguage": "Selecionar idioma"
+  },
+  "quasarSystem": {
+    "perfMini": {
+      "configImproved": "Configuracao aprimorada"
+    }
+  }
+}
+

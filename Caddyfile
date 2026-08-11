@@ -1,0 +1,19 @@
+# Caddy auto-provisions a Let's Encrypt cert for these names.
+# Requirements: ports 80 + 443 open on the VPS, and the DNS A record for
+# fivemcoach.com pointing at this VPS as "DNS only" (grey cloud) while the
+# cert is first issued. You can switch Cloudflare to "Proxied" (orange) after,
+# with SSL/TLS mode = Full (strict).
+
+# www -> apex permanent redirect at the EDGE. The origin Next middleware
+# (src/proxy.ts) already 301s www, but Cloudflare edge-caches www blog 200s
+# that never reach origin when both hosts share one backend. Redirecting here
+# (before reverse_proxy) closes that leak path-preserving.
+www.fivemcoach.com {
+	redir https://fivemcoach.com{uri} permanent
+}
+
+fivemcoach.com {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+

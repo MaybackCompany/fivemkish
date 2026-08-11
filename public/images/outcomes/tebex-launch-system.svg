@@ -1,0 +1,38 @@
+<svg width="960" height="640" viewBox="0 0 960 640" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Tebex launch system</title>
+  <desc id="desc">A Quasar-styled product launch board showing package, price, demo, docs, support terms, and launch page for Tebex sellers.</desc>
+  <rect width="960" height="640" rx="42" fill="#111B28"/>
+  <rect x="1" y="1" width="958" height="638" rx="41" stroke="#2FE5FF" stroke-opacity=".18" stroke-width="2"/>
+  <circle cx="750" cy="120" r="170" fill="#E59A31" opacity=".15"/>
+  <circle cx="160" cy="520" r="170" fill="#2FE5FF" opacity=".16"/>
+  <rect x="80" y="76" width="800" height="488" rx="30" fill="#17293C" stroke="#FFFFFF" stroke-opacity=".12"/>
+  <text x="112" y="154" font-family="Arial, sans-serif" font-size="40" font-weight="800" fill="#EEF7FF">Tebex offer launch</text>
+  <text x="114" y="188" font-family="Arial, sans-serif" font-size="18" fill="#AFC0CF">Package the product before you sell it: demo, docs, terms, page, support.</text>
+  <rect x="114" y="238" width="268" height="254" rx="24" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <rect x="138" y="266" width="220" height="124" rx="18" fill="#21384F"/>
+  <rect x="162" y="292" width="112" height="18" rx="9" fill="#FFFFFF" opacity=".72"/>
+  <rect x="162" y="326" width="154" height="12" rx="6" fill="#FFFFFF" opacity=".25"/>
+  <rect x="162" y="350" width="132" height="12" rx="6" fill="#FFFFFF" opacity=".18"/>
+  <rect x="138" y="414" width="92" height="34" rx="17" fill="#E59A31"/>
+  <text x="158" y="436" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#111827">Demo</text>
+  <rect x="242" y="414" width="98" height="34" rx="17" fill="#102F2A"/>
+  <text x="264" y="436" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#69E7B4">Docs</text>
+  <rect x="424" y="238" width="392" height="254" rx="24" fill="#0D1825" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <g font-family="Arial, sans-serif" font-size="17" font-weight="800">
+    <rect x="456" y="272" width="140" height="46" rx="14" fill="#21384F"/>
+    <text x="492" y="301" fill="#FFFFFF">Package</text>
+    <rect x="620" y="272" width="140" height="46" rx="14" fill="#21384F"/>
+    <text x="672" y="301" fill="#FFFFFF">Price</text>
+    <rect x="456" y="338" width="140" height="46" rx="14" fill="#21384F"/>
+    <text x="502" y="367" fill="#FFFFFF">Demo</text>
+    <rect x="620" y="338" width="140" height="46" rx="14" fill="#21384F"/>
+    <text x="672" y="367" fill="#FFFFFF">Docs</text>
+    <rect x="456" y="404" width="140" height="46" rx="14" fill="#21384F"/>
+    <text x="483" y="433" fill="#FFFFFF">Support</text>
+    <rect x="620" y="404" width="140" height="46" rx="14" fill="#E59A31"/>
+    <text x="656" y="433" fill="#111827">Launch</text>
+  </g>
+  <path d="M174 532h610" stroke="#FFFFFF" stroke-opacity=".1"/>
+  <text x="176" y="526" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#69E7B4">Policy-aware setup, not fake revenue promises</text>
+</svg>
+
