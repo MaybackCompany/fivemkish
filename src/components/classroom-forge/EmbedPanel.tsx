@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, RotateCcw, TriangleAlert } from "lucide-react";
+import { ExternalLink, RotateCcw, TriangleAlert } from "@/components/icons";
 import { useEffect, useState } from "react";
 
 import { normalizeWebsiteEmbedUrl } from "@/lib/classroom-forge/media";

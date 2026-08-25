@@ -8,6 +8,7 @@
 
 import { db } from "@/lib/db";
 import { PRICING } from "@/lib/pricing-matrix";
+import { recomputeTeammateAccess, syncTeamAccess } from "@/lib/team";
 
 /** Lifetime upgrade chain. Enterprise sells dev hours, not a tier. */
 const TIER_CHAIN = ["pro", "elite"] as const;
@@ -110,22 +111,15 @@ export async function lifetimeUpgradePreview(
 }
 
 /**
- * Revoke lifetime access after refund/dispute abuse on an upgrade lineage.
- * Resets permissionLevel to the member's best remaining active subscription
- * (or 0 when none).
+ * Revoke the lifetime flag after refund/dispute abuse, then re-derive access
+ * from every payment source and active team seat that still remains valid.
  */
 export async function revokeLifetimeAccess(userId: string, why: string): Promise<void> {
-  const activeSub = await db.subscription.findFirst({
-    where: { userId, status: { in: ["active", "trialing"] }, interval: { not: "lifetime" } },
-    include: { tier: { select: { permissionLevel: true } } },
-    orderBy: { createdAt: "desc" },
-  });
   await db.user.update({
     where: { id: userId },
-    data: {
-      isLifetime: false,
-      permissionLevel: activeSub?.tier?.permissionLevel ?? 0,
-    },
+    data: { isLifetime: false },
   });
+  await recomputeTeammateAccess(userId);
+  await syncTeamAccess(userId).catch(() => {});
   console.warn(`[billing-credit] lifetime revoked for ${userId}: ${why}`);
 }

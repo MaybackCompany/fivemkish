@@ -48,8 +48,14 @@ function r2(): S3Client {
 export async function presignUpload(
   key: string,
   contentType: string,
+  contentLength?: number,
 ): Promise<{ uploadUrl: string; publicUrl: string }> {
-  const cmd = new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: contentType });
+  const cmd = new PutObjectCommand({
+    Bucket: BUCKET,
+    Key: key,
+    ContentType: contentType,
+    ...(contentLength != null ? { ContentLength: contentLength } : {}),
+  });
   const uploadUrl = await getSignedUrl(r2(), cmd, { expiresIn: 300 });
   return { uploadUrl, publicUrl: `${PUBLIC_URL}/${key}` };
 }
@@ -79,6 +85,28 @@ export async function headObject(key: string): Promise<HeadResult | null> {
   try {
     const res = await r2().send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
     return { contentType: res.ContentType, contentLength: res.ContentLength };
+  } catch {
+    return null;
+  }
+}
+
+/** Read only the leading bytes needed for server-side file signature checks. */
+export async function getObjectPrefix(
+  key: string,
+  byteCount = 16,
+): Promise<Uint8Array | null> {
+  if (!Number.isSafeInteger(byteCount) || byteCount <= 0 || byteCount > 64) {
+    return null;
+  }
+  try {
+    const res = await r2().send(
+      new GetObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+        Range: `bytes=0-${byteCount - 1}`,
+      }),
+    );
+    return res.Body ? await res.Body.transformToByteArray() : null;
   } catch {
     return null;
   }

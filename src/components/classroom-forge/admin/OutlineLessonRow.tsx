@@ -6,8 +6,8 @@
 // which is passed down so only one menu is open across the whole outline.
 
 import type { ReactElement } from "react";
-import { ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from "@/components/icons";
+import type { LucideIcon } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";

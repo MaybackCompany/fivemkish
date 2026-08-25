@@ -5,8 +5,14 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { Loader2, Mail } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { opinlyIdentify, opinlyTrack } from "@/lib/opinly-pixel";
-import { localePathPrefix } from "@/i18n/config";
+import {
+  authRouteWithCallback,
+  resolveAuthCallback,
+} from "@/components/auth/routing";
 
 type AuthMode = "sign-in" | "sign-up" | "forgot" | "reset";
 
@@ -14,6 +20,8 @@ interface AuthFormsProps {
   mode: AuthMode;
   locale: string;
   token?: string;
+  callbackUrl?: string;
+  initialError?: string | null;
 }
 
 interface SubmitState {
@@ -36,10 +44,6 @@ const socialProviders = [
 type SocialProviderId = (typeof socialProviders)[number]["id"];
 type ProviderMap = Partial<Record<SocialProviderId, unknown>>;
 
-function callbackFor(locale: string): string {
-  return `${localePathPrefix(locale)}/dashboard`;
-}
-
 async function parseApiError(response: Response): Promise<string> {
   try {
     const data = (await response.json()) as { error?: string };
@@ -60,14 +64,78 @@ function rateLimitMessage(response: Response): string {
   return "Too many requests. Please wait a moment before trying again.";
 }
 
+type FetchRequest = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
+type AuthRequestResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+export async function requestAuthJson<T>(
+  endpoint: string,
+  body: Record<string, unknown>,
+  request: FetchRequest = fetch,
+): Promise<AuthRequestResult<T>> {
+  try {
+    const response = await request(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.status === 429) {
+      return { ok: false, error: rateLimitMessage(response) };
+    }
+    if (!response.ok) {
+      return { ok: false, error: await parseApiError(response) };
+    }
+    return { ok: true, data: (await response.json()) as T };
+  } catch {
+    return {
+      ok: false,
+      error: "We couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export async function requestVerificationCodeResend(
+  email: string,
+  locale: string,
+  request: FetchRequest = fetch,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const response = await request("/api/auth/resend-verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, locale }),
+    });
+
+    if (response.status === 429) {
+      return { ok: false, error: rateLimitMessage(response) };
+    }
+    if (!response.ok) {
+      return { ok: false, error: await parseApiError(response) };
+    }
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: "We couldn't send a new code. Check your connection and try again.",
+    };
+  }
+}
+
 export function SocialButtons({
   locale,
   callbackUrl,
   onBeforeSignIn,
+  tailarkLogin = false,
 }: {
   locale?: string;
   callbackUrl?: string;
   onBeforeSignIn?: () => void;
+  tailarkLogin?: boolean;
 }) {
   const [configuredProviders, setConfiguredProviders] =
     useState<ProviderMap | null>(null);
@@ -92,23 +160,27 @@ export function SocialButtons({
   }, []);
 
   return (
-    <div className="grid grid-cols-1 gap-2" aria-label="Social sign in options">
+    <div
+      className={tailarkLogin ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-2"}
+      aria-label="Sign in options"
+    >
       {socialProviders.map((provider) => {
         const isLoading = configuredProviders === null;
         const isConfigured = Boolean(configuredProviders?.[provider.id]);
 
         if (isLoading || !isConfigured) {
           return (
-            <button
+            <Button
               key={provider.id}
               type="button"
+              variant="outline"
               disabled
               title={
                 isLoading
                   ? `Checking ${provider.label} OAuth`
                   : `${provider.label} OAuth is not configured yet`
               }
-              className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 text-sm font-semibold text-foreground opacity-75"
+              className="w-full"
             >
               <Image
                 src={provider.logo}
@@ -118,23 +190,24 @@ export function SocialButtons({
                 className="size-[18px] object-contain"
               />
               <span>{provider.label}</span>
-            </button>
+            </Button>
           );
         }
 
         return (
-          <button
+          <Button
             key={provider.id}
             type="button"
+            variant="outline"
             disabled={pendingProvider !== null}
             onClick={() => {
               onBeforeSignIn?.();
               setPendingProvider(provider.id);
               void signIn(provider.id, {
-                callbackUrl: callbackUrl ?? callbackFor(locale ?? "en"),
+                callbackUrl: resolveAuthCallback(locale ?? "en", callbackUrl),
               });
             }}
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 text-sm font-semibold text-foreground transition-colors hover:bg-card/80 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="w-full"
           >
             <Image
               src={provider.logo}
@@ -146,14 +219,37 @@ export function SocialButtons({
             <span>
               {pendingProvider === provider.id ? "Opening..." : provider.label}
             </span>
-          </button>
+          </Button>
         );
       })}
+      {tailarkLogin ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={() => document.getElementById("email")?.focus()}
+        >
+          <Mail />
+          Email
+        </Button>
+      ) : null}
     </div>
   );
 }
 
-function Divider() {
+function Divider({ tailarkLogin = false }: { tailarkLogin?: boolean }) {
+  if (tailarkLogin) {
+    return (
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="bg-border border-card h-0.5 border-b" />
+        <div className="text-muted-foreground text-center text-xs uppercase">
+          or continue with
+        </div>
+        <div className="bg-border border-card h-0.5 border-b" />
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex items-center justify-center py-1">
       <span className="h-px w-full bg-border" />
@@ -172,6 +268,9 @@ function Field({
   placeholder,
   value,
   onChange,
+  invalid = false,
+  describedBy,
+  tailarkLogin = false,
 }: {
   id: string;
   label: string;
@@ -180,7 +279,32 @@ function Field({
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  invalid?: boolean;
+  describedBy?: string;
+  tailarkLogin?: boolean;
 }) {
+  if (tailarkLogin) {
+    return (
+      <div className="space-y-2.5">
+        <label htmlFor={id} className="block">
+          {label}
+        </label>
+        <Input
+          id={id}
+          name={id}
+          type={type}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          required
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2">
       <label className="text-sm font-semibold text-foreground" htmlFor={id}>
@@ -194,19 +318,23 @@ function Field({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-2xl border border-border bg-foreground/5 px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand/70 focus:bg-brand/10"
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        className="w-full rounded-lg border border-border bg-foreground/5 px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand/70 focus:bg-brand/10"
         required
       />
     </div>
   );
 }
 
-function StatusMessage({ state }: { state: SubmitState }) {
+function StatusMessage({ state, id }: { state: SubmitState; id?: string }) {
   if (!state.error && !state.success) return null;
   return (
     <div
+      id={id}
       role={state.error ? "alert" : "status"}
-      className={`rounded-2xl border px-4 py-3 text-sm ${
+      aria-live={state.error ? "assertive" : "polite"}
+      className={`rounded-lg border px-4 py-3 text-sm ${
         state.error
           ? "border-destructive/30 bg-destructive/10 text-destructive"
           : "border-success/30 bg-success/10 text-success"
@@ -220,24 +348,59 @@ function StatusMessage({ state }: { state: SubmitState }) {
 function PrimaryButton({
   children,
   loading,
+  tailarkLogin = false,
 }: {
   children: string;
   loading: boolean;
+  tailarkLogin?: boolean;
 }) {
+  if (tailarkLogin) {
+    return (
+      <Button type="submit" disabled={loading} className="w-full">
+        {loading ? (
+          <>
+            <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            {children}…
+          </>
+        ) : (
+          children
+        )}
+      </Button>
+    );
+  }
+
   return (
     <button
       type="submit"
       disabled={loading}
-      className="flex w-full items-center justify-center rounded-2xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex w-full items-center justify-center rounded-lg bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      {loading ? "Please wait..." : children}
+      {loading ? (
+        <>
+          <Loader2 className="mr-2 size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          {children}…
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
 
-export function SignInForm({ locale }: { locale: string }) {
+export function SignInForm({
+  locale,
+  callbackUrl,
+  initialError,
+}: {
+  locale: string;
+  callbackUrl?: string;
+  initialError?: string | null;
+}) {
   const router = useRouter();
-  const [state, setState] = useState<SubmitState>(initialState);
+  const [state, setState] = useState<SubmitState>(() => ({
+    ...initialState,
+    error: initialError ?? null,
+  }));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -245,62 +408,77 @@ export function SignInForm({ locale }: { locale: string }) {
     event.preventDefault();
     setState({ loading: true, error: null, success: null });
 
-    const response = await fetch("/api/auth/password-login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, locale }),
-    });
-
-    if (!response.ok) {
-      setState({ loading: false, error: await parseApiError(response), success: null });
+    const result = await requestAuthJson<{ redirectTo?: string }>(
+      "/api/auth/password-login",
+      { email, password, locale },
+    );
+    if (!result.ok) {
+      setState({ loading: false, error: result.error, success: null });
       return;
     }
 
-    const data = (await response.json()) as { redirectTo?: string };
-    router.push(data.redirectTo ?? callbackFor(locale));
+    router.push(resolveAuthCallback(locale, callbackUrl, result.data.redirectTo));
     router.refresh();
   }
 
   return (
-    <form className="space-y-5" onSubmit={onSubmit}>
-      <SocialButtons locale={locale} />
-      <Divider />
-      <Field
-        id="email"
-        label="Email address"
-        type="email"
-        autoComplete="email"
-        placeholder="you@example.com"
-        value={email}
-        onChange={setEmail}
-      />
-      <Field
-        id="password"
-        label="Password"
-        type="password"
-        autoComplete="current-password"
-        placeholder="Enter your password"
-        value={password}
-        onChange={setPassword}
-      />
-      <div className="flex justify-end text-sm">
-        <Link href={`${localePathPrefix(locale)}/forgot-password`} className="font-medium text-brand hover:underline">
-          Forgot password?
-        </Link>
-      </div>
-      <StatusMessage state={state} />
-      <PrimaryButton loading={state.loading}>Sign in</PrimaryButton>
-      <p className="text-center text-sm text-muted-foreground">
-        New here?{" "}
-        <Link href={`${localePathPrefix(locale)}/sign-up`} className="font-semibold text-foreground hover:underline">
-          Create an account
-        </Link>
-      </p>
-    </form>
+    <div className="space-y-6">
+      <SocialButtons locale={locale} callbackUrl={callbackUrl} tailarkLogin />
+      <Divider tailarkLogin />
+      <form action="" className="space-y-6" onSubmit={onSubmit}>
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="name@example.com"
+          value={email}
+          onChange={setEmail}
+          invalid={Boolean(state.error)}
+          describedBy={state.error ? "sign-in-status" : undefined}
+          tailarkLogin
+        />
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="password" className="block">
+              Password
+            </label>
+            <Link
+              href={authRouteWithCallback(locale, "/forgot-password", callbackUrl)}
+              className="text-muted-foreground hover:text-primary text-sm"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={Boolean(state.error) || undefined}
+            aria-describedby={state.error ? "sign-in-status" : undefined}
+            required
+          />
+        </div>
+        <StatusMessage state={state} id="sign-in-status" />
+        <PrimaryButton loading={state.loading} tailarkLogin>
+          Sign in
+        </PrimaryButton>
+      </form>
+    </div>
   );
 }
 
-export function SignUpForm({ locale }: { locale: string }) {
+export function SignUpForm({
+  locale,
+  callbackUrl,
+}: {
+  locale: string;
+  callbackUrl?: string;
+}) {
   const [state, setState] = useState<SubmitState>(initialState);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -310,14 +488,12 @@ export function SignUpForm({ locale }: { locale: string }) {
     event.preventDefault();
     setState({ loading: true, error: null, success: null });
 
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, locale }),
-    });
-
-    if (!response.ok) {
-      setState({ loading: false, error: await parseApiError(response), success: null });
+    const result = await requestAuthJson<Record<string, never>>(
+      "/api/auth/register",
+      { email, password, locale },
+    );
+    if (!result.ok) {
+      setState({ loading: false, error: result.error, success: null });
       return;
     }
 
@@ -336,7 +512,7 @@ export function SignUpForm({ locale }: { locale: string }) {
   if (phase === "code") {
     return (
       <div className="space-y-5">
-        <VerifyCodeForm locale={locale} email={email} />
+        <VerifyCodeForm locale={locale} email={email} callbackUrl={callbackUrl} />
         <p className="text-center text-sm text-muted-foreground">
           Wrong email?{" "}
           <button
@@ -352,51 +528,60 @@ export function SignUpForm({ locale }: { locale: string }) {
   }
 
   return (
-    <form className="space-y-5" onSubmit={onSubmit}>
-      <SocialButtons locale={locale} />
-      <Divider />
-      <Field
-        id="email"
-        label="Email address"
-        type="email"
-        autoComplete="email"
-        placeholder="you@example.com"
-        value={email}
-        onChange={setEmail}
-      />
-      <Field
-        id="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        placeholder="At least 8 characters"
-        value={password}
-        onChange={setPassword}
-      />
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        We email you a 6-digit code to confirm your address. It is free to create
-        an account — no plan required.
-      </p>
-      <StatusMessage state={state} />
-      <PrimaryButton loading={state.loading}>Create account</PrimaryButton>
-      <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link href={`${localePathPrefix(locale)}/sign-in`} className="font-semibold text-foreground hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </form>
+    <div className="space-y-6">
+      <SocialButtons locale={locale} callbackUrl={callbackUrl} tailarkLogin />
+      <Divider tailarkLogin />
+      <form action="" className="space-y-6" onSubmit={onSubmit}>
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="name@example.com"
+          value={email}
+          onChange={setEmail}
+          invalid={Boolean(state.error)}
+          describedBy={state.error ? "sign-up-status" : undefined}
+          tailarkLogin
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Create your password"
+          value={password}
+          onChange={setPassword}
+          invalid={Boolean(state.error)}
+          describedBy={state.error ? "sign-up-status" : undefined}
+          tailarkLogin
+        />
+        <StatusMessage state={state} id="sign-up-status" />
+        <PrimaryButton loading={state.loading} tailarkLogin>
+          Create account
+        </PrimaryButton>
+      </form>
+    </div>
   );
 }
 
 // Step 2 of signup: the user types the 6-digit code emailed by /register.
 // Verifying the code finalizes the account (emailVerified) and establishes the
 // session in one round-trip, so there is no separate sign-in step.
-function VerifyCodeForm({ locale, email }: { locale: string; email: string }) {
+function VerifyCodeForm({
+  locale,
+  email,
+  callbackUrl,
+}: {
+  locale: string;
+  email: string;
+  callbackUrl?: string;
+}) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [state, setState] = useState<SubmitState>(initialState);
   const [cooldown, setCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -408,39 +593,36 @@ function VerifyCodeForm({ locale, email }: { locale: string; email: string }) {
     event.preventDefault();
     setState({ loading: true, error: null, success: null });
 
-    const response = await fetch("/api/auth/verify-code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, code, locale }),
-    });
-
-    if (response.status === 429) {
-      setState({ loading: false, error: rateLimitMessage(response), success: null });
+    const result = await requestAuthJson<{ redirectTo?: string }>(
+      "/api/auth/verify-code",
+      { email, code, locale },
+    );
+    if (!result.ok) {
+      setState({ loading: false, error: result.error, success: null });
       return;
     }
 
-    if (!response.ok) {
-      setState({ loading: false, error: await parseApiError(response), success: null });
-      return;
-    }
-
-    const data = (await response.json()) as { redirectTo?: string };
     setState({ loading: false, error: null, success: "Verified. Taking you in..." });
-    router.push(data.redirectTo ?? callbackFor(locale));
+    router.push(resolveAuthCallback(locale, callbackUrl, result.data.redirectTo));
     router.refresh();
   }
 
   async function onResend() {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || resending) return;
+    setResending(true);
+    setState({ loading: false, error: null, success: null });
+
+    const result = await requestVerificationCodeResend(email, locale);
+    setResending(false);
+    if (!result.ok) {
+      setState({ loading: false, error: result.error, success: null });
+      return;
+    }
+
+    // A failed request must remain immediately retryable. The success message
+    // and cooldown begin only after the endpoint confirms a 2xx response.
     setCooldown(60);
     setState({ loading: false, error: null, success: "New code sent. Check your inbox." });
-    await fetch("/api/auth/resend-verification", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, locale }),
-    }).catch(() => {
-      // A failed resend just leaves the cooldown running; the user can retry.
-    });
   }
 
   return (
@@ -464,25 +646,35 @@ function VerifyCodeForm({ locale, email }: { locale: string; email: string }) {
           placeholder="123456"
           value={code}
           onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="w-full rounded-2xl border border-border bg-foreground/5 px-4 py-3 text-center text-lg font-semibold tracking-[0.5em] text-foreground outline-none transition-colors placeholder:tracking-[0.5em] placeholder:text-muted-foreground focus:border-brand/70 focus:bg-brand/10"
+          aria-invalid={Boolean(state.error) || undefined}
+          aria-describedby={state.error ? "verification-status" : undefined}
+          className="w-full rounded-lg border border-border bg-foreground/5 px-4 py-3 text-center text-lg font-semibold tracking-[0.5em] text-foreground outline-none transition-colors placeholder:tracking-[0.5em] placeholder:text-muted-foreground focus:border-brand/70 focus:bg-brand/10"
           required
         />
       </div>
-      <StatusMessage state={state} />
+      <StatusMessage state={state} id="verification-status" />
       <PrimaryButton loading={state.loading}>Verify and continue</PrimaryButton>
       <button
         type="button"
         onClick={onResend}
-        disabled={cooldown > 0}
+        disabled={resending || cooldown > 0}
         className="w-full text-center text-sm font-semibold text-brand transition-colors hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
       >
-        {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+        {resending
+          ? "Sending new code..."
+          : cooldown > 0
+            ? `Resend code in ${cooldown}s`
+            : "Resend code"}
       </button>
     </form>
   );
 }
 
-export function ForgotPasswordForm({ locale }: { locale: string }) {
+export function ForgotPasswordForm({
+  locale,
+}: {
+  locale: string;
+}) {
   const [state, setState] = useState<SubmitState>(initialState);
   const [email, setEmail] = useState("");
 
@@ -490,14 +682,12 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
     event.preventDefault();
     setState({ loading: true, error: null, success: null });
 
-    const response = await fetch("/api/auth/request-password-reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, locale }),
-    });
-
-    if (!response.ok) {
-      setState({ loading: false, error: await parseApiError(response), success: null });
+    const result = await requestAuthJson<Record<string, never>>(
+      "/api/auth/request-password-reset",
+      { email, locale },
+    );
+    if (!result.ok) {
+      setState({ loading: false, error: result.error, success: null });
       return;
     }
 
@@ -516,22 +706,26 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
         type="email"
         autoComplete="email"
         placeholder="you@example.com"
-        value={email}
-        onChange={setEmail}
+      value={email}
+      onChange={setEmail}
+      invalid={Boolean(state.error)}
+      describedBy={state.error ? "forgot-password-status" : undefined}
       />
-      <StatusMessage state={state} />
+      <StatusMessage state={state} id="forgot-password-status" />
       <PrimaryButton loading={state.loading}>Send reset link</PrimaryButton>
-      <p className="text-center text-sm text-muted-foreground">
-        Remembered it?{" "}
-        <Link href={`${localePathPrefix(locale)}/sign-in`} className="font-semibold text-foreground hover:underline">
-          Back to sign in
-        </Link>
-      </p>
     </form>
   );
 }
 
-export function ResetPasswordForm({ locale, token }: { locale: string; token?: string }) {
+export function ResetPasswordForm({
+  locale,
+  token,
+  callbackUrl,
+}: {
+  locale: string;
+  token?: string;
+  callbackUrl?: string;
+}) {
   const router = useRouter();
   const [state, setState] = useState<SubmitState>(initialState);
   const [password, setPassword] = useState("");
@@ -540,19 +734,49 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token?: s
     event.preventDefault();
     setState({ loading: true, error: null, success: null });
 
-    const response = await fetch("/api/auth/reset-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password }),
-    });
+    if (!token) {
+      setState({
+        loading: false,
+        error: "This reset link is missing or invalid. Request a new link.",
+        success: null,
+      });
+      return;
+    }
 
-    if (!response.ok) {
-      setState({ loading: false, error: await parseApiError(response), success: null });
+    const result = await requestAuthJson<Record<string, never>>(
+      "/api/auth/reset-password",
+      { token, password },
+    );
+    if (!result.ok) {
+      setState({ loading: false, error: result.error, success: null });
       return;
     }
 
     setState({ loading: false, error: null, success: "Password updated. Redirecting..." });
-    setTimeout(() => router.push(`${localePathPrefix(locale)}/sign-in`), 800);
+    setTimeout(
+      () => router.push(authRouteWithCallback(locale, "/sign-in", callbackUrl)),
+      800,
+    );
+  }
+
+  if (!token) {
+    return (
+      <div className="space-y-5">
+        <StatusMessage
+          state={{
+            loading: false,
+            error: "This reset link is missing or invalid. Request a new link.",
+            success: null,
+          }}
+        />
+        <Link
+          href={authRouteWithCallback(locale, "/forgot-password", callbackUrl)}
+          className="flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Request a new link
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -563,18 +787,44 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token?: s
         type="password"
         autoComplete="new-password"
         placeholder="At least 8 characters"
-        value={password}
-        onChange={setPassword}
+      value={password}
+      onChange={setPassword}
+      invalid={Boolean(state.error)}
+      describedBy={state.error ? "reset-password-status" : undefined}
       />
-      <StatusMessage state={state} />
+      <StatusMessage state={state} id="reset-password-status" />
       <PrimaryButton loading={state.loading}>Update password</PrimaryButton>
     </form>
   );
 }
 
-export function AuthForm({ mode, locale, token }: AuthFormsProps) {
-  if (mode === "sign-up") return <SignUpForm locale={locale} />;
-  if (mode === "forgot") return <ForgotPasswordForm locale={locale} />;
-  if (mode === "reset") return <ResetPasswordForm locale={locale} token={token} />;
-  return <SignInForm locale={locale} />;
+export function AuthForm({
+  mode,
+  locale,
+  token,
+  callbackUrl,
+  initialError,
+}: AuthFormsProps) {
+  if (mode === "sign-up") {
+    return <SignUpForm locale={locale} callbackUrl={callbackUrl} />;
+  }
+  if (mode === "forgot") {
+    return <ForgotPasswordForm locale={locale} />;
+  }
+  if (mode === "reset") {
+    return (
+      <ResetPasswordForm
+        locale={locale}
+        token={token}
+        callbackUrl={callbackUrl}
+      />
+    );
+  }
+  return (
+    <SignInForm
+      locale={locale}
+      callbackUrl={callbackUrl}
+      initialError={initialError}
+    />
+  );
 }

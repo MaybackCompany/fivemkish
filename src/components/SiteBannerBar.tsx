@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Tag, X } from "lucide-react";
+import { Tag, X } from "@/components/icons";
 import { LOCALES, localePathPrefix } from "@/i18n/config";
 import "./SiteBannerBar.css";
 

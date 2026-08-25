@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronUp, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { ChevronUp, Loader2, Lock, ShieldCheck } from "@/components/icons";
 
 // Sticky pay bar, checkout v3: fixed to the bottom on EVERY viewport, but
 // only revealed while the in-flow pay button is scrolled off screen (the

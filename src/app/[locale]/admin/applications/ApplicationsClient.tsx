@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { FileText } from "lucide-react";
+import { FileText } from "@/components/icons";
 import { useToast } from "@/components/ui/Toast";
 import { PageHeader } from "../_ui/ui";
 import { CrmList, type CrmRow } from "../_ui/CrmList";

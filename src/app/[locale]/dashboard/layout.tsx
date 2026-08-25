@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { MemberFooter } from "@/components/MemberFooter";
 import { NOINDEX_ROBOTS } from "@/lib/seo-meta";
 
 export const metadata: Metadata = {
@@ -15,10 +14,5 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      {children}
-      <MemberFooter />
-    </>
-  );
+  return children;
 }

@@ -38,6 +38,7 @@ describe("PostHog north-star preview defense", () => {
         href: "https://fivemcoach.com/admin/north-star",
         pathname: "/admin/north-star",
       },
+      localStorage: { getItem: () => "accepted" },
     };
     vi.stubGlobal("window", browser);
 

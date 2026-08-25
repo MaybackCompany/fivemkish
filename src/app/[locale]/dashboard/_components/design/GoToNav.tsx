@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PlayCircle, BookOpen, Wrench, CalendarDays } from "lucide-react";
+import { PlayCircle, BookOpen, Wrench, CalendarDays } from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { CARD_STYLE } from "./cardStyles";
 

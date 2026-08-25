@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/seo-meta";
 
 // Vanity referral links: /r/<code> 302s to /?ref=<code>. The follow-up
-// request runs through src/proxy.ts, which validates the code again and
-// writes the qu_ref attribution cookie (same pattern as direct ?ref= links).
+// request runs through src/proxy.ts, which validates the code again and writes
+// qu_ref only after analytics consent (the client captures it on late accept).
 // Mirrors the proxy's code pattern — keep the two in sync.
 //
 // The redirect MUST target the canonical public origin, never request.url:

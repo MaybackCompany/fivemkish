@@ -27,7 +27,7 @@ The Live Console and the CFG Editor are pages in the txAdmin sidebar at `localho
 
 `server.cfg` is not a resource. It is the startup script for the whole server. It lives at the root of your `server-data` folder, right next to the `resources` folder. You launch the server by pointing the artifacts at it with `+exec server.cfg`, or txAdmin does this for you if it manages the server.
 
-For the full folder layout, see [Organize your server folders](/lessons/organize-server-folders). Short version: `server/` holds the artifacts, the FXServer build you downloaded, and you update it freely. `server-data/` holds your config and resources, and you version-control it.
+For the full folder layout, see [Organize your server folders](/school/lessons/organize-server-folders). Short version: `server/` holds the artifacts, the FXServer build you downloaded, and you update it freely. `server-data/` holds your config and resources, and you version-control it.
 
 <Callout variant="fivem" title="Order is a rule, not a suggestion">
  An **ensure** line tells FXServer to start a resource. FXServer starts resources in the exact order their `ensure` lines appear in `server.cfg`. A dependency must come first. The script that needs it comes second. You prove this the way an owner always does: restart the server and read the console. A script loaded before its dependency prints a red error on boot; move the line above what it needs, restart, and the error is gone.

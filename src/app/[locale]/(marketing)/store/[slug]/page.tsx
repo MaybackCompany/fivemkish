@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { Check, Clock, ShieldCheck, X, Zap } from "lucide-react";
+import { Check, Clock, ShieldCheck, X, Zap } from "@/components/icons";
 import { db } from "@/lib/db";
 import { localizedPath } from "@/lib/member-navigation";
-import { localeUrl, NOINDEX_ROBOTS, pageAlternates, SITE_URL } from "@/lib/seo-meta";
+import { localeUrl, publicPageRobots, pageAlternates, SITE_URL } from "@/lib/seo-meta";
 import { XRAY_SLUG } from "@/lib/xray-slots";
-import { buildBreadcrumb } from "@/lib/jsonld";
+import { buildBreadcrumb, serializeJsonLd } from "@/lib/jsonld";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 import { localePathPrefix, COOKIE_CURRENCY, DEFAULT_LOCALE, isTier1Currency, isZeroDecimal } from "@/i18n/config";
 import {
   formatMinorUnits,
@@ -43,7 +44,8 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const product = await db.product.findUnique({ where: { slug } });
+  const row = await db.product.findUnique({ where: { slug } });
+  const product = row ? publicProductPresentation(row) : null;
   if (!product || !product.isActive) {
     return { title: "Store | FiveM Coach" };
   }
@@ -63,9 +65,7 @@ export async function generateMetadata({
       slug === XRAY_SLUG
         ? { canonical: localeUrl(DEFAULT_LOCALE, "/server-xray") }
         : pageAlternates(locale, `/store/${slug}`),
-    ...(product.type === "service" && !storefrontMeta(product.slug)
-      ? { robots: NOINDEX_ROBOTS }
-      : {}),
+    robots: publicPageRobots(locale, `/store/${slug}`),
   };
 }
 
@@ -113,7 +113,8 @@ export default async function ProductDetailPage({
 }) {
   const { locale, slug } = await params;
 
-  const product = await db.product.findUnique({ where: { slug } });
+  const row = await db.product.findUnique({ where: { slug } });
+  const product = row ? publicProductPresentation(row) : null;
   if (!product || !product.isActive) {
     notFound();
   }
@@ -139,7 +140,7 @@ export default async function ProductDetailPage({
   const categoryLabel = meta ? CATEGORY_LABELS[meta.category] : null;
   const isBook = meta?.cta === "book";
   const steps = timelineSteps(product.deliveryChannel, isBook);
-  const delivery = deliveryLine(product.deliveryChannel, product.type);
+  const delivery = deliveryLine(product.deliveryChannel, product.type, product.slug);
   const isInstant = product.deliveryChannel === "instant";
   const priceMode = meta?.priceMode ?? "fixed";
   const displayPrice =
@@ -174,7 +175,7 @@ export default async function ProductDetailPage({
     description: product.outcomePromise || product.description.replace(/\s+/g, " ").trim().slice(0, 300),
     image: productImage,
     sku: product.id,
-    brand: { "@type": "Brand", name: "Quasar" },
+    brand: { "@type": "Brand", name: "FiveM Coach" },
     ...(detail ? { serviceOutput: detail.deliverables } : {}),
     offers: {
       "@type": "Offer",
@@ -202,8 +203,8 @@ export default async function ProductDetailPage({
     <div className="checkout-brand relative min-h-screen bg-background">
       <div className="co-bg-grid co-bg-grid--page" aria-hidden />
       <div className="co-spotlight" aria-hidden />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
 
       <main id="main-content" className="relative mx-auto max-w-5xl px-6 py-10 pb-28 lg:pb-10">
         {/* Breadcrumb: Services / Category / Product */}
@@ -367,7 +368,7 @@ export default async function ProductDetailPage({
 
               <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-[11.5px] text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
-                Covered by the Ship It Guarantee.
+                Delivery follows the written scope and support terms shown before purchase.
                 <Link href={localizedPath(locale, "/refund")} className="font-medium text-foreground underline underline-offset-2 hover:text-accent">
                   Refund policy
                 </Link>

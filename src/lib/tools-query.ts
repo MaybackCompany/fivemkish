@@ -104,6 +104,7 @@ function resolveToolForViewer(tool: PublicTool, isAdmin: boolean): PublicTool | 
  */
 export async function getToolsForAudience(
   audience?: ToolAudience | null,
+  viewerIsAdmin?: boolean,
 ): Promise<PublicTool[]> {
   const rows = await db.tool.findMany({
     where: {
@@ -114,8 +115,10 @@ export async function getToolsForAudience(
     select: PUBLIC_TOOL_SELECT,
   });
 
-  const session = await getSession();
-  const isAdmin = session ? await isAdminSession(session) : false;
+  const isAdmin = viewerIsAdmin ?? await (async () => {
+    const session = await getSession();
+    return session ? isAdminSession(session) : false;
+  })();
 
   return rows
     .map(toPublicTool)

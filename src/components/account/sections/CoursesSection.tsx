@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { BookOpen, GraduationCap, Lock } from "lucide-react";
+import { BookOpen, GraduationCap, Lock } from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
 

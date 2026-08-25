@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 
 // GET /api/me/tier-upgrade-cta
 //
@@ -99,8 +103,12 @@ export async function GET() {
   return NextResponse.json({
     show: true,
     targetTierSlug: "elite",
-    targetTierName: elite.name,
-    currentTierName: sub.tier.name,
+    targetTierName:
+      publicOfferNameForLegacyTier(elite.slug) ??
+      publicOfferLabelForLegacyPlanLabel(elite.name),
+    currentTierName:
+      publicOfferNameForLegacyTier(sub.tier.slug) ??
+      publicOfferLabelForLegacyPlanLabel(sub.tier.name),
     interval,
     intervalLabel: INTERVAL_LABEL[interval] ?? interval,
     elitePrice,

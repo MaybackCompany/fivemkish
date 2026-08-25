@@ -19,7 +19,7 @@
       Presentation,
       Sparkles,
       StickyNote,
-    } from "lucide-react";
+    } from "@/components/icons";
     import { getEmbedUrl } from "@/app/[locale]/classroom/[slug]/course-viewer/helpers";
     import { RichBlock } from "@/app/[locale]/classroom/[slug]/course-viewer/RichBlocks";
     import type { BlockType, ContentBlock, FileResource } from "@/app/[locale]/classroom/[slug]/course-viewer/types";

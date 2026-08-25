@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
-import { Navbar } from "@/components/Navbar";
+import { MemberShell } from "@/components/account/MemberShell";
+import { VipCallBookButton } from "@/components/CalEmbed";
 import { DcSurface } from "@/components/dc/DcSurface";
 import {
   Dialog,
@@ -11,13 +12,28 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useUser } from "@/providers/UserProvider";
-import type { CalendarEventData } from "@/components/calendar/CalendarGrid";
 import {
   isEventLive,
   formatEventTime,
   formatDuration,
   getPlatformInfo,
 } from "@/lib/events";
+import type { CalendarEventData } from "@/lib/calendar-events";
+import type { VipCallQuota } from "@/lib/vip-call-quota";
+
+interface CalendarClientProps {
+  initialEvents: CalendarEventData[];
+  initialUpcoming: CalendarEventData[];
+  initialMonth: number;
+  initialYear: number;
+  initialError: string | null;
+  initialVipCallQuota: VipCallQuota;
+}
+
+interface RsvpReminders {
+  reminderEmail?: boolean;
+  reminderDiscord?: boolean;
+}
 
 // ---------------------------------------------------------------------------
 // Category model — maps a real event onto the design's four color buckets.
@@ -59,7 +75,7 @@ const MONTH_ABBR = [
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-type ViewMode = "Month" | "Week" | "List";
+type ViewMode = "Month" | "Agenda";
 
 /**
  * Derive the design category for a real event.
@@ -82,6 +98,10 @@ function localDateKey(iso: string, timezone: string): string {
   return new Date(iso).toLocaleDateString("en-CA", { timeZone: timezone });
 }
 
+function eventOccurrenceKey(event: CalendarEventData): string {
+  return event.occurrenceId ?? event.id;
+}
+
 interface MonthCell {
   day: number;
   inMonth: boolean;
@@ -90,18 +110,27 @@ interface MonthCell {
   events: CalendarEventData[];
 }
 
-export default function CalendarClient(): React.JSX.Element {
+export default function CalendarClient({
+  initialEvents,
+  initialUpcoming,
+  initialMonth,
+  initialYear,
+  initialError,
+  initialVipCallQuota,
+}: CalendarClientProps): React.JSX.Element {
   const { user: me } = useUser();
   const canCreateEvents = me?.isAdmin ?? false;
 
   const now = useMemo(() => new Date(), []);
   const [view, setView] = useState<ViewMode>("Month");
-  const [month, setMonth] = useState(() => now.getMonth()); // 0-based
-  const [year, setYear] = useState(() => now.getFullYear());
+  const [month, setMonth] = useState(initialMonth); // 0-based
+  const [year, setYear] = useState(initialYear);
 
-  const [events, setEvents] = useState<CalendarEventData[]>([]);
-  const [upcoming, setUpcoming] = useState<CalendarEventData[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [events, setEvents] = useState(initialEvents);
+  const [upcoming, setUpcoming] = useState(initialUpcoming);
+  const [error, setError] = useState<string | null>(initialError);
+  const [loading, setLoading] = useState(false);
+  const shouldFetchMonth = useRef(false);
 
   // Category filter — toggling a calendar hides its chips and upcoming rows.
   const [hidden, setHidden] = useState<Set<CategoryKey>>(() => new Set());
@@ -122,6 +151,7 @@ export default function CalendarClient(): React.JSX.Element {
   // Fetch the displayed month (API month is 1-based).
   const fetchMonth = useCallback(async (m: number, y: number) => {
     setError(null);
+    setLoading(true);
     try {
       const res = await fetch(`/api/events?month=${m + 1}&year=${y}`);
       if (!res.ok) throw new Error("Failed to load events");
@@ -130,6 +160,8 @@ export default function CalendarClient(): React.JSX.Element {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setEvents([]);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -139,27 +171,33 @@ export default function CalendarClient(): React.JSX.Element {
       if (!res.ok) throw new Error("Failed to load upcoming events");
       const data: CalendarEventData[] = await res.json();
       setUpcoming(data);
-    } catch {
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load upcoming events");
       setUpcoming([]);
     }
   }, []);
 
   useEffect(() => {
-    fetchMonth(month, year);
+    if (!shouldFetchMonth.current) return;
+    void fetchMonth(month, year);
   }, [month, year, fetchMonth]);
 
-  useEffect(() => {
-    fetchUpcoming();
-  }, [fetchUpcoming]);
+  const retry = useCallback(async () => {
+    await Promise.all([fetchMonth(month, year), fetchUpcoming()]);
+  }, [fetchMonth, fetchUpcoming, month, year]);
 
   // RSVP toggle for the detail dialog. Optimistically updates both lists.
   const handleRsvp = useCallback(
-    async (eventId: string, status: "going" | "interested") => {
+    async (
+      eventId: string,
+      status: "going" | "interested",
+      reminders: RsvpReminders = {},
+    ) => {
       try {
         const res = await fetch(`/api/events/${eventId}/rsvp`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({ status, ...reminders }),
         });
         if (!res.ok) throw new Error("Failed to update RSVP");
         const apply = (list: CalendarEventData[]) =>
@@ -172,8 +210,10 @@ export default function CalendarClient(): React.JSX.Element {
               ...e,
               userRsvp: {
                 status,
-                reminderEmail: e.userRsvp?.reminderEmail ?? true,
-                reminderDiscord: e.userRsvp?.reminderDiscord ?? false,
+                reminderEmail:
+                  reminders.reminderEmail ?? e.userRsvp?.reminderEmail ?? true,
+                reminderDiscord:
+                  reminders.reminderDiscord ?? e.userRsvp?.reminderDiscord ?? false,
               },
               rsvpCount: Math.max(0, e.rsvpCount + delta),
             };
@@ -188,16 +228,19 @@ export default function CalendarClient(): React.JSX.Element {
   );
 
   const goPrev = useCallback(() => {
+    shouldFetchMonth.current = true;
     setMonth((m) => (m === 0 ? 11 : m - 1));
     setYear((y) => (month === 0 ? y - 1 : y));
   }, [month]);
 
   const goNext = useCallback(() => {
+    shouldFetchMonth.current = true;
     setMonth((m) => (m === 11 ? 0 : m + 1));
     setYear((y) => (month === 11 ? y + 1 : y));
   }, [month]);
 
   const goToday = useCallback(() => {
+    shouldFetchMonth.current = true;
     setMonth(now.getMonth());
     setYear(now.getFullYear());
   }, [now]);
@@ -271,7 +314,7 @@ export default function CalendarClient(): React.JSX.Element {
         });
         const tzShort = timezone.split("/").pop()?.replace(/_/g, " ") ?? timezone;
         return {
-          id: ev.id,
+          id: eventOccurrenceKey(ev),
           day: String(dayNum),
           mon: MONTH_ABBR[monthIdx] ?? "",
           title: ev.title,
@@ -294,17 +337,19 @@ export default function CalendarClient(): React.JSX.Element {
   const selectedEvent = useMemo(() => {
     if (!selectedId) return null;
     return (
-      events.find((e) => e.id === selectedId) ??
-      upcoming.find((e) => e.id === selectedId) ??
+      events.find((event) => eventOccurrenceKey(event) === selectedId) ??
+      upcoming.find((event) => eventOccurrenceKey(event) === selectedId) ??
       null
     );
   }, [selectedId, events, upcoming]);
 
   return (
-    <>
-      <Navbar />
+    <MemberShell>
       <DcSurface>
-        <main style={{ maxWidth: 1320, margin: "0 auto", padding: "18px 22px" }}>
+        <main
+          id="main-content"
+          style={{ maxWidth: 1320, margin: "0 auto", padding: "18px 22px" }}
+        >
           {/* TOOLBAR */}
           <div
             style={{
@@ -335,9 +380,9 @@ export default function CalendarClient(): React.JSX.Element {
                   <ChevronRight />
                 </button>
               </div>
-              <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em" }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", margin: 0 }}>
                 {monthLabel}
-              </div>
+              </h1>
               <button type="button" onClick={goToday} style={todayBtn}>
                 Today
               </button>
@@ -356,7 +401,7 @@ export default function CalendarClient(): React.JSX.Element {
                   padding: 3,
                 }}
               >
-                {(["Month", "Week", "List"] as ViewMode[]).map((v) => (
+                {(["Month", "Agenda"] as ViewMode[]).map((v) => (
                   <button
                     key={v}
                     type="button"
@@ -368,6 +413,16 @@ export default function CalendarClient(): React.JSX.Element {
                   </button>
                 ))}
               </div>
+              {initialVipCallQuota.eligible ? (
+                <VipCallBookButton
+                  className="dc-private-booking"
+                  disabled={initialVipCallQuota.remaining === 0}
+                >
+                  {initialVipCallQuota.remaining > 0
+                    ? `Request private call · ${initialVipCallQuota.remaining} left this month`
+                    : "Two private calls requested this month"}
+                </VipCallBookButton>
+              ) : null}
               {canCreateEvents && (
                 <Link href="/admin/events" style={newEventBtn}>
                   <Plus />
@@ -379,28 +434,43 @@ export default function CalendarClient(): React.JSX.Element {
 
           {error && (
             <div role="alert" style={errorBar}>
-              {error}
+              <span>{error}</span>
+              <button type="button" onClick={() => void retry()} style={retryBtn}>
+                Retry
+              </button>
             </div>
           )}
 
           <div className="dc-cal-cols">
             {/* MONTH GRID */}
             <div style={gridCard}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(7,1fr)",
-                  borderBottom: "1px solid var(--border)",
-                }}
-              >
-                {WEEKDAYS.map((d) => (
-                  <div key={d} className="dc-mono" style={weekdayCell}>
-                    {d.toUpperCase()}
-                  </div>
-                ))}
-              </div>
+              {view === "Month" && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(7,1fr)",
+                    borderBottom: "1px solid var(--border)",
+                  }}
+                >
+                  {WEEKDAYS.map((d) => (
+                    <div key={d} className="dc-mono" style={weekdayCell}>
+                      {d.toUpperCase()}
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              {view === "Month" ? (
+              {loading ? (
+                <div role="status" aria-live="polite" style={statePanel}>
+                  Loading {monthLabel} events…
+                </div>
+              ) : view === "Month" ? (
+                <>
+                  {!error && events.length === 0 && (
+                    <div style={emptyState}>
+                      No events scheduled for {monthLabel}. New sessions will appear here.
+                    </div>
+                  )}
                 <div
                   role="grid"
                   aria-label={`${monthLabel} calendar`}
@@ -429,13 +499,14 @@ export default function CalendarClient(): React.JSX.Element {
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           {shown.map((ev) => {
+                            const occurrenceKey = eventOccurrenceKey(ev);
                             const cat = categoryOf(ev, nowMs);
                             const sty = CATEGORY_STYLES[cat];
                             return (
                               <button
-                                key={ev.id}
+                                key={occurrenceKey}
                                 type="button"
-                                onClick={() => setSelectedId(ev.id)}
+                                onClick={() => setSelectedId(occurrenceKey)}
                                 title={ev.title}
                                 style={{
                                   display: "flex",
@@ -478,8 +549,9 @@ export default function CalendarClient(): React.JSX.Element {
                     );
                   })}
                 </div>
+                </>
               ) : (
-                <CompactList
+                <CompactAgenda
                   events={events}
                   timezone={timezone}
                   nowMs={nowMs}
@@ -623,21 +695,32 @@ export default function CalendarClient(): React.JSX.Element {
           gap: 22px;
           align-items: start;
         }
+        .dc-private-booking {
+          height: 38px;
+          padding: 0 14px;
+          border-radius: 10px;
+          border: 1px solid var(--border-2);
+          background: var(--surface);
+          color: var(--text);
+          font: inherit;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
         @media (max-width: 1080px) {
           .dc-cal-cols { grid-template-columns: 1fr; }
           .dc-cal-rail { display: none; }
         }
       `}</style>
-    </>
+    </MemberShell>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Week / List fallback — a chronological agenda for the displayed month.
-// (Month is the live grid; this keeps Week/List useful, not just visual.)
+// Chronological agenda for the displayed month.
 // ---------------------------------------------------------------------------
 
-function CompactList({
+function CompactAgenda({
   events,
   timezone,
   nowMs,
@@ -670,6 +753,7 @@ function CompactList({
   return (
     <div>
       {rows.map((ev) => {
+        const occurrenceKey = eventOccurrenceKey(ev);
         const cat = categoryOf(ev, nowMs);
         const sty = CATEGORY_STYLES[cat];
         const start = new Date(ev.startTime);
@@ -683,9 +767,9 @@ function CompactList({
         });
         return (
           <button
-            key={ev.id}
+            key={occurrenceKey}
             type="button"
-            onClick={() => onSelect(ev.id)}
+            onClick={() => onSelect(occurrenceKey)}
             style={{
               display: "flex",
               alignItems: "center",
@@ -735,7 +819,11 @@ function EventDialog({
   timezone: string;
   nowMs: number;
   onClose: () => void;
-  onRsvp: (id: string, status: "going" | "interested") => Promise<void>;
+  onRsvp: (
+    id: string,
+    status: "going" | "interested",
+    reminders?: RsvpReminders,
+  ) => Promise<void>;
 }): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const start = new Date(event.startTime);
@@ -746,10 +834,13 @@ function EventDialog({
   const going = event.userRsvp?.status === "going";
   const interested = event.userRsvp?.status === "interested";
 
-  const rsvp = async (status: "going" | "interested") => {
+  const rsvp = async (
+    status: "going" | "interested",
+    reminders?: RsvpReminders,
+  ) => {
     setBusy(true);
     try {
-      await onRsvp(event.id, status);
+      await onRsvp(event.id, status, reminders);
     } finally {
       setBusy(false);
     }
@@ -790,6 +881,11 @@ function EventDialog({
         >
           {event.title}
         </DialogTitle>
+        {event.isRecurring && (
+          <p style={{ marginTop: 4, fontSize: 11.5, color: "var(--muted)" }}>
+            Recurring event
+          </p>
+        )}
 
         {live && (
           <div
@@ -868,6 +964,41 @@ function EventDialog({
           </button>
         </div>
 
+        {going && (
+          <div
+            role="group"
+            aria-label="Reminder channels"
+            style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}
+          >
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={event.userRsvp?.reminderEmail ?? true}
+              onClick={() =>
+                rsvp("going", {
+                  reminderEmail: !(event.userRsvp?.reminderEmail ?? true),
+                })
+              }
+              style={reminderBtn(event.userRsvp?.reminderEmail ?? true)}
+            >
+              Email reminder
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={event.userRsvp?.reminderDiscord ?? false}
+              onClick={() =>
+                rsvp("going", {
+                  reminderDiscord: !(event.userRsvp?.reminderDiscord ?? false),
+                })
+              }
+              style={reminderBtn(event.userRsvp?.reminderDiscord ?? false)}
+            >
+              Discord reminder
+            </button>
+          </div>
+        )}
+
         {event.locationUrl && (
           <a
             href={event.locationUrl}
@@ -891,6 +1022,9 @@ function EventDialog({
             {live ? `Join now on ${platform.label}` : `Open ${platform.label} link`}
           </a>
         )}
+        <a href={`/api/events/${event.id}/ical`} download style={icalLink}>
+          Export iCal (.ics)
+        </a>
       </DialogContent>
     </Dialog>
   );
@@ -1099,6 +1233,67 @@ const errorBar: React.CSSProperties = {
   color: "var(--crit)",
   padding: "10px 14px",
   fontSize: 13,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+};
+
+const retryBtn: React.CSSProperties = {
+  border: "1px solid currentColor",
+  borderRadius: 8,
+  background: "transparent",
+  color: "inherit",
+  padding: "4px 10px",
+  font: "inherit",
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
+const statePanel: React.CSSProperties = {
+  minHeight: 300,
+  display: "grid",
+  placeItems: "center",
+  padding: 24,
+  color: "var(--muted)",
+  fontSize: 13,
+};
+
+const emptyState: React.CSSProperties = {
+  padding: "10px 14px",
+  borderBottom: "1px solid var(--border)",
+  background: "var(--surface-2)",
+  color: "var(--muted)",
+  fontSize: 12.5,
+};
+
+function reminderBtn(active: boolean): React.CSSProperties {
+  return {
+    height: 32,
+    padding: "0 11px",
+    borderRadius: 9,
+    border: `1px solid ${active ? "var(--accent)" : "var(--border-2)"}`,
+    background: active ? "var(--accent-soft)" : "var(--surface-2)",
+    color: active ? "var(--accent)" : "var(--text-2)",
+    font: "inherit",
+    fontSize: 11.5,
+    fontWeight: 600,
+    cursor: "pointer",
+  };
+}
+
+const icalLink: React.CSSProperties = {
+  marginTop: 10,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  height: 34,
+  borderRadius: 9,
+  border: "1px solid var(--border)",
+  background: "var(--surface-2)",
+  color: "var(--text-2)",
+  fontSize: 12,
+  fontWeight: 600,
 };
 
 function cellStyle(cell: MonthCell, i: number): React.CSSProperties {

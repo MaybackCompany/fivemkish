@@ -1,25 +1,11 @@
 import "dotenv/config";
 import Stripe from "stripe";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
+import { PRICING } from "../src/lib/pricing-matrix.js";
 
 // ─── Database Setup ──────────────────────────────────────────
 
-const dbUrlRaw = process.env.DATABASE_URL;
-if (!dbUrlRaw) {
-  console.error("ERROR: DATABASE_URL not found in .env");
-  process.exit(1);
-}
-const dbUrl = new URL(dbUrlRaw);
-const adapter = new PrismaMariaDb({
-  host: dbUrl.hostname,
-  port: dbUrl.port ? Number(dbUrl.port) : 3306,
-  user: decodeURIComponent(dbUrl.username),
-  password: decodeURIComponent(dbUrl.password),
-  database: dbUrl.pathname.replace(/^\//, ""),
-  connectionLimit: 5,
-});
-const prisma = new PrismaClient({ adapter });
+const prisma = createPrismaClient();
 
 // ─── Stripe Setup ────────────────────────────────────────────
 
@@ -67,25 +53,21 @@ const TIERS: TierSpec[] = [
     ],
   },
   {
-    name: "Builder",
+    name: "Membership",
     slug: "pro",
     metadataKey: "pro",
     prices: [
-      { nickname: "Builder Monthly", amount: 5499, type: "recurring", interval: "month", dbField: "stripePriceId" },
-      { nickname: "Builder Quarterly", amount: 13499, type: "recurring", interval: "month", intervalCount: 3, dbField: "stripeQuarterlyPriceId" },
-      { nickname: "Builder Yearly", amount: 27499, type: "recurring", interval: "year", dbField: "stripeYearlyPriceId" },
-      { nickname: "Builder Lifetime", amount: 38499, type: "one_time", dbField: "stripeLifetimePriceId" },
+      { nickname: "Membership Monthly", amount: PRICING.pro.monthly.USD, type: "recurring", interval: "month", dbField: "stripePriceId" },
+      { nickname: "Membership Yearly", amount: PRICING.pro.yearly.USD, type: "recurring", interval: "year", dbField: "stripeYearlyPriceId" },
     ],
   },
   {
-    name: "Elite",
+    name: "VIP",
     slug: "elite",
     metadataKey: "elite",
     prices: [
-      { nickname: "Elite Monthly", amount: 9799, type: "recurring", interval: "month", dbField: "stripePriceId" },
-      { nickname: "Elite Quarterly", amount: 18999, type: "recurring", interval: "month", intervalCount: 3, dbField: "stripeQuarterlyPriceId" },
-      { nickname: "Elite Yearly", amount: 38499, type: "recurring", interval: "year", dbField: "stripeYearlyPriceId" },
-      { nickname: "Elite Lifetime", amount: 69999, type: "one_time", dbField: "stripeLifetimePriceId" },
+      { nickname: "VIP Monthly", amount: PRICING.elite.monthly.USD, type: "recurring", interval: "month", dbField: "stripePriceId" },
+      { nickname: "VIP Yearly", amount: PRICING.elite.yearly.USD, type: "recurring", interval: "year", dbField: "stripeYearlyPriceId" },
     ],
   },
   {
@@ -94,9 +76,7 @@ const TIERS: TierSpec[] = [
     metadataKey: "enterprise",
     prices: [
       { nickname: "Enterprise Monthly", amount: 48999, type: "recurring", interval: "month", dbField: "stripePriceId" },
-      { nickname: "Enterprise Quarterly", amount: 129999, type: "recurring", interval: "month", intervalCount: 3, dbField: "stripeQuarterlyPriceId" },
       { nickname: "Enterprise Yearly", amount: 479999, type: "recurring", interval: "year", dbField: "stripeYearlyPriceId" },
-      { nickname: "Enterprise Lifetime", amount: 799999, type: "one_time", dbField: "stripeLifetimePriceId" },
     ],
   },
 ];

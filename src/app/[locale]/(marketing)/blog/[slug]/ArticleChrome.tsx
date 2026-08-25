@@ -127,9 +127,10 @@ export function TocRail({ headings, shareUrl, shareTitle }: {
             e.preventDefault();
             const node = document.getElementById(h.id);
             if (node) {
+              const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
               window.scrollTo({
                 top: node.getBoundingClientRect().top + window.scrollY - 96,
-                behavior: "smooth",
+                behavior: reduceMotion ? "auto" : "smooth",
               });
             }
           }}

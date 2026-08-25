@@ -6,6 +6,9 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { useLocale } from "next-intl";
 import { localizedPath } from "@/lib/member-navigation";
 import { useCurrency } from "@/providers/CurrencyProvider";
+import { Clock3, RefreshCw } from "@/components/icons";
+import { CheckoutStatusShell } from "@/components/checkout/CheckoutStatusShell";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 // ─── Types ───────────────────────────────────────────────────
 
@@ -24,12 +27,12 @@ interface RecommendedProduct {
 }
 
 interface ReturnState {
-  status: "loading" | "success" | "error";
+  status: "loading" | "pending" | "success" | "error";
   purchaseType: "subscription" | "product" | null;
   tierName: string | null;
   product: ProductInfo | null;
   recommendation: RecommendedProduct | null;
-  selectedPath: string | null;
+  accessReady: boolean;
   errorMessage: string | null;
 }
 
@@ -47,7 +50,7 @@ function CheckoutReturnContent() {
     tierName: null,
     product: null,
     recommendation: null,
-    selectedPath: null,
+    accessReady: false,
     errorMessage: null,
   });
 
@@ -57,14 +60,14 @@ function CheckoutReturnContent() {
         ...prev,
         status: "error",
         errorMessage:
-          "No session found. If you completed a payment, check your email for confirmation.",
+          "No payment reference was found. If you were charged, contact support with your billing email.",
       }));
       return;
     }
 
     async function checkStatus() {
       try {
-        // Fetch checkout verification, user info, and products in parallel
+        // Fetch checkout verification, live access, and products in parallel.
         const [checkoutRes, meRes, productsRes] = await Promise.all([
           fetch(`/api/billing/checkout/return?session_id=${sessionId}`, {
             headers: { Accept: "application/json" },
@@ -75,22 +78,20 @@ function CheckoutReturnContent() {
 
         if (!checkoutRes.ok) throw new Error("Failed to verify payment");
         const checkout = await checkoutRes.json();
+        const viewer = meRes?.ok ? await meRes.json() : null;
 
         if (checkout.status !== "complete") {
+          const isPending = ["open", "pending", "processing"].includes(
+            checkout.status,
+          );
           setState((prev) => ({
             ...prev,
-            status: "error",
-            errorMessage:
-              "Your payment could not be completed. Please try again or contact support.",
+            status: isPending ? "pending" : "error",
+            errorMessage: isPending
+              ? "Stripe has not completed this payment yet. We have not marked the purchase successful."
+              : "Your payment could not be verified. Please try again or contact support.",
           }));
           return;
-        }
-
-        // Resolve user path
-        let selectedPath: string | null = null;
-        if (meRes?.ok) {
-          const meData = await meRes.json();
-          selectedPath = meData.selectedPath ?? null;
         }
 
         // Find a recommendation for product purchases
@@ -130,10 +131,12 @@ function CheckoutReturnContent() {
         setState({
           status: "success",
           purchaseType: checkout.purchaseType,
-          tierName: checkout.tierName ?? null,
+          tierName: checkout.tierName
+            ? publicOfferLabelForLegacyPlanLabel(checkout.tierName)
+            : null,
           product: checkout.product ?? null,
           recommendation,
-          selectedPath,
+          accessReady: viewer?.isMember === true,
           errorMessage: null,
         });
       } catch {
@@ -153,7 +156,7 @@ function CheckoutReturnContent() {
 
   if (state.status === "loading") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+      <CheckoutStatusShell width="sm">
         <div className="w-full max-w-md text-center">
           <div className="flex flex-col items-center py-12">
             <div className="mb-4 h-8 w-8 motion-safe:animate-spin rounded-full border-2 border-muted-foreground/20 border-t-accent" />
@@ -162,7 +165,31 @@ function CheckoutReturnContent() {
             </p>
           </div>
         </div>
-      </div>
+      </CheckoutStatusShell>
+    );
+  }
+
+  if (state.status === "pending") {
+    return (
+      <CheckoutStatusShell width="sm">
+        <div className="w-full max-w-md py-12 text-center">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-accent" aria-hidden="true" />
+          <h1 className="mb-2 font-display text-xl font-semibold text-foreground">
+            Payment pending
+          </h1>
+          <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+            {state.errorMessage}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Check again
+          </button>
+        </div>
+      </CheckoutStatusShell>
     );
   }
 
@@ -170,7 +197,7 @@ function CheckoutReturnContent() {
 
   if (state.status === "error") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+      <CheckoutStatusShell width="sm">
         <div className="w-full max-w-md text-center">
           <div className="py-12">
             <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
@@ -212,20 +239,41 @@ function CheckoutReturnContent() {
             </div>
           </div>
         </div>
-      </div>
+      </CheckoutStatusShell>
     );
   }
 
   // ─── Success: Subscription ───────────────────────────────
 
   if (state.purchaseType === "subscription") {
-    const ctaHref = localizedPath(locale, state.selectedPath ? "/dashboard" : "/onboarding");
-    const ctaLabel = state.selectedPath
-      ? "Go to Dashboard"
-      : "Start Your Journey";
+    if (!state.accessReady) {
+      return (
+        <CheckoutStatusShell width="sm">
+          <div className="w-full max-w-md py-12 text-center">
+            <Clock3 className="mx-auto mb-5 h-12 w-12 text-accent" aria-hidden="true" />
+            <h1 className="mb-2 font-display text-xl font-semibold text-foreground">
+              Payment confirmed. Access is still provisioning.
+            </h1>
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              Nothing else is required from you. Check again in a moment.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Check access again
+            </button>
+          </div>
+        </CheckoutStatusShell>
+      );
+    }
+    const ctaHref = localizedPath(locale, "/onboarding");
+    const ctaLabel = "Start Your Journey";
 
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+      <CheckoutStatusShell width="sm">
         <div className="w-full max-w-md text-center">
           <div className="py-12">
             <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success/15">
@@ -245,15 +293,14 @@ function CheckoutReturnContent() {
             </div>
 
             <h1 className="text-2xl font-bold font-display text-foreground mb-2">
-              Welcome to FiveM Coach by Quasar
+              Payment confirmed
             </h1>
             <p className="text-base text-muted-foreground mb-8">
-              Your{" "}
+              Stripe confirmed the payment for{" "}
               <span className="font-semibold text-foreground">
                 {state.tierName ?? "subscription"}
-              </span>{" "}
-              membership is now active. You have full access to all your plan
-              features.
+              </span>
+              . Your account shows the current provisioning state.
             </p>
 
             <a
@@ -264,7 +311,7 @@ function CheckoutReturnContent() {
             </a>
           </div>
         </div>
-      </div>
+      </CheckoutStatusShell>
     );
   }
 
@@ -273,7 +320,7 @@ function CheckoutReturnContent() {
   const productTitle = state.product?.title ?? "your purchase";
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-6">
+    <CheckoutStatusShell width="md">
       <div className="w-full max-w-lg text-center">
         <div className="py-12">
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success/15">
@@ -293,20 +340,21 @@ function CheckoutReturnContent() {
           </div>
 
           <h1 className="text-2xl font-bold font-display text-foreground mb-2">
-            You&apos;re in!
+            Payment confirmed
           </h1>
           <p className="text-base text-muted-foreground mb-8">
+            We received your payment for{" "}
             <span className="font-semibold text-foreground">
               {productTitle}
-            </span>{" "}
-            is ready for you. Check your email for access details.
+            </span>
+            . Open Purchases to see its current fulfillment status.
           </p>
 
           <a
-            href={localizedPath(locale, "/dashboard")}
+            href={localizedPath(locale, "/account/purchases")}
             className="inline-block rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Access Your Purchase
+            View Purchase Status
           </a>
 
           {/* ─── Related Product Recommendation ─────────────── */}
@@ -328,7 +376,7 @@ function CheckoutReturnContent() {
                   {format(state.recommendation.price)}
                 </span>
                 <a
-                  href={`/store/${state.recommendation.slug}`}
+                  href={localizedPath(locale, `/store/${state.recommendation.slug}`)}
                   className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Add This Next
@@ -351,7 +399,7 @@ function CheckoutReturnContent() {
           )}
         </div>
       </div>
-    </div>
+    </CheckoutStatusShell>
   );
 }
 
@@ -361,9 +409,9 @@ export default function CheckoutReturnPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center">
+        <CheckoutStatusShell width="sm">
           <LoadingState size="panel" />
-        </div>
+        </CheckoutStatusShell>
       }
     >
       <CheckoutReturnContent />

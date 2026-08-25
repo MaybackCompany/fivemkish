@@ -17,12 +17,15 @@ function titleFromSlug(slug: string): string {
 
 export default function RelatedBlock({
   block,
+  isHrefAllowed,
 }: {
   block: RelatedBlockT;
+  isHrefAllowed?: (href: string) => boolean;
 }): React.ReactElement | null {
   const slugs = (block.slugs ?? [])
     .map((s) => (typeof s === "string" ? s.trim().toLowerCase() : ""))
     .filter((s) => SLUG_RE.test(s))
+    .filter((s) => !isHrefAllowed || isHrefAllowed(`/blog/${s}`))
     .slice(0, 6);
 
   if (slugs.length === 0) return null;

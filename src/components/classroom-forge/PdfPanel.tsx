@@ -10,7 +10,7 @@ import {
   RotateCcw,
   ZoomIn,
   ZoomOut,
-} from "lucide-react";
+} from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 
 import { normalizePdfUrl } from "@/lib/classroom-forge/media";

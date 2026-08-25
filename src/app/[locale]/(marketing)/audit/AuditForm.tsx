@@ -1,11 +1,13 @@
 "use client";
 
 import { DISCORD_INVITE_URL } from "@/lib/brand";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
-import { Mail, ArrowLeft, ArrowRight, Loader2, Check } from "lucide-react";
+import { Mail, ArrowLeft, Loader2, Check } from "@/components/icons";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { localizedPath } from "@/lib/member-navigation";
+import { publicPlanFeatureSummary } from "@/lib/offer-pages";
+import styles from "../Diagnostics.module.css";
 
 // ─── Types ──────────────────────────────────────────────────
 
@@ -77,7 +79,7 @@ const STEPS: readonly StepConfig[] = [
 
 const TOTAL_STEPS = STEPS.length;
 
-// ─── Recommendation Engine ──────────────────────────────────
+// ─── Answer-based routing ───────────────────────────────────
 
 function computeRecommendation(answers: Answers): Recommendation {
   const isBeginner =
@@ -90,38 +92,37 @@ function computeRecommendation(answers: Answers): Recommendation {
   const bothPaths = answers.building === "Both";
   const needsReview = answers.challenge === "Need expert code review";
 
-  // Advanced or both paths or needs review -> Elite with strategy session
+  // Advanced or review-heavy projects benefit from VIP guidance.
   if (isAdvanced || (bothPaths && highSpend) || needsReview) {
     return {
-      tier: "Elite",
-      price: "Flagship guided plan",
+      tier: "VIP",
+      price: "€199 monthly or €1,669 yearly",
       reason:
-        "You've invested real time and money. You need the Elite path: 1-on-1 strategy sessions, priority code reviews, and the full course library to level up fast.",
-      cta: "Start Elite, see if it's right for you",
-      href: "/checkout?tier=elite&billing=yearly",
+        "VIP combines Membership with private onboarding, a personal roadmap, two mentorship calls per month, and project reviews.",
+      cta: "Review FiveMCoach VIP",
+      href: "/plans/vip",
     };
   }
 
-  // Intermediate + high spend -> Elite
+  // Intermediate projects with meaningful sunk cost also benefit from review.
   if (!isBeginner && highSpend) {
     return {
-      tier: "Elite",
-      price: "Flagship guided plan",
+      tier: "VIP",
+      price: "€199 monthly or €1,669 yearly",
       reason:
-        "You've already spent real money and hit a wall. Elite gives you direct access to expert code reviews, strategy sessions, and the accountability to stop wasting resources.",
-      cta: "Unlock Elite access",
-      href: "/checkout?tier=elite&billing=yearly",
+        "VIP adds private guidance and recurring reviews while you keep ownership of the implementation.",
+      cta: "Review FiveMCoach VIP",
+      href: "/plans/vip",
     };
   }
 
-  // Beginner + low spend -> Builder (tier slug stays "pro" in checkout)
+  // The internal pro slug remains stable for Membership checkout compatibility.
   return {
-    tier: "Builder",
-    price: "Self-paced plan",
-    reason:
-      "You're early in your journey, that's the best time to start with the right foundation. Builder gives you the full course library, community access, and the roadmap to build momentum fast.",
-    cta: "Get started with Builder",
-    href: "/checkout?tier=pro&billing=yearly",
+    tier: "Membership",
+    price: "€49 monthly or €399 yearly",
+    reason: publicPlanFeatureSummary("membership", 5),
+    cta: "Review FiveMCoach Membership",
+    href: "/plans/membership",
   };
 }
 
@@ -141,10 +142,15 @@ export function AuditForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const questionRef = useRef<HTMLHeadingElement>(null);
 
   const current = STEPS[step];
   const isLastStep = step === TOTAL_STEPS - 1;
   const progress = ((step + 1) / TOTAL_STEPS) * 100;
+
+  useEffect(() => {
+    if (step > 0) questionRef.current?.focus();
+  }, [step]);
 
   function selectOption(value: string) {
     setAnswers((prev) => ({ ...prev, [current.key]: value }));
@@ -181,7 +187,7 @@ export function AuditForm() {
           email,
           discordUsername: answers.discord.trim() || undefined,
           source: "audit",
-          // The qualifying answers ARE the audit context; store them with
+          // The submitted answers are the routing context; store them with
           // the lead instead of dropping them at the door.
           meta: {
             building: answers.building,
@@ -211,62 +217,43 @@ export function AuditForm() {
     const rec = computeRecommendation(answers);
 
     return (
-      <div className="mx-auto max-w-xl">
-        <div
-          className="rounded-xl border border-border bg-card p-6"
-          style={{ animation: "auditFadeIn 400ms ease-out" }}
-        >
-          <div className="flex items-center gap-2 text-success">
-            <Check className="h-5 w-5" />
-            <p className="text-sm font-medium">Audit complete</p>
+      <div className={styles.resultPanel} aria-live="polite">
+          <div className={styles.successLine}>
+            <Check aria-hidden="true" />
+            <p>Answer-based routing summary</p>
           </div>
 
-          <p className="mt-4 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Based on your answers, here&apos;s what we recommend
+          <p className={styles.resultLabel}>
+            This planning heuristic maps your answers to a public FiveMCoach offer. It is not a
+            technical inspection, personalized advice, or an outcome prediction.
           </p>
 
-          {/* Recommendation Card */}
-          <div className="mt-4 rounded-xl border border-border bg-secondary p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-xl font-semibold">{rec.tier}</h2>
-              <span className="shrink-0 text-sm font-medium text-accent">
-                {rec.price}
-              </span>
+          <div className={styles.recommendation}>
+            <div className={styles.recommendationHeader}>
+              <h2>{rec.tier}</h2>
+              <span>{rec.price}</span>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {rec.reason}
-            </p>
+            <p className={styles.resultCopy}>{rec.reason}</p>
             <a
               href={localizedPath(locale, rec.href)}
-              className="mt-5 flex w-full items-center justify-center rounded-lg bg-accent px-6 py-2.5 text-sm font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98]"
+              className={`${styles.primaryAction} ${styles.submitButton}`}
             >
               {rec.cta}
             </a>
           </div>
 
-          {/* Fallback CTA */}
-          <div className="mt-6 text-center">
-            <p className="text-xs text-muted-foreground">
+          <div>
+            <p className={styles.fallbackCopy}>
               Not ready to commit?{" "}
               <a
                 href={DISCORD_INVITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-accent underline decoration-accent/30 underline-offset-2 transition-colors duration-150 hover:text-accent-hover"
               >
                 Join our free Discord community
               </a>
             </p>
           </div>
-        </div>
-
-        {/* Inline keyframes */}
-        <style>{`
-          @keyframes auditFadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-        `}</style>
       </div>
     );
   }
@@ -274,34 +261,37 @@ export function AuditForm() {
   // ─── Form View ──────────────────────────────────────────
 
   return (
-    <div className="mx-auto max-w-xl">
-      {/* Progress Bar */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+    <div className={styles.formFrame}>
+      <div className={styles.progressBlock}>
+        <div className={styles.progressMeta}>
           <span>
             Step {step + 1} of {TOTAL_STEPS}
           </span>
           <span>{Math.round(progress)}%</span>
         </div>
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
+        <div
+          className={styles.progressTrack}
+          role="progressbar"
+          aria-label="Routing progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+        >
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
+            className={styles.progressBar}
             style={{ width: `${progress}%` }}
           />
         </div>
       </div>
 
-      {/* Step Content */}
       <div
         key={step}
-        className="rounded-xl border border-border bg-card p-6"
-        style={{ animation: "auditFadeIn 300ms ease-out" }}
+        className={styles.stepPanel}
       >
-        <h2 className="font-display text-xl font-semibold">{current.question}</h2>
+        <h2 ref={questionRef} tabIndex={-1} className={styles.stepTitle}>{current.question}</h2>
 
-        {/* Radio Options */}
         {current.type === "radio" && current.options && (
-          <div className="mt-5 flex flex-col gap-3">
+          <div className={styles.choiceGrid}>
             {current.options.map((option) => {
               const selected = answers[current.key] === option;
               return (
@@ -309,43 +299,32 @@ export function AuditForm() {
                   key={option}
                   type="button"
                   onClick={() => selectOption(option)}
-                  className={`flex w-full items-center rounded-xl border px-4 py-3.5 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                    selected
-                      ? "border-accent bg-accent/5 font-medium text-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-accent/40 hover:bg-secondary"
-                  }`}
+                  aria-pressed={selected}
+                  className={`${styles.choice} ${selected ? styles.choiceSelected : ""}`}
                 >
-                  <span
-                    className={`mr-3 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 ${
-                      selected
-                        ? "border-accent bg-accent"
-                        : "border-border"
-                    }`}
-                  >
+                  <span className={styles.choiceMark} aria-hidden="true">
                     {selected && (
-                      <Check className="h-3 w-3 text-accent-foreground" />
+                      <Check />
                     )}
                   </span>
-                  {option}
+                  <span className={styles.choiceText}>{option}</span>
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* Email + Discord Input */}
         {current.type === "input" && (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {/* Email */}
+          <form onSubmit={handleSubmit} className={styles.fieldStack} noValidate>
             <div>
               <label
                 htmlFor="audit-email"
-                className="mb-1.5 block text-xs font-medium text-muted-foreground"
+                className={styles.fieldLabel}
               >
-                Email address <span className="text-destructive">*</span>
+                Email address <span aria-hidden="true">*</span>
               </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <div className={styles.inputWrap}>
+                <Mail className={styles.inputIcon} aria-hidden="true" />
                 <input
                   id="audit-email"
                   type="email"
@@ -353,22 +332,23 @@ export function AuditForm() {
                   autoComplete="email"
                   placeholder="you@example.com"
                   value={answers.email}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "audit-error" : undefined}
                   onChange={(e) =>
                     setAnswers((prev) => ({ ...prev, email: e.target.value }))
                   }
-                  className="w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors duration-150 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className={styles.inputWithIcon}
                 />
               </div>
             </div>
 
-            {/* Discord (optional) */}
             <div>
               <label
                 htmlFor="audit-discord"
-                className="mb-1.5 block text-xs font-medium text-muted-foreground"
+                className={styles.fieldLabel}
               >
                 Discord username{" "}
-                <span className="text-muted-foreground/60">(optional)</span>
+                <span className={styles.fieldHint}>(optional)</span>
               </label>
               <input
                 id="audit-discord"
@@ -379,54 +359,50 @@ export function AuditForm() {
                 onChange={(e) =>
                   setAnswers((prev) => ({ ...prev, discord: e.target.value }))
                 }
-                className="w-full rounded-lg border border-border bg-background py-2.5 px-4 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors duration-150 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className={styles.input}
               />
             </div>
 
-            {/* Error */}
             {error && (
-              <p className="text-xs font-medium text-destructive">{error}</p>
+              <p id="audit-error" className={styles.error} role="alert">{error}</p>
             )}
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 py-2.5 text-sm font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+              className={`${styles.primaryAction} ${styles.submitButton}`}
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Analyzing...
+                  <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                Sending...
                 </>
               ) : (
-                "Get my results"
+                "Email my routing summary"
               )}
             </button>
           </form>
         )}
 
-        {/* Navigation */}
-        <div className="mt-5 flex items-center justify-between">
+        <div className={styles.stepNavigation}>
           {step > 0 ? (
             <button
               type="button"
               onClick={goBack}
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={styles.backButton}
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft aria-hidden="true" />
               Back
             </button>
           ) : (
             <span />
           )}
 
-          {/* Forward hint for radio steps (if already selected) */}
           {current.type === "radio" && answers[current.key] && !isLastStep && (
             <button
               type="button"
               onClick={() => setStep((s) => s + 1)}
-              className="flex items-center gap-1.5 text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={styles.nextButton}
             >
               Next
               <CtaIndicator />
@@ -434,14 +410,6 @@ export function AuditForm() {
           )}
         </div>
       </div>
-
-      {/* Inline keyframes */}
-      <style>{`
-        @keyframes auditFadeIn {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
     </div>
   );
 }

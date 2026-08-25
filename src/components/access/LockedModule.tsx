@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Lock } from "lucide-react";
+import { GraduationCap } from "@/components/icons";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 
 /**
  * Shared "locked-visible" wrapper for gated modules (Phase-2 access UI).
@@ -48,10 +49,15 @@ export function LockedModule({
 
       {/* Unlock overlay — the only interactive layer when locked. */}
       <div className="absolute inset-0 z-10 flex items-start justify-center px-4 py-10 sm:py-16">
-        <div className="w-full max-w-md rounded-[var(--r-card)] border border-[var(--border-strong)] bg-card/95 p-6 text-center shadow-[var(--shadow-lift)] backdrop-blur-sm">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-[var(--r-ctl)] bg-muted text-muted-foreground">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </span>
+        <div className="w-full max-w-md rounded-[var(--r-card)] border border-[var(--border-strong)] bg-card/95 p-5 text-center shadow-[var(--shadow-lift)] backdrop-blur-md sm:p-6">
+          <div className="mx-auto flex w-fit items-center gap-2.5">
+            <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl border border-white/10 bg-black">
+              <FiveMCoachLogo className="h-8 w-8" variant="mark" />
+            </span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-400/10 text-sky-500 dark:text-sky-300">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </div>
           <h2 className="mt-4 font-display text-lg font-semibold leading-snug text-foreground">
             {title}
           </h2>

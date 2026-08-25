@@ -12,7 +12,12 @@
 // for live non-default locales.
 
 import { LOCALES, stripDefaultLocalePrefix } from "@/i18n/config";
-import { PRIVATE_PATHS } from "@/lib/public-routes";
+import {
+  isIndexableAcquisitionPath,
+  isNoindexRoutePath,
+  liveLocalesForPath,
+  resolveRouteDisposition,
+} from "@/lib/public-routes";
 import { SITE_URL } from "@/lib/seo-meta";
 
 /** Canonical production origin, e.g. "https://fivemcoach.com" (no trailing slash). */
@@ -21,7 +26,7 @@ export const SITE_ORIGIN = SITE_URL;
 /** Canonical hostname, e.g. "fivemcoach.com". Every submitted URL must match this. */
 export const INDEXNOW_HOST = new URL(SITE_ORIGIN).hostname;
 
-export type IndexNowUrlSource = "manual" | "sitemap";
+export type IndexNowUrlSource = "manual" | "sitemap" | "previous-manifest";
 
 /**
  * IndexNow key. Sourced from INDEXNOW_KEY; falls back to the key already hosted
@@ -83,26 +88,23 @@ function stripLocale(pathname: string): string {
   return pathname.replace(/\/$/, "");
 }
 
-/**
- * Compile a PRIVATE_PATHS glob into a predicate. Patterns end in "*" (prefix
- * match, e.g. "/admin/*", "/services/tickets*") or are exact ("/login").
- */
-function matchesGlob(unprefixed: string, pattern: string): boolean {
-  if (pattern.endsWith("*")) {
-    return unprefixed.startsWith(pattern.slice(0, -1));
-  }
-  return unprefixed === pattern;
+function isAssetPath(pathname: string): boolean {
+  const last = pathname.split("/").pop() ?? "";
+  return /\.[a-z0-9]{1,6}$/i.test(last);
+}
+
+/** Routes that are never valid submissions, even when sourced from sitemap XML. */
+function isNeverSubmittablePath(pathname: string): boolean {
+  const unprefixed = stripLocale(pathname) || "/";
+  return isNoindexRoutePath(unprefixed) || isAssetPath(unprefixed);
 }
 
 /** True when the (locale-stripped) path is a public, indexable content route. */
 export function isSubmittablePath(pathname: string): boolean {
   const unprefixed = stripLocale(pathname) || "/";
   // Never submit private, auth, checkout, account, admin, api, or dashboard routes.
-  if (PRIVATE_PATHS.some((p) => matchesGlob(unprefixed, p))) return false;
-  // Static asset (has a file extension in the last segment) — never a page.
-  const last = unprefixed.split("/").pop() ?? "";
-  if (/\.[a-z0-9]{1,6}$/i.test(last)) return false;
-  return true;
+  if (isNeverSubmittablePath(unprefixed)) return false;
+  return isIndexableAcquisitionPath(unprefixed);
 }
 
 /**
@@ -132,11 +134,37 @@ function canonicalizeUrlInternal(raw: string, source: IndexNowUrlSource): string
   // `/en` is a retired redirect source, never an IndexNow destination. Accept
   // old/manual inputs but submit their bare canonical twin.
   u.pathname = stripDefaultLocalePrefix(u.pathname);
+  const localeSegment = u.pathname.split("/")[1];
+  if (localeSegment && LOCALE_SET.has(localeSegment) && localeSegment !== "en") {
+    const unprefixed = stripLocale(u.pathname) || "/";
+    if (!liveLocalesForPath(unprefixed).includes(localeSegment)) {
+      u.pathname = unprefixed;
+    }
+  }
   // Normalize trailing slash (canonical = none, except the bare root).
   if (u.pathname !== "/" && u.pathname.endsWith("/")) {
     u.pathname = u.pathname.replace(/\/+$/, "");
   }
-  if (source === "manual" && !isSubmittablePath(u.pathname)) return null;
+  // Sitemap provenance can expand the direct allowlist for content-qualified
+  // dynamic routes (for example category archives), but it must never override
+  // the shared noindex policy or submit a static asset.
+  if (isNeverSubmittablePath(u.pathname)) return null;
+  const sitemapEvidence = source === "sitemap"
+    ? /^\/blog\/category\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(u.pathname)
+      ? "qualified-category-archive"
+      : /^\/blog\/[^/]+$/.test(u.pathname)
+        ? "approved-dynamic-blog"
+        : undefined
+    : undefined;
+  const disposition = resolveRouteDisposition(u.pathname, {
+    indexEvidence: sitemapEvidence,
+  }).disposition;
+  const allowedDisposition = source === "previous-manifest"
+    ? disposition === "index" || disposition === "redirect" || disposition === "gone"
+    : disposition === "index";
+  if (!allowedDisposition) {
+    return null;
+  }
 
   const query = u.searchParams.toString();
   return `https://${INDEXNOW_HOST}${u.pathname}${query ? `?${query}` : ""}`;
@@ -144,18 +172,68 @@ function canonicalizeUrlInternal(raw: string, source: IndexNowUrlSource): string
 
 /** Parse canonical, submittable sitemap rows for the IndexNow CLI. */
 export function sitemapEntriesFromXml(xml: string): Array<[string, string]> {
+  const invalid = (reason: string): never => {
+    throw new Error(`Invalid sitemap XML: ${reason}`);
+  };
+  const decodeXmlText = (value: string): string => {
+    if (/&(?!(?:amp|lt|gt|quot|apos);)/.test(value)) {
+      return invalid("unsupported or malformed entity");
+    }
+    return value
+      .replaceAll("&amp;", "&")
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&quot;", '"')
+      .replaceAll("&apos;", "'");
+  };
+
+  let document = xml.trim();
+  if (!document) invalid("document is empty");
+  if (document.startsWith("<?xml")) {
+    const declaration = document.match(/^<\?xml\b[^?]*\?>/);
+    if (!declaration) invalid("XML declaration is unclosed");
+    document = document.slice(declaration![0].length).trim();
+  }
+  const root = document.match(/^<urlset(?:\s+[^<>]*)?>([\s\S]*)<\/urlset>$/);
+  if (!root) invalid("expected one closed urlset root");
+
+  const body = root![1];
+  const urlPattern = /<url(?:\s+[^<>]*)?>([\s\S]*?)<\/url>/g;
   const entries = new Map<string, string>();
-  for (const block of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
-    const loc = block[1].match(/<loc>([^<]+)<\/loc>/)?.[1];
-    if (!loc) continue;
-    // Sitemap rows are already the app's indexability authority. Do not apply
-    // PRIVATE_PATHS again here: `/classroom/*` contains indexable course PDPs
-    // even though deeper member content shares that namespace.
+  let recordCount = 0;
+  let cursor = 0;
+  for (const block of body.matchAll(urlPattern)) {
+    if (body.slice(cursor, block.index).trim()) {
+      invalid("malformed content between URL records");
+    }
+    cursor = block.index + block[0].length;
+    recordCount += 1;
+
+    const locOpenCount = block[1].match(/<loc(?:\s+[^<>]*)?>/g)?.length ?? 0;
+    const locCloseCount = block[1].match(/<\/loc>/g)?.length ?? 0;
+    const locMatch = block[1].match(/<loc(?:\s+[^<>]*)?>([^<]+)<\/loc>/);
+    if (locOpenCount !== 1 || locCloseCount !== 1 || !locMatch) {
+      invalid("each URL record must contain one closed loc element");
+    }
+    const lastmodOpenCount = block[1].match(/<lastmod(?:\s+[^<>]*)?>/g)?.length ?? 0;
+    const lastmodCloseCount = block[1].match(/<\/lastmod>/g)?.length ?? 0;
+    if (lastmodOpenCount !== lastmodCloseCount || lastmodOpenCount > 1) {
+      invalid("lastmod element is malformed");
+    }
+
+    const loc = decodeXmlText(locMatch![1].trim());
+    // Sitemap rows are already the app's indexability authority. Dynamic
+    // category archives are admitted only after the sitemap proves their
+    // content threshold, so reapplying the direct/manual allowlist here would
+    // incorrectly discard an authoritative row.
     const canonical = canonicalizeUrlInternal(loc, "sitemap");
     if (!canonical || entries.has(canonical)) continue;
-    const lastmod = block[1].match(/<lastmod>([^<]+)<\/lastmod>/)?.[1] ?? "";
+    const lastmod = block[1].match(/<lastmod(?:\s+[^<>]*)?>([^<]+)<\/lastmod>/)?.[1]?.trim() ?? "";
     entries.set(canonical, lastmod);
   }
+  if (body.slice(cursor).trim()) invalid("malformed or unclosed URL record");
+  if (recordCount === 0) invalid("urlset contains no URL records");
+  if (entries.size === 0) invalid("no canonical public URL entries");
   return [...entries.entries()];
 }
 
@@ -174,6 +252,16 @@ export function filterSitemapUrls(urls: readonly string[]): string[] {
   const out = new Set<string>();
   for (const raw of urls) {
     const canonical = canonicalizeUrlInternal(raw, "sitemap");
+    if (canonical) out.add(canonical);
+  }
+  return [...out];
+}
+
+/** Validate URLs retained from a previously accepted sitemap snapshot. */
+export function filterPreviousManifestUrls(urls: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const raw of urls) {
+    const canonical = canonicalizeUrlInternal(raw, "previous-manifest");
     if (canonical) out.add(canonical);
   }
   return [...out];
@@ -215,6 +303,20 @@ export interface SubmitResult {
   skipped?: "empty" | "non-production" | "dry-run";
   batches: number;
   results: EndpointResult[];
+}
+
+/** A sitemap snapshot advances only after every real endpoint call succeeds. */
+export function shouldPersistIndexNowManifest(
+  result: SubmitResult | null,
+  dryRun: boolean,
+): boolean {
+  if (dryRun) return false;
+  if (result === null) return true;
+  return (
+    result.skipped === undefined &&
+    result.results.length > 0 &&
+    result.results.every((entry) => entry.ok)
+  );
 }
 
 /** Classify an HTTP status for retry + logging. */
@@ -293,7 +395,11 @@ export async function submitUrls(
     source = "manual",
   } = opts;
 
-  const clean = source === "sitemap" ? filterSitemapUrls(urls) : filterUrls(urls);
+  const clean = source === "sitemap"
+    ? filterSitemapUrls(urls)
+    : source === "previous-manifest"
+      ? filterPreviousManifestUrls(urls)
+      : filterUrls(urls);
   if (clean.length === 0) {
     return { submitted: 0, skipped: "empty", batches: 0, results: [] };
   }

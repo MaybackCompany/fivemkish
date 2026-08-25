@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import { memberGateWithSync } from "@/lib/access-control";
-import { Navbar } from "@/components/Navbar";
+import { MemberShell } from "@/components/account/MemberShell";
 import { NOINDEX_ROBOTS } from "@/lib/seo-meta";
 import ClaimAccessClient from "./ClaimAccessClient";
 import { localePathPrefix } from "@/i18n/config";
@@ -57,8 +57,7 @@ export default async function ClaimAccessPage({
   const signInHref = `${localePathPrefix(locale)}/sign-in?callbackUrl=${encodeURIComponent(claimPath)}`;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <MemberShell>
       <main id="main-content" className="mx-auto max-w-2xl px-6 py-12">
         <ClaimAccessClient
           locale={locale}
@@ -67,11 +66,11 @@ export default async function ClaimAccessPage({
           hasDiscord={hasDiscord}
           rolesClaimed={rolesClaimed}
           signInHref={signInHref}
-          pricingHref={`${localePathPrefix(locale)}/pricing`}
+          pricingHref={`${localePathPrefix(locale)}/plans/membership`}
           dashboardHref={`${localePathPrefix(locale)}/dashboard`}
           classroomHref={`${localePathPrefix(locale)}/classroom`}
         />
       </main>
-    </div>
+    </MemberShell>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons";
 
 /* Cell descriptors for the CrmList table engine — mirrors the design's
    cellEntity / cellText / cellMono / cellBadge / cellStatus / cellValue

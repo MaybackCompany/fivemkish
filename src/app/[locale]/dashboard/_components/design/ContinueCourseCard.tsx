@@ -3,7 +3,7 @@
 import { DISCORD_INVITE_URL } from "@/lib/brand";
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { BookOpen, GraduationCap } from "lucide-react";
+import { BookOpen, GraduationCap } from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { pathClassroomHref, type UserPath } from "@/lib/user-path";
 import type { EntitlementView } from "../entitlementView";
@@ -15,15 +15,15 @@ interface ContinueCourseCardProps {
   persona: UserPath;
   entitlement: EntitlementView;
   continueLearning: ContinueLearning | null;
-  /** Enterprise-only build configurator link (with key), when present. */
+  /** Enterprise-only scoped-project intake link, when present. */
   buildLink?: string | null;
 }
 
 const TIER_WORD: Partial<Record<EntitlementTier, string>> = {
   enterprise: "Enterprise",
-  elite: "Elite",
-  builder: "Builder",
-  basic: "Basic",
+  elite: "VIP",
+  builder: "Membership",
+  basic: "Membership",
   oneToOne: "Coaching",
 };
 
@@ -54,15 +54,15 @@ function nextStepCopy(
   switch (entitlement.tier) {
     case "enterprise":
       return {
-        eyebrow: "Your done-for-you build",
-        title: "Configure your package and book your kickoff",
-        body: "Set your scope in the configurator, then our team builds and delivers it.",
-        ctaLabel: "Open your configurator",
+        eyebrow: "Scoped implementation",
+        title: "Tell us what the next project needs",
+        body: "Share the scope, timing and outcome so the team can review the right implementation path.",
+        ctaLabel: "Start a project request",
         ctaHref: buildLink || localizedPath(locale, "/services"),
       };
     case "elite":
       return {
-        eyebrow: "Elite is live",
+        eyebrow: "VIP is active",
         title: `Continue your path to ${isOwner ? "run your server" : "build your scripts"}`,
         body: "Work through your course, join the next live session, and open a ticket any time you get stuck.",
         ctaLabel: "Continue your course",

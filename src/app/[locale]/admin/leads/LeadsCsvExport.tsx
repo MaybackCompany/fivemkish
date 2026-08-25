@@ -3,7 +3,7 @@
 // Client-side CSV export of the currently filtered lead list. The server
 // page passes pre-serialized rows (capped) so no extra request is needed.
 
-import { Download } from "lucide-react";
+import { Download } from "@/components/icons";
 
 export interface LeadCsvRow {
   email: string;

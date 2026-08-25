@@ -8,6 +8,7 @@ import { safeDisplayFromEmail, usernameFromEmail } from "@/lib/auth-crypto";
 import { pullDiscordRoles, backgroundRefreshDiscordRoles } from "@/lib/discord";
 import { syncUserRoles as grantDiscordRoles, foldSessionLevel } from "@/lib/discord-roles";
 import { linkReferralOnSignup } from "@/lib/referral";
+import { convertLeadByEmail } from "@/lib/lead-nurture";
 import { COOKIE_LOCALE, LOCALES, DEFAULT_LOCALE, localePathPrefix, type Locale } from "@/i18n/config";
 
 /**
@@ -221,6 +222,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         },
       });
       await linkReferralOnSignup(user.id);
+      await convertLeadByEmail(email);
       await recordAuthEvent({
         type: "signup.oauth",
         userId: user.id,

@@ -12,13 +12,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Access tiers a course can require (server allows 0-5). Labels mirror the
- * membership tiers Builder=2 / Elite=3 / Enterprise=5 used elsewhere in admin.
+ * public membership names while preserving the stored numeric levels.
  */
 export const PERMISSION_LEVELS: { value: number; label: string }[] = [
   { value: 0, label: "Level 0 · Free" },
-  { value: 1, label: "Level 1 · Builder" },
-  { value: 2, label: "Level 2 · Builder" },
-  { value: 3, label: "Level 3 · Elite" },
+  { value: 1, label: "Level 1 · Membership" },
+  { value: 2, label: "Level 2 · Membership" },
+  { value: 3, label: "Level 3 · VIP" },
   { value: 4, label: "Level 4 · Enterprise" },
   { value: 5, label: "Level 5 · Enterprise" },
 ];

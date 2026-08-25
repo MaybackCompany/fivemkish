@@ -1,7 +1,8 @@
 "use client";
 
-import { CalendarClock } from "lucide-react";
+import { CalendarClock } from "@/components/icons";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 import type { BillingSubscription } from "./billing-hub-types";
 import { formatBillingDate } from "./billing-hub-types";
 
@@ -45,6 +46,7 @@ export function NextChargeSummary({
     ? formatBillingDate(subscription.nextChargeAt)
     : null;
   const statusLabel = STATUS_LABELS[subscription.status] ?? subscription.status;
+  const tierName = publicOfferLabelForLegacyPlanLabel(subscription.tier.name);
   const statusClassName =
     subscription.status === "past_due"
       ? "bg-[var(--destructive-tint)] text-destructive"
@@ -61,7 +63,7 @@ export function NextChargeSummary({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-[var(--accent-tint)] px-2.5 py-0.5 text-xs font-semibold text-accent">
-              {subscription.tier.name}
+              {tierName}
             </span>
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusClassName}`}
@@ -71,7 +73,7 @@ export function NextChargeSummary({
           </div>
 
           <h2 id="billing-plan-heading" className="sr-only">
-            {subscription.tier.name} plan
+            {tierName} plan
           </h2>
 
           <p className="mt-2 font-display text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground">

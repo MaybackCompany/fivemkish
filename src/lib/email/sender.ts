@@ -22,6 +22,8 @@
 import { db } from "@/lib/db";
 import { sendEmail, getUnsubscribeUrl } from "@/lib/email";
 import { CAMPAIGNS, type Campaign } from "@/lib/email/campaigns";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
+import { withPostgresAdvisoryTransactionLock } from "@/lib/postgres-advisory-lock";
 
 // ─── Recipient ──────────────────────────────────────────────
 
@@ -39,6 +41,7 @@ interface ResolvedRecipient {
   email: string;
   displayName: string;
   optOut: boolean;
+  marketingConsent: boolean;
   /** Present when we can mint an unsubscribe link (userId known). */
   userId: string | null;
 }
@@ -55,7 +58,7 @@ export async function resolveRecipient(
   if ("userId" in recipient && recipient.userId) {
     const u = await db.user.findUnique({
       where: { id: recipient.userId },
-      select: { email: true, displayName: true, emailOptOut: true },
+      select: { email: true, displayName: true, emailOptOut: true, marketingConsent: true },
     });
     if (!u || !u.email) {
       // If the caller ALSO supplied a fallback email, use it.
@@ -64,6 +67,7 @@ export async function resolveRecipient(
           email: recipient.email,
           displayName: u?.displayName ?? "",
           optOut: u?.emailOptOut ?? false,
+          marketingConsent: u?.marketingConsent ?? false,
           userId: recipient.userId,
         };
       }
@@ -73,6 +77,7 @@ export async function resolveRecipient(
       email: u.email,
       displayName: u.displayName ?? "",
       optOut: u.emailOptOut,
+      marketingConsent: u.marketingConsent,
       userId: recipient.userId,
     };
   }
@@ -82,6 +87,7 @@ export async function resolveRecipient(
       email: recipient.email,
       displayName: "",
       optOut: false,
+      marketingConsent: false,
       userId: recipient.userId ?? null,
     };
   }
@@ -145,45 +151,71 @@ export class EmailSender {
     if (!target) {
       return { success: false, skipped: true, error: "recipient_unresolved" };
     }
-    if (target.optOut) {
+    if (campaign.messageClass !== "transactional" && target.optOut) {
       return { success: false, skipped: true, error: "opted_out" };
+    }
+    if (
+      campaign.messageClass === "marketing" &&
+      ((target.userId && !target.marketingConsent) ||
+        (!target.userId && data.marketingConsent !== true))
+    ) {
+      return { success: false, skipped: true, error: "consent_required" };
     }
 
     // Dedup policy — check BEFORE render/send. Only campaigns whose policy
     // returns a key participate; a key requires a userId to key the EmailLog.
     const dedupKey = campaign.dedup ? campaign.dedup(data) : null;
-    if (dedupKey && target.userId) {
-      if (await alreadySent(target.userId, dedupKey)) {
-        return { success: false, deduped: true, dedupKey };
-      }
-    }
-
     // Resolve the unsubscribe URL once, if we can, and inject it. Campaigns
     // that render an unsub link read `data.unsubUrl`; ones that don't ignore it.
     // Most key the link off userId; the two upgrade-prompt campaigns
     // historically keyed it off the EMAIL (unsubFrom:"email") — preserved for
     // byte-parity (see the note on Campaign.unsubFrom).
     let unsubUrl = "";
-    const unsubIdentifier =
-      campaign.unsubFrom === "email" ? target.email : target.userId;
+    const unsubIdentifier = target.userId;
     if (unsubIdentifier) {
       unsubUrl = await getUnsubscribeUrl(unsubIdentifier);
     }
-    const renderData: CampaignInput = { ...data, unsubUrl };
+    const renderData: CampaignInput = {
+      ...data,
+      ...Object.fromEntries(
+        [
+          "tierName",
+          "productTitle",
+          "planName",
+          "description",
+          "fromTierName",
+          "toTierName",
+        ].flatMap((key) =>
+          typeof data[key] === "string"
+            ? [[key, publicOfferLabelForLegacyPlanLabel(data[key])]]
+            : [],
+        ),
+      ),
+      unsubUrl,
+    };
 
     const subject = campaign.subject(renderData);
     const html = campaign.render(renderData);
 
-    const result = await sendEmail(target.email, subject, html);
+    const deliver = async (): Promise<SendResult> => {
+      if (dedupKey && target.userId && await alreadySent(target.userId, dedupKey)) {
+        return { success: false, deduped: true, dedupKey };
+      }
 
-    if (result.success && dedupKey && target.userId) {
-      await logSent(target.userId, dedupKey);
-    }
-
-    return {
-      success: result.success,
-      dedupKey,
-      error: result.error,
+      const result = await sendEmail(target.email, subject, html);
+      if (result.success && dedupKey && target.userId) {
+        await logSent(target.userId, dedupKey);
+      }
+      return { success: result.success, dedupKey, error: result.error };
     };
+
+    // Serialize the check -> transport -> sent-marker sequence. The marker is
+    // written only after transport success; a failed send remains retryable.
+    return dedupKey && target.userId
+      ? withPostgresAdvisoryTransactionLock(
+          `email:${target.userId}:${dedupKey}`,
+          deliver,
+        )
+      : deliver();
   }
 }

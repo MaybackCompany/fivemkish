@@ -13,6 +13,7 @@ interface RateLimitEntry {
 }
 
 const store = new Map<string, RateLimitEntry>();
+const MAX_ENTRIES = 10_000;
 
 // Clean up stale entries every 5 minutes to prevent memory leaks
 const CLEANUP_INTERVAL = 5 * 60 * 1000;
@@ -28,6 +29,15 @@ function cleanup() {
     if (entry.lastRefill < staleThreshold) {
       store.delete(key);
     }
+  }
+
+  // ponytail: this process-local fallback has a bounded memory ceiling; use
+  // the Redis-backed limiter for strict cross-instance enforcement.
+  if (store.size > MAX_ENTRIES) {
+    const oldest = [...store.entries()]
+      .sort(([, a], [, b]) => a.lastRefill - b.lastRefill)
+      .slice(0, store.size - MAX_ENTRIES);
+    for (const [key] of oldest) store.delete(key);
   }
 }
 
@@ -48,6 +58,10 @@ export function checkRateLimit(
   const entry = store.get(key);
 
   if (!entry) {
+    if (store.size >= MAX_ENTRIES) cleanup();
+    if (store.size >= MAX_ENTRIES) {
+      return { allowed: false, retryAfter: 60 };
+    }
     store.set(key, { tokens: maxTokens - 1, lastRefill: now });
     return { allowed: true };
   }

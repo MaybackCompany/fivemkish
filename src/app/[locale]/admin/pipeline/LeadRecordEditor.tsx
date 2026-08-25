@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Pencil, StickyNote, Trash2, X } from "lucide-react";
+import { Check, Pencil, StickyNote, Trash2, X } from "@/components/icons";
 import { CrmField, CrmInput, CrmTextarea } from "../_ui/CrmModal";
 import { SectionLabel } from "../_ui/CrmDrawer";
 import { deleteLeadNote, updateLead, updateLeadNote, type EditLeadInput } from "./actions";

@@ -1,4 +1,4 @@
-import { ArrowRight, CircleAlert, CircleDashed, LockKeyhole, Route } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleDashed, LockKeyhole, Route } from "@/components/icons";
 
 import {
   NORTH_STAR_PREVIEW_ROUTES,

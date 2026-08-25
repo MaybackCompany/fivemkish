@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Lock, ArrowRight } from "lucide-react";
+import { Lock, ArrowRight } from "@/components/icons";
 import { localePathPrefix } from "@/i18n/config";
 
 export interface LockedSection {

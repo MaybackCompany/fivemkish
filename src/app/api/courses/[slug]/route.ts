@@ -38,7 +38,11 @@ export async function GET(
 
   // The canonical student payload never exposes an unpublished course, even
   // when an author requests it. Draft previews use the dedicated admin route.
-  if (!course || (!course.published && (!canAuthor || studentView))) {
+  if (
+    !course ||
+    ((!course.published || course.archivedAt !== null) &&
+      (!canAuthor || studentView))
+  ) {
     return NextResponse.json({ error: "Course not found" }, { status: 404 });
   }
 

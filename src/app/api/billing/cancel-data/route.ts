@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+
+function publicTierName(tier: { name: string; slug: string }): string {
+  return (
+    publicOfferNameForLegacyTier(tier.slug) ??
+    publicOfferLabelForLegacyPlanLabel(tier.name)
+  );
+}
 
 // GET /api/billing/cancel-data — all data the cancel page needs in one fetch
 export async function GET() {
@@ -70,6 +81,7 @@ export async function GET() {
 
     const tiersFormatted = allTiers.map((t) => ({
       ...t,
+      name: publicTierName(t),
       features: JSON.parse(t.featuresJson) as string[],
     }));
 
@@ -83,6 +95,7 @@ export async function GET() {
         hasPaused: subscription.hasPaused,
         tier: {
           ...subscription.tier,
+          name: publicTierName(subscription.tier),
           features: JSON.parse(subscription.tier.featuresJson) as string[],
         },
       },

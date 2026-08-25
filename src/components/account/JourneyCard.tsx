@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Server, Code, Target, Pencil, Check, X } from "lucide-react";
+import { Server, Code, Target, Pencil, Check, X } from "@/components/icons";
 import { normalizePath, type UserPath } from "@/lib/user-path";
 
 type PathValue = UserPath;

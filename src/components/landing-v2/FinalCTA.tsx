@@ -2,8 +2,8 @@
 /* ===== Final CTA, decisive close =====
    One headline, one body line, one diagnostic action. */
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
+import { CalBookButton } from "@/components/CalEmbed";
 
 export function FinalCTA() {
   const t = useTranslations("finalCta");
@@ -16,22 +16,18 @@ export function FinalCTA() {
           <p className="fc-p">{t("body")}</p>
           <div className="fc-ctas">
             <a
-              href="#get-plan"
+              href="#pricing"
               className="fc-cta"
-              onClick={() => trackEvent("final_cta_click", { target: "get-plan" })}
+              onClick={() => trackEvent("final_cta_click", { target: "pricing" })}
             >
               {t("primaryCta")}
             </a>
-            {/* i18n Link locale-prefixes by itself — localizedPath() here
-                double-prefixed to /en/en/checkup (broken on prod). */}
-            <Link
-              href="/checkup"
-              prefetch
+            <CalBookButton
               className="fc-cta fc-cta--ghost"
-              onClick={() => trackEvent("final_cta_click", { target: "checkup" })}
+              onClick={() => trackEvent("final_cta_click", { target: "project-call" })}
             >
               {t("secondaryCta")}
-            </Link>
+            </CalBookButton>
           </div>
           <p className="fc-micro">{t("micro")}</p>
         </div>

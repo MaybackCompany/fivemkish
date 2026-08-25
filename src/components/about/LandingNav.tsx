@@ -4,10 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowDownRight, ChevronDown, Menu, X, MoreHorizontal } from "lucide-react";
+import { ArrowDownRight, ChevronDown, Menu, X, MoreHorizontal } from "@/components/icons";
 import { UserAccountNav } from "@/components/account/UserAccountNav";
 import { useUser } from "@/providers/UserProvider";
 import { localizedPath, memberRoutes } from "@/lib/member-navigation";
@@ -15,6 +14,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LocaleSwitcher } from "@/components/i18n/LocaleSwitcher";
 import { localePathPrefix } from "@/i18n/config";
 import { MORE_LINKS } from "@/lib/marketing-navigation";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle").then(m => m.ThemeToggle), { ssr: false });
 
@@ -32,24 +32,18 @@ const ThemeToggle = dynamic(() => import("@/components/ThemeToggle").then(m => m
      (bg-background / text-foreground / bg-accent / etc.)
    ────────────────────────────────────────────────────────────── */
 
-/* Conversion-first nav: the six destinations that best explain, educate, and
-   convert a public visitor. Editorial and partner links remain under More. */
+/* Conversion-first nav: the four destinations that best explain, reassure,
+   and convert a public visitor. Editorial and partner links remain under More. */
 const NAV_LINKS = [
-  { href: "/services", key: "services" },
-  { href: "/pricing", key: "pricing" },
-  { href: "/hire-fivem-developer", key: "hireDeveloper" },
-  { href: "/custom-fivem-scripts", key: "customScripts" },
-  { href: "/learn", key: "learn" },
-  { href: "/tools", key: "tools" },
+  { href: "#workflows", key: "howItWorks" },
+  { href: "#membership-details", key: "whatYouGet" },
+  { href: "#pricing", key: "pricing" },
+  { href: "#proof", key: "results" },
 ] as const;
 
-/* MORE_LINKS audit (logged-out landing visitor):
-   KEEP — Start here (de-orphan funnel, own SEO + breadcrumb JSON-LD),
-   About (E-E-A-T authority), Results (proof / testimonials), Services
-   (/services, real commerce surface), Compatibility (ESX/QBCore/QBox SEO hub),
-   Contact (support + trust).
-   CUT — Community: /community is the members-only build floor (member Navbar,
-   DB feed, robots: noindex). No value for a logged-out visitor and zero SEO. */
+/* Secondary company navigation for logged-out visitors. The primary row stays
+   focused on the membership decision; company and partnership destinations
+   remain available under More and in the mobile drawer. */
 /* ────────── Portal dropdown ────────── */
 function PortalDropdown({
   anchorRef,
@@ -179,7 +173,7 @@ function NavDropdown({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-1 px-3 py-2 rounded-lg font-sans text-[13.5px] font-medium whitespace-nowrap transition-[color,background-color] duration-200 ${
+        className={`flex items-center gap-1 px-3 py-2 rounded-lg font-sans text-[13.5px] font-medium whitespace-nowrap transition-[color,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           open
             ? "text-foreground bg-muted"
             : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -217,17 +211,25 @@ interface LandingNavProps {
    * lesson toolbar. Same content (logo, links, theme, account) either way.
    */
   variant?: "floating" | "flush";
+  sectionLinks?: readonly { href: string; label: string }[];
+  ctaLabel?: string;
+  brandName?: string;
+  brandQualifier?: string | null;
 }
 
-export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
+export function LandingNav({
+  variant = "floating",
+  sectionLinks,
+  ctaLabel,
+  brandName = "FiveM Coach",
+  brandQualifier = "by Quasar",
+}: LandingNavProps = {}) {
   const t = useTranslations("nav");
   const tn = useTranslations("landingNav");
   const locale = useLocale();
-  // Hash anchors (#pricing, #process) only exist on the landing page; on every
-  // other marketing route they must navigate home first.
-  const pathname = usePathname();
-  const onLanding = pathname === "/" || pathname === `${localePathPrefix(locale) || "/"}` || pathname === `${localePathPrefix(locale)}/`;
-  const hashHref = (hash: string) => (onLanding ? hash : localizedPath(locale, `/${hash}`));
+  // Keep hash links identical during server rendering and hydration. The
+  // localized home URL works from both the landing page and secondary routes.
+  const hashHref = (hash: string) => localizedPath(locale, `/${hash}`);
   const { user, loading: authLoading } = useUser();
   const authLoaded = !authLoading;
   const isSignedIn = Boolean(user?.user);
@@ -243,6 +245,10 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
   // Flush app-shell bar never floats/shrinks; force the non-scrolled visuals.
   const flush = variant === "flush";
   const compact = flush ? false : scrolled;
+  const resolvedNavLinks = sectionLinks ?? NAV_LINKS.map((item) => ({
+    href: item.href,
+    label: tn(item.key),
+  }));
 
   useEffect(() => {
     let frameId: number | undefined;
@@ -332,7 +338,7 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
                 // while never overflowing. Padding, radius, logo scale and glass below
                 // amplify the compaction.
                 maxWidth: scrolled ? 1100 : 1200,
-                transition: "max-width 550ms cubic-bezier(.16,1,.3,1), top 200ms ease",
+                transition: "top 180ms ease",
               }
         }
       >
@@ -352,40 +358,32 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
             borderRadius: flush ? 0 : scrolled ? 18 : 22,
             transition: flush
               ? "none"
-              : "background-color 550ms cubic-bezier(.16,1,.3,1), border-color 550ms ease, box-shadow 550ms ease, backdrop-filter 550ms ease, padding 550ms cubic-bezier(.16,1,.3,1), border-radius 550ms ease",
+              : "background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, backdrop-filter 180ms ease",
           }}
         >
           {/* Logo */}
-          <Link href={localizedPath(locale, "/")} className="group flex shrink-0 items-center gap-2 pr-3 border-r border-border">
-            {/* Blue brand logo on a fixed dark tile — the mark has a white "U"
-               cutout, so it needs a dark backing to stay visible in light mode.
-               Tokenized (--logo-tile) to match the member Navbar in both themes. */}
+          <Link href={localizedPath(locale, "/")} aria-label={`${brandName} logo`} className="group flex shrink-0 items-center gap-2 pr-3 border-r border-border">
             <span
-              className="inline-flex items-center justify-center rounded-lg bg-[var(--logo-tile)] px-2 py-1"
+              className="landing-nav__mark inline-flex items-center justify-center"
               style={{
                 transform: compact ? "scale(0.9)" : "scale(1)",
                 transformOrigin: "left center",
-                transition: flush ? "none" : "transform 550ms cubic-bezier(.16, 1, .3, 1)",
+                transition: flush ? "none" : "transform 180ms cubic-bezier(.16, 1, .3, 1)",
               }}
             >
-              <Image
-                src="/logos/logoazul.webp"
-                alt="FiveM Coach by Quasar logo"
-                width={708}
-                height={452}
-                className="h-7 md:h-8 w-auto transition-transform duration-200 group-hover:scale-105"
+              <FiveMCoachLogo
+                className="landing-nav__logo h-8 transition-transform duration-200 group-hover:scale-105"
                 priority
+                variant="mark"
               />
             </span>
             {/* One wordmark, no repeated brand claims: the mark already carries
                 the Quasar identity, so the text says it once. */}
             <span className="hidden xl:flex items-baseline gap-1.5 leading-none">
               <span className="font-sans text-[15px] font-bold text-foreground tracking-[-0.01em]">
-                FiveM Coach
+                {brandName}
               </span>
-              <span className="text-[12px] font-medium text-muted-foreground">
-                by Quasar
-              </span>
+              {brandQualifier && <span className="text-[12px] font-medium text-muted-foreground">{brandQualifier}</span>}
             </span>
           </Link>
 
@@ -393,16 +391,16 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
               (instant jump, no router navigation); on every other marketing
               route they resolve to /#section so they actually navigate. */}
           <div className="hidden lg:flex flex-1 items-center justify-center gap-0.5">
-            {NAV_LINKS.map((item) => {
+            {resolvedNavLinks.map((item) => {
               const linkClass =
                 "px-3 py-2 rounded-lg font-sans text-[13.5px] font-medium text-muted-foreground whitespace-nowrap transition-[color,background-color] duration-200 hover:text-foreground hover:bg-muted";
               return item.href.startsWith("#") ? (
                 <a key={item.href} href={hashHref(item.href)} className={linkClass}>
-                  {tn(item.key)}
+                  {item.label}
                 </a>
               ) : (
                 <Link key={item.href} href={localizedPath(locale, item.href)} className={linkClass}>
-                  {tn(item.key)}
+                  {item.label}
                 </Link>
               );
             })}
@@ -463,17 +461,17 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
                 </Link>
 
                 <Link
-                  href={localizedPath(locale, "/#get-plan")}
-                  className="hidden lg:inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-accent text-accent-foreground font-sans text-sm font-semibold transition-[transform,background-color] duration-200 hover:bg-accent-hover hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shadow-[0_8px_20px_var(--accent-line)]"
+                  href={localizedPath(locale, "/#pricing")}
+                  className="landing-nav__cta hidden lg:inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-accent text-accent-foreground font-sans text-sm font-semibold transition-[transform,background-color] duration-200 hover:bg-accent-hover hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shadow-[0_8px_20px_var(--accent-line)]"
                 >
-                  {tn("getPlan")}
+                  {ctaLabel ?? tn("getPlan")}
                 </Link>
               </>
             )}
 
             <button
               type="button"
-              className="lg:hidden flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg text-muted-foreground transition-[color,background-color] duration-200 hover:text-foreground hover:bg-muted"
+              className="lg:hidden flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg text-muted-foreground transition-[color,background-color] duration-200 hover:text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label={mobileOpen ? tn("closeMenu") : tn("openMenu")}
               aria-expanded={mobileOpen}
@@ -496,14 +494,12 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
         <div
           className={`brand-shell lg:hidden fixed inset-x-3 ${flush ? "top-[56px]" : "top-[78px]"} rounded-2xl border border-border p-5 z-40 overflow-y-auto max-h-[calc(100vh-92px)] shadow-[0_12px_40px_rgba(0,0,0,0.22)]`}
           style={{
-            // Drawer stays dark in both themes to match the always-dark nav
-            // pill (near-white links fail on the light-mode --background).
-            background: "color-mix(in oklab, #000000 94%, transparent)",
-            color: "oklch(0.94 0.008 80)",
+            background: "color-mix(in oklab, var(--surface) 96%, transparent)",
+            color: "var(--text)",
           }}
         >
           <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) =>
+            {resolvedNavLinks.map((item) =>
               item.href.startsWith("#") ? (
                 <a
                   key={item.href}
@@ -511,7 +507,7 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
                   onClick={() => setMobileOpen(false)}
                   className={mobileDrawerLinkClass}
                 >
-                  {tn(item.key)}
+                  {item.label}
                 </a>
               ) : (
                 <Link
@@ -520,7 +516,7 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
                   onClick={() => setMobileOpen(false)}
                   className={mobileDrawerLinkClass}
                 >
-                  {tn(item.key)}
+                  {item.label}
                 </Link>
               ),
             )}
@@ -591,11 +587,11 @@ export function LandingNav({ variant = "floating" }: LandingNavProps = {}) {
                 </Link>
 
                 <Link
-                  href={localizedPath(locale, "/#get-plan")}
+                  href={localizedPath(locale, "/#pricing")}
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2 flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-accent text-accent-foreground text-sm font-semibold transition-[transform,background-color] duration-200 hover:bg-accent-hover hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shadow-[0_8px_20px_var(--accent-line)]"
+                  className="landing-nav__cta mt-2 flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-accent text-accent-foreground text-sm font-semibold transition-[transform,background-color] duration-200 hover:bg-accent-hover hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shadow-[0_8px_20px_var(--accent-line)]"
                 >
-                  {tn("getPlan")}
+                  {ctaLabel ?? tn("getPlan")}
                 </Link>
               </>
             )}

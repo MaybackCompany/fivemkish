@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { getLeadEmailTemplate, NURTURE_SCHEDULE } from "@/lib/lead-emails";
-import { STACK_BUILDER, STACK_ELITE, type StackItem } from "@/lib/offer-stack";
+import { PUBLIC_PLAN_PAGES } from "@/lib/offer-pages";
 
 /**
- * T1.1c — the lead drip may only promise deliverables the offer stack prices.
+ * T1.1c — the lead drip may only promise deliverables in the public offer contract.
  *
  * History, because this one hid for two plan revisions. v1.2 T1.1 named the
  * defect and its exact location ("offer_day5 rewrite, src/lib/lead-emails.ts:
@@ -71,13 +71,7 @@ function text(html: string): string {
   return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 }
 
-function coreLabels(stack: StackItem[]): string[] {
-  return stack
-    .filter((i) => i.kind === "core" && !i.label.startsWith("Everything in"))
-    .map((i) => i.label);
-}
-
-describe("T1.1c: the lead drip promises only what the offer stack prices", () => {
+describe("T1.1c: the lead drip follows the public offer contract", () => {
   it("every banned pattern still detects its own defect", () => {
     for (const b of BANNED) {
       expect(b.pattern.test(b.positive), `"${b.name}" no longer matches what it bans`).toBe(true);
@@ -135,6 +129,36 @@ describe("T1.1c: the lead drip promises only what the offer stack prices", () =>
         why: "DECISIONS.md 2026-07-20: no fake urgency/scarcity",
         pattern: /spots?\s+(left|held|releases)|your\s+(held\s+)?spot|seats?\s+remaining|closes?\s+today/i,
       },
+      {
+        id: "legacy public offer name",
+        why: "customer-facing email names are Membership/VIP/Enterprise",
+        pattern: /\b(Builder|Elite|Pro)\b/,
+      },
+      {
+        id: "unsupported plan benefit",
+        why: "offer-pages is the canonical fulfillment contract",
+        pattern: /free VPS|VIP live sessions|implementation support|quarterly roadmap refresh|our devs on your/i,
+      },
+      {
+        id: "unsupported testimonial or player outcome",
+        why: "no approved proof ledger artifact supports this output",
+        pattern: /Marcus, FiveMCoach|30 DAU|next 10 players/i,
+      },
+      {
+        id: "unsupported consultation or turnaround",
+        why: "no active entitlement or service contract produces this promise",
+        pattern: /20-minute call|15-minute (reset )?call|written 2-week plan|fix in 24 hours|fixable in under a week/i,
+      },
+      {
+        id: "retired audit tripwire",
+        why: "the public audit uses the reviewed catalog, not a timed $9 offer",
+        pattern: /audit[^.]{0,80}\$9|48 hours[^.]{0,80}\$9|24-hour turnaround|Quasar team|\bQU team\b/i,
+      },
+      {
+        id: "unsupported referral renewal credit",
+        why: "the implemented affiliate ledger records commission, not a free renewal",
+        pattern: /one (full )?month free|free month credit/i,
+      },
       { id: "em-dash", why: "CLAUDE.md: no em-dashes in user-facing copy", pattern: /—/ },
     ];
 
@@ -152,16 +176,27 @@ describe("T1.1c: the lead drip promises only what the offer stack prices", () =>
     expect(golden.cases.length, "golden is empty: the scanner has gone blind").toBeGreaterThan(0);
   });
 
-  it("the Elite list is derived from the stack, not retyped", () => {
+  it("the VIP list is derived from the canonical public plan, not the legacy value stack", () => {
     const { html } = getLeadEmailTemplate("offer_day5", "EUR");
     const body = text(html);
-    const expected = [...coreLabels(STACK_BUILDER), ...coreLabels(STACK_ELITE)];
+    const expected = PUBLIC_PLAN_PAGES.vip.features;
 
-    expect(expected.length, "the stack yielded no core items: the derivation broke").toBeGreaterThan(
+    expect(expected.length, "the public plan yielded no features: the derivation broke").toBeGreaterThan(
       0,
     );
     for (const label of expected) {
-      expect(body, `offer_day5 dropped a stack item: "${label}"`).toContain(label);
+      expect(body, `offer_day5 dropped a public VIP feature: "${label}"`).toContain(label);
+    }
+  });
+
+  it("Enterprise payment receipts do not invent a response or kickoff SLA", () => {
+    for (const file of [
+      "src/app/api/webhooks/stripe/route.ts",
+      "src/app/api/whop/webhook/route.ts",
+    ]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      expect(source, file).not.toMatch(/within one business day|30 minutes\.[^<]*start/i);
+      expect(source, file).toContain("contact you to confirm scope and scheduling");
     }
   });
 });

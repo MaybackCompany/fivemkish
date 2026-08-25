@@ -1,33 +1,33 @@
-/* FiveM School — design tokens + base styles (ported from Claude Design handoff)
-   Editorial-minimal · light-first w/ first-class dark · monochrome + single teal accent
-   60/30/10: neutrals dominate, accent reserved for primary action + active state.
-   Fonts (--font-head/body/mono) are provided by next/font in layout.tsx. */
+/* FiveM School — Landing V3 editorial tokens at compact app density.
+   Light-first with first-class dark mode and one restrained blue accent.
+   Fonts (--font-head/body/mono) resolve through the scoped FiveMCoach public
+   or member foundation mounted by the School route shell. */
 
 .fqs {
-  --accent: #0091FF;                       /* brand electric blue — matches the member navbar (--orange) */
-  --accent-ink: #FFFFFF;
-  --accent-strong: color-mix(in oklab, var(--accent), black 22%);
+  --accent: #3ba6f1;
+  --accent-ink: #0c0a09;
+  --accent-strong: #3398e1;
   --accent-soft: color-mix(in oklab, var(--accent) 12%, var(--bg));
   --accent-line: color-mix(in oklab, var(--accent) 38%, var(--bg));
 
   --read: 720px;
-  --radius: 8px;
-  --radius-sm: 5px;
+  --radius: 10px;
+  --radius-sm: 6px;
 }
 
 .fqs, .fqs[data-theme="light"] {
   color-scheme: light;
-  --bg: oklch(0.985 0.002 200);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.965 0.003 200);
-  --fg: oklch(0.21 0.012 230);
-  --fg-2: oklch(0.42 0.012 230);
-  --muted: oklch(0.55 0.012 230);
-  --faint: oklch(0.68 0.01 230);
-  --hairline: oklch(0.905 0.004 220);
-  --hairline-soft: oklch(0.94 0.003 220);
-  --badge-bg: oklch(0.26 0.012 235);
-  --badge-fg: oklch(0.97 0.003 200);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f5f4;
+  --fg: #0c0a09;
+  --fg-2: #57534e;
+  --muted: #78716c;
+  --faint: #a8a29e;
+  --hairline: #e8e6e5;
+  --hairline-soft: #f0efee;
+  --badge-bg: #1c1917;
+  --badge-fg: #fafaf9;
   /* code panels are always dark */
   --code-bg: oklch(0.225 0.014 245);
   --code-edge: oklch(0.31 0.015 245);
@@ -42,17 +42,17 @@
 .fqs[data-theme="dark"],
 :where(html.dark, html[data-theme="dark"], .dark, [data-theme="dark"]) .fqs {
   color-scheme: dark;
-  --bg: oklch(0.175 0.01 240);
-  --surface: oklch(0.215 0.011 240);
-  --surface-2: oklch(0.245 0.012 240);
-  --fg: oklch(0.93 0.005 210);
-  --fg-2: oklch(0.78 0.008 220);
-  --muted: oklch(0.63 0.01 225);
-  --faint: oklch(0.5 0.01 225);
-  --hairline: oklch(0.30 0.012 240);
-  --hairline-soft: oklch(0.26 0.011 240);
-  --badge-bg: oklch(0.9 0.005 210);
-  --badge-fg: oklch(0.2 0.012 240);
+  --bg: #0c0a09;
+  --surface: #1c1917;
+  --surface-2: #25211f;
+  --fg: #ffffff;
+  --fg-2: #d6d3d1;
+  --muted: #a8a29e;
+  --faint: #78716c;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-soft: rgba(255, 255, 255, 0.08);
+  --badge-bg: #fafaf9;
+  --badge-fg: #1c1917;
   --code-bg: oklch(0.205 0.013 245);
   --code-edge: oklch(0.32 0.015 245);
   --code-fg: oklch(0.93 0.006 210);
@@ -65,7 +65,7 @@
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body), "Helvetica Neue", Helvetica, sans-serif;
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -469,12 +469,15 @@
 .fqs .toc-item.active { color: var(--fg); border-left-color: var(--accent); font-weight: 500; }
 .fqs .toc-head { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
 
-.fqs .pn-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; }
-.fqs .pn-card { border: 1px solid var(--hairline); border-radius: 10px; padding: 16px 18px; background: var(--surface); }
-.fqs .pn-card:hover { border-color: var(--fg-2); }
-.fqs .pn-card.next { text-align: right; }
-.fqs .pn-card .pk { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; color: var(--muted); }
-.fqs .pn-card .pt { font-family: var(--font-head); font-weight: 600; font-size: 15.5px; margin-top: 5px; }
+.fqs .lesson-shell { padding-top: 32px; padding-bottom: 64px; }
+.fqs .lesson-end { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--hairline); }
+.fqs .lesson-end-link { display: grid; min-width: 0; gap: 4px; color: var(--fg-2); }
+.fqs .lesson-end-link:hover { color: var(--fg); }
+.fqs .lesson-end-link .pk { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; color: var(--muted); }
+.fqs .lesson-end-link .pt { overflow: hidden; font-family: var(--font-head); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.fqs .lesson-end-prev { grid-column: 1; justify-self: start; }
+.fqs .lesson-end-toggle { grid-column: 2; justify-self: center; }
+.fqs .lesson-end-next { grid-column: 3; justify-self: end; text-align: right; }
 
 /* The FiveM School completion toast is appended to document.body (outside the
    .fqs container) so it carries self-contained values, not .fqs-scoped tokens. */
@@ -496,8 +499,13 @@
 @media (max-width: 760px) {
   .fqs .nav-links .nav-link.hide-m { display: none; }
   .fqs .wrap { padding: 0 18px; }
+  .fqs .lesson-shell { padding-top: 24px; padding-bottom: 48px; }
   .fqs .meta-row { grid-template-columns: 1fr; gap: 4px; }
-  .fqs .pn-cards { grid-template-columns: 1fr; }
+  .fqs .lesson-end { grid-template-columns: 1fr; justify-items: stretch; }
+  .fqs .lesson-end-prev,
+  .fqs .lesson-end-toggle,
+  .fqs .lesson-end-next { grid-column: 1; justify-self: stretch; }
+  .fqs .lesson-end-next { text-align: left; }
   .fqs .diagram-cols { grid-template-columns: 1fr; }
   .fqs .ai-copy { grid-template-columns: 1fr; }
 }

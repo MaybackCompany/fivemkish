@@ -20,8 +20,7 @@ export async function GET() {
       (key as string).startsWith("re_") &&
       (key as string).length > "re_placeholder".length,
     keyPrefix: key ? `${key.slice(0, 6)}...` : null,
-    fromAddress:
-      "FiveM Coach by Quasar <hello@quasaruniversity.com>",
+    fromAddress: "FiveMCoach <hello@quasaruniversity.com>",
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "(unset)",
   };
 
@@ -83,18 +82,18 @@ export async function POST(req: NextRequest) {
   }
 
   const client = new Resend(key);
-  const subject = "FiveM Coach by Quasar: email pipeline test";
+  const subject = "FiveMCoach: email pipeline test";
   const html = `<!DOCTYPE html>
 <html lang="en"><body style="font-family:system-ui,sans-serif;padding:24px;color:#111;">
 <h2 style="margin:0 0 12px;font-size:20px;">Resend pipeline healthy</h2>
 <p>This is a live test dispatched from the admin health-check endpoint.</p>
 <p>Sent at <code>${new Date().toISOString()}</code></p>
-<p style="color:#666;font-size:12px;">If you received this, the FiveM Coach by Quasar to Resend to inbox path is working end-to-end.</p>
+<p style="color:#666;font-size:12px;">If you received this, the FiveMCoach to Resend to inbox path is working end-to-end.</p>
 </body></html>`;
 
   try {
     const { data, error } = await client.emails.send({
-      from: "FiveM Coach by Quasar <hello@quasaruniversity.com>",
+      from: "FiveMCoach <hello@quasaruniversity.com>",
       to,
       subject,
       html,

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "@/components/icons";
 import { getSession } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { Navbar } from "@/components/Navbar";
@@ -54,7 +54,7 @@ export default async function ShareYourWinPage({
           </h1>
           <p className="mt-2.5 max-w-[56ch] text-pretty text-[15px] text-muted-foreground">
             Two sentences. What were you stuck on, and what changed after joining?
-            Every testimonial we publish converts 3-5 new members.
+            Your experience can help another member understand what the product is actually like.
           </p>
         </header>
 
@@ -81,18 +81,18 @@ export default async function ShareYourWinPage({
           <>
             <section className="mb-6 rounded-xl border border-accent/30 bg-accent/5 p-5">
               <p className="text-xs font-medium uppercase tracking-wider text-accent">
-                What you get
+                What happens next
               </p>
               <p className="mt-2 text-sm text-foreground leading-relaxed">
-                Submit today and we'll credit your next monthly renewal. One month free.
-                Featured on the site only with your consent.
+                The team reviews your submission for exact wording and source context.
+                It appears on the site only with your consent.
               </p>
             </section>
 
             <TestimonialForm />
 
             <p className="mt-6 text-center text-xs text-muted-foreground">
-              Reviewed by the QU team within 48 hours. Credit applied automatically.
+              Publication requires retained wording, source provenance, and display consent.
             </p>
           </>
         )}

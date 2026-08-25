@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Zap, Check, Loader2, X, ArrowRight, ShieldCheck } from "lucide-react";
+import { Zap, Check, Loader2, X, ArrowRight, ShieldCheck } from "@/components/icons";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 interface ConversionStatus {
   show: boolean;
@@ -96,6 +97,7 @@ export function AnnualConversionBanner() {
   const savingsLabel = formatAmount(status.savingsYearly);
   const yearlyLabel = formatAmount(status.yearlyPrice);
   const monthlyLabel = formatAmount(status.monthlyPrice);
+  const tierLabel = publicOfferLabelForLegacyPlanLabel(status.tierName ?? "Membership");
 
   return (
     <div className="mb-6 rounded-xl border border-accent/30 bg-accent/5 p-5 sm:p-6">
@@ -109,7 +111,7 @@ export function AnnualConversionBanner() {
             Save {savingsLabel} this year
           </div>
           <h2 className="font-display text-lg font-semibold text-foreground sm:text-xl">
-            You're {status.daysOnPlan} days in. Lock in {status.tierName} yearly.
+            You're {status.daysOnPlan} days in. Lock in {tierLabel} yearly.
           </h2>
           <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
             One payment of <span className="font-medium text-foreground">{yearlyLabel}/year</span> replaces{" "}
@@ -123,7 +125,7 @@ export function AnnualConversionBanner() {
           <div className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-success" />
             <span>
-              Ship It Guarantee. Your roadmap, reviews, and direct answers while you build. Cancel anytime, no lock-in.
+              Your plan access continues while the billing interval changes.
             </span>
           </div>
 

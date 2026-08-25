@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Navbar } from "@/components/Navbar";
+import { ClassroomForgeShell } from "@/components/classroom-forge/ClassroomForgeShell";
 import { localizedPath } from "@/lib/member-navigation";
 import { unlockTarget } from "../unlock-target";
 
@@ -49,9 +49,7 @@ export function GatedCoursePreview({
   const totalModules = course.modules.length;
 
   return (
-    <div className="min-h-dvh bg-background">
-      <Navbar />
-
+    <ClassroomForgeShell>
       {/* Hero Section, fully crawlable */}
       <div className="relative overflow-hidden">
         {/* Background: cover image with gradient overlay, or subtle warm gradient */}
@@ -402,6 +400,6 @@ export function GatedCoursePreview({
           )}
         </div>
       </div>
-    </div>
+    </ClassroomForgeShell>
   );
 }

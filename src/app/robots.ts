@@ -23,7 +23,10 @@ export const RETRIEVAL_BOTS = [
   "PerplexityBot",
   "Perplexity-User",
   "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
   "Google-Extended",
+  "Applebot",
   "Applebot-Extended",
   "CCBot",
   "anthropic-ai",
@@ -31,9 +34,21 @@ export const RETRIEVAL_BOTS = [
   "cohere-ai",
 ];
 
+/** Convert the internal segment-prefix notation to real robots.txt semantics. */
+function emittedRobotsDisallowRules(): string[] {
+  return ROBOTS_BLOCKED_PATHS.flatMap((pattern) => {
+    const isPrefix = pattern.endsWith("*");
+    const root = isPrefix ? pattern.slice(0, -1) : pattern;
+    return isPrefix
+      ? [`${root}$`, `${root}?`, `${root}/`]
+      : [`${root}$`, `${root}?`];
+  });
+}
+
 export default function robots(): MetadataRoute.Robots {
-  // Copy to a mutable array (registry exports readonly).
-  const disallow = [...ROBOTS_BLOCKED_PATHS];
+  // A raw `/admin*` robots rule also matches `/administer`. Emit an anchored
+  // root plus a slash-delimited descendant prefix to mirror route semantics.
+  const disallow = emittedRobotsDisallowRules();
   const rules: MetadataRoute.Robots["rules"] = [
     {
       userAgent: "*",

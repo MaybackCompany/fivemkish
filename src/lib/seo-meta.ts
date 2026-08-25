@@ -7,9 +7,13 @@
 // together and always point at the same host.
 
 import type { Metadata } from "next";
+import { BRAND_NAME } from "@/lib/brand";
 import { DEFAULT_LOCALE, LOCALE_META, LOCALES, localePathPrefix, type Locale } from "@/i18n/config";
 import { buildBreadcrumb, buildFaqPage, buildWebPage } from "@/lib/jsonld";
-import { liveLocalesForPath, type LocalizedPath } from "@/lib/public-routes";
+import {
+  isIndexableAcquisitionPath,
+  liveLocalesForPath,
+} from "@/lib/public-routes";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com").replace(/\/$/, "");
 
@@ -25,7 +29,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og/default-card.jpg`;
 
 /** Standard og/twitter image array (1200×630) for the canonical share image. */
-export function defaultOgImages(alt = "FiveM Coach") {
+export function defaultOgImages(alt = BRAND_NAME) {
   return [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt }];
 }
 
@@ -40,6 +44,14 @@ export const NOINDEX_ROBOTS: NonNullable<Metadata["robots"]> = {
   follow: false,
   nocache: true,
   googleBot: { index: false, follow: false },
+};
+
+/** Public operational/legal pages stay crawlable for link discovery but out of search. */
+export const PUBLIC_NOINDEX_ROBOTS: NonNullable<Metadata["robots"]> = {
+  index: false,
+  follow: true,
+  nocache: true,
+  googleBot: { index: false, follow: true },
 };
 
 function isLocale(value: string): value is Locale {
@@ -74,13 +86,13 @@ export function localeUrl(locale: string, path: string): string {
  * The site-level #website node deliberately stays English because it has one
  * stable @id across the whole site. Each translated URL therefore needs its
  * own #webpage node carrying the requested locale. For a supported but
- * unregistered locale (for example /de/pricing), use the English canonical
+ * unregistered locale (for example /de/plans/membership), use the English canonical
  * and language because that URL still serves the English fallback and is
  * collapsed for crawlers.
  */
 export function localizedWebPageJsonLd(
   locale: string,
-  path: LocalizedPath,
+  path: string,
   name: string,
   speakableSelectors: readonly string[],
 ) {
@@ -105,7 +117,7 @@ export function localizedWebPageJsonLd(
 
 /**
  * Canonical + full hreflang map for one logical page.
- * Usage in generateMetadata: `alternates: pageAlternates(locale, "/learn")`.
+ * Usage in generateMetadata: `alternates: pageAlternates(locale, "/plans/membership")`.
  *
  * Default posture: every locale prefix serves the SAME English content, so all
  * variants consolidate onto the en canonical and advertise only en + x-default
@@ -135,6 +147,10 @@ export function pageAlternates(locale: string, path: string) {
   return {
     canonical: isLive ? localeUrl(normalized, path) : enUrl,
     languages,
+    // Page-level metadata replaces layout-level alternates in Next.js. Keep
+    // RSS autodiscovery attached to every page that composes its own canonical
+    // and hreflang map instead of silently dropping the root layout's feed.
+    types: { "application/rss+xml": `${SITE_URL}/rss.xml` },
   };
 }
 
@@ -143,8 +159,11 @@ export function pageAlternates(locale: string, path: string) {
  * non-en locale (thin duplicates); a page whose path+locale is registered in
  * LOCALIZED_PATHS must override that with an explicit index directive, because
  * layouts cannot see the pathname. Returns undefined for en (layout already
- * leaves en indexable) and for non-live locales (keep the layout's noindex).
- * Usage: `robots: pageRobots(locale, "/custom-fivem-scripts")`.
+ * leaves en indexable), an explicit index for live translations, and an
+ * explicit noindex for non-live locale fallbacks. The last case must not rely
+ * on metadata inheritance: child metadata can replace a layout-level robots
+ * directive while still serving duplicate English content.
+ * Usage: `robots: pageRobots(locale, "/plans/membership")`.
  */
 export function pageRobots(
   locale: string,
@@ -152,8 +171,22 @@ export function pageRobots(
 ): NonNullable<Metadata["robots"]> | undefined {
   const normalized = normalizeLocale(locale);
   if (normalized === DEFAULT_LOCALE) return undefined;
-  if (!liveLocalesForPath(path).includes(normalized)) return undefined;
-  return { index: true, follow: true };
+  return liveLocalesForPath(path).includes(normalized)
+    ? { index: true, follow: true }
+    : { index: false, follow: true };
+}
+
+/**
+ * Robots policy for any anonymous page in the cleaned public route graph.
+ * Only the acquisition allowlist may index; operational and legal pages are
+ * explicitly noindex even when their canonical URL remains publicly loadable.
+ */
+export function publicPageRobots(
+  locale: string,
+  path: string,
+): NonNullable<Metadata["robots"]> | undefined {
+  if (!isIndexableAcquisitionPath(path)) return PUBLIC_NOINDEX_ROBOTS;
+  return pageRobots(locale, path);
 }
 
 /**
@@ -168,18 +201,18 @@ export function pageRobots(
  * collapse, while the page itself is still noindexed by the [locale] layout.
  * Crawlers are invited to a page that tells them to go away.
  *
- * Returning both together makes that state unrepresentable. Spreading the
- * result is byte-identical to the previous two-call form on every page that
- * was already correct, because `pageRobots` returns undefined for `en` and for
- * unregistered locales, and an undefined `robots` key is dropped by Next.
+ * Returning both together makes that state unrepresentable. English still
+ * inherits the layout policy, live translations explicitly opt in, and every
+ * unregistered locale explicitly stays out of the index.
  *
  *   export async function generateMetadata({ params }) {
  *     const locale = normalizeLocale((await params).locale);
- *     return { title, description, ...localizedPageMetadata(locale, "/pricing") };
+ *     return { title, description, ...localizedPageMetadata(locale, "/") };
  *   }
  *
- * `pageAlternates` stays exported and is still correct on its own for the ~50
- * EN-only pages — those are not localized and must NOT gain a robots override.
+ * `pageAlternates` stays exported for call sites that compose metadata by hand.
+ * EN-only pages with child metadata should pair it with `pageRobots` so their
+ * non-live locale variants cannot lose the explicit noindex signal.
  */
 export function localizedPageMetadata(
   locale: string,

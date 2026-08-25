@@ -147,10 +147,17 @@ if (REPORT || problems.length) {
   console.log("");
 }
 
-// Liveness: a gate measuring nothing passes forever. If LOCALIZED_PATHS is
-// emptied or the mapper stops resolving, that is a failure, not a clean run.
+// English-first launches intentionally keep LOCALIZED_PATHS empty until a
+// translation has complete, human-reviewed copy. That is a valid closed
+// registry, not a vacuous multilingual pass. Once any route is registered,
+// zero measured pairs remains a failure so parser/mapper regressions cannot
+// silently disable this gate.
+if (Object.keys(localizedPaths).length === 0) {
+  console.log("GATE-A: English-first mode; zero localized routes are published.");
+  process.exit(0);
+}
 if (rows.length === 0) {
-  console.error("GATE-A: FAILED — zero registered pairs measured. The gate is not looking at anything.");
+  console.error("GATE-A: FAILED — localized routes are registered but zero pairs were measured.");
   process.exit(1);
 }
 

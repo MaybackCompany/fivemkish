@@ -31,26 +31,32 @@ export interface TierPricing {
   lifetime?: PriceRow;
 }
 
+/** Immutable public EUR offer. Legacy `pro`/`elite` slugs stay internal. */
+export const PUBLIC_EUR_PRICING = {
+  pro: { monthly: 4_900, yearly: 39_900 },
+  elite: { monthly: 19_900, yearly: 166_900 },
+} as const;
+
 /* ─── Subscription tiers ──────────────────────────────────────────────
  * USD base prices MUST equal the Stripe-charged amount (DB-synced via stripePriceId).
  * The authoritative numbers live in the PRICING rows below — do NOT restate them
  * here, since a duplicated figure silently drifts the moment a row is repriced.
  * (yearly/lifetime USD likewise mirror the DB tier amounts.)
  * Other currencies are PPP-adjusted and rounded to local price points.
- * NOTE: the non-USD rows for elite/enterprise were derived from a previously
- * wrong USD base and still need per-currency reconciliation against the Stripe
- * Price `currency_options`. USD (the primary display) is now correct.
+ * Membership/VIP monthly and yearly EUR are the approved public contract and
+ * intentionally override the older PPP rows. The billing intent verifies those
+ * four Stripe currency options before it creates a charge.
  * HUF is zero-decimal — stored in whole forints (19900 = 19,900 Ft).
  */
 export const PRICING = {
   pro: {
     monthly: {
-      USD: 4399, EUR: 3799, GBP: 3299, CAD: 5999, AUD: 6799,
+      USD: 4399, EUR: PUBLIC_EUR_PRICING.pro.monthly, GBP: 3299, CAD: 5999, AUD: 6799,
       BRL: 10099, MXN: 38099, INR: 158399, PLN: 16099, AED: 16336,
       MAD: 21999, UAH: 87999, HUF: 7700,
     },
     yearly: {
-      USD: 34499, EUR: 29900, GBP: 25799, CAD: 47299, AUD: 53499,
+      USD: 34499, EUR: PUBLIC_EUR_PRICING.pro.yearly, GBP: 25799, CAD: 47299, AUD: 53499,
       BRL: 79299, MXN: 298399, INR: 1241999, PLN: 125899, AED: 128570,
       MAD: 172499, UAH: 689999, HUF: 60400,
     },
@@ -67,19 +73,15 @@ export const PRICING = {
   },
   elite: {
     monthly: {
-      USD: 11499, EUR: 9999, GBP: 8599, CAD: 15799, AUD: 17799,
+      USD: 11499, EUR: PUBLIC_EUR_PRICING.elite.monthly, GBP: 8599, CAD: 15799, AUD: 17799,
       BRL: 26399, MXN: 99499, INR: 413999, PLN: 41999, AED: 42996,
       MAD: 57499, UAH: 229999, HUF: 20100,
     },
-    // 2026-07-10 REPRICE (owner final grill): Elite yearly 449.99 -> 499.99 EUR.
-    // DEPLOYED 2026-07-11: Stripe yearly price price_1TroNm5wk9TtaRRgovHAlXId
-    // (+ seat price_1TroNm5wk9TtaRRgsJ3CkAfe) + DB elite.yearlyPrice=57699 are
-    // ALREADY LIVE at these amounts — this row must never regress below them
-    // or the page shows a price Stripe will not charge (shown!=charged P0).
-    // [RESTORED 2026-07-11 after a concurrent-session hard reset wiped the
-    // working tree; values re-verified against the live Stripe price.]
+    // EUR is fixed by the clean-launch offer contract. Stripe currency options
+    // are immutable, so production needs a separately authorized price rebuild;
+    // until then the checkout server fails closed on any mismatch.
     yearly: {
-      USD: 57699, EUR: 49999, GBP: 43099, CAD: 78999, AUD: 89299,
+      USD: 57699, EUR: PUBLIC_EUR_PRICING.elite.yearly, GBP: 43099, CAD: 78999, AUD: 89299,
       BRL: 132699, MXN: 498799, INR: 2075999, PLN: 210399, AED: 214996,
       MAD: 288499, UAH: 1152999, HUF: 100900,
     },
@@ -129,6 +131,18 @@ export const PRICING = {
     },
   },
 } as const satisfies Record<string, TierPricing>;
+
+/** Amount a checkout is allowed to charge for a configured plan/currency. */
+export function canonicalPlanPriceMinor(
+  tier: string,
+  interval: keyof TierPricing,
+  currency: string,
+): number | null {
+  const tierPricing = PRICING[tier as keyof typeof PRICING] as TierPricing | undefined;
+  const row = tierPricing?.[interval];
+  const normalizedCurrency = currency.toUpperCase() as Tier1Currency;
+  return row?.[normalizedCurrency] ?? null;
+}
 
 /* ─── PPP multipliers for services/products ──────────────────────────
  * Helper for pricing one-time items (services, standalone guides).

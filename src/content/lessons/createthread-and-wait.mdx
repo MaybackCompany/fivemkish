@@ -3,7 +3,7 @@
   meta={[
     { label: "You'll learn", value: "What CreateThread actually creates, why Wait is mandatory inside loops, and how to pick the right wait time per use case" },
     { label: "Time", value: "~15 minutes" },
-    { label: "Prereqs", value: <><a href="/lessons/loops">Loops</a> and <a href="/lessons/natives-toolbox">natives</a></> },
+    { label: "Prereqs", value: <><a href="/school/lessons/loops">Loops</a> and <a href="/school/lessons/natives-toolbox">natives</a></> },
     { label: "Outcome", value: "You can split client work across coroutines and keep polling from consuming unnecessary client frame time" },
   ]}
 >
@@ -249,7 +249,7 @@ The loop still polls every frame because it has to catch the one-frame press, bu
   Anything inside a client `CreateThread` runs on the player's own machine, and a player can edit or fake what their client sends. A loop that decides "the player earned $500, tell the server to pay them" and fires that as a network event is an open door: a cheater triggers the same event by hand and pays themselves forever. The loop may *notice* the event (the keypress, the proximity), but the server must *re-check the facts and own the outcome* - does this player exist, are they actually where they claim, should this be allowed. Treat every value a loop sends across the wall as a request, never as a result.
 </Callout>
 
-This lesson stops at "a loop can fire a network event safely." The full round trip - how the server receives it with `RegisterNetEvent`, who `source` is, and how the server answers the one player who asked versus everyone - is its own build. See the [TriggerServerEvent and TriggerClientEvent lesson](/lessons/trigger-server-client-event) for that.
+This lesson stops at "a loop can fire a network event safely." The full round trip - how the server receives it with `RegisterNetEvent`, who `source` is, and how the server answers the one player who asked versus everyone - is its own build. See the [TriggerServerEvent and TriggerClientEvent lesson](/school/lessons/trigger-server-client-event) for that.
 
 ## If something went wrong
 

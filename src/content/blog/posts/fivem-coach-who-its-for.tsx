@@ -103,7 +103,7 @@ export const FIVEM_COACH_WHO_ITS_FOR_POST: BlogPost = {
         meaning the team selects clients it can confidently launch rather than
         everyone who inquires. Current plan names and what each one includes
         live on the{" "}
-        <Link href="/pricing">FiveM Coach pricing page</Link>.
+        <Link href="/plans/membership">FiveM Coach pricing page</Link>.
       </p>
 
       <h2>Who FiveM Coach is actually built for</h2>
@@ -228,9 +228,9 @@ export const FIVEM_COACH_WHO_ITS_FOR_POST: BlogPost = {
         done-for-you, built on the same system and designed for every stage of
         server ownership, from first launch to full rebuild. If you are ready
         to move from learning to launching, start with a{" "}
-        <Link href="/custom-fivem-scripts">scoped build or Server X-Ray</Link>{" "}
+        <Link href="/plans/enterprise">scoped build or Server X-Ray</Link>{" "}
         instead of guessing, or review current{" "}
-        <Link href="/pricing">plans and pricing</Link> to see which path
+        <Link href="/plans/membership">plans and pricing</Link> to see which path
         fits your server.
       </p>
     </>

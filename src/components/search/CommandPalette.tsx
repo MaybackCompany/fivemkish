@@ -34,7 +34,7 @@ import {
   Video,
   Wrench,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { normalizePath, type UserPath } from "@/lib/user-path";
 import {

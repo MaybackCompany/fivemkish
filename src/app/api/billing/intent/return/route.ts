@@ -4,6 +4,11 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import { createDatabaseSession } from "@/lib/auth-session";
 import { minorToMajor } from "@/lib/opinly-purchase";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // ---------------------------------------------------------------------------
 // GET /api/billing/intent/return?payment_intent=... | ?setup_intent=...
@@ -123,27 +128,42 @@ export async function GET(request: NextRequest) {
           { status: 401 },
         );
       }
-      // Only a GUEST (passwordless) account is eligible for auto-login, and only
-      // when proof-of-possession (client_secret) checks out for a recent intent
-      // — never a real account (must sign in normally) and never on a bare,
-      // possibly-leaked intent id. Without the secret we still render the
-      // success/upsell state below, just without minting a session.
-      if (clientSecretVerified && intentIsRecent) {
+      // Only an intent explicitly created by the server-side guest flow may
+      // auto-login. Passwordless alone is not proof of guest status because
+      // OAuth and Discord accounts are passwordless too. Recheck that the
+      // owner still has no identity, privileges, or session before minting one.
+      // Without every proof we still render success, just without logging in.
+      if (
+        clientSecretVerified &&
+        intentIsRecent &&
+        metadata.guestCheckout === "1"
+      ) {
         guestToLogin = await db.user.findFirst({
-          where: { id: ownerId, passwordHash: null },
+          where: {
+            id: ownerId,
+            passwordHash: null,
+            disabledAt: null,
+            discordId: null,
+            role: "member",
+            permissionLevel: 0,
+            accounts: { none: {} },
+            sessions: { none: {} },
+          },
           select: { id: true },
         });
       }
     }
 
-    const successStates = new Set([
-      "succeeded",
-      "processing",
-      "requires_capture",
-    ]);
-    const setupSuccessStates = new Set(["succeeded", "processing"]);
-    const isSuccess =
-      mode === "setup" ? setupSuccessStates.has(status) : successStates.has(status);
+    const pendingStates = new Set(["processing", "requires_capture"]);
+    if (pendingStates.has(status)) {
+      return NextResponse.json({
+        status: "pending",
+        intentStatus: status,
+        purchaseType: null,
+      });
+    }
+
+    const isSuccess = status === "succeeded";
 
     if (!isSuccess) {
       return NextResponse.json({
@@ -156,7 +176,7 @@ export async function GET(request: NextRequest) {
     // establish one now that the charge succeeded. Without this they'd be a
     // logged-out visitor on the success page — Connect Discord and the dashboard
     // would bounce them to sign-in and the purchase would look lost. They still
-    // got a set-password email to claim the account on another device.
+    // account setup is delivered independently by the paid webhook.
     if (!sessionUserId && guestToLogin) {
       await createDatabaseSession(guestToLogin.id, request);
     }
@@ -226,7 +246,9 @@ export async function GET(request: NextRequest) {
           select: { name: true, slug: true },
         });
         if (tier) {
-          tierName = tier.name;
+          tierName =
+            publicOfferNameForLegacyTier(tier.slug) ??
+            publicOfferLabelForLegacyPlanLabel(tier.name);
           resolvedSlug = tier.slug;
         }
       }
@@ -243,18 +265,25 @@ export async function GET(request: NextRequest) {
 
     // Product — resolve product
     if (productId) {
-      const product = await db.product.findUnique({
+      const storedProduct = await db.product.findUnique({
         where: { id: productId },
         select: {
           id: true,
           title: true,
           slug: true,
+          description: true,
+          type: true,
+          membershipRequired: true,
           pathTag: true,
           isLeadProduct: true,
           outcomePromise: true,
           ticketInstructions: true,
+          deliveryChannel: true,
         },
       });
+      const product = storedProduct
+        ? publicProductPresentation(storedProduct)
+        : null;
 
       let purchaseCreatedAt: string | null = null;
       if (paymentIntentId) {
@@ -279,6 +308,7 @@ export async function GET(request: NextRequest) {
               isLeadProduct: product.isLeadProduct,
               outcomePromise: product.outcomePromise,
               ticketInstructions: product.ticketInstructions,
+              deliveryChannel: product.deliveryChannel,
             }
           : null,
         purchaseCreatedAt,

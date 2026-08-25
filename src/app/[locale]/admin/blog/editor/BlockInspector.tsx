@@ -211,7 +211,7 @@ function BlockFields({ block, onPatch }: { block: Block; onPatch: Patch }): Reac
       return (
         <ItemList
           title={`${items.length} questions`}
-          tip="FAQPage schema is generated automatically from these questions."
+          tip="These questions render as a visible, accessible reader FAQ."
           onAdd={() => onPatch({ items: [...items, { q: "New question?", a: "Answer it clearly." }] })}
         >
           {items.map((it, i) => (

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import { DELIVERY_CHANNELS } from "@/lib/product-fulfillment";
 
 // GET /api/services/tickets — list the caller's tickets (latest first).
 // POST /api/services/tickets — create or update a ticket for a purchase.
@@ -74,7 +75,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!purchase.product.membershipRequired) {
+    if (purchase.status !== "completed") {
+      return NextResponse.json(
+        { error: "This purchase is not completed" },
+        { status: 409 },
+      );
+    }
+
+    // Ticket eligibility follows the fulfillment contract used by checkout and
+    // the Stripe webhook. membershipRequired only controls who may buy a SKU;
+    // it does not describe how that SKU is delivered (public power-ups can and
+    // do open tickets).
+    if (!DELIVERY_CHANNELS.has(purchase.product.deliveryChannel)) {
       return NextResponse.json(
         { error: "This product does not include a service ticket" },
         { status: 400 },
@@ -82,6 +94,16 @@ export async function POST(request: NextRequest) {
     }
 
     if (purchase.ticket) {
+      if (
+        purchase.ticket.status === "completed" ||
+        purchase.ticket.status === "cancelled"
+      ) {
+        return NextResponse.json(
+          { error: "Ticket is closed and cannot be edited" },
+          { status: 409 },
+        );
+      }
+
       const updated = await db.serviceTicket.update({
         where: { id: purchase.ticket.id },
         data: { clientMessage },

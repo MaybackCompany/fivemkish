@@ -6,10 +6,17 @@
  */
 
 import { isTier1Currency, type Tier1Currency } from "@/i18n/config";
-import { STACK_BUILDER, STACK_ELITE, type StackItem } from "@/lib/offer-stack";
+import { SITE_URL } from "@/lib/brand";
+import { PUBLIC_PLAN_PAGES, publicPlanFeatureSummary } from "@/lib/offer-pages";
 import { PRICING, formatMinorUnits } from "@/lib/pricing-matrix";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com";
+import {
+  BRAND_COLOR,
+  BRAND_COLOR_LIGHT,
+  INK,
+  MUTED,
+  brandHeaderHtml,
+  emailHead,
+} from "@/lib/email/theme";
 
 /**
  * Resolve a (possibly unknown) currency to a tier-1 currency, defaulting to USD
@@ -20,33 +27,37 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com";
 function resolveCurrency(currency?: string): Tier1Currency {
   return currency && isTier1Currency(currency) ? currency : "USD";
 }
-const BRAND_COLOR = "#d97706"; // amber-600
-const BRAND_BG = "#fef3c7"; // amber-50
+const BRAND_BG = BRAND_COLOR_LIGHT;
+const DEFAULT_LEAD_UNSUBSCRIBE_URL =
+  "mailto:contact@fivemcoach.com?subject=Unsubscribe%20from%20FiveMCoach%20emails";
 
-function wrapEmail(content: string): string {
+/** These opt-in nurture messages are marketing email. */
+export const LEAD_EMAIL_MESSAGE_CLASS = "marketing" as const;
+
+function wrapEmail(
+  content: string,
+  unsubscribeUrl = DEFAULT_LEAD_UNSUBSCRIBE_URL,
+): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${emailHead()}
 </head>
-<body style="margin:0;padding:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
+<body class="email-page" style="margin:0;padding:0;background:#ffffff;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table class="email-shell" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
     <tr>
       <td>
         <!-- Header -->
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
           <tr>
-            <td style="font-size:18px;font-weight:700;color:#1c1917;">
-              FiveM Coach by Quasar
-            </td>
+            <td>${brandHeaderHtml(SITE_URL)}</td>
           </tr>
         </table>
 
         <!-- Content Card -->
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;border:1px solid #e7e5e4;overflow:hidden;">
+        <table class="email-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:10px;border:1px solid #e8e6e5;overflow:hidden;">
           <tr>
-            <td style="padding:32px 24px;">
+            <td class="email-content" style="padding:32px 24px;">
               ${content}
             </td>
           </tr>
@@ -56,8 +67,8 @@ function wrapEmail(content: string): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;">
           <tr>
             <td style="text-align:center;font-size:12px;color:#a8a29e;line-height:1.6;">
-              FiveM Coach by Quasar: build with a roadmap before you buy again.<br />
-              <a href="${SITE_URL}/unsubscribe" style="color:#a8a29e;text-decoration:underline;">Unsubscribe</a>
+              FiveMCoach: practical guidance for your FiveM build.<br />
+              <a href="${unsubscribeUrl}" style="color:${MUTED};text-decoration:underline;">Unsubscribe from marketing emails</a>
             </td>
           </tr>
         </table>
@@ -71,8 +82,8 @@ function wrapEmail(content: string): string {
 function ctaButton(text: string, href: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
   <tr>
-    <td style="background:${BRAND_COLOR};border-radius:8px;">
-      <a href="${href}" style="display:inline-block;padding:12px 24px;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;">
+    <td class="email-cta" style="background:${BRAND_COLOR};border-radius:9999px;">
+      <a href="${href}" style="display:inline-block;padding:12px 24px;color:${INK};font-size:14px;font-weight:600;text-decoration:none;">
         ${text}
       </a>
     </td>
@@ -80,37 +91,15 @@ function ctaButton(text: string, href: string): string {
 </table>`;
 }
 
-/**
- * What Elite actually includes, read from the offer stack rather than retyped.
- *
- * T1.1c: the previous hand-written list carried two deliverables nothing
- * produces — a "premium script vault (new scripts monthly)" with no release
- * model or cadence anywhere in the schema, and "priority support from the
- * Quasar team" whose only `priority` column belongs to `workitem`, part of the
- * deleted workspace CRM (the same dead-field trap T1.16 hit with `loggedHours`).
- * Deriving the list means a benefit can only be promised here once it exists in
- * the stack that prices it.
- *
- * "Everything in Builder" is expanded rather than printed: a lead reading a
- * cold email has no idea what Builder contains.
- */
-function coreLabels(stack: StackItem[]): string[] {
-  return stack
-    .filter((i) => i.kind === "core" && !i.label.startsWith("Everything in"))
-    .map((i) => i.label);
-}
-
-const ELITE_INCLUDES = [...coreLabels(STACK_BUILDER), ...coreLabels(STACK_ELITE)];
-
 // ─── Template Definitions ────────────────────────────────────
 
 export type LeadEmailTemplate = "lead_magnet" | "value_day1" | "social_proof_day3" | "offer_day5" | "last_chance_day7";
 
 const templates: Record<
   LeadEmailTemplate,
-  (currency: Tier1Currency) => { subject: string; html: string }
+  (currency: Tier1Currency, unsubscribeUrl: string) => { subject: string; html: string }
 > = {
-  lead_magnet: () => ({
+  lead_magnet: (_currency, unsubscribeUrl) => ({
     subject: "Your FiveM build manual is ready",
     html: wrapEmail(`
       <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">Your build manual is here.</h1>
@@ -119,171 +108,140 @@ const templates: Record<
         your framework, scripts, Discord, hosting, and Tebex decisions before spending
         more money on a setup that may not fit together.
       </p>
-      ${ctaButton("View the Blueprint", `${SITE_URL}/resources/server-launch-checklist`)}
+      ${ctaButton("View the Blueprint", `${SITE_URL}/blog/7-day-fivem-server-launch-playbook`)}
       <p style="margin:0 0 8px;font-size:15px;color:#44403c;line-height:1.6;">
-        Inside FiveM Coach by Quasar, members get training, roadmap guidance, project reviews,
-        and Quasar Store ecosystem support based on the plan they choose.
+        Membership includes ${publicPlanFeatureSummary("membership", 5)}.
+        Private guidance and hands-on implementation are separate offers.
       </p>
       <p style="margin:0;font-size:15px;color:#44403c;line-height:1.6;">
-        <a href="${SITE_URL}/about" style="color:${BRAND_COLOR};font-weight:600;text-decoration:none;">
-          See what's inside &rarr;
+        <a href="${SITE_URL}${PUBLIC_PLAN_PAGES.membership.path}" style="color:${BRAND_COLOR};font-weight:600;text-decoration:none;">
+          Review Membership &rarr;
         </a>
       </p>
-    `),
+    `, unsubscribeUrl),
   }),
 
-  value_day1: () => ({
-    subject: "The #1 mistake new FiveM server owners make",
+  value_day1: (_currency, unsubscribeUrl) => ({
+    subject: "Review the framework decision before adding scripts",
     html: wrapEmail(`
-      <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">The framework trap.</h1>
+      <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">Make the framework decision explicit.</h1>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        Most new server owners spend weeks comparing ESX, QBCore, and custom frameworks
-        before writing a single line of config. By the time they pick one, motivation is gone.
+        ESX, QBCore, Qbox, and custom stacks make different tradeoffs. List the
+        resources you need, your team's skills, and your maintenance constraints before committing.
       </p>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        <strong>The fix:</strong> Pick QBCore (or whatever your blueprint recommends),
-        commit for 14 days, and iterate. The framework matters less than getting
-        players on your server and listening to what they want.
+        Test the critical resources in a controlled environment, document the
+        decision, and revisit it only when new evidence changes the constraints.
       </p>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        The builders in FiveM Coach by Quasar learned this fast &mdash; because they had
-        mentors who'd already made the mistake for them.
+        FiveMCoach Membership provides self-directed learning paths, practical
+        resources, community context, and standard support while you do the work.
       </p>
-      ${ctaButton("Join FiveM Coach by Quasar", `${SITE_URL}/about`)}
-    `),
+      ${ctaButton("Review Membership", `${SITE_URL}${PUBLIC_PLAN_PAGES.membership.path}`)}
+    `, unsubscribeUrl),
   }),
 
-  social_proof_day3: () => ({
-    subject: "How Marcus launched his server in 12 days",
+  social_proof_day3: (_currency, unsubscribeUrl) => ({
+    subject: "A practical way to keep your FiveM build moving",
     html: wrapEmail(`
-      <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">From zero to 40 daily players.</h1>
+      <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">Keep the next step concrete.</h1>
       <div style="background:${BRAND_BG};border-left:3px solid ${BRAND_COLOR};border-radius:0 8px 8px 0;padding:16px 20px;margin:0 0 20px;">
-        <p style="margin:0 0 8px;font-size:15px;color:#44403c;line-height:1.6;font-style:italic;">
-          "I spent 3 months trying to figure it out alone. After joining Quasar,
-          I launched in 12 days. The scripts alone saved me hundreds of dollars,
-          but the community feedback on my server concept was what actually made
-          it work."
-        </p>
-        <p style="margin:0;font-size:13px;color:#78716c;font-weight:600;">
-          &mdash; Marcus, FiveM Coach by Quasar member
+        <p style="margin:0;font-size:15px;color:#44403c;line-height:1.6;">
+          Pick one milestone, write down what “done” means, and ask for feedback before adding another script.
         </p>
       </div>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        Marcus isn't unique. Dozens of members have gone from "thinking about it"
-        to running servers with active communities. The difference? Structured guidance
-        and a group that holds you accountable.
+        FiveMCoach provides a structured learning path and a place to ask for help when the next decision is unclear.
       </p>
-      ${ctaButton("See Member Results", `${SITE_URL}/about`)}
-    `),
+      ${ctaButton("See how FiveMCoach works", `${SITE_URL}/product`)}
+    `, unsubscribeUrl),
   }),
 
-  offer_day5: (currency) => ({
-    subject: "Join FiveM Coach by Quasar: start building today",
+  offer_day5: (currency, unsubscribeUrl) => ({
+    subject: "Join FiveMCoach: start building today",
     html: wrapEmail(`
       <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">Ready to build?</h1>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        You grabbed the blueprint. You've seen what members are building.
-        Now it's decision time.
+        You used the blueprint. If you want private guidance while you execute,
+        review the current VIP scope and boundaries before deciding.
       </p>
       <p style="margin:0 0 8px;font-size:15px;font-weight:600;color:#1c1917;">
-        FiveM Coach by Quasar Elite: ${formatMinorUnits(PRICING.elite.monthly[currency], currency)} ${currency}/mo
+        FiveMCoach VIP: ${formatMinorUnits(PRICING.elite.monthly[currency], currency)} ${currency}/mo
       </p>
       <ul style="margin:0 0 20px;padding-left:20px;font-size:15px;color:#44403c;line-height:1.8;">
-        ${ELITE_INCLUDES.map((label) => `<li>${label}</li>`).join("\n        ")}
+        ${PUBLIC_PLAN_PAGES.vip.features.map((label) => `<li>${label}</li>`).join("\n        ")}
       </ul>
-      ${ctaButton("Join Elite Now", `${SITE_URL}/pricing`)}
-    `),
+      <p style="margin:0 0 16px;font-size:14px;color:#57534e;line-height:1.6;">
+        Hands-on implementation is scoped separately through Enterprise.
+      </p>
+      ${ctaButton("Review VIP", `${SITE_URL}${PUBLIC_PLAN_PAGES.vip.path}`)}
+    `, unsubscribeUrl),
   }),
 
-  last_chance_day7: () => ({
+  last_chance_day7: (_currency, unsubscribeUrl) => ({
     subject: "Last email about this",
     html: wrapEmail(`
       <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">One last thing.</h1>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        This is my last email about FiveM Coach by Quasar. I respect your inbox.
+        This is my last email about FiveMCoach. I respect your inbox.
       </p>
       <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
         If running a FiveM server is still on your mind, the door is open.
-        You have the blueprint. If you want the community, the scripts, and
-        the mentorship to actually execute on it &mdash; we're here.
+        You have the blueprint. If you want structured learning paths, practical
+        resources, community context, and standard support while you execute, we're here.
       </p>
-      ${ctaButton("Join FiveM Coach by Quasar", `${SITE_URL}/pricing`)}
+      ${ctaButton("Review Membership", `${SITE_URL}${PUBLIC_PLAN_PAGES.membership.path}`)}
       <p style="margin:0;font-size:13px;color:#a8a29e;line-height:1.6;">
         Either way, I wish you the best with your server. If you ever want to
         pick this back up, just reply to this email.
       </p>
-    `),
+    `, unsubscribeUrl),
   }),
 };
 
 // ─── Server Checkup result email (parametrized) ──────────────
 
-const DISCOUNT_CODE = "CHECKUP15";
-const CHECKUP_CALL_URL = "https://cal.com/kishi/fivemaudit";
-
 export type CheckupTier = "pro" | "elite" | "enterprise";
 
-const PLAN_DISPLAY: Record<CheckupTier, { name: string; pitch: string }> = {
-  pro: { name: "Builder", pitch: "your roadmap plus the right order to learn, build, and fix." },
-  elite: { name: "Elite", pitch: "a personalized roadmap, stack reviews, and a real operator in your corner." },
-  enterprise: { name: "Enterprise", pitch: "senior operators rebuilding your architecture and execution with you." },
-};
-
-/** Branded, consultant-tone result email with a 15%-off code. */
+/** Branded, localized copy of the exact answer-based route shown on the page. */
 export function checkupResultEmail({
-  tier,
-  score,
+  subject,
+  heading,
+  routeName,
+  description,
+  reasons,
+  why,
+  cta,
+  destination,
+  boundary,
+  unsubscribeUrl,
 }: {
-  tier: CheckupTier;
-  score: number;
+  subject: string;
+  heading: string;
+  routeName: string;
+  description: string;
+  reasons: readonly string[];
+  why: string;
+  cta: string;
+  destination: string;
+  boundary: string;
+  unsubscribeUrl?: string;
 }): { subject: string; html: string } {
-  const plan = PLAN_DISPLAY[tier];
-  const highTouch = tier === "elite" || tier === "enterprise";
-  const checkoutHref = `${SITE_URL}/checkout?tier=${tier}&billing=monthly&path=server_owner&step=1&promo=${DISCOUNT_CODE}`;
-
+  const reasonItems = reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join("");
   return {
-    subject: `Your Checkup result: start with ${plan.name} (15% off inside)`,
+    subject,
     html: wrapEmail(`
-      <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">Here's your game plan.</h1>
-      <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        Thanks for running the Server Checkup. Quick version: your stack scored
-        <strong>${score}/100</strong>, and the move that actually unblocks you is <strong>${plan.name}</strong>.
+      <h1 style="margin:0 0 16px;font-size:22px;color:#1c1917;">${escapeHtml(heading)}</h1>
+      <h2 style="margin:0 0 10px;font-size:19px;color:#1c1917;">${escapeHtml(routeName)}</h2>
+      <p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">${escapeHtml(description)}</p>
+      <p style="margin:0 0 8px;font-size:15px;font-weight:700;color:#1c1917;">${escapeHtml(why)}</p>
+      <ul style="margin:0 0 20px;padding-left:20px;font-size:15px;color:#44403c;line-height:1.8;">${reasonItems}</ul>
+      ${ctaButton(escapeHtml(cta), `${SITE_URL}${destination}`)}
+      <p style="margin:0 0 16px;font-size:13px;color:#78716c;line-height:1.6;">${escapeHtml(boundary)}</p>
+      <p style="margin:0;font-size:14px;color:#57534e;line-height:1.6;">
+        <a href="mailto:contact@fivemcoach.com" style="color:${BRAND_COLOR};font-weight:600;text-decoration:none;">contact@fivemcoach.com</a>
       </p>
-      <p style="margin:0 0 12px;font-size:15px;color:#44403c;line-height:1.6;">
-        If I were sitting next to you, here's what I'd do first:
-      </p>
-      <ul style="margin:0 0 20px;padding-left:20px;font-size:15px;color:#44403c;line-height:1.8;">
-        <li>Lock your framework and roadmap so scripts stop fighting.</li>
-        <li>Fix the conflicts bleeding your server (and your budget) before adding anything new.</li>
-        <li>Build in the right order, with someone reviewing your stack as you go.</li>
-      </ul>
-
-      <div style="background:${BRAND_BG};border-radius:10px;padding:16px 20px;margin:0 0 16px;">
-        <p style="margin:0 0 4px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${BRAND_COLOR};">Recommended: ${plan.name}</p>
-        <p style="margin:0;font-size:15px;color:#44403c;line-height:1.6;">That's ${plan.pitch}</p>
-      </div>
-
-      <p style="margin:0 0 12px;font-size:15px;color:#44403c;line-height:1.6;">
-        And because you took the time to run the Checkup, here's <strong>15% off your first month</strong>, on me:
-      </p>
-      <div style="margin:0 0 4px;text-align:center;border:2px dashed ${BRAND_COLOR};border-radius:10px;padding:14px;">
-        <span style="font-size:20px;font-weight:800;letter-spacing:0.08em;color:#1c1917;">${DISCOUNT_CODE}</span>
-        <div style="font-size:12px;color:#78716c;margin-top:2px;">15% off your first month at checkout</div>
-      </div>
-
-      ${ctaButton(`Start with ${plan.name} (15% off)`, checkoutHref)}
-
-      ${highTouch
-        ? `<p style="margin:0 0 16px;font-size:15px;color:#44403c;line-height:1.6;">
-        Want to talk it through first? Grab a free 15-minute call and I'll point you the right way:
-        <a href="${CHECKUP_CALL_URL}" style="color:${BRAND_COLOR};font-weight:600;text-decoration:none;">book a quick call &rarr;</a>
-      </p>`
-        : ``}
-
-      <p style="margin:8px 0 0;font-size:15px;color:#44403c;line-height:1.6;">
-        Talk soon,<br />The FiveM Coach team
-      </p>
-    `),
+    `, unsubscribeUrl),
   };
 }
 
@@ -316,11 +274,13 @@ export function intakeRoadmapEmail({
   summary,
   steps,
   warnings,
+  unsubscribeUrl,
 }: {
   title: string;
   summary: string;
   steps: IntakeRoadmapEmailStep[];
   warnings?: string[];
+  unsubscribeUrl?: string;
 }): { subject: string; html: string } {
   // Group steps by phase, preserving first-seen order.
   const phases: Array<{ n: number; title: string; steps: IntakeRoadmapEmailStep[] }> = [];
@@ -343,10 +303,9 @@ export function intakeRoadmapEmail({
         ${p.steps
           .map(
             (s) => `
-          <div style="margin:0 0 10px;padding:12px 14px;background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;">
+          <div style="margin:0 0 10px;padding:12px 14px;background:#ffffff;border:1px solid #e7e5e4;border-radius:8px;">
             <p style="margin:0 0 2px;font-size:15px;font-weight:600;color:#1c1917;">${escapeHtml(s.title)}</p>
             <p style="margin:0;font-size:14px;color:#57534e;line-height:1.5;">${escapeHtml(s.description)}</p>
-            ${s.estimatedDays ? `<p style="margin:6px 0 0;font-size:12px;color:#a8a29e;">About ${s.estimatedDays} day${s.estimatedDays === 1 ? "" : "s"}</p>` : ""}
           </div>`,
           )
           .join("")}
@@ -371,11 +330,12 @@ export function intakeRoadmapEmail({
       <p style="margin:0 0 20px;font-size:15px;color:#44403c;line-height:1.6;">${escapeHtml(summary)}</p>
       ${phasesHtml}
       ${warningsHtml}
-      ${ctaButton("See the plan we recommend", `${SITE_URL}/#pricing`)}
+      ${ctaButton("Compare FiveMCoach plans", `${SITE_URL}/plans`)}
       <p style="margin:8px 0 0;font-size:14px;color:#57534e;line-height:1.6;">
-        Keep this email. It is your step by step path. When you want a team to build it with you, we are here.
+        Keep this email as a planning reference. The sequence is a non-predictive
+        heuristic to verify against the real project, dependencies, and available capacity.
       </p>
-    `),
+    `, unsubscribeUrl),
   };
 }
 
@@ -389,12 +349,13 @@ export function intakeRoadmapEmail({
 export function getLeadEmailTemplate(
   template: LeadEmailTemplate,
   currency?: string,
+  unsubscribeUrl = DEFAULT_LEAD_UNSUBSCRIBE_URL,
 ): { subject: string; html: string } {
   const factory = templates[template];
   if (!factory) {
     throw new Error(`Unknown lead email template: ${template}`);
   }
-  return factory(resolveCurrency(currency));
+  return factory(resolveCurrency(currency), unsubscribeUrl);
 }
 
 /**

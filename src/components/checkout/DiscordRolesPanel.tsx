@@ -2,7 +2,7 @@
 
 import { DISCORD_INVITE_URL } from "@/lib/brand";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Check, Loader2, ShieldCheck } from "@/components/icons";
 import { DiscordIcon } from "@/components/icons/DiscordIcon";
 import { trackEvent } from "@/lib/analytics";
 
@@ -168,7 +168,7 @@ export function DiscordRolesPanel({ tierName, autoClaim }: DiscordRolesPanelProp
             {phase === "claimed" &&
               `Your ${roleLabel} are live on Discord. If you don't see the channels, fully restart Discord.`}
             {phase === "partial" &&
-              "Your base role is live. The tier role didn't stick: open a ticket and we fix it in minutes."}
+              "Your base role is live. The tier role didn't stick. Open a ticket so the FiveMCoach team can review the assignment."}
             {phase === "error" && (error ?? "Something went wrong.")}
           </p>
 

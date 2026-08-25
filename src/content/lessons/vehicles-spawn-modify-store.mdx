@@ -4,7 +4,7 @@
     { label: "You'll ship", value: "A /testvehicle command that spawns a car, sets a custom plate and color, warps the player into the driver seat, and auto-deletes the car after 60 seconds." },
     { label: "Time", value: "~30 minutes" },
     { label: "You'll learn", value: "The model request-and-poll pattern, joaat hashes, CreateVehicle and its network ownership flags, TaskWarpPedIntoVehicle seat indexes, the vehicle color table, and SetTimeout closure cleanup." },
-    { label: "Prereqs", value: <><a href="/lessons/spawning-entities-safely">Spawning entities</a> and <a href="/lessons/cleanup-discipline">cleanup discipline</a>.</> },
+    { label: "Prereqs", value: <><a href="/school/lessons/spawning-entities-safely">Spawning entities</a> and <a href="/school/lessons/cleanup-discipline">cleanup discipline</a>.</> },
   ]}
 >
   Vehicles are the most common entity you will work with in FiveM. Garage scripts, dealerships, police cruisers, test commands -- they all start with spawning a car and putting the player in it. This lesson covers the full cycle: stream the model in, spawn the car, customize it, put the player inside, and delete it cleanly when the timer runs out.
@@ -226,7 +226,7 @@ end)
 
 That extra `local spawned = testVehicle` is deliberate, and it is the named takeaway of this lesson. `testVehicle` is the shared variable at the top of the file, and it changes every time the command runs. If the timer closed over `testVehicle` directly, then running `/testvehicle` a second time would overwrite `testVehicle` with the new car, and the first car's 60-second timer would fire and delete the new car by mistake. By snapshotting the handle into a fresh `spawned` for each run, every timer deletes exactly the car it was created for.
 
-`DoesEntityExist(spawned)` is the guard. By the time the timer fires, the car might already be gone: the player could have left and rejoined, another script could have cleaned it up, or the entity could have been streamed out. Calling `DeleteEntity` on a handle that no longer points to a live entity is exactly the kind of careless call that throws errors in the F8 console. The guard says "only delete this if it is still really here," which is the cleanup discipline from [Cleanup discipline](/lessons/cleanup-discipline) applied to a real entity.
+`DoesEntityExist(spawned)` is the guard. By the time the timer fires, the car might already be gone: the player could have left and rejoined, another script could have cleaned it up, or the entity could have been streamed out. Calling `DeleteEntity` on a handle that no longer points to a live entity is exactly the kind of careless call that throws errors in the F8 console. The guard says "only delete this if it is still really here," which is the cleanup discipline from [Cleanup discipline](/school/lessons/cleanup-discipline) applied to a real entity.
 
 ### When you reach for this whole pattern
 

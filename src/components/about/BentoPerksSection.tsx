@@ -9,7 +9,7 @@ import {
   Users,
   Check,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/icons";
 import { useTranslations } from "next-intl";
 
 const BRAND_LOGO = {
@@ -119,7 +119,7 @@ function LogoChip({ logo }: { logo: LogoSpec }) {
 export function BentoPerksSection() {
   const t = useTranslations("bentoPerks");
   return (
-    <section className="bg-transparent">
+    <section id="membership-details" className="bg-transparent">
       <div className="mx-auto max-w-[1200px] px-6">
         {/* Heading */}
         <div className="section-head reveal">

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FreshBadge } from "@/components/fqs/fresh-badge";
 import { LessonAiCopy } from "@/components/fqs/ai-copy";
 import { useFqsBase } from "@/components/fqs/fqs-base";
@@ -50,6 +49,17 @@ interface LessonShellProps {
 }
 
 const PROG_KEY = "fqs-progress";
+export function updateLessonProgress(
+  progress: Record<string, boolean>,
+  slug: string,
+  completed: boolean,
+): Record<string, boolean> {
+  const next = { ...progress };
+  if (completed) next[slug] = true;
+  else delete next[slug];
+  return next;
+}
+
 function readProgress(): Record<string, boolean> {
   try {
     return JSON.parse(localStorage.getItem(PROG_KEY) || "{}") || {};
@@ -75,7 +85,6 @@ function showToast(msg: string) {
 
 export function LessonShell(props: LessonShellProps) {
   const { slug, trackId, trackLetter, trackTitle, modules, moduleTitle, prev, next, toc } = props;
-  const router = useRouter();
   const base = useFqsBase();
   const [prog, setProg] = useState<Record<string, boolean>>({});
   const [activeId, setActiveId] = useState<string>("top");
@@ -85,12 +94,10 @@ export function LessonShell(props: LessonShellProps) {
     setProg(readProgress());
   }, [slug]);
 
-  // Persist synchronously (not inside the setState updater) so the write
-  // lands before router.push unmounts the shell — otherwise mark-and-next
-  // races the updater and completion is lost on fast navigations.
+  // Persist synchronously so the sidebar and completion control update from
+  // the same durable progress source.
   const setDone = useCallback((s: string, val: boolean) => {
-    const nextP = { ...readProgress(), [s]: val };
-    if (!val) delete nextP[s];
+    const nextP = updateLessonProgress(readProgress(), s, val);
     try {
       localStorage.setItem(PROG_KEY, JSON.stringify(nextP));
     } catch {
@@ -121,11 +128,9 @@ export function LessonShell(props: LessonShellProps) {
   const done = modules.reduce((n, m) => n + m.lessons.filter((l) => prog[l.slug]).length, 0);
   const isDone = !!prog[slug];
 
-  const markAndNext = () => {
-    setDone(slug, true);
-    showToast("Lesson complete ✓");
-    if (next) router.push(base + "/lessons/" + next.slug);
-    else router.push(base + "/track/" + trackId);
+  const toggleCompletion = () => {
+    setDone(slug, !isDone);
+    showToast(isDone ? "Marked incomplete" : "Lesson complete ✓");
   };
 
   const goToc = (href: string) => {
@@ -135,7 +140,7 @@ export function LessonShell(props: LessonShellProps) {
   };
 
   return (
-    <main className="wrap" style={{ paddingTop: 48, paddingBottom: 80 }}>
+    <main className="wrap lesson-shell">
       <div className="read-progress" ref={barRef} aria-hidden="true" />
       <div className="lesson-grid">
         {/* sticky roadmap. data-lenis-prevent is LOAD-BEARING: the global Lenis
@@ -198,41 +203,27 @@ export function LessonShell(props: LessonShellProps) {
 
           <article className="prose">{props.children}</article>
 
-          <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 40, flexWrap: "wrap" }}>
-            <button className="btn btn-primary btn-big" onClick={markAndNext}>
-              {isDone ? "Completed ✓ — go to next" : "Mark complete & next →"}
-            </button>
-            {isDone ? (
-              <button
-                className="btn btn-ghost"
-                onClick={() => {
-                  setDone(slug, false);
-                  showToast("Marked incomplete");
-                }}
-              >
-                Undo
-              </button>
-            ) : null}
-          </div>
-
-          <div className="pn-cards">
+          <nav className="lesson-end" aria-label="Lesson navigation">
             {prev ? (
-              <Link className="pn-card" href={base + "/lessons/" + prev.slug}>
-                <div className="pk">PREVIOUS</div>
-                <div className="pt">{prev.title}</div>
+              <Link className="lesson-end-link lesson-end-prev" href={base + "/lessons/" + prev.slug}>
+                <span className="pk">PREVIOUS</span>
+                <span className="pt">{prev.title}</span>
               </Link>
-            ) : (
-              <span />
-            )}
+            ) : null}
+            <button
+              type="button"
+              className={"btn lesson-end-toggle " + (isDone ? "btn-ghost" : "btn-primary")}
+              onClick={toggleCompletion}
+            >
+              {isDone ? "Undo completion" : "Mark complete"}
+            </button>
             {next ? (
-              <Link className="pn-card next" href={base + "/lessons/" + next.slug}>
-                <div className="pk">NEXT</div>
-                <div className="pt">{next.title}</div>
+              <Link className="lesson-end-link lesson-end-next" href={base + "/lessons/" + next.slug}>
+                <span className="pk">NEXT</span>
+                <span className="pt">{next.title}</span>
               </Link>
-            ) : (
-              <span />
-            )}
-          </div>
+            ) : null}
+          </nav>
         </div>
 
         {/* TOC. data-lenis-prevent: see roadmap note above. */}

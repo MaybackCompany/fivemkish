@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useCallback } from "react";
 import type { AnimatedIconHandle, AnimatedIconProps } from "./types";
-import { motion, useAnimate, useReducedMotion } from "motion/react";
+import { motion, useAnimate } from "motion/react";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 const PlugConnectedIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
   (
@@ -10,7 +11,7 @@ const PlugConnectedIcon = forwardRef<AnimatedIconHandle, AnimatedIconProps>(
     const [scope, animate] = useAnimate();
     // Honor prefers-reduced-motion and keep motion within the <=200ms budget
     // (project constraint: transform/opacity only, <=200ms).
-    const prefersReducedMotion = useReducedMotion();
+    const prefersReducedMotion = usePrefersReducedMotion();
 
     const start = useCallback(async () => {
       if (prefersReducedMotion) return;

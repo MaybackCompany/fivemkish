@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getStripeInstance } from "@/lib/stripe";
+import type { SiteBanner } from "@/generated/prisma/client";
 
 // Public banner state. Returns the banner only while enabled AND unexpired,
 // so the client can never show a dead deadline. Cached briefly at the edge.
@@ -29,23 +30,33 @@ async function resolvePercentOff(code: string): Promise<number | null> {
 }
 
 export async function GET() {
-  const banner = await db.siteBanner.findFirst().catch(() => null);
-  const live =
+  // `db` is a lazy Proxy. Accessing the model delegate itself can throw before
+  // a Promise exists, so a chained `.catch()` does not protect public pages
+  // when local or production database configuration is unavailable.
+  let banner: SiteBanner | null = null;
+  try {
+    banner = await db.siteBanner.findFirst();
+  } catch {
+    banner = null;
+  }
+  const liveBanner =
     banner &&
     banner.enabled &&
     banner.message &&
-    (!banner.expiresAt || banner.expiresAt > new Date());
+    (!banner.expiresAt || banner.expiresAt > new Date())
+      ? banner
+      : null;
 
-  const percentOff = live && banner.code ? await resolvePercentOff(banner.code) : null;
+  const percentOff = liveBanner?.code ? await resolvePercentOff(liveBanner.code) : null;
 
   return NextResponse.json(
     {
-      banner: live
+      banner: liveBanner
         ? {
-            message: banner.message,
-            code: banner.code || null,
-            href: banner.href,
-            expiresAt: banner.expiresAt ? banner.expiresAt.toISOString() : null,
+            message: liveBanner.message,
+            code: liveBanner.code || null,
+            href: liveBanner.href,
+            expiresAt: liveBanner.expiresAt ? liveBanner.expiresAt.toISOString() : null,
             percentOff,
           }
         : null,

@@ -6,7 +6,7 @@ import { useLocale } from "next-intl";
 import { DiscordIcon } from "@/components/icons/DiscordIcon";
 import { localizedPath } from "@/lib/member-navigation";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, X } from "@/components/icons";
 
 type Status =
   | "loading"
@@ -92,7 +92,7 @@ export function DiscordRoleClaimCard({ initialState }: DiscordRoleClaimCardProps
         return;
       }
       if (data.failed?.length > 0 && data.assigned?.length === 0) {
-        setError("Discord did not accept the assignment. Open a ticket and we will fix it within minutes.");
+        setError("Discord did not accept the assignment. Open a ticket so the FiveMCoach team can review it.");
         setStatus("error");
       } else if (data.failed?.length > 0) {
         setStatus("partial");
@@ -221,7 +221,7 @@ export function DiscordRoleClaimCard({ initialState }: DiscordRoleClaimCardProps
                 Base role assigned, tier role pending
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                Your Academy Member role is live. Tier role did not stick. Open a ticket on Discord and we will fix it within minutes.
+                Your Academy Member role is live. Tier role did not stick. Open a ticket on Discord so the FiveMCoach team can review it.
               </p>
               <Link
                 href={DISCORD_INVITE}
@@ -239,7 +239,7 @@ export function DiscordRoleClaimCard({ initialState }: DiscordRoleClaimCardProps
                 Could not assign your role
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                {error || "Try again, or open a ticket on Discord and we will fix it for you."}
+                {error || "Try again, or open a ticket on Discord so the FiveMCoach team can review the assignment."}
               </p>
               <button
                 type="button"

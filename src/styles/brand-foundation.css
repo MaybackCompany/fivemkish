@@ -1,0 +1,157 @@
+/* FiveMCoach scoped brand foundation.
+ *
+ * The application still contains operational surfaces that depend on legacy
+ * global tokens. Keep the V3 identity behind explicit scope classes until each
+ * surface has been migrated and browser-verified.
+ */
+:where(
+  .fcm-marketing-scope,
+  .fcm-auth-scope,
+  .fcm-checkout-scope,
+  .fcm-member-scope,
+  .member-shell,
+  .fcm-admin-scope
+) {
+  --fcm-canvas: #ffffff;
+  --fcm-canvas-deep: #f5f5f4;
+  --fcm-surface: #ffffff;
+  --fcm-surface-muted: #f5f5f4;
+  --fcm-surface-raised: #ffffff;
+  --fcm-border: #e8e6e5;
+  --fcm-border-strong: #d6d3d1;
+  --fcm-ink: #0c0a09;
+  --fcm-soot: #1c1917;
+  --fcm-muted: #78716c;
+  --fcm-subtle: #a8a29e;
+  --fcm-accent: #3ba6f1;
+  --fcm-accent-edge: #3398e1;
+  --fcm-highlight: #c1e1f7;
+  --fcm-highlight-ink: #176fae;
+  --fcm-success: #17835c;
+  --fcm-warning: #a65f00;
+  --fcm-danger: #c43d3d;
+  --fcm-font-heading: var(--font-fqs-body), "Roobert", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --fcm-font-body: var(--font-geist-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --fcm-radius-card: 10px;
+  --fcm-radius-feature: 16px;
+  --fcm-radius-control: 999px;
+  --fcm-shadow-card: 0 4px 16px rgb(20 18 10 / 0.05);
+  --fcm-shadow-preview: 0 12px 45px rgb(17 12 46 / 0.12);
+
+  /* Semantic aliases used by retained components. They are deliberately local
+   * to a scope, so the legacy admin/payment graph cannot be recolored by a
+   * marketing-only change. */
+  --background: var(--fcm-canvas);
+  --foreground: var(--fcm-ink);
+  --card: var(--fcm-surface);
+  --card-foreground: var(--fcm-ink);
+  --popover: var(--fcm-surface);
+  --popover-foreground: var(--fcm-ink);
+  --muted: var(--fcm-surface-muted);
+  --muted-foreground: var(--fcm-muted);
+  --border: var(--fcm-border);
+  --input: var(--fcm-border-strong);
+  --primary: var(--fcm-accent);
+  --primary-foreground: var(--fcm-ink);
+  --accent: var(--fcm-accent);
+  --accent-foreground: var(--fcm-ink);
+  --ring: var(--fcm-accent);
+  --font-sans: var(--fcm-font-body);
+  --font-body: var(--fcm-font-body);
+  --font-roobert: var(--fcm-font-heading);
+  --font-inter: var(--fcm-font-body);
+  --font-display: var(--fcm-font-heading);
+  --font-heading: var(--fcm-font-heading);
+
+  color: var(--fcm-ink);
+  font-family: var(--fcm-font-body);
+}
+
+html[data-theme="dark"] :where(
+  .fcm-marketing-scope,
+  .fcm-auth-scope,
+  .fcm-checkout-scope,
+  .fcm-member-scope,
+  .member-shell,
+  .fcm-admin-scope
+),
+:where(
+  .fcm-admin-scope[data-theme="dark"],
+  .fcm-member-scope[data-theme="dark"],
+  .member-shell[data-theme="dark"]
+) {
+  --fcm-canvas: #0c0a09;
+  --fcm-canvas-deep: #070605;
+  --fcm-surface: #1c1917;
+  --fcm-surface-muted: #25211f;
+  --fcm-surface-raised: #302a27;
+  --fcm-border: rgb(255 255 255 / 0.1);
+  --fcm-border-strong: rgb(255 255 255 / 0.18);
+  --fcm-ink: #ffffff;
+  --fcm-soot: #ffffff;
+  --fcm-muted: #c8c1ba;
+  --fcm-subtle: #a8a29e;
+  --fcm-highlight-ink: #8acbf8;
+  --fcm-success: #4ed99a;
+  --fcm-warning: #f5a03c;
+  --fcm-danger: #f26464;
+  --fcm-shadow-card: 0 4px 16px rgb(0 0 0 / 0.2);
+  --fcm-shadow-preview: 0 12px 45px rgb(0 0 0 / 0.28);
+}
+
+:where(
+  .fcm-auth-scope,
+  .fcm-checkout-scope,
+  .fcm-member-scope,
+  .member-shell,
+  .fcm-admin-scope
+)
+  :is(h1, h2, h3, h4) {
+  font-family: var(--fcm-font-heading);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+:where(
+  .fcm-marketing-scope,
+  .fcm-auth-scope,
+  .fcm-checkout-scope,
+  .fcm-member-scope,
+  .member-shell,
+  .fcm-admin-scope
+) :focus-visible {
+  outline: 2px solid var(--fcm-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    .fcm-marketing-scope,
+    .fcm-auth-scope,
+    .fcm-checkout-scope,
+    .fcm-member-scope,
+    .member-shell,
+    .fcm-admin-scope
+  ) *,
+  :where(
+    .fcm-marketing-scope,
+    .fcm-auth-scope,
+    .fcm-checkout-scope,
+    .fcm-member-scope,
+    .member-shell,
+    .fcm-admin-scope
+  ) *::before,
+  :where(
+    .fcm-marketing-scope,
+    .fcm-auth-scope,
+    .fcm-checkout-scope,
+    .fcm-member-scope,
+    .member-shell,
+    .fcm-admin-scope
+  ) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

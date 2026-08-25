@@ -29,6 +29,7 @@ export async function GET() {
       : {
           published: true,
           hidden: false,
+          archivedAt: null,
         },
     orderBy: { position: "asc" },
     include: {

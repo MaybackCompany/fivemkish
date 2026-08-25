@@ -1,11 +1,11 @@
 import { cache } from "react";
 import type { Session } from "next-auth";
 import { cookies } from "next/headers";
-import { auth } from "./auth";
 import { db } from "./db";
 import { AUTH_SESSION_COOKIE_NAMES } from "./auth-session";
 import { foldSessionLevel } from "./discord-roles";
 import { isAdmin } from "./admin-decision";
+import { backgroundRefreshDiscordRoles } from "./discord";
 
 // Require both NODE_ENV=development AND explicit opt-in to prevent accidental bypass in production
 const isDev =
@@ -56,6 +56,7 @@ type SessionUserRow = {
   permissionLevel: number;
   discordId: string | null;
   discordRolesJson: string | null;
+  selectedPath: string | null;
   isLifetime: boolean;
   disabledAt: Date | null;
 };
@@ -84,6 +85,7 @@ async function hydrateSessionFromToken(token: string): Promise<Session | null> {
           permissionLevel: true,
           discordId: true,
           discordRolesJson: true,
+          selectedPath: true,
           isLifetime: true,
           disabledAt: true,
         },
@@ -94,6 +96,22 @@ async function hydrateSessionFromToken(token: string): Promise<Session | null> {
   if (!row || row.revokedAt || row.expires.getTime() <= Date.now()) return null;
   const user = row.user as SessionUserRow;
   if (user.disabledAt) return null;
+
+  let serverDiscordRoleIds: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(user.discordRolesJson ?? "[]");
+    if (Array.isArray(parsed)) {
+      serverDiscordRoleIds = parsed.filter(
+        (role): role is string => typeof role === "string",
+      );
+    }
+  } catch {
+    serverDiscordRoleIds = [];
+  }
+
+  if (user.discordId && process.env.NODE_ENV !== "test") {
+    backgroundRefreshDiscordRoles(user.id, user.discordId);
+  }
 
   return {
     user: {
@@ -116,20 +134,17 @@ async function hydrateSessionFromToken(token: string): Promise<Session | null> {
     // shared with the OAuth session() callback and the EntitlementResolver seam.
     permissionLevel: foldSessionLevel(user.permissionLevel, user.discordRolesJson),
     isLifetime: user.isLifetime,
+    serverDiscordRoleIds,
+    selectedPath: user.selectedPath,
     expires: row.expires.toISOString(),
   };
 }
 
 /**
- * Get the current session. Resolution order:
- *   1. Auth.js `auth()` — populated only for OAuth sessions it minted itself.
- *      When present we still re-read the DB row so the returned session carries
- *      the same fresh data (role, permissionLevel, etc.).
- *   2. DB-cookie fallback — read the session-token cookie directly and hydrate
- *      from the Session row. This is the ONLY path that works for email/password
- *      logins, because password-login creates the Session row + cookie WITHOUT
- *      going through an Auth.js provider, so `auth()` returns null for them.
- *   3. Dev bypass — fake admin session in dev only.
+ * Get the current session. Both OAuth and email/password use the database
+ * session strategy, so the signed cookie + live Session row are the canonical
+ * source for both login methods. Reading Auth.js first only repeated the same
+ * database work and ran its session callbacks before this required validation.
  *
  * Security is unchanged: every path validates the Session row exists, is not
  * revoked, is not expired, and the user is not disabled.
@@ -137,23 +152,11 @@ async function hydrateSessionFromToken(token: string): Promise<Session | null> {
 // Request-cached: the dashboard hydrates the session many times per paint;
 // React cache() dedupes getSession to a single DB/auth round-trip per RSC pass.
 export const getSession = cache(async () => {
-  const authSession = await auth();
   const token = await getSessionTokenFromCookie();
 
   if (token) {
     const hydrated = await hydrateSessionFromToken(token);
-    if (hydrated) {
-      if (!authSession?.user?.id) {
-        // auth() did not recognize this session but a valid DB session-token
-        // cookie exists — this is the email/password (credentials) path. Log
-        // once on the fallback so live verification is observable server-side.
-        console.info(
-          "[auth] DB-cookie session fallback hydrated user:",
-          hydrated.user.id,
-        );
-      }
-      return hydrated;
-    }
+    if (hydrated) return hydrated;
   }
 
   if (isDev) return DEV_SESSION;

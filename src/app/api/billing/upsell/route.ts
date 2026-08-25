@@ -4,13 +4,17 @@ import { getSession } from "@/lib/permissions";
 import {
   getStripeInstance,
   getAppUrl,
-  grantLifetimeAccess,
   getCustomerPinnedCurrency,
-  grantSubscriptionAccess,
+  finalizePaidPendingTierChange,
   syncSubscriptionStatus,
 } from "@/lib/stripe";
-import { syncUserRoles } from "@/lib/discord-roles";
 import { logActivity } from "@/lib/activity-log";
+import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
+import {
+  assertCanonicalPublicRecurringPrice,
+  CanonicalPublicPriceError,
+} from "@/lib/canonical-subscription-price";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -83,12 +87,32 @@ export async function POST(request: NextRequest) {
     if (!authSession?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const rate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, `user:${authSession.user.id}`),
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many billing attempts. Please wait before trying again." },
+        { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+      );
+    }
 
     const body: UpsellRequestBody = await request.json();
     const { action, sessionId, paymentIntent, setupIntent, targetTierSlug } = body;
 
     if (!action) {
       return NextResponse.json({ error: "action is required" }, { status: 400 });
+    }
+
+    if (action === "go_lifetime") {
+      return NextResponse.json(
+        {
+          error: "Lifetime checkout is no longer available.",
+          detail: "public_billing_cadence_retired",
+        },
+        { status: 410 },
+      );
     }
 
     const stripe = getStripeInstance();
@@ -214,9 +238,6 @@ export async function POST(request: NextRequest) {
       case "switch_yearly":
         return await handleSwitchYearly(stripe, checkoutSession, customerId, authSession.user.id);
 
-      case "go_lifetime":
-        return await handleGoLifetime(stripe, checkoutSession, customerId, authSession.user.id);
-
       case "upgrade_tier":
         return await handleUpgradeTier(stripe, checkoutSession, customerId, authSession.user.id, targetTierSlug);
 
@@ -234,6 +255,12 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("POST /api/billing/upsell error:", error);
+    if (error instanceof CanonicalPublicPriceError) {
+      return NextResponse.json(
+        { error: "This plan is temporarily unavailable.", detail: "price_configuration_mismatch" },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Failed to process upsell" },
       { status: 500 },
@@ -244,6 +271,20 @@ export async function POST(request: NextRequest) {
 // ---------------------------------------------------------------------------
 // Action handlers
 // ---------------------------------------------------------------------------
+
+async function findActiveTierForStripePrice(priceId: string | null) {
+  if (!priceId) return null;
+  return db.subscriptionTier.findFirst({
+    where: {
+      isActive: true,
+      OR: [
+        { stripePriceId: priceId },
+        { stripeYearlyPriceId: priceId },
+        { stripeQuarterlyPriceId: priceId },
+      ],
+    },
+  });
+}
 
 /**
  * Switch an existing monthly/quarterly subscription to yearly billing.
@@ -265,243 +306,82 @@ async function handleSwitchYearly(
       { status: 400 },
     );
   }
+  // Resolve the tier from the current live Stripe item, not the old Checkout
+  // Session metadata. That metadata can be replayed after a later tier change
+  // and must never move an Elite subscriber back to a stale Builder price.
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  const item = subscription.items.data[0];
+  const tier = await findActiveTierForStripePrice(item?.price?.id ?? null);
 
-  const tierSlug = checkoutSession.metadata?.tierSlug;
-  if (!tierSlug) {
+  if (!item?.id || !tier) {
     return NextResponse.json(
-      { error: "Missing tier information" },
+      { error: "Current subscription tier could not be verified" },
       { status: 400 },
     );
   }
-
-  const tier = await db.subscriptionTier.findUnique({
-    where: { slug: tierSlug },
-  });
-
-  if (!tier?.stripeYearlyPriceId) {
+  if (!tier.stripeYearlyPriceId) {
     return NextResponse.json(
       { error: "Yearly pricing not configured for this tier" },
       { status: 400 },
     );
   }
-
-  // Get current subscription to find the item to update
-  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  const itemId = subscription.items.data[0]?.id;
-
-  if (!itemId) {
+  if (item.price.id === tier.stripeYearlyPriceId) {
     return NextResponse.json(
-      { error: "No subscription items found" },
+      { error: "Subscription is already billed yearly" },
       { status: 400 },
     );
   }
 
-  // Update subscription to yearly
-  await stripe.subscriptions.update(subscriptionId, {
-    items: [
-      {
-        id: itemId,
-        price: tier.stripeYearlyPriceId,
-      },
-    ],
-    proration_behavior: "create_prorations",
-    metadata: {
-      ...subscription.metadata,
-      billing: "yearly",
-      upsellSource: "post_purchase",
-    },
+  await assertCanonicalPublicRecurringPrice(stripe, {
+    priceId: tier.stripeYearlyPriceId,
+    tierSlug: tier.slug,
+    cadence: "yearly",
+    subscriptionCurrency: subscription.currency,
   });
 
-  // Update local subscription record
-  await db.subscription.updateMany({
-    where: {
-      stripeSubscriptionId: subscriptionId,
-      userId,
-    },
-    data: {
-      interval: "yearly",
-    },
-  });
-
-  return NextResponse.json({ success: true, action: "switch_yearly" });
-}
-
-/**
- * Charge a one-time lifetime payment and cancel the existing subscription.
- */
-
-/**
- * Grant lifetime when the subscription payment fully covers the lifetime
- * price (upgrade credit >= price). Mirrors the post-payment block of
- * handleGoLifetime without charging.
- */
-async function grantLifetimeFromUpsell(
-  stripe: ReturnType<typeof getStripeInstance>,
-  checkoutSession: { subscription?: unknown },
-  userId: string,
-  tier: { id: string },
-) {
-  const subscriptionId =
-    typeof checkoutSession.subscription === "string"
-      ? checkoutSession.subscription
-      : (checkoutSession.subscription as { id?: string } | null)?.id;
-  if (subscriptionId) {
-    await stripe.subscriptions.cancel(subscriptionId).catch(() => {});
-    await db.subscription.updateMany({
-      where: { stripeSubscriptionId: subscriptionId, userId },
-      data: { status: "canceled", canceledAt: new Date() },
-    });
-  }
-  await db.subscription.create({
-    data: { userId, tierId: tier.id, status: "active", interval: "lifetime" },
-  });
-  await grantLifetimeAccess(userId, tier.id);
-  void syncUserRoles(userId);
-  return NextResponse.json({ success: true, action: "go_lifetime", credited: true });
-}
-
-async function handleGoLifetime(
-  stripe: ReturnType<typeof getStripeInstance>,
-  checkoutSession: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>>,
-  customerId: string,
-  userId: string,
-) {
-  const tierSlug = checkoutSession.metadata?.tierSlug;
-  if (!tierSlug) {
-    return NextResponse.json(
-      { error: "Missing tier information" },
-      { status: 400 },
-    );
-  }
-
-  const tier = await db.subscriptionTier.findUnique({
-    where: { slug: tierSlug },
-  });
-
-  if (!tier?.stripeLifetimePriceId || !tier.lifetimePrice) {
-    return NextResponse.json(
-      { error: "Lifetime pricing not configured for this tier" },
-      { status: 400 },
-    );
-  }
-
-  // Get stored payment methods for the customer
-  const paymentMethods = await stripe.paymentMethods.list({
-    customer: customerId,
-    type: "card",
-    limit: 1,
-  });
-
-  if (paymentMethods.data.length === 0) {
-    return NextResponse.json(
-      { error: "No payment method on file. Please contact support." },
-      { status: 400 },
-    );
-  }
-
-  const paymentMethodId = paymentMethods.data[0].id;
-
-  // Cross-currency safety: this PI is created in USD. If the customer is pinned
-  // to another currency (any prior charge pins the Stripe customer), an
-  // off-session USD PI throws "cannot combine currencies" and BLOCKS the
-  // upgrade. Route them through the currency-aware full checkout instead of
-  // charging incorrectly.
-  const pinnedCurrency = await getCustomerPinnedCurrency(customerId, userId);
-  if (pinnedCurrency && pinnedCurrency.toLowerCase() !== "usd") {
-    return NextResponse.json({
-      success: false,
-      redirect: `${getAppUrl()}/checkout?tier=${tier.slug}&billing=lifetime`,
-    });
-  }
-
-  // Upgrade credit (Phase 1): the buyer JUST paid their first subscription
-  // charge in this same checkout session - subtract it from the lifetime
-  // price instead of double-charging. Same-currency only (lifetime is priced
-  // in USD here; cross-currency credits are silently wrong in Stripe).
-  const justPaid =
-    (checkoutSession.currency ?? "").toLowerCase() === "usd"
-      ? checkoutSession.amount_total ?? 0
-      : 0;
-  const lifetimeDue = Math.max(0, tier.lifetimePrice - justPaid);
-
-  // Stripe minimum charge guard: anything under ~$0.50 is granted outright.
-  if (lifetimeDue < 50) {
-    return grantLifetimeFromUpsell(stripe, checkoutSession, userId, tier);
-  }
-
-  // Create a one-time payment for lifetime (credit applied)
-  const paymentIntent = await stripe.paymentIntents.create(
+  // Bill the cadence conversion immediately, but leave the monthly item and
+  // local interval canonical until Stripe confirms that payment and commits
+  // the pending update. This prevents yearly roles/benefits on an unpaid swap.
+  const updatedStripeSub = await stripe.subscriptions.update(
+    subscriptionId,
     {
-      amount: lifetimeDue,
-      currency: "usd",
-      customer: customerId,
-      payment_method: paymentMethodId,
-      off_session: true,
-      confirm: true,
+      items: [
+        {
+          id: item.id,
+          price: tier.stripeYearlyPriceId,
+        },
+      ],
+      proration_behavior: "always_invoice",
+      payment_behavior: "pending_if_incomplete",
       metadata: {
+        ...subscription.metadata,
         userId,
-        tierId: tier.id,
-        tierSlug: tier.slug,
-        billing: "lifetime",
-        // "checkout_elements" so the Stripe webhook's lifetime branch
-        // (fulfillLifetimeFromIntent) records the Purchase row + commission —
-        // previously this PI matched no branch so no Purchase existed and a
-        // refund could not revoke the lifetime grant. Idempotent with the
-        // in-route grant below (grantLifetimeAccess only upgrades).
-        source: "checkout_elements",
-        upsellSource: "upsell_go_lifetime",
-        creditApplied: String(justPaid),
+        pendingTierId: tier.id,
+        pendingTierPriceId: tier.stripeYearlyPriceId,
+        pendingTierInterval: "yearly",
+        upsellSource: "post_purchase",
       },
     },
     {
-      idempotencyKey: `upsell_${userId}_go_lifetime_${Math.floor(Date.now() / 60000)}`,
+      idempotencyKey: `upsell_yearly_${subscriptionId}_${tier.slug}`,
     },
   );
 
-  if (paymentIntent.status !== "succeeded") {
+  await syncSubscriptionStatus(subscriptionId);
+  const finalized = await finalizePaidPendingTierChange(updatedStripeSub);
+  if (!finalized.finalized) {
     return NextResponse.json(
-      { error: "Payment could not be processed. Please try again or contact support." },
+      {
+        success: false,
+        status: "pending_payment",
+        error:
+          "Stripe has not confirmed the yearly upgrade charge yet. Your current billing access is unchanged.",
+      },
       { status: 402 },
     );
   }
 
-  // Cancel existing subscription if present
-  const subscriptionId =
-    typeof checkoutSession.subscription === "string"
-      ? checkoutSession.subscription
-      : checkoutSession.subscription?.id;
-
-  if (subscriptionId) {
-    await stripe.subscriptions.cancel(subscriptionId);
-
-    // Update local subscription record
-    await db.subscription.updateMany({
-      where: {
-        stripeSubscriptionId: subscriptionId,
-        userId,
-      },
-      data: {
-        status: "canceled",
-        canceledAt: new Date(),
-      },
-    });
-  }
-
-  // Create a local subscription record for lifetime access
-  await db.subscription.create({
-    data: {
-      userId,
-      tierId: tier.id,
-      status: "active",
-      interval: "lifetime",
-    },
-  });
-
-  // Grant lifetime access (sets isLifetime=true, updates permissionLevel)
-  await grantLifetimeAccess(userId, tier.id);
-  void syncUserRoles(userId);
-
-  return NextResponse.json({ success: true, action: "go_lifetime" });
+  return NextResponse.json({ success: true, action: "switch_yearly" });
 }
 
 /**
@@ -537,55 +417,110 @@ async function handleUpgradeTier(
     where: { slug: targetTierSlug },
   });
 
-  if (!targetTier?.stripePriceId) {
+  if (!targetTier?.stripePriceId || !targetTier.isActive) {
     return NextResponse.json(
       { error: "Target tier not found or has no pricing" },
       { status: 404 },
     );
   }
 
-  // Determine billing period from metadata, default to monthly
-  const billing = checkoutSession.metadata?.billing ?? "monthly";
-  let targetPriceId = targetTier.stripePriceId; // default monthly
-
-  if (billing === "yearly" && targetTier.stripeYearlyPriceId) {
-    targetPriceId = targetTier.stripeYearlyPriceId;
-  } else if (billing === "quarterly" && targetTier.stripeQuarterlyPriceId) {
-    targetPriceId = targetTier.stripeQuarterlyPriceId;
-  }
-
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  const itemId = subscription.items.data[0]?.id;
+  const item = subscription.items.data[0];
 
-  if (!itemId) {
+  if (!item?.id) {
     return NextResponse.json(
       { error: "No subscription items found" },
       { status: 400 },
     );
   }
+  const currentTier = await findActiveTierForStripePrice(
+    item.price?.id ?? null,
+  );
+  if (!currentTier) {
+    return NextResponse.json(
+      { error: "Current subscription tier could not be verified" },
+      { status: 409 },
+    );
+  }
+  if (targetTier.permissionLevel <= currentTier.permissionLevel) {
+    return NextResponse.json(
+      { error: "Target tier is not an upgrade" },
+      { status: 400 },
+    );
+  }
 
-  await stripe.subscriptions.update(subscriptionId, {
-    items: [{ id: itemId, price: targetPriceId }],
-    proration_behavior: "create_prorations",
-    metadata: {
-      userId,
-      tierId: targetTier.id,
-      tierSlug: targetTier.slug,
-      billing,
-      upsellSource: "post_purchase_upgrade",
-    },
+  // Preserve the cadence on the live Stripe item. The old Checkout Session can
+  // be replayed after a later cadence change, so its metadata is not canonical
+  // billing state. Fail closed for an unknown cadence or missing target price.
+  const recurring = item.price.recurring;
+  const billing =
+    recurring?.interval === "year"
+      ? "yearly"
+      : recurring?.interval === "month" && recurring.interval_count === 3
+        ? "quarterly"
+        : recurring?.interval === "month" && recurring.interval_count === 1
+          ? "monthly"
+          : null;
+  const targetPriceId =
+    billing === "yearly"
+      ? targetTier.stripeYearlyPriceId
+      : billing === "quarterly"
+        ? targetTier.stripeQuarterlyPriceId
+        : billing === "monthly"
+          ? targetTier.stripePriceId
+          : null;
+  if (!targetPriceId) {
+    return NextResponse.json(
+      {
+        error: `${targetTier.name} isn't available for your billing cadence. Contact support to upgrade.`,
+      },
+      { status: 400 },
+    );
+  }
+
+  await assertCanonicalPublicRecurringPrice(stripe, {
+    priceId: targetPriceId,
+    tierSlug: targetTier.slug,
+    cadence: billing ?? "",
+    subscriptionCurrency: subscription.currency,
   });
 
-  // Update local subscription
-  await db.subscription.updateMany({
-    where: {
-      stripeSubscriptionId: subscriptionId,
-      userId,
+  const updatedStripeSub = await stripe.subscriptions.update(
+    subscriptionId,
+    {
+      items: [{ id: item.id, price: targetPriceId }],
+      proration_behavior: "always_invoice",
+      payment_behavior: "pending_if_incomplete",
+      metadata: {
+        ...subscription.metadata,
+        userId,
+        // Keep the canonical tier metadata unchanged until Stripe commits the
+        // paid price. The shared finalizer verifies this exact live item before
+        // changing local access, Discord roles, or any downstream confirmation.
+        pendingTierId: targetTier.id,
+        pendingTierPriceId: targetPriceId,
+        pendingTierInterval: billing,
+        upsellSource: "post_purchase_upgrade",
+      },
     },
-    data: {
-      tierId: targetTier.id,
+    {
+      idempotencyKey: `upsell_upgrade_${subscriptionId}_${targetTier.slug}`,
     },
-  });
+  );
+
+  await syncSubscriptionStatus(subscriptionId);
+  const finalized = await finalizePaidPendingTierChange(updatedStripeSub);
+  if (!finalized.finalized) {
+    return NextResponse.json(
+      {
+        success: false,
+        status: "pending_payment",
+        error:
+          "Stripe has not confirmed the upgrade charge yet. Your current access is unchanged.",
+      },
+      { status: 402 },
+    );
+  }
 
   return NextResponse.json({ success: true, action: "upgrade_tier" });
 }
@@ -692,17 +627,7 @@ async function handleUpgradeTierFromIntent(
   const classified = await Promise.all(
     candidates.map(async (sub) => {
       const priceId = sub.items.data[0]?.price?.id ?? null;
-      const tier = priceId
-        ? await db.subscriptionTier.findFirst({
-            where: {
-              OR: [
-                { stripePriceId: priceId },
-                { stripeYearlyPriceId: priceId },
-                { stripeQuarterlyPriceId: priceId },
-              ],
-            },
-          })
-        : null;
+      const tier = await findActiveTierForStripePrice(priceId);
       return { sub, tier };
     }),
   );
@@ -772,6 +697,13 @@ async function handleUpgradeTierFromIntent(
     );
   }
 
+  await assertCanonicalPublicRecurringPrice(stripe, {
+    priceId: targetPriceId,
+    tierSlug: targetTier.slug,
+    cadence: billing ?? "",
+    subscriptionCurrency: stripeSub.currency,
+  });
+
   // 5) Take-rate telemetry (accept), logged before the swap so it's measurable
   //    even if the proration later errors. Does not change charging.
   await logUpsellOutcome({
@@ -788,17 +720,18 @@ async function handleUpgradeTierFromIntent(
   //    tier-upgrade — always_invoice bills the delta now, not next cycle). A
   //    STABLE idempotency key (this sub + target, no time bucket) collapses ANY
   //    duplicate submit within Stripe's 24h window into a single charge.
-  await stripe.subscriptions.update(
+  const updatedStripeSub = await stripe.subscriptions.update(
     stripeSub.id,
     {
       items: [{ id: item.id, price: targetPriceId }],
       proration_behavior: "always_invoice",
+      payment_behavior: "pending_if_incomplete",
       metadata: {
         ...stripeSub.metadata,
         userId,
-        tierId: targetTier.id,
-        tierSlug: targetTier.slug,
-        billing,
+        pendingTierId: targetTier.id,
+        pendingTierPriceId: targetPriceId,
+        pendingTierInterval: billing,
         upsellSource: "post_purchase_upgrade_intent",
       },
     },
@@ -807,13 +740,21 @@ async function handleUpgradeTierFromIntent(
     },
   );
 
-  // 7) Mirror locally, grant access, sync status/roles.
-  await db.subscription.updateMany({
-    where: { stripeSubscriptionId: stripeSub.id, userId },
-    data: { tierId: targetTier.id },
-  });
-  await grantSubscriptionAccess(userId, targetTier.id);
+  // 7) Access remains on the old tier until Stripe clears pending_update and
+  // commits the exact paid price. Webhooks retry the same idempotent finalizer.
   await syncSubscriptionStatus(stripeSub.id);
+  const finalized = await finalizePaidPendingTierChange(updatedStripeSub);
+  if (!finalized.finalized) {
+    return NextResponse.json(
+      {
+        success: false,
+        status: "pending_payment",
+        error:
+          "Stripe has not confirmed the upgrade charge yet. Your current access is unchanged.",
+      },
+      { status: 402 },
+    );
+  }
 
   return NextResponse.json({ success: true, action: "upgrade_tier" });
 }
@@ -876,6 +817,14 @@ async function handleAddSubscription(
     });
   }
 
+  const subscriptionCurrency = await getCustomerPinnedCurrency(customerId, userId);
+  await assertCanonicalPublicRecurringPrice(stripe, {
+    priceId: tier.stripePriceId,
+    tierSlug: tier.slug,
+    cadence: "monthly",
+    subscriptionCurrency: subscriptionCurrency ?? "",
+  });
+
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
     items: [{ price: tier.stripePriceId }],
@@ -920,7 +869,8 @@ async function handleAddProduct(
     where: { slug: productSlug },
   });
 
-  if (!product?.stripePriceId) {
+  const presentedProduct = product ? publicProductPresentation(product) : null;
+  if (!product?.stripePriceId || !presentedProduct) {
     return NextResponse.json(
       { error: "Product not found or has no pricing configured" },
       { status: 404 },
@@ -961,6 +911,7 @@ async function handleAddProduct(
         source: "checkout_elements",
         upsellSource: "upsell_add_product",
       },
+      description: presentedProduct.title,
     },
     {
       idempotencyKey: `upsell_${userId}_add_product_${product.id}_${Math.floor(Date.now() / 60000)}`,

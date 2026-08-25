@@ -8,10 +8,11 @@ import {
   FIRST_TOUCH_COOKIE,
 } from "@/lib/attribution";
 import { SITE_URL } from "@/lib/seo-meta";
+import { ANALYTICS_CONSENT_COOKIE } from "@/lib/consent";
 
-// GET /go/<target> — tagged outbound links to Tebex, Discord and YouTube.
+// GET /go/<target> — tagged outbound links to the configured external channels.
 //
-// T1.11. These three were linked with bare hrefs, so we could not tell how many
+// T1.11. These channels were linked with bare hrefs, so we could not tell how many
 // people we sent to each, and the return trip carried no tag to match against.
 // Channel performance was arguable, never measurable — and H1 of the 60-90 day
 // test is stated per channel.
@@ -45,14 +46,17 @@ export async function GET(request: Request, context: RouteContext): Promise<Next
 
   const ua = request.headers.get("user-agent") ?? "";
   const isBot = CRAWLER_UA.test(ua);
+  const cookieHeader = request.headers.get("cookie");
+  const analyticsConsent =
+    readCookie(cookieHeader, ANALYTICS_CONSENT_COOKIE) === "accepted";
 
-  if (!isBot) {
+  if (!isBot && analyticsConsent) {
     try {
       const referer = request.headers.get("referer");
       const firstTouch = decodeFirstTouch(
         // Route handlers get cookies as a raw header here; parsing just the one
         // we need avoids pulling next/headers into this hot path.
-        readCookie(request.headers.get("cookie"), FIRST_TOUCH_COOKIE),
+        readCookie(cookieHeader, FIRST_TOUCH_COOKIE),
       );
 
       await db.outboundClick.create({

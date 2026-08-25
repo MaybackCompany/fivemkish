@@ -1,228 +1,386 @@
 "use client";
 
-import { useState } from "react";
-import { Send, CheckCircle, ArrowLeft } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  CircleHelp,
+  Send,
+} from "@/components/icons";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { localizedPath } from "@/lib/member-navigation";
+import { trackMarketingEvent } from "@/lib/analytics";
+import {
+  applicationService,
+  serviceBundleLabel,
+  serviceBundleSlugs,
+  serviceLabel,
+} from "@/lib/service-catalog";
+import styles from "../_operational/operational-pages.module.css";
 
-interface FormData {
-  name: string;
-  email: string;
-  discordUsername: string;
-  projectDescription: string;
-  timeline: string;
-  budgetRange: string;
-}
+type QualificationStatus = "qualified" | "review" | "not_qualified";
+type SubmissionState = "idle" | "submitting" | "error";
+
+const SCOPE_OPTIONS = [
+  ["", "Select the closest scope"],
+  ["scoped_fix", "Scoped fix, installation, optimization, security, Tebex or website work"],
+  ["advanced_custom_resource", "Advanced custom resource or multi-system integration"],
+  ["server_setup", "Server setup or substantial rebuild"],
+  ["full_custom_server", "Full custom server or multiple workstreams"],
+  ["ongoing_partnership", "Ongoing development partnership"],
+] as const;
 
 const BUDGET_OPTIONS = [
-  { value: "", label: "Select a range" },
-  { value: "$1k-3k", label: "$1,000 - $3,000" },
-  { value: "$3k-5k", label: "$3,000 - $5,000" },
-  { value: "$5k-10k", label: "$5,000 - $10,000" },
-  { value: "$10k+", label: "$10,000+" },
-];
+  ["", "Select a budget range"],
+  ["under_500", "Under €500"],
+  ["500_1199", "€500–€1,199"],
+  ["1200_1499", "€1,200–€1,499"],
+  ["1500_2999", "€1,500–€2,999"],
+  ["3000_5999", "€3,000–€5,999"],
+  ["6000_plus", "€6,000+"],
+] as const;
+
+const ENTERPRISE_CAL_URL =
+  process.env.NEXT_PUBLIC_ENTERPRISE_CAL_LINK?.trim() ||
+  "https://cal.com/kishi/fivemaudit";
+const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_INVITE?.trim() || "";
+
+function ResultScreen({
+  status,
+  serviceSlug,
+}: {
+  status: QualificationStatus;
+  serviceSlug: string | null;
+}) {
+  const locale = useLocale();
+  const isService = Boolean(serviceSlug);
+  const content = {
+    qualified: {
+      eyebrow: "Initial fit confirmed",
+      title: "Your project qualifies for a call.",
+      body: `Your scope, budget and intended start window meet the initial ${isService ? "service" : "Enterprise"} criteria. The next step is a project call so the request can be reviewed in detail.`,
+      icon: <CheckCircle2 aria-hidden="true" />,
+    },
+    review: {
+      eyebrow: "Manual review",
+      title: "Your request needs a scope review.",
+      body: `Your budget range overlaps the current ${isService ? "service" : "Enterprise"} floor. The application is saved and will be reviewed before a next step is offered.`,
+      icon: <CircleHelp aria-hidden="true" />,
+    },
+    not_qualified: {
+      eyebrow: "A better starting point",
+      title: `${isService ? "This service" : "Enterprise"} is not the right next step yet.`,
+      body: `Your current budget or start window does not meet the ${isService ? "service" : "Enterprise"} criteria. You can still move forward with Membership, VIP or a smaller scoped service.`,
+      icon: <CircleHelp aria-hidden="true" />,
+    },
+  }[status];
+
+  return (
+    <main id="main-content" className={`${styles.page} ${styles.confirmationPage}`}>
+      <section className={styles.confirmationCard} aria-labelledby="apply-result-title">
+        <div className={styles.confirmationIcon}>{content.icon}</div>
+        <p className={styles.eyebrow}>{content.eyebrow}</p>
+        <h1 id="apply-result-title" className={styles.title}>{content.title}</h1>
+        <p className={styles.lede}>{content.body}</p>
+
+        {status === "qualified" ? (
+          <div className={styles.actions}>
+            <a className={styles.primaryButton} href={ENTERPRISE_CAL_URL} target="_blank" rel="noreferrer">
+              <CalendarDays aria-hidden="true" />
+              Choose a call time
+            </a>
+            <Link className={styles.secondaryButton} href={localizedPath(locale, "/contact")}>Contact us</Link>
+          </div>
+        ) : status === "not_qualified" ? (
+          <div className={styles.resultGrid} aria-label="Other ways to move forward">
+            <Link href={localizedPath(locale, "/plans/membership")} className={styles.resultCard}>
+              <strong>Membership</strong><span>Paths, resources and standard support.</span>
+            </Link>
+            <Link href={localizedPath(locale, "/plans/vip")} className={styles.resultCard}>
+              <strong>VIP</strong><span>Personal guidance around important decisions.</span>
+            </Link>
+            <Link href={localizedPath(locale, "/services")} className={styles.resultCard}>
+              <strong>Services</strong><span>Start with a smaller, clearly scoped request.</span>
+            </Link>
+            <Link href={localizedPath(locale, "/contact")} className={styles.resultCard}>
+              <strong>Contact</strong><span>Ask which option fits your situation.</span>
+            </Link>
+          </div>
+        ) : (
+          <div className={styles.actions}>
+            <Link className={styles.primaryButton} href={localizedPath(locale, "/contact")}>Contact FiveMCoach</Link>
+            {DISCORD_URL ? (
+              <a className={styles.secondaryButton} href={DISCORD_URL} target="_blank" rel="noreferrer">Discord Community</a>
+            ) : null}
+          </div>
+        )}
+
+        <Link href={localizedPath(locale, "/")} className={styles.textLink} style={{ marginTop: 24 }}>
+          <ArrowLeft aria-hidden="true" />
+          Back to FiveMCoach
+        </Link>
+      </section>
+    </main>
+  );
+}
 
 export default function ApplyPage() {
   const locale = useLocale();
-  const [form, setForm] = useState<FormData>({
-    name: "",
-    email: "",
-    discordUsername: "",
-    projectDescription: "",
-    timeline: "",
-    budgetRange: "",
-  });
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const searchParams = useSearchParams();
+  const requestedServices = searchParams.get("services")?.trim() || searchParams.get("service")?.trim() || "";
+  const serviceSlugs = serviceBundleSlugs(requestedServices);
+  const serviceSlug = serviceSlugs.length ? serviceSlugs.join(",") : null;
+  const selectedService = serviceSlug ? applicationService(serviceSlug) : null;
+  const isCoaching = selectedService?.applicationKind === "coaching";
+  const isService = Boolean(requestedServices);
+  const bundleEstimate = selectedService
+    ? `€${(selectedService.minimumBudgetMinor / 100).toLocaleString("en", {
+        minimumFractionDigits: selectedService.minimumBudgetMinor % 100 ? 2 : 0,
+      })}`
+    : null;
+  const [state, setState] = useState<SubmissionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [outcome, setOutcome] = useState<QualificationStatus | null>(null);
 
-  function updateField(field: keyof FormData, value: string) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  }
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const value = (name: string) => String(data.get(name) ?? "").trim();
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.name || !form.email || !form.projectDescription) return;
-
-    setStatus("submitting");
+    setState("submitting");
     setErrorMessage("");
 
     try {
-      const res = await fetch("/api/enterprise/apply", {
+      const response = await fetch(
+        isCoaching
+          ? "/api/coaching/apply"
+          : isService
+            ? "/api/services/apply"
+            : "/api/enterprise/apply",
+        {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
+        body: JSON.stringify({
+          name: value("name"),
+          email: value("email"),
+          phone: value("phone"),
+          discordUsername: value("discordUsername"),
+          goals: value("goals"),
+          scope: value("scope"),
+          serviceSlug,
+          projectStage: value("projectStage"),
+          teamSize: value("teamSize"),
+          projectDescription: value("projectDescription"),
+          budgetRange: value("budgetRange"),
+          startWindow: value("startWindow"),
+          preferredContact: value("preferredContact"),
+          contactConsent: data.get("contactConsent") === "on",
+          marketingConsent: data.get("marketingConsent") === "on",
+          companyWebsite: value("companyWebsite"),
+        }),
+        },
+      );
 
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Something went wrong");
+      const result = (await response.json()) as {
+        error?: string;
+        status?: QualificationStatus;
+      };
+      if (!response.ok || !result.status) {
+        throw new Error(result.error || "The application could not be submitted.");
       }
 
-      setStatus("success");
-    } catch (err) {
-      setStatus("error");
-      setErrorMessage(err instanceof Error ? err.message : "Failed to submit application");
+      setOutcome(result.status);
+      if (isService) {
+        trackMarketingEvent("lead_submit", {
+          form: isCoaching ? "coaching_application" : "service_application",
+          source: "services-application",
+          current_path: window.location.pathname,
+        });
+      } else {
+        trackMarketingEvent("enterprise_apply", {
+          qualification_status: result.status,
+          source: "enterprise-application",
+          current_path: window.location.pathname,
+        });
+      }
+      form.reset();
+    } catch (error) {
+      setState("error");
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "The application could not be submitted. Please try again.",
+      );
     }
   }
 
-  if (status === "success") {
-    return (
-      <div className="min-h-screen">
-        <main className="mx-auto max-w-lg px-6 py-20 text-center">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
-            <CheckCircle className="h-8 w-8 text-success" />
-          </div>
-          <h1 className="text-2xl font-bold font-display">Application received</h1>
-          <p className="mt-3 text-muted-foreground">
-            Kishi reviews every application personally. You&apos;ll hear back within 48 hours.
-          </p>
-          <Link
-            href={localizedPath(locale, "/")}
-            className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-accent-hover transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to FiveM Coach by Quasar
-          </Link>
-        </main>
-      </div>
-    );
-  }
+  if (outcome) return <ResultScreen status={outcome} serviceSlug={serviceSlug} />;
 
   return (
-    <div className="min-h-screen">
-      <main className="mx-auto max-w-lg px-6 py-16">
-        <Link
-          href={localizedPath(locale, "/")}
-          className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </Link>
+    <main id="main-content" className={styles.page}>
+      <div className={styles.layout}>
+        <section className={styles.intro} aria-labelledby="apply-title">
+          <Link href={localizedPath(locale, isService ? "/services" : "/plans/enterprise")} className={styles.backLink}>
+            <ArrowLeft aria-hidden="true" />
+            Back to {isService ? "Services" : "Enterprise"}
+          </Link>
+          <p className={styles.eyebrow}>{isService ? "Service inquiry" : "Enterprise project inquiry"}</p>
+          <h1 id="apply-title" className={styles.title}>
+            Tell us what you need <span className={styles.highlight}>{isService ? "solved." : "built."}</span>
+          </h1>
+          <p className={styles.lede}>
+            {isService
+              ? serviceSlugs.length > 1
+                ? `You selected ${serviceSlugs.length} services for one project. Review the bundle, then share the context so we can confirm one coherent scope.`
+                : `You selected ${serviceBundleLabel(serviceSlug ?? "service")}. Share the project context, budget and intended start date so we can confirm the right next step.`
+              : "Share the real scope, budget and intended start date. The form checks the initial fit, then gives you the clearest next step."}
+          </p>
+          <ol className={styles.expectations} aria-label="What happens next">
+            <li><span aria-hidden="true">01</span>Describe the objective and the work already in place.</li>
+            <li><span aria-hidden="true">02</span>The server validates the budget against the requested scope.</li>
+            <li><span aria-hidden="true">03</span>Receive a call option, manual review, or a more suitable path.</li>
+          </ol>
+        </section>
 
-        <h1 className="text-2xl font-bold font-display">Enterprise Application</h1>
-        <p className="mt-2 text-muted-foreground">
-          Need custom development, done-for-you services, or dedicated support?
-          Tell us about your project and we&apos;ll build a custom plan.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <div>
-            <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1.5">
-              Name <span className="text-destructive">*</span>
-            </label>
-            <input
-              id="name"
-              type="text"
-              required
-              value={form.name}
-              onChange={(e) => updateField("name", e.target.value)}
-              className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-              placeholder="Your name"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1.5">
-              Email <span className="text-destructive">*</span>
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={form.email}
-              onChange={(e) => updateField("email", e.target.value)}
-              className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-              placeholder="you@example.com"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="discord" className="block text-sm font-medium text-foreground mb-1.5">
-              Discord username
-            </label>
-            <input
-              id="discord"
-              type="text"
-              value={form.discordUsername}
-              onChange={(e) => updateField("discordUsername", e.target.value)}
-              className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-              placeholder="username"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="project" className="block text-sm font-medium text-foreground mb-1.5">
-              What do you need built? <span className="text-destructive">*</span>
-            </label>
-            <textarea
-              id="project"
-              required
-              rows={4}
-              value={form.projectDescription}
-              onChange={(e) => updateField("projectDescription", e.target.value)}
-              className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring resize-y"
-              placeholder="Describe your project, goals, and any specific requirements..."
-            />
-          </div>
-
-          <div>
-            <label htmlFor="timeline" className="block text-sm font-medium text-foreground mb-1.5">
-              Timeline
-            </label>
-            <input
-              id="timeline"
-              type="text"
-              value={form.timeline}
-              onChange={(e) => updateField("timeline", e.target.value)}
-              className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-              placeholder="e.g., 2 weeks, 1 month, flexible"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="budget" className="block text-sm font-medium text-foreground mb-1.5">
-              Budget range
-            </label>
-            <select
-              id="budget"
-              value={form.budgetRange}
-              onChange={(e) => updateField("budgetRange", e.target.value)}
-              className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-            >
-              {BUDGET_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {status === "error" && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
-              <p className="text-sm text-destructive">{errorMessage}</p>
+        <section className={styles.card} aria-labelledby="application-form-title">
+          <div className={styles.cardHeader}>
+            <div>
+              <h2 id="application-form-title">{isService ? "Project checkout" : "Project qualification"}</h2>
+              <p className={styles.requiredNote}>Fields marked * are required</p>
             </div>
-          )}
+          </div>
 
-          <button
-            type="submit"
-            disabled={status === "submitting"}
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {status === "submitting" ? (
-              <>
-                <div className="h-4 w-4 motion-safe:animate-spin rounded-full border-2 border-accent-foreground/30 border-t-accent-foreground" />
-                Submitting...
-              </>
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <div className={styles.honeypot} aria-hidden="true">
+              <label htmlFor="enterprise-company-website">Company website</label>
+              <input id="enterprise-company-website" name="companyWebsite" tabIndex={-1} autoComplete="off" />
+            </div>
+
+            <div className={styles.twoColumnFields}>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-name">Name *</label>
+                <input id="enterprise-name" name="name" autoComplete="name" maxLength={120} required />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-email">Email *</label>
+                <input id="enterprise-email" name="email" type="email" autoComplete="email" inputMode="email" required />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-discord">Discord username</label>
+                <input id="enterprise-discord" name="discordUsername" autoComplete="off" maxLength={100} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-phone">Phone</label>
+                <input id="enterprise-phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={40} />
+              </div>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="enterprise-goal">Primary objective *</label>
+              <input id="enterprise-goal" name="goals" maxLength={2000} required placeholder="What needs to be true when this project is complete?" />
+            </div>
+
+            {isService ? (
+              <div className={styles.field}>
+                <label>{serviceSlugs.length > 1 ? "Project cart" : "Selected service"}</label>
+                <div className={styles.serviceBundle}>
+                  {serviceSlugs.length ? (
+                    <ul className={styles.serviceBundleList}>
+                      {serviceSlugs.map((slug) => <li key={slug}>{serviceLabel(slug)}</li>)}
+                    </ul>
+                  ) : (
+                    <p className={styles.hint}>The selected service is not available. Return to Services and choose again.</p>
+                  )}
+                  {bundleEstimate ? (
+                    <p className={styles.serviceBundleTotal}>Starting estimate: {bundleEstimate}</p>
+                  ) : null}
+                  <p className={styles.hint}>No payment is taken now. Deliverables, timing and the final price are confirmed in writing first.</p>
+                </div>
+              </div>
             ) : (
-              <>
-                <Send className="h-4 w-4" />
-                Submit Application
-              </>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-scope">Scope *</label>
+                <select id="enterprise-scope" name="scope" defaultValue="" required>
+                  {SCOPE_OPTIONS.map(([value, label]) => <option key={value || "empty"} value={value} disabled={!value}>{label}</option>)}
+                </select>
+                <p className={styles.hint}>Multiple workstreams use the full custom server threshold.</p>
+              </div>
             )}
-          </button>
-        </form>
-      </main>
-    </div>
+
+            <div className={styles.twoColumnFields}>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-stage">Project stage *</label>
+                <select id="enterprise-stage" name="projectStage" defaultValue="" required>
+                  <option value="" disabled>Select a stage</option>
+                  <option value="researching">Researching options</option>
+                  <option value="planning">Planning and scoping</option>
+                  <option value="in_progress">Already in development</option>
+                  <option value="live">Live and needs improvement</option>
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-team">Team size *</label>
+                <select id="enterprise-team" name="teamSize" defaultValue="" required>
+                  <option value="" disabled>Select team size</option>
+                  <option value="solo">Solo</option>
+                  <option value="2_5">2–5 people</option>
+                  <option value="6_10">6–10 people</option>
+                  <option value="10_plus">More than 10</option>
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-budget">Budget range *</label>
+                <select id="enterprise-budget" name="budgetRange" defaultValue="" required>
+                  {BUDGET_OPTIONS.map(([value, label]) => <option key={value || "empty"} value={value} disabled={!value}>{label}</option>)}
+                </select>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="enterprise-start">Intended start *</label>
+                <select id="enterprise-start" name="startWindow" defaultValue="" required>
+                  <option value="" disabled>Select a start window</option>
+                  <option value="within_30_days">Within 30 days</option>
+                  <option value="one_to_three_months">1–3 months</option>
+                  <option value="three_plus_months">More than 3 months</option>
+                  <option value="flexible">Flexible or no fixed date</option>
+                  <option value="researching">Researching only</option>
+                </select>
+              </div>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="enterprise-description">Project description *</label>
+              <textarea id="enterprise-description" name="projectDescription" rows={6} maxLength={4000} required placeholder="Current stack, blockers, expected deliverables and anything already attempted." />
+            </div>
+
+            <fieldset className={styles.choiceGroup}>
+              <legend>Preferred contact method *</legend>
+              <label className={styles.choiceRow}><input type="radio" name="preferredContact" value="email" defaultChecked /> Email</label>
+              <label className={styles.choiceRow}><input type="radio" name="preferredContact" value="discord" /> Discord</label>
+            </fieldset>
+
+            <div className={styles.consentGroup}>
+              <label className={styles.checkboxRow}>
+                <input type="checkbox" name="contactConsent" required />
+                <span>I agree to be contacted about this project request. *</span>
+              </label>
+              <label className={styles.checkboxRow}>
+                <input type="checkbox" name="marketingConsent" />
+                <span>I also want optional FiveMCoach product and learning updates.</span>
+              </label>
+            </div>
+
+            {state === "error" ? <div className={styles.error} role="alert"><p>{errorMessage}</p></div> : null}
+
+            <button type="submit" disabled={state === "submitting" || (isService && !selectedService)} className={styles.primaryButton}>
+              {state === "submitting" ? <><span className={styles.spinner} aria-hidden="true" />Checking fit…</> : <><Send aria-hidden="true" />{isService ? "Submit checkout request" : "Check Enterprise fit"}</>}
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
   );
 }

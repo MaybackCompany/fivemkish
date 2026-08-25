@@ -27,12 +27,12 @@ import {
   TerminalSquare,
   Wrench,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/icons";
 import { resolveToolBrand, type ToolBrand } from "@/lib/tool-brand-logos";
 
 // Explicit map (no dynamic imports) so the bundle stays lean and the set of
 // usable iconKeys is auditable. Keys match the seed + admin picker. Unknown
-// keys fall back to a generic wrench.
+// keys fall back to a generic Phosphor wrench.
 const ICONS: Record<string, LucideIcon> = {
   BookOpen,
   Boxes,
@@ -71,8 +71,8 @@ interface ToolIconProps {
   /**
    * Tool name + url. When provided, ToolIcon first tries to resolve a real
    * brand logo (resolveToolBrand) and renders that; if nothing matches it falls
-   * back to the Lucide iconKey below. Omitting these (e.g. the admin icon
-   * picker, audience-tab glyphs) keeps the pure-Lucide behavior.
+   * back to the Phosphor-compatible iconKey below. Omitting these (e.g. the
+   * admin icon picker, audience-tab glyphs) keeps the pure icon behavior.
    */
   name?: string;
   url?: string;
@@ -103,7 +103,7 @@ function faviconUrl(url: string): string | null {
 
 // Renders a brand mark, swapping light/dark variants when both exist. The mark
 // is contained in the icon box and centered; the parent <span> owns the chip
-// background + rounding, so sizing stays consistent with the Lucide path.
+// background + rounding, so sizing stays consistent with the glyph path.
 function BrandMark({ brand, className, onDark }: { brand: ToolBrand; className: string; onDark?: boolean }) {
   if (brand.srcDark) {
     // On always-dark chips (e.g. the dashboard tool strip, --surface-2) the
@@ -159,8 +159,8 @@ function BrandMark({ brand, className, onDark }: { brand: ToolBrand; className: 
 
 /**
  * Hybrid tool glyph: a real brand logo when one matches the tool, otherwise the
- * curated Lucide iconKey (generic Wrench as last resort). Pass `name`/`url` to
- * enable brand resolution; pass only `iconKey` for a guaranteed Lucide glyph.
+ * curated Phosphor iconKey (generic Wrench as last resort). Pass `name`/`url`
+ * to enable brand resolution; pass only `iconKey` for a guaranteed glyph.
  */
 export function ToolIcon({
   iconKey,

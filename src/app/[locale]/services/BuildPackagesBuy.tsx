@@ -1,31 +1,21 @@
 "use client";
 
-import { DISCORD_INVITE_URL } from "@/lib/brand";
-
 // Featured Done-for-you package row (2026-07-13 catalog merge). The 3 outcome
 // packages sit at the TOP of the unified /services catalog as the premium
 // ANCHOR products (Good-Better-Best; Custom €2990 is the price anchor). The old
 // 4th "Build your own" tile was removed — the à-la-carte product grid now sits
 // directly below on the same page, so a self-select entry point is redundant.
-// Each card is a uniform product card with an expand-in-place "What's included"
-// accordion. The Buy CTA links to the EXISTING enterprise checkout
-// (/checkout?tier=enterprise&hours=N) — same live Stripe Price IDs.
+// Each card is a uniform qualification card with an expand-in-place "What's
+// included" accordion. Payment remains available only after qualification.
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useLocale } from "next-intl";
-import { Check, ChevronDown } from "lucide-react";
-import { CtaIndicator } from "@/components/landing-v2/icons";
+import { Check, ChevronDown, Plus } from "@/components/icons";
 import { useCurrency } from "@/providers/CurrencyProvider";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
-import { localizedPath } from "@/lib/member-navigation";
-import { OperatorAvatars } from "@/components/OperatorAvatars";
-import { CalBookButton } from "@/components/CalEmbed";
 import type { ServiceOperator } from "@/lib/service-operators";
 import { SpotlightCard } from "@/components/vendor/react-bits/SpotlightCard";
 import { GLASS_CARD, GLASS_CARD_FEATURED } from "./glass";
-
-const DISCORD_SERVICES_INVITE = DISCORD_INVITE_URL;
+import { ServiceTeamHeader } from "./ServiceCard";
 
 type PkgCurrency = "EUR" | "USD" | "GBP" | "AED";
 const SUPPORTED: readonly PkgCurrency[] = ["EUR", "USD", "GBP", "AED"];
@@ -54,8 +44,15 @@ export interface BuildPackageView {
   featured?: boolean;
 }
 
-export function BuildPackagesBuy({ packages }: { packages: BuildPackageView[] }) {
-  const locale = useLocale();
+export function BuildPackagesBuy({
+  packages,
+  selectedSlugs,
+  onToggle,
+}: {
+  packages: BuildPackageView[];
+  selectedSlugs: ReadonlySet<string>;
+  onToggle: (slug: string) => void;
+}) {
   const { currency } = useCurrency();
   // EUR is the SSR baseline (matches the EUR Product JSON-LD); re-price to the
   // viewer's currency only AFTER mount to avoid a hydration mismatch.
@@ -73,16 +70,15 @@ export function BuildPackagesBuy({ packages }: { packages: BuildPackageView[] })
     <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {packages.map((p) => {
         const minor = p.minors[ccy] ?? p.minors.EUR;
-        const href = localizedPath(locale, `/checkout?tier=enterprise&hours=${p.hours}&source=services_catalog`);
+        const serviceSlug = `server-build-${p.slug}`;
+        const isSelected = selectedSlugs.has(serviceSlug);
         const isOpen = openSlug === p.slug;
         const panelId = `pkg-${p.slug}-panel`;
 
         return (
           <SpotlightCard key={p.slug} spotlightColor="transparent" className={p.featured ? GLASS_CARD_FEATURED : GLASS_CARD}>
-          {/* No header graphic on packages (owner 2026-07-22): the anchor cards
-              stay text-only — operator avatars + value anchor + delivery window.
-              Blueprint scenes live on the individual service cards only. */}
-          <article className="flex flex-col p-6">
+          <ServiceTeamHeader operators={p.operators} note={p.delivery} className="min-h-[132px]" />
+          <article className="flex flex-col p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="co-eyebrow">{p.outcomeLabel}</span>
               {p.featured && (
@@ -95,10 +91,6 @@ export function BuildPackagesBuy({ packages }: { packages: BuildPackageView[] })
             {/* Fixed 2-line clamp keeps the pre-CTA content the same height across
                 all three cards, so the CTAs + accordion triggers stay aligned. */}
             <p className="mt-1.5 line-clamp-2 min-h-[2.6em] text-[13px] font-medium leading-relaxed text-foreground/90">{p.bestFor}</p>
-
-            <div className="mt-3">
-              <OperatorAvatars operators={p.operators} ringClass="ring-[var(--surface)]" />
-            </div>
 
             <div className="mt-4 flex items-baseline gap-1.5">
               <span className="font-display text-3xl font-bold tabular-nums text-foreground">
@@ -116,10 +108,19 @@ export function BuildPackagesBuy({ packages }: { packages: BuildPackageView[] })
             <p className="mt-1 text-[13px] text-muted-foreground">{p.delivery}</p>
             <p className="mt-2 line-clamp-2 min-h-[2.6em] text-[13px] leading-relaxed text-foreground/85">{p.result}</p>
 
-            <Link href={href} className="co-cta mt-5 inline-flex h-11 items-center justify-center gap-1.5 px-5 text-sm">
-              {p.ctaLabel}
-              <CtaIndicator />
-            </Link>
+            <button
+              type="button"
+              onClick={() => onToggle(serviceSlug)}
+              aria-pressed={isSelected}
+              className={`mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                isSelected
+                  ? "border-accent bg-[var(--accent-ghost)] text-accent"
+                  : "border-[var(--border-strong)] bg-[var(--card)] text-foreground hover:border-accent"
+              }`}
+            >
+              {isSelected ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+              {isSelected ? "Added to project" : "Add to project"}
+            </button>
 
             {/* mt-auto pins the expand control to the card bottom so equal-height
                 cards in a row keep their accordions aligned. */}
@@ -153,21 +154,14 @@ export function BuildPackagesBuy({ packages }: { packages: BuildPackageView[] })
                     </li>
                   ))}
                 </ul>
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border)] pt-3 text-[12px]">
-                  <CalBookButton
-                    className="font-semibold text-accent hover:underline underline-offset-4"
-                    config={{ notes: `Questions about ${p.name}` }}
+                <div className="mt-3 border-t border-[var(--border)] pt-3 text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => onToggle(serviceSlug)}
+                    className="min-h-11 font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring underline-offset-4"
                   >
-                    Questions? Book a call
-                  </CalBookButton>
-                  <a
-                    href={DISCORD_SERVICES_INVITE}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-muted-foreground hover:text-foreground"
-                  >
-                    Join our Discord
-                  </a>
+                    {isSelected ? "Remove from project" : `Add ${p.name}`}
+                  </button>
                 </div>
               </div>
             </div>

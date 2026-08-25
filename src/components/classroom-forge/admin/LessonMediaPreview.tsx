@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import { FileText, Globe, Trash2, Video } from "lucide-react";
+import { FileText, Globe, Trash2, Video } from "@/components/icons";
 
 import { getPlayableVideo, normalizePdfUrl, normalizeWebsiteEmbedUrl } from "@/lib/classroom-forge/media";
 import { Button } from "@/components/ui/button";

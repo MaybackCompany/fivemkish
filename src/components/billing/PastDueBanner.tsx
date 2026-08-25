@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, X } from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
+import { useUser } from "@/providers/UserProvider";
 
 const DISMISS_KEY = "qu_past_due_dismissed_at";
 const DISMISS_TTL_MS = 1000 * 60 * 60 * 6; // re-surface after 6 hours
@@ -20,50 +21,21 @@ export function isPastDueBannerDismissed(): boolean {
 export function PastDueBanner() {
   const locale = useLocale();
   const pathname = usePathname();
-  const [state, setState] = useState<
-    { pastDue: true; tierName: string } | { pastDue: false } | null
-  >(null);
+  const isPreview = isNorthStarPreviewPath(pathname);
+  const { user } = useUser();
   const [opening, setOpening] = useState(false);
+  const [dismissedNow, setDismissedNow] = useState(false);
+  const pastDue = user?.billingStatus === "past_due";
 
-  useEffect(() => {
-    if (isNorthStarPreviewPath(pathname)) {
-      setState({ pastDue: false });
-      return;
-    }
-
-    const hasSession =
-      typeof document !== "undefined" &&
-      (document.cookie.includes("authjs.session-token") ||
-        document.cookie.includes("__Secure-authjs.session-token"));
-    if (!hasSession) {
-      setState({ pastDue: false });
-      return;
-    }
-
-    let cancelled = false;
-    fetch("/api/me/billing-alert")
-      .then((r) => (r.ok ? r.json() : { pastDue: false }))
-      .then((data) => {
-        if (!cancelled) setState(data);
-      })
-      .catch(() => {
-        if (!cancelled) setState({ pastDue: false });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
-
-  const dismissed = (() => {
+  const dismissed = dismissedNow || (() => {
     if (typeof window === "undefined") return false;
     const at = Number(window.localStorage.getItem(DISMISS_KEY) ?? 0);
     return at > 0 && Date.now() - at < DISMISS_TTL_MS;
   })();
 
   if (
-    isNorthStarPreviewPath(pathname) ||
-    !state ||
-    !state.pastDue ||
+    isPreview ||
+    !pastDue ||
     dismissed
   ) return null;
 
@@ -88,7 +60,7 @@ export function PastDueBanner() {
 
   function handleDismiss() {
     window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    setState({ pastDue: false });
+    setDismissedNow(true);
   }
 
   return (
@@ -96,7 +68,9 @@ export function PastDueBanner() {
       <div className="mx-auto flex max-w-5xl items-center gap-3">
         <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
         <div className="min-w-0 flex-1 text-sm text-foreground">
-          <span className="font-semibold">Your {state.tierName} payment failed.</span>{" "}
+          <span className="font-semibold">
+            Your {user?.billingTierName ?? "membership"} payment failed.
+          </span>{" "}
           <span className="text-muted-foreground">
             Update your card now to keep access uninterrupted.
           </span>

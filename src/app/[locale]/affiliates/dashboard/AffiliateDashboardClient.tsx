@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
-import { Share2, UserPlus, Repeat } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
+import { Share2, UserPlus, Repeat } from "@/components/icons";
+import { MemberShell } from "@/components/account/MemberShell";
 import type { ReferralData } from "@/lib/affiliates";
 import { KpiCards } from "./_components/KpiCards";
 import { ReferralLinkCard } from "./_components/ReferralLinkCard";
@@ -11,6 +11,10 @@ import { HistoryTable } from "./_components/HistoryTable";
 import { LoadingState } from "@/components/ui/LoadingState";
 
 type LoadState = "loading" | "error" | "ready";
+
+interface AffiliateDashboardClientProps {
+  signInHref: string;
+}
 
 const STEPS = [
   { n: "01", icon: Share2, title: "Share your link", desc: "Post it in your Discord, content, or DMs." },
@@ -38,9 +42,15 @@ function HowToStartStrip(): ReactElement {
   );
 }
 
-export function AffiliateDashboardClient(): ReactElement {
+export function AffiliateDashboardClient({
+  signInHref,
+}: AffiliateDashboardClientProps): ReactElement {
   const [data, setData] = useState<ReferralData | null>(null);
   const [state, setState] = useState<LoadState>("loading");
+
+  const recoverExpiredSession = useCallback((): void => {
+    window.location.assign(signInHref);
+  }, [signInHref]);
 
   const load = useCallback(async (): Promise<void> => {
     setState("loading");
@@ -49,19 +59,24 @@ export function AffiliateDashboardClient(): ReactElement {
       if (res.status === 401) {
         // Session expired mid-visit: a retry can never succeed, send them to
         // sign back in and return straight here afterwards.
-        window.location.assign(
-          `/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
-        );
+        recoverExpiredSession();
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = (await res.json()) as ReferralData;
-      setData(body);
+      setData(
+        body.earnings.length > 0
+          ? body
+          : {
+              ...body,
+              earnings: [{ currency: "EUR", pendingMinor: 0, paidMinor: 0 }],
+            },
+      );
       setState("ready");
     } catch {
       setState("error");
     }
-  }, []);
+  }, [recoverExpiredSession]);
 
   useEffect(() => {
     void load();
@@ -70,14 +85,15 @@ export function AffiliateDashboardClient(): ReactElement {
   const fresh = !!data && data.stats.totalReferred === 0;
 
   return (
-    <div className="relative min-h-screen bg-background">
-      {/* Landing/checkout backdrop: black canvas + radial glow grid, matching
-          /build and /services so the affiliate flow stays one design world. */}
-      <div className="co-bg-grid" aria-hidden />
-      <Navbar />
-      <main id="main-content" className="relative mx-auto max-w-5xl px-4 py-8 md:px-8 md:py-12">
+    <MemberShell>
+      <main
+        id="main-content"
+        className="mx-auto max-w-5xl px-4 py-8 md:px-8 md:py-12 [&_.co-cta]:bg-accent [&_.co-cta]:text-accent-foreground [&_.co-cta]:transition-colors [&_.co-cta]:hover:bg-accent-hover [&_.co-cta]:focus-visible:outline-2 [&_.co-cta]:focus-visible:outline-offset-2 [&_.co-cta]:focus-visible:outline-ring"
+      >
         <header className="mb-8">
-          <span className="co-eyebrow">Affiliate program</span>
+          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            Affiliate program
+          </span>
           <h1 className="mt-2 font-display text-[clamp(28px,4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-foreground">
             Earn 20% recurring,{" "}
             <span className="text-accent">for as long as they stay.</span>
@@ -124,6 +140,7 @@ export function AffiliateDashboardClient(): ReactElement {
                 payoutEmail={data.payoutEmail}
                 earnings={data.earnings}
                 payoutRequests={data.payoutRequests}
+                onSessionExpired={recoverExpiredSession}
                 onPayoutEmailSaved={(email) =>
                   setData((prev) => (prev ? { ...prev, payoutEmail: email } : prev))
                 }
@@ -134,6 +151,6 @@ export function AffiliateDashboardClient(): ReactElement {
           </div>
         ) : null}
       </main>
-    </div>
+    </MemberShell>
   );
 }

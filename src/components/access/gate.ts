@@ -2,7 +2,6 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/permissions";
 import { resolveEntitlementForSession } from "@/lib/access-control";
-import { resolveBillingTier } from "@/lib/billing-tier";
 import type {
   ModuleKey,
   ModuleState,
@@ -12,7 +11,7 @@ import { localePathPrefix } from "@/i18n/config";
 
 /**
  * Per-route gating helper (Phase-2 access UI). Resolves the viewer's live
- * entitlement once, with an accurate billing cadence, and answers per-module:
+ * access entitlement once and answers per-module:
  * is this module locked, and which upsell should the lock overlay carry.
  *
  * access = MAX(Discord-role-derived, payment-derived) is implemented in the
@@ -24,18 +23,21 @@ import { localePathPrefix } from "@/i18n/config";
 
 /** The cheapest tier that flips each gated module to "unlocked", per the matrix. */
 const MODULE_UNLOCK_TIER: Partial<Record<ModuleKey, string>> = {
-  library: "Builder",
-  tools: "Builder",
-  videos: "Builder",
-  events: "Builder",
-  // Included 1:1 calls ship with Enterprise (and lifetime Elite). Non-lifetime
-  // Elite / Builder buy a single session in the store rather than upgrading.
-  booking: "Enterprise",
+  library: "Membership",
+  tools: "Membership",
+  videos: "Membership",
+  events: "Membership",
+  // VIP includes two recurring calls per month. The booking API enforces quota.
+  booking: "VIP",
 };
 
 export interface ViewerGate {
+  /** Persisted viewer id for direct server loaders. */
+  userId: string | null;
   /** Logged-in viewer flag (logged-out callers usually redirect before this). */
   authenticated: boolean;
+  /** Onboarding persona already loaded with the request session. */
+  selectedPath: string | null;
   /** The full resolved entitlement contract (tier, planLabel, modules, …). */
   entitlement: ResolvedEntitlement;
   /** Raw state for a module: "unlocked" | "locked" | "hidden". */
@@ -50,17 +52,13 @@ export interface ViewerGate {
 }
 
 /**
- * Resolve the gate for the current request. Reads the live Discord role ids off
- * the persisted user (via the resolver) and the real billing cadence so the
- * plan label and module access are accurate even before Discord cadence roles
- * land for a fresh buyer.
+ * Resolve the gate for the current request. Access is derived from the
+ * server-hydrated role snapshot; billing presentation remains in `/api/me` and
+ * Dashboard where cadence labels are actually rendered.
  */
 export async function viewerGate(): Promise<ViewerGate> {
   const session = await getSession();
-  const cadence = session?.user?.id
-    ? (await resolveBillingTier(session.user.id))?.cadence ?? null
-    : null;
-  const entitlement = await resolveEntitlementForSession(session, cadence);
+  const entitlement = await resolveEntitlementForSession(session);
 
   const stateOf = (module: ModuleKey): ModuleState => entitlement.modules[module];
   const isLocked = (module: ModuleKey): boolean => stateOf(module) === "locked";
@@ -77,7 +75,9 @@ export async function viewerGate(): Promise<ViewerGate> {
   };
 
   return {
+    userId: session?.user?.id ?? null,
     authenticated: Boolean(session?.user?.id),
+    selectedPath: session?.selectedPath ?? null,
     entitlement,
     stateOf,
     isLocked,

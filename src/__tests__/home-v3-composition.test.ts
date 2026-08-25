@@ -51,10 +51,11 @@ describe("gated Home V3 composition", () => {
     }
   });
 
-  it("keeps sample proof hidden while /sample-audit is only a redirect", () => {
+  it("keeps the sample proof route live and explicitly labelled", () => {
     const route = read("app/[locale]/sample-audit/page.tsx");
-    expect(route).toContain("permanentRedirect(");
-    expect(SAMPLE_XRAY_AVAILABLE).toBe(false);
+    expect(route).toContain("illustrative, anonymized example");
+    expect(route).not.toContain("PUBLIC_NOINDEX_ROBOTS");
+    expect(SAMPLE_XRAY_AVAILABLE).toBe(true);
   });
 
   it("keeps the walkthrough keyboard-operable and media optional", () => {
@@ -89,7 +90,7 @@ describe("gated Home V3 composition", () => {
 
     const source = read("components/home-v3/HomeV3.tsx");
     expect(source).not.toMatch(/4\.9|230 reviews/i);
-    expect(source).toContain('localizedPath(locale, "/company-information")');
+    expect(source).toContain("PUBLIC_PLAN_PAGES.membership.path");
     expect(source).toContain("SiteFooter");
   });
 });

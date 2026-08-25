@@ -1,8 +1,64 @@
-import { canonicalUrlOk, type BlogArticleInput } from "@/lib/blog-qa";
+import {
+  canPublish as canPublishQa,
+  canonicalUrlOk,
+  runQaChecks,
+  type BlogArticleInput,
+  type QaCheck,
+} from "@/lib/blog-qa";
+import {
+  FIVEM_SERVER_STATISTICS_SLUG,
+  FIVEM_SERVER_STATISTICS_CANDIDATE,
+  validateStatisticsArticlePublication,
+  type FailedStatisticsPublicationCheck,
+  type StatisticsPublicationContract,
+} from "@/lib/statistics-contract";
 
 export const BLOG_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const BLOG_STATUSES = ["draft", "review", "scheduled", "published", "archived"] as const;
+
+export interface BlogPublicationDecision {
+  checks: QaCheck[];
+  canPublish: boolean;
+  statisticsBlocked: boolean;
+  statisticsFailedChecks: FailedStatisticsPublicationCheck[];
+  publicationBlockReasons: string[];
+}
+
+/** One decision shared by admin reads, controls, and the write boundary. */
+export function blogPublicationDecision(
+  article: BlogArticleInput,
+  now = new Date(),
+  statisticsContract: StatisticsPublicationContract = FIVEM_SERVER_STATISTICS_CANDIDATE,
+): BlogPublicationDecision {
+  const checks = runQaChecks(article);
+  const qaReasons = checks
+    .filter((check) => check.level === "hard" && !check.pass)
+    .map((check) => `QA: ${check.label}`);
+  const statisticsValidation =
+    article.slug === FIVEM_SERVER_STATISTICS_SLUG
+      ? validateStatisticsArticlePublication(
+          statisticsContract,
+          article,
+          now,
+        )
+      : null;
+  const statisticsBlocked = statisticsValidation?.canPublish === false;
+  const statisticsReasons = statisticsBlocked
+    ? statisticsValidation.failedChecks.map(
+        (check) => `Statistics: ${check.reason}`,
+      )
+    : [];
+  const publicationBlockReasons = [...statisticsReasons, ...qaReasons];
+
+  return {
+    checks,
+    canPublish: canPublishQa(checks) && !statisticsBlocked,
+    statisticsBlocked,
+    statisticsFailedChecks: statisticsValidation?.failedChecks ?? [],
+    publicationBlockReasons,
+  };
+}
 
 /** Parse an optional ISO scheduledAt from an untrusted payload. */
 export function scheduledAtFromBody(body: Record<string, unknown>): Date | null {

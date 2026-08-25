@@ -1,9 +1,9 @@
 /**
  * SUPPORT CORPUS EXPORT — T1.12.
  *
- * Writes docs/support-faq/ from two sources:
- *   1. src/data/faq.ts        the published, owner-approved site FAQ
- *   2. SupportAnswer rows     answers logged from Dev Help, once approved
+ * Writes docs/support-faq/ from complete FAQ entries and approved
+ * SupportAnswer rows. Empty or partial entries stop the export before any
+ * existing reviewed file is changed.
  *
  * Run:  pnpm corpus:export
  *
@@ -12,15 +12,13 @@
  * a diff is the cheapest place to catch that. It also means the corpus survives
  * the database, which matters for something Fase 4 is gated on.
  *
- * The FAQ is included because it is real, published, owner-approved answering
- * that already exists — the corpus should not start empty when we have 24 of
- * these on the site. It is tagged `source: faq` so nobody mistakes it for
- * captured Dev Help traffic. Real Dev Help volume only appears once the team
- * starts logging via POST /api/admin/support-answers.
+ * The current FAQ source intentionally has no approved answers, so the export
+ * remains disabled until those answers are reviewed and filled in.
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { FAQ_ITEMS } from "../src/data/faq";
 
@@ -28,7 +26,7 @@ let db: PrismaClient;
 
 const OUT_DIR = join(process.cwd(), "docs", "support-faq");
 
-interface Entry {
+export interface SupportCorpusEntry {
   question: string;
   answer: string;
   source: string;
@@ -41,7 +39,7 @@ function y(s: string): string {
   return `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ")}"`;
 }
 
-function render(e: Entry): string {
+function render(e: SupportCorpusEntry): string {
   return [
     "---",
     `id: ${y(e.id)}`,
@@ -65,15 +63,16 @@ function slug(s: string): string {
 }
 
 async function main(): Promise<void> {
-  ({ db } = await import("../src/lib/db"));
-
-  const entries: Entry[] = FAQ_ITEMS.map((f) => ({
+  const entries: SupportCorpusEntry[] = FAQ_ITEMS.map((f) => ({
     id: `faq-${f.key}`,
     question: f.q,
     answer: f.a,
     source: "faq",
     tags: [f.category],
   }));
+  validateEntries(entries);
+
+  ({ db } = await import("../src/lib/db"));
 
   // Only approved rows. Unreviewed answers stay out by design: a wrong answer
   // in the corpus is worse than a missing one, because it looks authoritative.
@@ -93,20 +92,7 @@ async function main(): Promise<void> {
     });
   }
 
-  mkdirSync(OUT_DIR, { recursive: true });
-
-  const seen = new Set<string>();
-  let written = 0;
-  for (const e of entries) {
-    let name = slug(e.question) || e.id;
-    // Two questions can slug identically; suffix rather than silently overwrite,
-    // which would shrink the corpus without any error.
-    if (seen.has(name)) name = `${name}-${e.id.slice(-6)}`;
-    seen.add(name);
-    writeFileSync(join(OUT_DIR, `${name}.md`), render(e), "utf8");
-    written++;
-  }
-
+  const written = writeSupportCorpus(entries, OUT_DIR);
   const bySource = entries.reduce<Record<string, number>>((acc, e) => {
     acc[e.source] = (acc[e.source] ?? 0) + 1;
     return acc;
@@ -127,9 +113,46 @@ async function main(): Promise<void> {
   }
 }
 
-main()
-  .catch((err) => {
-    console.error("export-support-corpus failed:", err);
-    process.exitCode = 1;
-  })
-  .finally(() => void db?.$disconnect());
+function validateEntries(entries: readonly SupportCorpusEntry[]): void {
+  if (entries.length === 0) throw new Error("support corpus has no approved entries");
+  for (const entry of entries) {
+    for (const field of ["id", "question", "answer", "source"] as const) {
+      if (!entry[field].trim()) throw new Error(`support corpus entry ${entry.id || "<unknown>"} has an empty ${field}`);
+    }
+  }
+}
+
+export function writeSupportCorpus(
+  entries: readonly SupportCorpusEntry[],
+  outDir = OUT_DIR,
+): number {
+  validateEntries(entries);
+  const seen = new Set<string>();
+  const output = entries.map((entry) => {
+    let name = slug(entry.question) || entry.id;
+    if (seen.has(name)) name = `${name}-${entry.id.slice(-6)}`;
+    seen.add(name);
+    return { name: `${name}.md`, body: render(entry) };
+  });
+
+  mkdirSync(outDir, { recursive: true });
+  for (const entry of readdirSync(outDir, { withFileTypes: true })) {
+    if (entry.name === "README.md" || !entry.name.endsWith(".md")) continue;
+    if (!entry.isFile()) throw new Error(`${entry.name} is not a regular corpus file`);
+    unlinkSync(join(outDir, entry.name));
+  }
+
+  for (const file of output) {
+    writeFileSync(join(outDir, file.name), file.body, "utf8");
+  }
+  return output.length;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main()
+    .catch((err) => {
+      console.error("export-support-corpus failed:", err);
+      process.exitCode = 1;
+    })
+    .finally(() => void db?.$disconnect());
+}

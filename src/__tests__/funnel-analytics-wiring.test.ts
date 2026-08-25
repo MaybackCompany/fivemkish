@@ -22,6 +22,7 @@ const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
 const QUIZ = "app/[locale]/quiz/QuizClient.tsx";
 const CHECKOUT = "app/[locale]/checkout/CheckoutClient.tsx";
 const CHECKUP = "components/checkup/ServerCheckup.tsx";
+const CHECKUP_RESULT = "lib/checkup-result.ts";
 const XRAY_CTA = "app/[locale]/(marketing)/server-xray/XrayCta.tsx";
 const HOME_V3_CTA = "components/home-v3/XrayOfferCta.tsx";
 const XRAY_WALKTHROUGH = "components/home-v3/XrayWalkthrough.tsx";
@@ -39,17 +40,17 @@ describe("T1.10: funnel event wiring", () => {
 
   it("begin_checkout carries the props that join it to the rest of the funnel", () => {
     const src = read(CHECKOUT);
-    const call = src.slice(src.indexOf('trackEvent("begin_checkout"'));
+    const call = src.slice(src.indexOf('trackMarketingEvent("begin_checkout"'));
     const body = call.slice(0, call.indexOf("});"));
 
-    for (const prop of ["tier", "path", "source", "intakeId"]) {
+    for (const prop of ["tier", "audience_path", "source", "intake_id"]) {
       expect(body, `begin_checkout lost the "${prop}" property`).toContain(prop);
     }
   });
 
   it("begin_checkout sends a normalized tier, never raw URL text", () => {
     const src = read(CHECKOUT);
-    const call = src.slice(src.indexOf('trackEvent("begin_checkout"'));
+    const call = src.slice(src.indexOf('trackMarketingEvent("begin_checkout"'));
     const body = call.slice(0, call.indexOf("});"));
 
     // rawTier is attacker-controlled and unbounded; shipping it would shatter
@@ -89,22 +90,15 @@ describe("T1.10: funnel event wiring", () => {
     // an X-Ray checkout cannot be told apart from a dev-time pack. tier does
     // this job for subscriptions; product does it for one-time SKUs.
     const src = read(CHECKOUT);
-    const call = src.slice(src.indexOf('trackEvent("begin_checkout"'));
+    const call = src.slice(src.indexOf('trackMarketingEvent("begin_checkout"'));
     const body = call.slice(0, call.indexOf("});"));
     expect(body, 'begin_checkout lost the "product" property').toContain("product: productId");
   });
 
-  it("the Checkup tags its checkout hand-off with source=checkup", () => {
-    // Assert on the href template, not the file. The first version of this
-    // test did `toContain("source=checkup")` over the whole source and passed
-    // while the tag was deleted from the URL, because the comment above the
-    // line explaining the tag also contains the string. A gate satisfied by
-    // its own documentation is worse than no gate: it reports safety it does
-    // not provide. Caught by deleting the tag and watching this stay green.
-    const src = read(CHECKUP);
-    const href = src.slice(src.indexOf("const checkoutHref ="));
-    const template = href.slice(0, href.indexOf(";"));
-
-    expect(template).toContain("source=checkup");
+  it("the Checkup tags its plan hand-off with source=checkup", () => {
+    const resolver = read(CHECKUP_RESULT);
+    expect(resolver).toContain('new URLSearchParams({ path: audiencePath, source: "checkup" })');
+    expect(resolver).toContain('`/plans/${route}?${params}`');
+    expect(read(CHECKUP)).not.toContain("/checkout");
   });
 });

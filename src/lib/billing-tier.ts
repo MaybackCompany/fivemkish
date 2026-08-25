@@ -1,5 +1,16 @@
 import { db } from "@/lib/db";
 import type { Cadence } from "@/lib/discord-roles";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+
+function publicTierName(tier: { name: string; slug: string }): string {
+  return (
+    publicOfferNameForLegacyTier(tier.slug) ??
+    publicOfferLabelForLegacyPlanLabel(tier.name)
+  );
+}
 
 /**
  * The real, live billing tier for a user — derived from the source of truth
@@ -13,7 +24,7 @@ import type { Cadence } from "@/lib/discord-roles";
  * completed lifetime purchase (a genuine non-member).
  */
 export interface BillingTierInfo {
-  /** Real tier name e.g. "Elite", "Enterprise" (never a stale string). */
+  /** Public tier name e.g. "VIP", "Enterprise" (never a legacy label). */
   tierName: string;
   /** Tier slug e.g. "elite". */
   tierSlug: string;
@@ -52,17 +63,31 @@ function cadenceFromInterval(interval: string | null | undefined): Cadence {
 export async function resolveBillingTier(
   userId: string,
 ): Promise<BillingTierInfo | null> {
-  const subscription = await db.subscription.findFirst({
-    where: { userId, status: { in: ["active", "trialing", "past_due"] } },
-    include: {
-      tier: { select: { name: true, slug: true, permissionLevel: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const [subscription, lifetimePurchases] = await Promise.all([
+    db.subscription.findFirst({
+      where: { userId, status: { in: ["active", "trialing", "past_due"] } },
+      include: {
+        tier: { select: { name: true, slug: true, permissionLevel: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.purchase.findMany({
+      where: {
+        userId,
+        status: "completed",
+        grantedAccessJson: { contains: '"lifetime"' },
+        tierId: { not: null },
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        tier: { select: { name: true, slug: true, permissionLevel: true } },
+      },
+    }),
+  ]);
 
   if (subscription) {
     return {
-      tierName: subscription.tier.name,
+      tierName: publicTierName(subscription.tier),
       tierSlug: subscription.tier.slug,
       permissionLevel: subscription.tier.permissionLevel,
       cadence: cadenceFromInterval(subscription.interval),
@@ -74,40 +99,18 @@ export async function resolveBillingTier(
     };
   }
 
-  // Lifetime Purchase fallback (mirror /api/billing/subscription).
-  const lifetimePurchases = await db.purchase.findMany({
-    where: {
-      userId,
-      status: "completed",
-      grantedAccessJson: { contains: '"lifetime"' },
-      tierId: { not: null },
-    },
-    orderBy: { createdAt: "desc" },
-  });
   if (lifetimePurchases.length === 0) return null;
 
-  const tierIds = lifetimePurchases
-    .map((p) => p.tierId)
-    .filter((id): id is string => Boolean(id));
-  const tiers = await db.subscriptionTier.findMany({
-    where: { id: { in: tierIds } },
-    select: { id: true, name: true, slug: true, permissionLevel: true },
-  });
-  const tierById = new Map(tiers.map((t) => [t.id, t]));
-
-  let bestTier = lifetimePurchases[0].tierId
-    ? tierById.get(lifetimePurchases[0].tierId)
-    : undefined;
+  let bestTier = lifetimePurchases[0].tier ?? undefined;
   for (const p of lifetimePurchases.slice(1)) {
-    if (!p.tierId) continue;
-    const t = tierById.get(p.tierId);
+    const t = p.tier;
     if (!t) continue;
     if (!bestTier || t.permissionLevel > bestTier.permissionLevel) bestTier = t;
   }
   if (!bestTier) return null;
 
   return {
-    tierName: bestTier.name,
+    tierName: publicTierName(bestTier),
     tierSlug: bestTier.slug,
     permissionLevel: bestTier.permissionLevel,
     cadence: "lifetime",

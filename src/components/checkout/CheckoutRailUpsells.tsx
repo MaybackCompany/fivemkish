@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, type LucideIcon } from "lucide-react";
+import { Check, type LucideIcon } from "@/components/icons";
 
 // Quiet "Add to your order" block for the checkout right rail. Compact toggle
 // rows (NOT promo cards) so the real add-ons sit below the order summary without

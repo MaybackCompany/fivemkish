@@ -1,31 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { BUILD_PACKAGES } from "./build-packages";
-import { ENTERPRISE_STACKS, stackTotalEur } from "./offer-stack";
 
-// DECISIONS 2026-07-20 Q5: the package value-anchor line ("Includes ~EUR X of
-// services if bought separately") must DERIVE from the same owner-ratified
-// stack math /pricing shows (offer-stack.ts), and must never print an anchor
-// at or below the package price. A hardcoded or drifting anchor is fabricated
-// anchoring — this test is the guard.
-describe("package value anchor", () => {
-  it("derives from stackTotalEur for every enterprise package", () => {
-    for (const pkg of BUILD_PACKAGES) {
-      const stack = ENTERPRISE_STACKS[pkg.slug as keyof typeof ENTERPRISE_STACKS];
-      expect(stack, `package ${pkg.slug} has no stack`).toBeDefined();
-      const total = stackTotalEur(stack);
-      const priceEur = pkg.minors.EUR / 100;
-      if (total > priceEur) {
-        expect(pkg.anchorEur).toBe(total);
-      } else {
-        expect(pkg.anchorEur).toBeUndefined();
-      }
-    }
-  });
+describe("public package claim boundary", () => {
+  it("withholds unapproved timelines, popularity, outcome, support, and value claims", () => {
+    const publicCopy = JSON.stringify(BUILD_PACKAGES);
 
-  it("never anchors at or below the package price", () => {
-    for (const pkg of BUILD_PACKAGES) {
-      if (pkg.anchorEur === undefined) continue;
-      expect(pkg.anchorEur).toBeGreaterThan(pkg.minors.EUR / 100);
-    }
+    expect(publicCopy).not.toMatch(
+      /get players|live in|10 to 14|10-14|48 hours|30 days|most popular|free vps|3 months of vip|priority build|services if bought separately/i,
+    );
+    expect(BUILD_PACKAGES.every((pkg) => pkg.anchorEur === undefined)).toBe(true);
+    expect(BUILD_PACKAGES.every((pkg) => pkg.featured !== true)).toBe(true);
   });
 });

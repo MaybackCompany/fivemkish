@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // GET /api/billing/products — list active products (for product store page)
 export async function GET() {
@@ -20,17 +21,22 @@ export async function GET() {
         pathTag: true,
         outcomePromise: true,
         accessGrantsJson: true,
+        membershipRequired: true,
       },
     });
 
-    const result = products.map((product) => ({
-      ...product,
-      accessGrants: JSON.parse(product.accessGrantsJson) as Array<{
-        type: string;
-        id?: string;
-        value?: number;
-      }>,
-    }));
+    const result = products.flatMap((product) => {
+      const presented = publicProductPresentation(product);
+      if (!presented) return [];
+      return [{
+        ...presented,
+        accessGrants: JSON.parse(product.accessGrantsJson) as Array<{
+          type: string;
+          id?: string;
+          value?: number;
+        }>,
+      }];
+    });
 
     return NextResponse.json(result, {
       headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },

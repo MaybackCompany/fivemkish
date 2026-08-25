@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { authRateLimitKey, checkAuthRateLimit } from "@/lib/auth-rate-limit";
 import { routing } from "@/i18n/routing";
 import {
@@ -21,15 +20,16 @@ import {
 // Single source of truth shared with sitemap.ts, robots.ts, gen-llms-txt.mjs.
 import {
   CACHEABLE_CONTENT_PREFIXES,
+  isNoindexRoutePath,
   isPublicPagePath,
   liveLocalesForPath,
+  matchesRoutePrefix,
+  resolveLegacyRequest,
 } from "@/lib/public-routes";
 import { CRAWLER_UA } from "@/lib/crawler-ua";
 // Legacy 301 maps (plain data, Edge-safe) — shared with sitemap.ts so
 // redirecting slugs are excluded from the sitemap by construction.
 import {
-  LEGACY_BLOG_SLUGS,
-  LEGACY_PAGE_PATHS,
   RETIRED_LOCALE_PREFIXES,
 } from "@/lib/legacy-redirects";
 import {
@@ -39,6 +39,7 @@ import {
   FIRST_TOUCH_MAX_AGE,
 } from "@/lib/attribution";
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
+import { ANALYTICS_CONSENT_COOKIE } from "@/lib/consent";
 
 const REFERRAL_COOKIE = "qu_ref";
 const REFERRAL_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
@@ -208,7 +209,9 @@ function resolveLocaleAndCurrency(req: NextRequest): {
 
 function isCacheableContentPath(pathname: string): boolean {
   const p = stripLocale(pathname);
-  return CACHEABLE_CONTENT_PREFIXES.some((c) => p.startsWith(c));
+  return CACHEABLE_CONTENT_PREFIXES.some((prefix) =>
+    matchesRoutePrefix(p, prefix),
+  );
 }
 
 function attachSessionCookies(
@@ -223,6 +226,17 @@ function attachSessionCookies(
   // is unreliable here (next-intl rewrites it).
   originalPathname = "",
 ): NextResponse {
+  // Header-level fallback for every public-noindex and private route. This is
+  // intentionally applied before crawler/RSC/cache early returns so the
+  // directive cannot disappear on a response variant. Public funnels remain
+  // crawlable in robots.txt; crawlers need to fetch them to observe noindex.
+  const routePolicyPath = stripLocale(
+    originalPathname || req.nextUrl.pathname,
+  );
+  if (isNoindexRoutePath(routePolicyPath)) {
+    res.headers.set("X-Robots-Tag", "noindex, noarchive");
+  }
+
   // Crawlers: strip ALL Set-Cookie (incl. next-intl's NEXT_LOCALE) and write
   // none, so the response carries no cookie and Cloudflare can cache it at the
   // edge. A single Set-Cookie was making every HTML response Cf-Cache: DYNAMIC.
@@ -244,10 +258,12 @@ function attachSessionCookies(
   // Affiliates' most common links are content URLs (/blog/x?ref=CODE); the
   // strip used to run first and silently dropped the referral cookie for every
   // logged-out visitor on those pages (confirmed P1, 2026-07-10). A ?ref
-  // request is personalized anyway (the query string is part of the CF cache
-  // key), so keeping Set-Cookie on it does not hurt clean-URL cacheability.
+  // Attribution remains off until the explicit analytics-consent cookie exists.
   const ref = req.nextUrl.searchParams.get("ref");
+  const analyticsConsent =
+    req.cookies.get(ANALYTICS_CONSENT_COOKIE)?.value === "accepted";
   const settingReferralCookie =
+    analyticsConsent &&
     Boolean(ref && /^[A-Za-z0-9_-]{4,64}$/.test(ref)) &&
     req.cookies.get(REFERRAL_COOKIE)?.value !== ref;
   if (settingReferralCookie && ref) {
@@ -264,7 +280,7 @@ function attachSessionCookies(
   // cookie strip, or every tagged campaign landing on a blog URL would lose its
   // attribution exactly the way ?ref did in the 2026-07-10 P1.
   //
-  // Only written for explicit UTM tags, never from Referer alone. A ?utm_
+  // Only written after consent and for UTM tags, never from Referer alone. A ?utm_
   // request carries a query string, so it is already outside the edge cache and
   // Set-Cookie costs nothing; writing on a bare Referer would make the FIRST
   // visit of most anonymous readers uncacheable, which is too high a price.
@@ -275,6 +291,7 @@ function attachSessionCookies(
   // steal credit from the channel that actually introduced the visitor.
   const hasUtm = req.nextUrl.searchParams.has("utm_source") || req.nextUrl.searchParams.has("utm_campaign");
   const settingFirstTouchCookie =
+    analyticsConsent &&
     !isNorthStarPreviewPath(req.nextUrl.pathname) &&
     hasUtm &&
     !req.cookies.get(FIRST_TOUCH_COOKIE);
@@ -463,6 +480,7 @@ async function handleProxy(req: NextRequest) {
     const publicApiPrefixes = [
       "/api/auth",
       "/api/leads",
+      "/api/enterprise/apply",
       "/api/mistakes", // lead-magnet email capture (self rate-limits)
       "/api/server-cost", // "FiveM server cost" lead-magnet email capture (self rate-limits)
       "/api/webhooks",
@@ -488,6 +506,7 @@ async function handleProxy(req: NextRequest) {
       "/api/billing/enterprise-intake",
       "/api/cron",
       "/api/banner", // public promo ticker — was 401-gated, logging a console error
+      "/api/blog/view", // anonymous article view ping; route validates and rate-limits itself
       "/api/health",
       "/api/intake",
       // /build is public: the request endpoint self-guards with validation + a
@@ -497,7 +516,14 @@ async function handleProxy(req: NextRequest) {
     // EXACT matches only — "/api/services" must NOT be a prefix or it would
     // also un-wall /api/services/tickets/*. The catalog route hides member-only
     // services from non-members itself (requireMembership split inside).
-    const publicApiExact = new Set(["/api/billing/products", "/api/services"]);
+    const publicApiExact = new Set([
+      "/api/billing/products",
+      "/api/services",
+      "/api/services/apply",
+      "/api/coaching/apply",
+      "/api/testimonials",
+      "/api/user/unsubscribe",
+    ]);
     const isPublicApi =
       publicApiExact.has(pathname) ||
       publicApiPrefixes.some((p) => pathname.startsWith(p));
@@ -527,6 +553,50 @@ async function handleProxy(req: NextRequest) {
       }
     }
 
+    const isMutation =
+      req.method !== "GET" &&
+      req.method !== "HEAD" &&
+      req.method !== "OPTIONS";
+    const isSystemApi =
+      pathname.startsWith("/api/webhooks") ||
+      pathname.startsWith("/api/cron") ||
+      pathname.startsWith("/api/health");
+    const rateLimitName = isSystemApi
+      ? null
+      : isPublicApi
+        ? "public_api"
+        : isMutation
+          ? "member_write"
+          : null;
+
+    if (rateLimitName) {
+      let result: Awaited<ReturnType<typeof checkAuthRateLimit>>;
+      try {
+        result = await checkAuthRateLimit(rateLimitName, authRateLimitKey(req));
+      } catch (error) {
+        console.error(`[proxy] ${rateLimitName} rate limit unavailable`, error);
+        return NextResponse.json(
+          { error: "Request throttling is temporarily unavailable." },
+          { status: 503, headers: { "Retry-After": "60" } },
+        );
+      }
+      if (!result.allowed) {
+        return NextResponse.json(
+          {
+            error: result.unavailable
+              ? "Request throttling is not configured."
+              : "Too many requests. Please try again later.",
+          },
+          {
+            status: result.unavailable ? 503 : 429,
+            headers: result.retryAfter
+              ? { "Retry-After": String(result.retryAfter) }
+              : undefined,
+          },
+        );
+      }
+    }
+
     if (isPublicApi) {
       return attachSessionCookies(
         req,
@@ -540,28 +610,6 @@ async function handleProxy(req: NextRequest) {
 
     if (!isDevAuthBypass() && !hasAuthSessionCookie(req)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Rate limit writes
-    if (
-      req.method !== "GET" &&
-      req.method !== "HEAD" &&
-      req.method !== "OPTIONS"
-    ) {
-      const ip =
-        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-        req.headers.get("x-real-ip") ??
-        "unknown";
-      const result = checkRateLimit(`write:${ip}`, 30, 60_000);
-      if (!result.allowed) {
-        return NextResponse.json(
-          { error: "Too many requests. Please try again later." },
-          {
-            status: 429,
-            headers: { "Retry-After": String(result.retryAfter) },
-          },
-        );
-      }
     }
 
     return attachSessionCookies(
@@ -606,18 +654,66 @@ async function handleProxy(req: NextRequest) {
   // Page routes: strip locale to determine which app section this is.
   const unprefixed = stripLocale(pathname);
 
+  // Resolve every recognized acquisition/auth/lesson migration before generic
+  // locale canonicalization. Public acquisitions always land on their bare
+  // English owner in one permanent hop; retired paths return 410 directly.
+  const legacyRequest = resolveLegacyRequest(pathname, req.nextUrl.search);
+  if (legacyRequest?.disposition === "redirect") {
+    return attachSessionCookies(
+      req,
+      NextResponse.redirect(new URL(legacyRequest.location, req.url), legacyRequest.status),
+      locale,
+      currency,
+      country,
+      needsCookieWrite,
+    );
+  }
+  if (legacyRequest?.disposition === "gone") {
+    return attachSessionCookies(
+      req,
+      new NextResponse("Gone", {
+        status: 410,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Robots-Tag": "noindex",
+        },
+      }),
+      locale,
+      currency,
+      country,
+      needsCookieWrite,
+    );
+  }
+
   // Retired /en/* URL space (localePrefix "as-needed", 2026-08-10). The entire
-  // pre-migration index lives under /en/*; permanent 308 every request — ALL
+  // pre-migration index lives under /en/*; permanent 308 every non-legacy request — ALL
   // user agents, query preserved — to the unprefixed twin so Google
   // re-canonicalizes onto the bare URLs (301/308 are canonicalization signals;
-  // 307 is not). Placed BEFORE the legacy maps: /en/<legacy> is a deliberate
-  // 2-hop chain (308 strip, then 301 map), asserted by scripts/check-seo-urls.
+  // 307 is not). Recognized legacy paths are resolved above so they skip this
+  // generic hop and land directly on their final owner.
   // Keep this map indefinitely — same retirement rule as
   // RETIRED_LOCALE_PREFIXES (only when GSC shows no /en impressions).
   if (
     pathname === `/${DEFAULT_LOCALE}` ||
     pathname.startsWith(`/${DEFAULT_LOCALE}/`)
   ) {
+    // `localePrefix: "as-needed"` serves bare English URLs by internally
+    // rewriting them to the `[locale]` route. Next 16 runs this proxy again for
+    // that rewritten request and carries next-intl's private locale header. Do
+    // not canonicalize the internal destination back to the bare path or `/`
+    // loops forever. A direct browser request to `/en/*` has no such header and
+    // still receives the permanent redirect below.
+    if (req.headers.get("x-next-intl-locale") === DEFAULT_LOCALE) {
+      return attachSessionCookies(
+        req,
+        NextResponse.next(),
+        locale,
+        currency,
+        country,
+        needsCookieWrite,
+        pathname,
+      );
+    }
     const target = new URL(
       `${stripDefaultLocalePrefix(pathname)}${req.nextUrl.search}`,
       req.url,
@@ -660,20 +756,14 @@ async function handleProxy(req: NextRequest) {
     }
   }
 
-  // Legacy redirects must keep the locale the URL was requested under
-  // (/en/blog/x stays /en/...), not the visitor's geo locale — the indexed
-  // URLs are /en and a cookieless German visitor must not be bounced to /de.
-  // Unprefixed requests fall back to the DEFAULT locale, never the resolved
-  // (geo/cookie) one: these are 301s, and a permanent redirect whose target
-  // varies by requester (German IP -> /de/pricing, crawler -> /en/pricing) is
-  // cache-poisonous and splits the signal Google consolidates on. Verified
-  // live 2026-07-16: /benefits 301'd to /de/pricing from a DE IP.
+  // Auth fallback keeps the requested active locale rather than varying by
+  // geo/cookie state. Public legacy acquisition redirects have already landed
+  // on their bare-English canonical above.
   const pathLocaleSeg = pathname.split("/")[1] ?? "";
   const redirectLocale = (LOCALES as readonly string[]).includes(pathLocaleSeg)
     ? pathLocaleSeg
     : DEFAULT_LOCALE;
-  // "" for en, "/es" etc. otherwise — every legacy target below must emit
-  // unprefixed en URLs or each redirect gains a pointless second 308 hop.
+  // "" for en, "/es" etc. otherwise.
   const redirectPrefix = localePathPrefix(redirectLocale);
 
   // Retired locale prefixes (2026-07-26 cut 9 -> 5). ru/nl/hu/ar were live,
@@ -695,108 +785,6 @@ async function handleProxy(req: NextRequest) {
     return attachSessionCookies(
       req,
       NextResponse.redirect(target, 301),
-      locale,
-      currency,
-      country,
-      needsCookieWrite,
-    );
-  }
-
-  // Legacy blog slugs (quasaruniversity-era taxonomy + Blog OS renames).
-  // Google still indexes these URLs; without a mapping they render the
-  // streaming "Not found" shell and the link equity dies. 301 each to its
-  // live equivalent so the equity lands on the canonical article.
-  if (unprefixed.startsWith("/blog/")) {
-    const legacyTarget = LEGACY_BLOG_SLUGS[unprefixed.slice("/blog/".length)];
-    if (legacyTarget) {
-      const target = new URL(`${redirectPrefix}/blog/${legacyTarget}`, req.url);
-      return attachSessionCookies(
-        req,
-        NextResponse.redirect(target, 301),
-        locale,
-        currency,
-        country,
-        needsCookieWrite,
-      );
-    }
-  }
-
-  // Legacy quasaruniversity page paths still in Google's index. fivemcoach
-  // has no equivalent route, so send each to the nearest live surface.
-  const legacyPageTarget = LEGACY_PAGE_PATHS[unprefixed];
-  if (legacyPageTarget) {
-    const target = new URL(`${redirectPrefix}${legacyPageTarget}`, req.url);
-    return attachSessionCookies(
-      req,
-      NextResponse.redirect(target, 301),
-      locale,
-      currency,
-      country,
-      needsCookieWrite,
-    );
-  }
-
-  // 2026-07-13 catalog merge: /build-my-fivem-server folded into the unified
-  // /services catalog (the 3 outcome packages are the featured anchor row there).
-  // Both the short alias /build and the full path 301 straight to /services in a
-  // single hop. Query + locale preserved; the middleware 301 fires before gating
-  // and is cache-independent.
-  if (unprefixed === "/build" || unprefixed === "/build-my-fivem-server") {
-    const target = new URL(`${redirectPrefix}/services${req.nextUrl.search}`, req.url);
-    return attachSessionCookies(
-      req,
-      NextResponse.redirect(target, 301),
-      locale,
-      currency,
-      country,
-      needsCookieWrite,
-    );
-  }
-
-  // Receipts now live in the billing hub's History tab.
-  // Uses redirectLocale, not the geo/cookie locale: this is a 308 (permanent,
-  // cacheable), so a target that varies by requester IP is the same
-  // cache-poisoning bug the 2026-07-16 /benefits incident produced.
-  if (unprefixed === "/receipts") {
-    const target = new URL(`${redirectPrefix}/billing#history`, req.url);
-    return attachSessionCookies(
-      req,
-      NextResponse.redirect(target, 308),
-      locale,
-      currency,
-      country,
-      needsCookieWrite,
-    );
-  }
-
-  // /about is a real page again (E-E-A-T authority page); /about-us has its
-  // own redirect-to-/about page. Only truly retired paths belong here.
-  const retiredLandingPaths = new Set([
-    "/sample-audit",
-    "/support-boundaries",
-  ]);
-  if (retiredLandingPaths.has(unprefixed)) {
-    // Permanent redirect: use redirectLocale (locale of the requested URL, en
-    // fallback), never the geo/cookie locale — see the invariant above.
-    const target = new URL(redirectPrefix || "/", req.url);
-    return attachSessionCookies(
-      req,
-      NextResponse.redirect(target, 308),
-      locale,
-      currency,
-      country,
-      needsCookieWrite,
-    );
-  }
-
-  if (unprefixed === "/login") {
-    // /login is retired for good: permanent 308 with redirectLocale (locale of
-    // the requested URL, en fallback), matching the LEGACY_PAGE_PATHS pattern —
-    // a geo-varying permanent redirect is cache-poisonous (invariant above).
-    const target = new URL(`${redirectPrefix}/sign-in`, req.url);
-    return attachSessionCookies(
-      req,
-      NextResponse.redirect(target, 308),
       locale,
       currency,
       country,

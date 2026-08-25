@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { useSession } from "next-auth/react";
+import { useUser } from "@/providers/UserProvider";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useCurrency } from "@/providers/CurrencyProvider";
 import { localePathPrefix, isTier1Currency } from "@/i18n/config";
@@ -74,7 +74,7 @@ export interface ServiceStoreProps {
 
 export function ServiceStore({ initialServices, initialProducts, compact = false }: ServiceStoreProps) {
   const locale = useLocale();
-  const { data: authSession } = useSession();
+  const { user } = useUser();
   const [data, setData] = useState<ServicesResponse | null>(
     initialServices && initialServices.length > 0 ? { gated: true, services: initialServices } : null,
   );
@@ -326,7 +326,7 @@ export function ServiceStore({ initialServices, initialProducts, compact = false
           unavailableLines={unresolvedCartIds.map((id) => ({ productId: id, qty: cart[id] }))}
           membership={membershipDrawerLine}
           onRemoveMembership={() => setMembership(null)}
-          userEmail={authSession?.user?.email ?? null}
+          userEmail={user?.user?.email ?? null}
           subtotalMinor={basket.subtotalMinor}
           discountMinor={basket.discountMinor}
           discountPct={basket.discountPct}

@@ -79,7 +79,7 @@ export function bonusItems(items: StackItem[]): StackItem[] {
     .sort((a, b) => Number(!!b.isHero) - Number(!!a.isHero));
 }
 
-/* ---- BUILDER (pro) — pay EUR 299/yr (also EUR 37.99/mo) ----
+/* ---- MEMBERSHIP (legacy slug: pro) — pay EUR 399/yr (also EUR 49/mo) ----
    core 450 + bonuses 180 = 630 total.
    Every value is Tebex-grade defensible: 150+ guides is a real count from the
    school manifest; Dev Help is real developer time answering members daily.
@@ -101,17 +101,17 @@ export const STACK_BUILDER: StackItem[] = [
     objection: "Another membership that gives nothing back." },
 ];
 
-/* ---- ELITE (elite) — pay EUR 499.99/yr (also EUR 99.99/mo; repriced 2026-07-11) ----
+/* ---- VIP (legacy slug: elite) — pay EUR 1,669/yr (also EUR 199/mo) ----
    Totals derive from the items below (stackTotalEur), so the save% stays honest
    as lines change. eur:0 lines add no fabricated worth. The quarterly
    refresh is anchored to the PUBLIC Strategy Roadmap store price (79.99), four
    per year floored to 300, so it under-claims rather than inflates. */
 export const STACK_ELITE: StackItem[] = [
-  { label: "Everything in Builder", eur: stackTotalEur(STACK_BUILDER), kind: "core", period: "yearly", source: "new-digital" },
+  { label: "Everything in Membership", eur: stackTotalEur(STACK_BUILDER), kind: "core", period: "yearly", source: "new-digital" },
   { label: "Ask the team anything, answered under 24h Mon-Fri", eur: 280, kind: "core", period: "yearly", source: "relabeled" },
   { label: "Kickoff call, your roadmap written within 48h", eur: 190, kind: "core", period: "once", source: "relabeled" },
   { label: "Quarterly roadmap refresh, your plan kept current", eur: 300, kind: "core", period: "yearly", source: "relabeled" },
-  { label: "Elite Live Sessions every month, every replay kept", eur: 180, kind: "core", period: "yearly", source: "relabeled" },
+  { label: "VIP private guidance and project reviews", eur: 180, kind: "core", period: "yearly", source: "relabeled" },
   { label: "Quasar Scripts member pricing", eur: 120, kind: "bonus", period: "yearly", source: "relabeled",
     objection: "Scripts and services cost a fortune on top of everything else." },
   { label: "ZeroTrust Anticheat member pricing", eur: 0, kind: "bonus", period: "yearly", source: "relabeled",
@@ -144,7 +144,7 @@ export const STACK_ENTERPRISE_BASE: StackItem[] = [
   { label: "Full configuration on your server", eur: 240, kind: "core", period: "once", source: "relabeled" },
   { label: "Weekly follow-ups plus a private group with our team", eur: 240, kind: "core", period: "once", source: "relabeled" },
   { label: "Your best-possible launch plan", eur: 180, kind: "core", period: "once", source: "relabeled" },
-  { label: "3 months of Elite after delivery, no auto-renew", eur: 297, kind: "bonus", period: "once", source: "new-digital",
+  { label: "3 months of VIP after delivery, no auto-renew", eur: 297, kind: "bonus", period: "once", source: "new-digital",
     objection: "Once it is delivered, who answers my questions." },
   { label: "30 days operator support after handoff", eur: 90, kind: "bonus", period: "once", source: "relabeled", isHero: true,
     objection: "I am on my own the moment it goes live." },
@@ -161,7 +161,7 @@ export const STACK_ENTERPRISE_BRANDED: StackItem[] = [
   { label: "A player funnel that brings people in", eur: 420, kind: "core", period: "once", source: "relabeled" },
   { label: "30 days operator support after handoff", eur: 0, kind: "bonus", period: "once", source: "relabeled", isHero: true,
     objection: "I am on my own the moment it goes live." },
-  { label: "3 months of Elite after delivery, no auto-renew", eur: 0, kind: "bonus", period: "once", source: "new-digital",
+  { label: "3 months of VIP after delivery, no auto-renew", eur: 0, kind: "bonus", period: "once", source: "new-digital",
     objection: "Once it is delivered, who answers my questions." },
   { label: "1 month free VPS hosting", eur: 0, kind: "bonus", period: "once", source: "relabeled",
     objection: "I still have to find and pay for hosting." },
@@ -179,7 +179,7 @@ export const STACK_ENTERPRISE_CUSTOM: StackItem[] = [
   { label: "Priority build slot", eur: 150, kind: "core", period: "once", source: "relabeled" },
   { label: "Own your script source, yours to keep after handoff", eur: 400, kind: "bonus", period: "once", source: "new-digital", isHero: true,
     objection: "Can I maintain my own custom script after handoff." },
-  { label: "3 months of Elite after delivery, no auto-renew", eur: 0, kind: "bonus", period: "once", source: "new-digital",
+  { label: "3 months of VIP after delivery, no auto-renew", eur: 0, kind: "bonus", period: "once", source: "new-digital",
     objection: "Once it is delivered, who answers my questions." },
   { label: "30 days of operator support after handoff", eur: 0, kind: "bonus", period: "once", source: "relabeled",
     objection: "I am on my own the moment it goes live." },

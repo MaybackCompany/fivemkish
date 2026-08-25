@@ -3,7 +3,7 @@
 // Reusable basket FAB for /store and /services. Global tokens, see
 // CartDrawer.tsx header comment for why (not lv2/dc-scoped classes).
 
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart } from "@/components/icons";
 
 export interface CartFabProps {
   count: number;

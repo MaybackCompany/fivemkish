@@ -2,6 +2,7 @@ import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
 import { LEGACY_BLOG_SLUGS } from "@/lib/legacy-redirects";
 import { localePathPrefix } from "@/i18n/config";
+import { isLaunchApprovedArticleHref } from "@/lib/content-launch-policy";
 
 // Admin-authored markdown -> sanitized HTML for public blog rendering.
 // Admins are trusted, but sanitize anyway (defense in depth: pasted content,
@@ -150,7 +151,11 @@ function prefixInternalLinks(html: string, locale: string): string {
   );
 }
 
-export function renderMarkdown(md: string, locale = "en"): string {
+export function renderMarkdown(
+  md: string,
+  locale = "en",
+  approvedDynamicSlugs?: ReadonlySet<string>,
+): string {
   if (!md.trim()) return "";
   const raw = marked.parse(renderShortcodes(md), { async: false, gfm: true, breaks: false });
   return prefixInternalLinks(rewriteLegacyBlogLinks(addHeadingIds(sanitizeHtml(raw, {
@@ -172,6 +177,12 @@ export function renderMarkdown(md: string, locale = "en"): string {
     transformTags: {
       a: (tag, attribs) => {
         const href = attribs.href ?? "";
+        if (
+          approvedDynamicSlugs &&
+          !isLaunchApprovedArticleHref(href, approvedDynamicSlugs)
+        ) {
+          return { tagName: "span", attribs: {} };
+        }
         // Hostname check, not substring: evil.com/fivemcoach.com must stay external.
         let external = false;
         if (/^https?:\/\//.test(href)) {

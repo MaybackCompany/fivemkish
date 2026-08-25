@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { OpinlyContentMark, OpinlyContentNode } from "@/lib/opinly";
 import { opinlyImageUrl } from "@/lib/opinly";
+import { isLaunchApprovedArticleHref } from "@/lib/content-launch-policy";
 import type { TocItem } from "./ArticleChrome";
 
 // Renders Opinly's rich-content JSON (TipTap/ProseMirror document) to React
@@ -41,7 +42,12 @@ function imageSrc(attrs: Record<string, unknown> | undefined): string | null {
   return resolved && /^https?:\/\//i.test(resolved) ? resolved : null;
 }
 
-function applyMarks(content: ReactNode, marks: OpinlyContentMark[] | undefined, key: string): ReactNode {
+function applyMarks(
+  content: ReactNode,
+  marks: OpinlyContentMark[] | undefined,
+  key: string,
+  approvedDynamicSlugs?: ReadonlySet<string>,
+): ReactNode {
   if (!marks?.length) return content;
   return marks.reduce<ReactNode>((child, mark, i) => {
     const k = `${key}-m${i}`;
@@ -64,7 +70,9 @@ function applyMarks(content: ReactNode, marks: OpinlyContentMark[] | undefined, 
         return <sup key={k}>{child}</sup>;
       case "link": {
         const href = safeHref(mark.attrs?.href);
-        if (!href) return child;
+        if (!href || !isLaunchApprovedArticleHref(href, approvedDynamicSlugs)) {
+          return child;
+        }
         const external = /^https?:\/\//i.test(href);
         return (
           <a
@@ -85,6 +93,7 @@ function applyMarks(content: ReactNode, marks: OpinlyContentMark[] | undefined, 
 interface RenderCtx {
   headings: TocItem[];
   usedIds: Set<string>;
+  approvedDynamicSlugs?: ReadonlySet<string>;
 }
 
 function headingId(ctx: RenderCtx, text: string): string {
@@ -128,7 +137,12 @@ function renderNode(node: OpinlyContentNode, ctx: RenderCtx, key: string): React
       );
     }
     case "text":
-      return applyMarks(node.text ?? "", node.marks, key);
+      return applyMarks(
+        node.text ?? "",
+        node.marks,
+        key,
+        ctx.approvedDynamicSlugs,
+      );
     case "bulletList":
       return <ul key={key}>{renderChildren(node.content, ctx, key)}</ul>;
     case "orderedList": {
@@ -217,8 +231,15 @@ function renderNode(node: OpinlyContentNode, ctx: RenderCtx, key: string): React
   }
 }
 
-export function renderOpinlyContent(root: OpinlyContentNode): RenderedContent {
-  const ctx: RenderCtx = { headings: [], usedIds: new Set() };
+export function renderOpinlyContent(
+  root: OpinlyContentNode,
+  approvedDynamicSlugs?: ReadonlySet<string>,
+): RenderedContent {
+  const ctx: RenderCtx = {
+    headings: [],
+    usedIds: new Set(),
+    approvedDynamicSlugs,
+  };
   const node = renderNode(root, ctx, "op");
   return { node, headings: ctx.headings };
 }

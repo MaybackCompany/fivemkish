@@ -1,7 +1,6 @@
 import "dotenv/config";
 import Stripe from "stripe";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 
 // Live, no-charge purchasability audit. For EVERY active membership SKU
 // (tier × billing period) and EVERY active product, run the exact Stripe leg
@@ -12,16 +11,7 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 // single throwaway customer that is deleted at the end. No card is entered, so
 // no money moves. Exits non-zero if anything is not purchasable.
 
-const url = new URL(process.env.DATABASE_URL!);
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""),
-  connectionLimit: 5,
-});
-const db = new PrismaClient({ adapter });
+const db = createPrismaClient();
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
 if (!stripeKey) {

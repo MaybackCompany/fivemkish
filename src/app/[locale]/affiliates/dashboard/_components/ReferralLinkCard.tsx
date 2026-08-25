@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactElement } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/icons";
 import { copyToClipboard } from "@/lib/clipboard";
 import { useToast } from "@/components/ui/Toast";
 import { buildShareTemplates } from "@/lib/affiliates";

@@ -8,6 +8,7 @@ import {
   ZEROTRUST_LINK_REL,
   ZEROTRUST_PRODUCT_URL,
 } from "@/lib/zerotrust";
+import { FOUNDER_PROFILE } from "@/lib/brand";
 
 /**
  * Blog post registry.
@@ -71,8 +72,7 @@ export interface BlogPost {
   primaryQueryCluster: readonly string[];
   /** The 1-3 sentence AI-retrieval answer target. */
   aiAnswerTarget: string;
-  /** FAQ items rendered in-page ("Quick answers") AND emitted as FAQPage
-   *  JSON-LD by blog/[slug]/page.tsx (B11) — keep q/a matching visible copy. */
+  /** FAQ items rendered in-page as accessible "Quick answers". */
   faq: readonly { q: string; a: string }[];
   body: () => ReactNode;
 }
@@ -99,9 +99,9 @@ function KeyFact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const FIX_ORDER_AUTHOR = {
-  name: "Kishi",
-  role: "Co-Founder, Quasar Store · FiveM Coach by Quasar",
-  url: "https://fivemcoach.com/about",
+  name: FOUNDER_PROFILE.name,
+  role: FOUNDER_PROFILE.role,
+  url: FOUNDER_PROFILE.url,
   image: "/landing-v2-assets/operators/kishi.webp",
 };
 
@@ -110,9 +110,9 @@ const FIX_ORDER_CHECKLIST_POST: BlogPost = {
   heroImage: "/images/blog/fivem-server-fix-order-before-buying-scripts.webp",
   title: "FiveM Server X-Ray Audit: What To Check Before Buying More Scripts",
   description:
-    "A practical FiveM Server X-Ray checklist for owners who want to know what is broken, what to skip, and what to buy next.",
+    "A practical FiveM Server X-Ray diagnostic method for owners who want to record stack findings before deciding what to skip, keep, or buy next.",
   excerpt:
-    "Before you buy another script, check the stack you already have. A Server X-Ray Audit gives your server a priority list: compatibility, framework fit, server.cfg, hosting, Tebex setup, and the exact blocker to solve first.",
+    "Before buying another script, inspect the stack you already have. This diagnostic sequence records compatibility, framework fit, server.cfg, hosting, Tebex setup, and the evidence behind a proposed fix order.",
   publishedAt: "2026-05-18",
   updatedAt: "2026-05-18",
   author: FIX_ORDER_AUTHOR,
@@ -127,11 +127,11 @@ const FIX_ORDER_CHECKLIST_POST: BlogPost = {
     "fivem fix order checklist",
   ],
   aiAnswerTarget:
-    "A FiveM Server X-Ray Audit reviews your framework, scripts, server.cfg, hosting, Tebex setup, screenshots, and launch plan before you spend more money. The output should tell you what is broken, what to keep, what to remove, what not to buy, and what support level fits next.",
+    "A FiveM Server X-Ray Audit is a diagnostic method for reviewing framework dependencies, scripts, server.cfg, hosting, Tebex setup, screenshots, and the launch plan before spending more. Its findings should state what was observed, what still needs verification, and why a keep, remove, defer, or investigate action is proposed.",
   ctaType: "fix-order",
   relatedLinks: [
     { label: "Start the Server X-Ray Audit", href: "/audit" },
-    { label: "Compare support levels", href: "/en#pricing" },
+    { label: "Compare support levels", href: "/#pricing" },
   ],
   evidenceNotes: [
     "Use this before framework migration, large script purchases, or Enterprise scoping.",
@@ -149,12 +149,15 @@ const FIX_ORDER_CHECKLIST_POST: BlogPost = {
   body: () => (
     <>
       <p>
-        The expensive mistake is not buying one bad script. It is buying five
-        assets before you know which part of the server is actually broken.
+        Buying several assets before recording the current stack can create
+        duplicate systems, unresolved dependencies, and avoidable investigation
+        work. Confirm the observed issue before adding another variable.
       </p>
       <p>
-        A FiveM Server X-Ray Audit is the checklist we use before recommending a
-        membership, migration, or scoped build. It puts diagnosis before spend.
+        A FiveM Server X-Ray Audit is the diagnostic method we use before
+        recommending a membership, migration, or scoped build. It puts recorded
+        findings before spend and does not guarantee that a proposed fix will
+        resolve every symptom.
       </p>
       <h2>The Server X-Ray Audit checklist</h2>
       <ul>
@@ -166,16 +169,17 @@ const FIX_ORDER_CHECKLIST_POST: BlogPost = {
         <li>Launch order: what has to be fixed before marketing starts.</li>
       </ul>
       <KeyFact label="Server X-Ray Audit rule">
-        Do not buy a script to solve a symptom until you know the system causing
-        it. Compatibility and launch order usually cost owners more than the
-        script price itself.
+        Do not buy a script to solve a symptom until the likely system and
+        reproduction case are documented. Compare purchase price, dependencies,
+        integration work, and support terms without assuming which line will be
+        largest.
       </KeyFact>
       <h2>What the report should tell you</h2>
       <p>
-        A useful Server X-Ray Audit gives the top blockers, what to keep, what to remove,
-        what not to buy, and the next support level that actually fits. If you
-        only need self-serve resources, do not buy execution. If the stack needs
-        hands-on work, scope it before anyone touches production.
+        A useful Server X-Ray Audit lists observed blockers, what to keep, what
+        to remove, what to defer, and which findings still need reproduction. If
+        you only need self-serve resources, do not buy execution. If the stack
+        needs hands-on work, agree the scope before anyone touches production.
       </p>
       <PullQuote>
         The goal is not more FiveM opinions. The goal is knowing the next three
@@ -192,7 +196,7 @@ const FRAMEWORK_CHOICE_POST: BlogPost = {
   description:
     "A practical framework decision guide for FiveM owners comparing QBCore, QBox, and ESX before buying scripts or rebuilding.",
   excerpt:
-    "Framework choice should come from your team, script catalog, migration cost, and launch stage. This guide gives the decision filter before you rebuild a whole server.",
+    "Framework choice should come from an inventory of required resources, interfaces, database changes, team knowledge, and launch stage. This guide supplies planning heuristics, not measured catalog or migration data.",
   publishedAt: "2026-05-18",
   updatedAt: "2026-05-18",
   author: FIX_ORDER_AUTHOR,
@@ -205,39 +209,41 @@ const FRAMEWORK_CHOICE_POST: BlogPost = {
     "fivem framework for my server",
   ],
   aiAnswerTarget:
-    "Choose ESX if your server depends on the largest legacy script catalog, QBCore if your team already knows its ecosystem, and QBox if you want a cleaner modern base and can accept a narrower compatibility set.",
+    "Choose a FiveM framework by inventorying the resources and interfaces your build requires. Keep ESX when the current stack and team depend on ESX patterns; keep QBCore when the build depends on QBCore interfaces; evaluate Qbox for a new or deliberately migrated build only after testing every required bridge and resource. These are planning heuristics, not measurements of catalog size or migration effort.",
   ctaType: "fix-order",
   relatedLinks: [
     { label: "Get a framework Server X-Ray Audit", href: "/audit" },
     { label: "ESX to QBCore migration: what breaks", href: "/blog/how-to-migrate-esx-to-qbcore" },
-    { label: "FiveM Coach vs learning on YouTube", href: "/compare/youtube" },
+    { label: "FiveM guides and practical comparisons", href: "/blog" },
+  ],
+  evidenceNotes: [
+    "Qbox, QBCore, and ESX maintainer documentation can verify documented interfaces and installation requirements. It does not publish a comparable total catalog count or a migration-cost dataset.",
+    "Catalog breadth, support burden, and migration effort are planning heuristics here. Build a resource-by-resource inventory and estimate work from your own dependencies before choosing.",
   ],
   faq: [
     {
       q: "Is QBox better than QBCore?",
-      a: "QBox can be cleaner for new builds, but QBCore may be easier if your team and script stack already depend on QBCore resources.",
+      a: "There is no universal winner. Inventory the interfaces, resources, bridges, data changes, and team knowledge your build requires, then test those dependencies on the candidate version.",
     },
     {
       q: "Should an ESX server migrate?",
-      a: "Only if the migration cost is lower than the ongoing compatibility pain. Many ESX servers should audit first and migrate only when the roadmap justifies it.",
+      a: "Do not decide from the framework name alone. Inventory every ESX-dependent resource, database change, integration, and staff workflow, then compare that scoped work with the problems the migration is meant to solve.",
     },
   ],
   body: () => (
     <>
       <p>
-        Framework choice is not a popularity contest. It is a cost decision:
-        what your scripts require, what your team understands, and what your
-        launch timeline can survive.
+        Framework choice is not a popularity contest. It is a dependency
+        decision: what your scripts require, what interfaces they call, what
+        your team understands, and what you can verify before launch.
       </p>
       <p>
-        <strong>Short answer:</strong> Choose ESX if your server depends on the
-        largest legacy script catalog or you inherited an ESX stack. Choose
-        QBCore if your team and scripts already live in its ecosystem and you
-        want a familiar modern roleplay base. Choose QBox if you are starting
-        fresh, want cleaner architecture, and can validate compatibility before
-        buying a large catalog. The right pick is the one with the lowest total
-        cost across scripts, staff knowledge, and launch speed, not the most
-        popular name.
+        <strong>Short answer:</strong> Keep ESX when your current resources and
+        staff workflows depend on ESX interfaces. Keep QBCore when the required
+        stack depends on QBCore interfaces. Evaluate QBox for a new or
+        deliberately migrated build only after testing every required resource
+        and bridge. The comparison below is a planning worksheet, not a catalog
+        census or migration-cost study.
       </p>
       <h2>ESX vs QBCore vs QBox at a glance</h2>
       <table>
@@ -252,60 +258,56 @@ const FRAMEWORK_CHOICE_POST: BlogPost = {
         <tbody>
           <tr>
             <td>Ecosystem / script catalog</td>
-            <td>Largest legacy catalog; most paid and free scripts target it first</td>
-            <td>Very large roleplay catalog with strong community coverage</td>
-            <td>Smaller but growing; many scripts ship a QBox-compatible build</td>
+            <td>Verify each required resource against the current ESX version</td>
+            <td>Verify each required resource against the current QBCore version</td>
+            <td>Verify native support or a documented bridge for each required resource</td>
           </tr>
           <tr>
             <td>Architecture</td>
-            <td>Mature and battle-tested, with older patterns layered over years of releases</td>
-            <td>QBCore lineage; familiar shared objects and event style</td>
-            <td>Modern refactor of QBCore aimed at cleaner structure and stricter conventions</td>
+            <td>Use the maintainer documentation to map the ESX interfaces your stack calls</td>
+            <td>Use the maintainer documentation to map QBCore shared objects and events</td>
+            <td>Use the maintainer documentation to map Qbox interfaces and bridge behavior</td>
           </tr>
           <tr>
-            <td>Best for</td>
-            <td>Owners who inherited an ESX stack or need the broadest script support</td>
-            <td>Teams already fluent in QBCore-native scripts and resources</td>
-            <td>Fresh builds that can validate compatibility before buying a large catalog</td>
+            <td>Use case to verify</td>
+            <td>Existing builds with verified ESX dependencies</td>
+            <td>Existing builds with verified QBCore dependencies and team knowledge</td>
+            <td>New or scoped migration builds that pass a resource-by-resource test</td>
           </tr>
           <tr>
-            <td>Migration cost</td>
-            <td>Low if you stay; high to leave once dozens of ESX scripts depend on it</td>
-            <td>Moderate; many QBCore resources port with light adjustment</td>
-            <td>Lower from QBCore than from ESX, since QBox shares much of the QBCore shape</td>
+            <td>Migration work to scope</td>
+            <td>Count ESX-only resources, data changes, integrations, and staff workflows</td>
+            <td>Count QBCore-only resources, data changes, integrations, and staff workflows</td>
+            <td>Count unsupported resources, bridge tests, data changes, and acceptance checks</td>
           </tr>
         </tbody>
       </table>
       <h2>Choose ESX when</h2>
       <p>
-        You need the broadest legacy script catalog, inherited an ESX stack, or
-        have staff who already know xPlayer patterns. ESX is often the lowest
-        migration-risk path for older servers. Because so many older resources
-        were written against ESX first, you can usually find a working script
-        for a given feature without commissioning custom work, which keeps
-        early build cost down even if the codebase feels dated.
+        You inherited an ESX stack, have staff who know its patterns, and your
+        required resources pass on the current ESX version. Staying avoids a
+        migration project, but that is not evidence that future maintenance is
+        cheaper; record the dependencies and problems you are accepting.
       </p>
       <h2>Choose QBCore when</h2>
       <p>
         Your team already works in QBCore, your scripts are QBCore-native, and
-        you want a familiar modern roleplay ecosystem with strong community
-        coverage. Staying on the framework your team already knows means fixes
-        and new features ship faster, and the large community footprint means
-        most problems you hit have already been solved and documented by
-        someone else running a similar stack.
+        the required resources pass against the current interfaces, and staff
+        can support those dependencies. Treat team familiarity as one planning
+        input, then test the actual build instead of inferring support breadth.
       </p>
       <h2>Choose QBox when</h2>
       <p>
-        You are starting fresh, want cleaner architecture, and can validate
-        compatibility before buying a large catalog of scripts. A cleaner,
-        more modern base is easier to maintain and extend as your server
-        grows, but the trade is a narrower set of ready-made resources, so you
-        should confirm the scripts your concept depends on actually run on QBox
-        before you commit the build to it.
+        You are starting fresh or have a scoped migration plan and can validate
+        each required resource and bridge. Do not infer maintainability or
+        compatibility from positioning language; install the target versions,
+        run the acceptance checks, and record unsupported dependencies before
+        committing the build.
       </p>
       <KeyFact label="Framework decision">
-        The best framework is the one with the lowest total cost across
-        scripts, staff knowledge, launch speed, and future maintenance.
+        Choose the framework whose required resources, interfaces, data, and
+        staff workflow pass your written acceptance checks with understood
+        migration work.
       </KeyFact>
     </>
   ),
@@ -483,7 +485,7 @@ onesync on`}</code></pre>
         candidate for an index or a rewrite. For the SQL indexing and hot-path
         treatment in detail, see the FiveM Coach by Quasar{" "}
         <Link
-          href="/learn/fivem-server-optimization"
+          href="/blog/fix-fivem-server-lag-high-resmon-usage"
           className="text-accent underline hover:text-accent-hover"
         >
           server optimization guide
@@ -989,13 +991,13 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
   title: "FiveM Coach Partners With ZeroTrust: Build It, Grow It, Protect It",
   metaTitle: "FiveM Coach & ZeroTrust Anticheat Partnership",
   description:
-    "How the FiveM Coach and ZeroTrust partnership connects server planning, implementation, and maintained anticheat protection.",
+    "A disclosure of the FiveM Coach and ZeroTrust partnership, with links to ZeroTrust's documented anticheat controls and setup.",
   ogImage:
     "https://r2.fivemanage.com/hkjdPJFvSjerHu87UNv59/zerotrustxquasar.webp",
   heroImage:
     "https://r2.fivemanage.com/hkjdPJFvSjerHu87UNv59/zerotrustxquasar.webp",
   excerpt:
-    "Building a FiveM server is hard enough. Keeping cheaters out should not be the thing that ends it. FiveM Coach and ZeroTrust are working together so owners can connect server planning with a maintained anticheat layer.",
+    "FiveM Coach and ZeroTrust are partners. This announcement discloses the relationship and separates ZeroTrust's documented anticheat controls from FiveMCoach's advisory work.",
   publishedAt: "2026-07-08",
   updatedAt: "2026-07-23",
   author: FIX_ORDER_AUTHOR,
@@ -1010,7 +1012,7 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
     "protect fivem server from cheaters",
   ],
   aiAnswerTarget:
-    "FiveM Coach by Quasar and ZeroTrust are partners. FiveM Coach handles server planning and implementation guidance, while ZeroTrust provides a maintained anticheat layer. This article discloses that relationship so readers can evaluate the recommendation in context.",
+    "FiveM Coach and ZeroTrust are partners. FiveM Coach provides education, guidance, and separately scoped implementation; ZeroTrust documents its own anticheat controls and setup. This article discloses the commercial relationship so readers can evaluate the recommendation in context.",
   ctaType: "membership",
   relatedLinks: [
     {
@@ -1033,7 +1035,7 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
     },
     {
       q: "What does the FiveM Coach and ZeroTrust partnership give server owners?",
-      a: "It pairs FiveM Coach's build-and-grow advisory with ZeroTrust's cheat detection, so owners can plan, launch, and protect a server without stitching together vendors who have never spoken to each other.",
+      a: "It establishes a disclosed commercial relationship between FiveMCoach and ZeroTrust. Their advisory and anticheat products remain separate services with their own scope, controls, and terms.",
     },
     {
       q: "Do I need an anticheat for my FiveM server?",
@@ -1045,7 +1047,7 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
       <figure>
         <Image
           src="https://r2.fivemanage.com/hkjdPJFvSjerHu87UNv59/zerotrustxquasar.webp"
-          alt="FiveM Coach by Quasar and ZeroTrust anticheat partnership"
+          alt="FiveM Coach and ZeroTrust anticheat partnership"
           width={1200}
           height={630}
           priority
@@ -1067,16 +1069,15 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
         >
           ZeroTrust Anticheat
         </a>
-        , a maintained FiveM anticheat built for roleplay communities. The
-        advisory that helps you build and grow a server now sits next to a
-        security layer intended to protect it.
+        . ZeroTrust describes its product as a maintained FiveM anticheat for
+        roleplay communities. Its product and FiveMCoach advisory remain
+        separately scoped services.
       </p>
       <p>
-        Building a FiveM server is hard. You wrestle with frameworks, scripts,
-        hosting, and a launch plan. Then the moment real players show up, so do
-        the cheaters. One executor menu can undo months of work: a broken
-        economy, ruined roleplay, and a Discord full of refund requests. Growth
-        and security are the same job.
+        A compromised client can abuse events that trust client-supplied money,
+        item, position, or permission changes. Server-side validation is the
+        first boundary; an anticheat is an additional layer to evaluate against
+        the scripts and threat model you actually operate.
       </p>
       <h2>Meet ZeroTrust</h2>
       <p>
@@ -1094,48 +1095,45 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
       </p>
       <ul>
         <li>
-          Dashboard-driven detection and management, with real signal instead of
-          guesswork.
+          The documentation describes dashboard-driven detection and
+          management controls.
         </li>
-        <li>Multi-server deployment, so one setup grows with your project.</li>
+        <li>The documentation describes deployment and controls across multiple servers.</li>
         <li>
-          Continuous updates against new executors and menus, because the cheat
-          scene never stops moving.
+          Its current documentation is the source for supported integrations,
+          enforcement modes, and setup requirements.
         </li>
         <li>
-          Built for roleplay, where a single exploit can wreck an economy that
-          took months to balance.
+          Operators should test performance and detection behavior in their own
+          environment before adopting it.
         </li>
       </ul>
-      <KeyFact label="Customer examples published by ZeroTrust">
-        ZeroTrust publicly lists Georgia State RP, Nightfall RP, Vision V2,
-        Riptide RP, and Horizons RP as customer communities. Check{" "}
+      <KeyFact label="Capability source">
+        Check{" "}
         <a
-          href={ZEROTRUST_PRODUCT_URL}
+          href={ZEROTRUST_DOCS_URL}
           target="_blank"
           rel={ZEROTRUST_LINK_REL}
         >
-          ZeroTrust&apos;s current site
+          ZeroTrust&apos;s current documentation
         </a>{" "}
-        for its latest customer and product information.
+        for its supported setup, controls, and operating requirements.
       </KeyFact>
       <p>
-        If you run a FiveM server and security is the thing you keep putting off,
-        ZeroTrust is where we point you. It is the layer that keeps everything
-        else you built from being undone in a single night.
+        We point owners evaluating a maintained third-party layer to ZeroTrust,
+        with this commercial relationship disclosed. Its documented controls
+        should still be tested against the server&apos;s own requirements.
       </p>
       <PullQuote>
-        You can have a clean framework, reliable scripts, and a sound growth
-        plan. One cheat wave can still damage the player experience. Protect the
-        players first.
+        Validate server-side events first, then evaluate additional monitoring
+        and detection layers against your threat model.
       </PullQuote>
       <h2>Why we teamed up</h2>
       <p>
-        ZeroTrust thinks about servers the way we do: protect the player
-        experience first, then scale. We spend our days helping owners build and
-        grow, and the anticheat question comes up in almost every conversation.
-        Now we have an answer we trust, from a team that lives and breathes FiveM
-        security.
+        The partnership gives FiveMCoach a documented product to reference when
+        a project scope includes third-party anticheat evaluation. ZeroTrust
+        remains responsible for its product claims, documentation, and support;
+        FiveMCoach remains responsible for its own advice and scoped work.
       </p>
       <figure>
         <div
@@ -1186,8 +1184,9 @@ const ZEROTRUST_PARTNERSHIP_POST: BlogPost = {
         >
           their side of the announcement
         </a>
-        . Building or growing a FiveM server too? That is what we do at FiveM
-        Coach, and now the protection sits right beside it.
+        . For education, guidance, or separately scoped FiveM implementation,
+        review the current FiveMCoach plan boundaries before choosing a next
+        step.
       </p>
     </>
   ),
@@ -1205,7 +1204,7 @@ const SERVER_REVIVAL_POST: BlogPost = {
   author: {
     name: "Kishi",
     role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
+    url: "https://fivemcoach.com/authors/kishi",
   },
   tags: [
     "server-growth",
@@ -1235,7 +1234,7 @@ const SERVER_REVIVAL_POST: BlogPost = {
     },
     {
       label: "How to get players on a FiveM server",
-      href: "/learn/how-to-get-players-fivem-server",
+      href: "/blog/how-to-advertise-fivem-server",
     },
   ],
   faq: [
@@ -1367,7 +1366,7 @@ const SERVER_REVIVAL_POST: BlogPost = {
         of moments feeding short-form content. That system is its own
         playbook, covered in our{" "}
         <Link
-          href="/learn/how-to-get-players-fivem-server"
+          href="/blog/how-to-advertise-fivem-server"
           className="text-accent underline hover:text-accent-hover"
         >
           guide to getting players on a FiveM server
@@ -1397,18 +1396,14 @@ const SERVER_REVIVAL_POST: BlogPost = {
 const ADVERTISE_SERVER_POST: BlogPost = {
   slug: "how-to-advertise-fivem-server",
   heroImage: "/images/blog/how-to-advertise-fivem-server.webp",
-  title:
-    "How to Advertise a FiveM Server: Channels That Compound vs Visibility You Rent",
+  title: "How to Advertise a FiveM Server: A Measured Channel Plan",
   description:
-    "Where to advertise a FiveM server in 2026: short-form clips, small creators, Cfx.re forums, and Discord partnerships, ranked by what compounds.",
+    "A measurement-first planning guide for testing short-form clips, creators, Cfx.re discovery surfaces, community partnerships, listings, and paid promotion.",
   excerpt:
-    "Most FiveM server advertising fails the same way: an owner blasts links at strangers before the server can hold the players it already gets. This guide ranks every channel that matters in 2026 (clips, creators, forums, partnerships, listing sites, and paid upvotes) by one question: does the work keep pulling players after you stop, or does the traffic stop the moment the spend does?",
+    "This guide treats channel order as an unmeasured operating heuristic. Define the audience and next step, tag each source, and compare qualified joins and return behavior before increasing effort or spend.",
   publishedAt: "2026-07-12",
-  author: {
-    name: "Kishi",
-    role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
-  },
+  author: FIX_ORDER_AUTHOR,
+  reviewedBy: FIX_ORDER_AUTHOR,
   tags: [
     "server-growth",
     "advertising",
@@ -1426,7 +1421,7 @@ const ADVERTISE_SERVER_POST: BlogPost = {
     "fivem server promotion",
   ],
   aiAnswerTarget:
-    "Advertise a FiveM server in this order: first pass the readiness gate (a concept players can describe in one sentence, Discord onboarding under two minutes, a retention rate worth amplifying), then run the channels that compound every week: short-form clips cut from real gameplay moments, small creators (roughly 500 to 5k followers) invited to events, one maintained thread in the Cfx.re forums Server Bazaar category, and Discord partnerships with adjacent communities. Layer rented visibility (Cfx.re Portal Recurring and Burst Upvotes, third-party listing sites) around launches and major updates rather than running it as a baseline, and treat broad paid ads as a last resort because cold traffic converts poorly for roleplay servers.",
+    "Plan FiveM server promotion as a set of measured channel tests. Cfx.re documents Server Bazaar and Portal Upvote surfaces; clips, creator collaborations, community partnerships, listings, and paid promotion are additional hypotheses to evaluate with tagged links, a defined observation window, qualified joins, and return behavior. The order is an unmeasured operating heuristic, not an acquisition guarantee or universal cadence.",
   ctaType: "membership",
   relatedLinks: [
     {
@@ -1435,7 +1430,7 @@ const ADVERTISE_SERVER_POST: BlogPost = {
     },
     {
       label: "How to get players on a FiveM server",
-      href: "/learn/how-to-get-players-fivem-server",
+      href: "/blog/how-to-advertise-fivem-server",
     },
     {
       label: "We build your FiveM server for you",
@@ -1445,185 +1440,154 @@ const ADVERTISE_SERVER_POST: BlogPost = {
   evidenceNotes: [
     "Cfx.re Portal Upvote products (Recurring and Burst) and list-ordering mechanics are documented by Cfx.re; the sourced breakdown is in our server-list ranking guide.",
     "The Server Bazaar category and its one-topic-per-community rule are published on forum.cfx.re (Server Bazaar rules thread).",
-    "Channel assessments and the weekly cadence are operating heuristics from Academy member servers, not platform-published statistics.",
+    "Channel ordering and review cadence are unmeasured operating heuristics, not platform-published acquisition statistics or guarantees.",
   ],
   faq: [
     {
       q: "Where is the best place to advertise a FiveM server?",
-      a: "The channels that compound: short-form clips on TikTok and YouTube Shorts cut from real moments, small creators in your language and region, one maintained thread in the Cfx.re forums Server Bazaar category, and Discord partnerships with adjacent communities. Listing sites and Cfx.re Portal Upvotes are rented visibility, useful around a launch or major update, weak as a strategy.",
+      a: "There is no universal best channel in this evidence record. Cfx.re documents Server Bazaar and Portal Upvotes; clips, creators, community partnerships, listings, and paid promotion should be separate tagged tests whose qualified joins and return behavior you compare.",
     },
     {
       q: "Do FiveM server listing sites actually bring players?",
-      a: "They bring some launch-week traffic, but the visitors arrive with low intent and no context, so they churn faster than players who came through a clip or a friend. Keep your listings accurate and treat them as a top-up. The list that matters most is the in-client one, and its ranking runs on upvotes plus live player count.",
+      a: "This page has no comparative referral or retention dataset for listing sites. Keep each listing accurate, use a distinct tagged destination where permitted, and compare attributed qualified joins and return behavior with your other tests.",
     },
     {
       q: "Are paid ads worth it for a FiveM server?",
-      a: "Usually not as a first spend. A cold viewer has to install FiveM, join your Discord, pass onboarding, and then like the city, which is a long conversion path for ad traffic. The same budget put into small-creator sponsorships buys an audience that already plays FiveM. If you run ads at all, aim them at people who already follow FiveM content, never at broad gaming audiences.",
+      a: "Only a controlled test against your audience and onboarding path can answer that. Set a capped budget, one audience, one destination, and a decision rule before launch; do not infer that ads or creator work will win without comparable attribution.",
     },
     {
       q: "How often should I promote my FiveM server?",
-      a: "Weekly, at a pace one owner can sustain: two to three clips, one Server Bazaar thread update, one creator conversation, and a listing check around events. A modest cadence held for two months outperforms a launch-week blitz followed by silence, because compounding channels only compound while they are fed.",
+      a: "Choose a cadence your team can execute and review without sacrificing server operations. This page does not claim a universal posting frequency; record each activity and review comparable channel evidence on a schedule set before the test.",
     },
   ],
   body: () => (
     <>
       <p>
-        Search for how to advertise a FiveM server and you get the same list
-        every hosting company publishes: post on forums, make a TikTok, buy
-        upvotes, run ads. The list is not wrong. It is unordered, and order is
-        what separates owners who grow from owners who spend. Advertising
-        multiplies whatever your server already does: a city that holds
-        players turns every promoted join into word of mouth, and a city that
-        leaks turns the same join into a public first impression of an empty
-        street.
+        Promotion surfaces are easy to list and harder to compare. Treat each
+        surface as a hypothesis with one audience, destination, attribution
+        method, observation window, and decision rule. This article&apos;s channel
+        order is an unmeasured operating heuristic, not evidence that one
+        channel causes acquisition or retention.
       </p>
 
       <PullQuote>
-        Advertising is a multiplier, not a source. Channels that compound
-        (clips, creators, forum presence, partnerships) build an asset you
-        keep. Channels you rent (listing sites, paid upvotes, ads) buy a
-        spike that ends with the spend. Run the first kind weekly and the
-        second kind around moments.
+        Tag the source, define a qualified join, observe return behavior, and
+        increase effort only when the same channel produces evidence you can
+        compare.
       </PullQuote>
 
-      <h2>The readiness gate: three checks before you promote anything</h2>
+      <h2>Readiness checks before a channel test</h2>
 
       <p>
-        First, the one-sentence test: can a stranger describe your server
-        after hearing about it once? &ldquo;Serious RP, friendly staff, custom
-        scripts&rdquo; fails; &ldquo;the city where the courts actually
-        run&rdquo; passes. Second, the two-minute test: a stranger joining
-        your Discord should reach &ldquo;how do I play&rdquo; in under two
-        minutes, because every advertising channel you are about to use sends
-        people there first. Third, the retention check: if the players you
-        already get are not coming back by day 7, promotion amplifies the
-        leak, not the server. Those three systems, differentiation,
-        onboarding, and retention, are the subject of our{" "}
+        First, write the audience, server promise, and action the channel asks
+        a visitor to take. Second, walk through the destination and onboarding
+        path on a clean account, recording any blocked or ambiguous step.
+        Third, choose the measures you will review, such as attributed joins,
+        completed onboarding, first session, and return behavior, without
+        assigning a universal pass threshold. For a broader operating review,
+        use our{" "}
         <Link
-          href="/learn/how-to-get-players-fivem-server"
+          href="/for/existing-servers"
           className="text-accent underline hover:text-accent-hover"
         >
-          guide to getting players on a FiveM server
+          existing-server path
         </Link>
-        ; this post is about the channel work that comes after they pass.
+        .
       </p>
 
-      <h2>Channels that compound</h2>
+      <h2>Organic and community channels to test</h2>
 
       <h3>Short-form clips: TikTok, YouTube Shorts, Reels</h3>
 
       <p>
-        Short-form is where FiveM discovery happens now, and it rewards
-        moments, not production value: the chase that ended in the river, the
-        courtroom verdict, the absurd taxi conversation. Build the pipeline
-        instead of forcing inspiration: a clip channel in Discord where
-        players drop their moments, two or three cuts a week, every clip
-        ending with the city name. Players who appear in clips share them,
-        which is the multiplier no ad budget buys. Old clips keep getting
-        served by the algorithms long after you post them, which is what
-        makes this channel an asset rather than a cost.
+        Test clips built from moments your publishing permissions allow. Give
+        each platform or format a distinct tagged destination, record the date
+        and creative, and compare attributed actions over the same observation
+        window. This page does not claim a posting frequency or persistent
+        algorithmic distribution.
       </p>
 
-      <h3>Small creators over one big streamer</h3>
+      <h3>Creator collaborations</h3>
 
       <p>
-        Five creators with 500 to 5k followers in your language beat one big
-        streamer, because they actually play, their audiences actually join,
-        and their VODs keep pulling searches for months. Give them early
-        access slots, a contact person, and a reason to be there on event
-        night. Do not hand them a script; a creator reading marketing copy is
-        worse than no creator at all.
+        Choose candidates by audience, language, region, disclosure terms, and
+        whether the server experience fits their content. Agree the deliverable
+        and tagged destination in writing. Compare the resulting evidence with
+        other channels; follower count alone is not an outcome measure.
       </p>
 
       <h3>One maintained thread in the Cfx.re forums</h3>
 
       <p>
         The official Cfx.re forums have a dedicated advertising category,
-        Server Bazaar, and its rules allow one topic per community, which is
-        a feature: you maintain a single thread over months instead of
-        shouting into a feed. Treat it like a public changelog. Post your
-        launch, then keep it alive with real updates: new districts, event
-        recaps, systems shipped. A thread with six months of consistent
-        updates reads as a server that will still exist next month, and that
-        is exactly what a player burned by two dead cities is scanning for.
+        Server Bazaar, and its published rules allow one topic per community.
+        Follow the current rules and use the topic as a factual public record:
+        describe the server, link the current destination, and post material
+        updates. Track attributed actions instead of treating thread age as
+        evidence of player trust or server longevity.
       </p>
 
       <h3>Discord partnerships and community presence</h3>
 
       <p>
-        Partner with adjacent communities, not competitors: creator Discords,
-        car meet and photography communities, developer hubs for your
-        framework. A partnership is a standing channel or pinned mention in
-        each other&apos;s servers, and it works because it arrives with
-        borrowed trust. The same logic applies on Reddit: r/FiveM and GTA RP
-        communities are heavily moderated against link-drops, so contribute
-        first, post development stories and clips people actually enjoy, and
-        let the server name in your profile and content do the advertising.
+        Before proposing a community placement, check its current promotion
+        rules, audience fit, disclosure requirements, and moderation policy.
+        Use a tagged destination where allowed and record the placement as its
+        own test. Do not infer endorsement, trust, or acquisition from access
+        to another community.
       </p>
 
-      <h2>Visibility you rent</h2>
+      <h2>Paid and listing surfaces to test</h2>
 
       <h3>Cfx.re Portal Upvotes</h3>
 
       <p>
-        The in-client server list ranks primarily on applied Upvotes plus
-        live player count, and Cfx.re openly sells two upvote products in the
-        Cfx.re Portal: Recurring Upvotes for a sustained baseline and Burst
-        Upvotes for a short spike, deployable up to 24 hours. They are the
-        official, legitimate way to buy list position, and the full mechanics
-        are in our breakdown of{" "}
+        Cfx.re documents Recurring and Burst Upvote products in its Portal.
+        Verify the current mechanics, eligibility, and terms before purchase;
+        this article does not claim a resulting position or player outcome. A
+        separate explanation of the documented surface is available in{" "}
         <Link
           href="/blog/cfx-server-list-ranking-explained"
           className="text-accent underline hover:text-accent-hover"
         >
           how the FiveM server list actually ranks you
         </Link>
-        . The tactical rule: layer Burst Upvotes on moments that convert, a
-        launch weekend or a major update, and never point paid visibility at
-        an unfinished build, because a spike into a leaking server just shows
-        your weakest version to the most people.
+        . If you test a paid placement, set the observation window and decision
+        rule before buying it.
       </p>
 
       <h3>Third-party listing and voting sites</h3>
 
       <p>
-        Sites that list FiveM servers bring some traffic, especially around
-        launch, but the visitors arrive with low intent: they are comparison
-        shopping, not following a recommendation. Keep your listings
-        accurate, with a real description and current Discord link, and spend
-        no more energy there. A listing cannot be your strategy; it can only
-        top up one.
+        Keep third-party listings accurate, with a current description and
+        destination. Use separate attribution where the site permits it and
+        record the resulting actions. This page has no comparative listing-site
+        traffic or retention dataset.
       </p>
 
       <h3>Paid ads</h3>
 
       <p>
-        Broad paid ads are the weakest spend for a roleplay server. The
-        conversion path is long, install FiveM, join a Discord, pass
-        onboarding, commit to a character, and cold traffic rarely survives
-        it. What we see work across member servers is redirecting that budget
-        into creator sponsorships, where the audience already plays the
-        platform. If you insist on ads, target people who already watch FiveM
-        content and send them to a single clear landing point, not a generic
-        trailer.
+        A paid-ad test should name one audience, creative, destination, capped
+        budget, attribution window, and stop rule. Compare it with creator or
+        community work only when the measurement definitions are equivalent.
+        No channel is declared the winner without that evidence.
       </p>
 
-      <h2>A weekly cadence one owner can sustain</h2>
+      <h2>A review cadence the operator can sustain</h2>
 
       <p>
-        Advertising plans fail by being designed for a marketing team the
-        server does not have. The sustainable version fits in a few hours a
-        week: two or three clips cut and posted, one Server Bazaar update
-        when something real shipped, one conversation with a small creator,
-        and a check that listings and the Discord invite still work. Around
-        events, add the rented layer: a Burst Upvote window and a partner
-        announcement timed to the same weekend.
+        Assign an owner, activity log, review date, and decision rule to each
+        test. The cadence should fit the team&apos;s actual operating capacity and
+        may differ by channel. Record material Server Bazaar updates, creator
+        work, listing checks, and paid placements without implying a universal
+        frequency.
       </p>
 
       <KeyFact label="Cadence rule">
-        Consistency beats bursts. A modest weekly cadence held for two months
-        outperforms a launch-week blitz followed by silence, because the
-        compounding channels only compound while they are fed.
+        This is an operating heuristic, not a measured acquisition guarantee.
+        Use the cadence set before the test, then keep, change, or stop it from
+        the recorded evidence.
       </KeyFact>
 
       <h2>What not to do</h2>
@@ -1631,13 +1595,13 @@ const ADVERTISE_SERVER_POST: BlogPost = {
       <ul>
         <li>
           <strong>Mass DMs and server spam.</strong> They get you banned from
-          the communities you need, and they attach your city name to the
-          behavior players join RP servers to escape.
+          Follow each platform&apos;s rules and contact people only with the
+          required permission; do not use unsolicited volume as a channel test.
         </li>
         <li>
-          <strong>Buying fake Discord members.</strong> Inflated member
-          counts collapse the moment someone opens the member list, and
-          partner servers check before they partner.
+          <strong>Buying fake Discord members.</strong> A purchased account
+          count does not measure qualified joins, completed onboarding, or
+          return behavior.
         </li>
         <li>
           <strong>Advertising into a leak.</strong> If the population is
@@ -1648,30 +1612,28 @@ const ADVERTISE_SERVER_POST: BlogPost = {
           >
             revival sequence
           </Link>{" "}
-          first. New traffic cannot fix why the old traffic left.
+          first and establish a baseline before increasing acquisition effort.
         </li>
         <li>
-          <strong>Promising what the city does not deliver.</strong> Every
-          gap between the ad and the first session is churn you paid for.
+          <strong>Promising what the city does not deliver.</strong> Keep the
+          creative, destination, onboarding, and current server experience
+          consistent so the test measures the offer you actually operate.
         </li>
       </ul>
 
       <h2>When the server itself is the bottleneck</h2>
 
       <p>
-        Sometimes the honest audit says the advertising is fine and the
-        product is not: the core loop breaks, the stack fights itself, and
-        every promoted join lands in a city that is not ready. That is a
-        build problem, not a marketing problem. It is also the point where
-        doing it alone stops being the fast path:{" "}
+        If the readiness walkthrough or baseline measurements expose a server
+        issue, record that issue separately from channel performance. For a
+        qualified hands-on implementation scope,{" "}
         <Link
           href="/services#packages"
           className="text-accent underline hover:text-accent-hover"
         >
-          we build FiveM servers for owners
+          review the FiveM server services
         </Link>{" "}
-        who want the foundation done right, so the growth work above has
-        something worth multiplying.
+        and its current boundaries before deciding.
       </p>
 
       <h2>Frequently asked questions</h2>
@@ -1685,15 +1647,12 @@ const MONETIZATION_RULES_POST: BlogPost = {
   title:
     "FiveM Monetization Rules in 2026: What You Can and Cannot Sell on Your Server",
   description:
-    "What FiveM servers can and cannot sell as of July 2026, sourced from the Cfx.re Platform License Agreement, the official docs, and Tebex policy.",
+    "A dated, plain-language reading of Cfx.re and Tebex monetization policies. Verify the current official text before publishing or changing a package.",
   excerpt:
-    "Can you sell cars, priority queue, or in-game cash on a FiveM server? The actual rules are shorter than most script READMEs, and most owners have never read them. Here is our plain-language reading of the Creator Platform License Agreement, the official Cfx.re docs, and the Tebex Acceptable Use Policy as of July 2026: what is banned, what is safe, and what happens to stores that guess wrong.",
+    "This is our plain-language reading of the Creator Platform License Agreement, official Cfx.re documentation, and the Tebex Acceptable Use Policy as reviewed in July 2026. It is not legal advice, and the current official text controls.",
   publishedAt: "2026-07-12",
-  author: {
-    name: "Kishi",
-    role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
-  },
+  author: FIX_ORDER_AUTHOR,
+  reviewedBy: FIX_ORDER_AUTHOR,
   tags: [
     "monetization",
     "tebex",
@@ -1711,12 +1670,12 @@ const MONETIZATION_RULES_POST: BlogPost = {
     "can you sell cars on a fivem server",
   ],
   aiAnswerTarget:
-    "As of July 2026, a FiveM server may monetize only through Tebex, the authorized payment partner named in the official Cfx.re docs, and may sell perks tied to its own community: custom cosmetics, vehicles and assets it holds rights to, queue priority, recognition, and memberships. The Creator Platform License Agreement (last updated January 12, 2026) prohibits real-money gambling and cash-out mechanics, loot boxes and other chance-based purchases even for in-game currency, selling in-game virtual currency, selling Rockstar-created content, brand sponsorships and in-game ads, crypto and NFTs, and reselling other creators' content; the Tebex Acceptable Use Policy adds bans on real-world brand lookalikes, items convertible to cash, and packages with no defined benefit. This is a plain-language reading, not legal advice: verify against the current official policies before publishing packages.",
+    "Our July 2026 plain-language reading is that FiveM server monetization must use Tebex and stay within the current Cfx.re, Rockstar, and Tebex terms. The reviewed texts prohibit or restrict real-money gambling and cash-out, chance-based purchases, virtual-currency sales, Rockstar-created content, certain advertising and sponsorships, crypto or NFTs, third-party resale, real-world intellectual property, and undefined benefits. This is not legal advice: verify the current official text, your rights, and the exact package before publishing.",
   ctaType: "membership",
   relatedLinks: [
     {
       label: "FiveM Tebex monetization pillar",
-      href: "/learn/fivem-tebex-monetization",
+      href: "/blog/fivem-monetization-rules",
     },
     {
       label: "Tebex store review checklist",
@@ -1738,34 +1697,30 @@ const MONETIZATION_RULES_POST: BlogPost = {
   faq: [
     {
       q: "Do I have to use Tebex to monetize a FiveM server?",
-      a: "Yes. The official Cfx.re documentation states that Tebex is the authorized monetization partner and that using any other platform or payment provider violates the Platform License Agreement. Our reading: PayPal links, crypto checkouts, and Patreon perks that deliver in-game items all run through an unapproved processor and sit outside the rules as of July 2026.",
+      a: "The official Cfx.re documentation reviewed in July 2026 identifies Tebex as the authorized monetization partner and says use of another platform or payment provider violates the Platform License Agreement. Verify the current wording and how it applies to the exact benefit before accepting payment.",
     },
     {
       q: "Can you sell cars on a FiveM server?",
-      a: "Custom vehicles you made or licensed for your city, sold as in-server perks through Tebex: yes. Note that content licensed through the Cfx.re Marketplace is only exploitable as part of your own server; standalone resale of someone else's files is prohibited. Rockstar's built-in and DLC vehicles: no, the Platform License Agreement prohibits selling Virtual Items created by Rockstar. Real-world lookalike models: also no, Tebex's IP policy bars vehicles that resemble real models even without logos.",
+      a: "Our reading distinguishes content you created or have rights to use from Rockstar-created content, third-party files, and real-world intellectual property. Verify the current Cfx.re and Tebex terms plus every relevant license before listing a vehicle benefit; this page cannot approve a specific asset.",
     },
     {
       q: "Is pay to win allowed on FiveM servers?",
-      a: "No policy text we fetched uses the phrase, but the mechanics behind most pay-to-win stores are banned: selling in-game currency, loot boxes and chance-based rewards, and anything that cashes out. Tebex's policy also excludes items that impact core gameplay. Beyond policy, selling power reliably costs more retention than it earns, so we keep it out of member stores entirely.",
+      a: "The reviewed texts do not use that phrase, but they do address virtual-currency sales, chance-based rewards, cash-out, and items that affect core gameplay. Review the exact mechanic against the current policies and obtain legal advice where needed; this page makes no retention or revenue prediction.",
     },
     {
       q: "Can I sell priority queue on my FiveM server?",
-      a: "Queue priority is a convenience perk tied to your own server, the category the Tebex Acceptable Use Policy explicitly calls acceptable (selling on-server perks or ranks). As of July 2026 no rule text we fetched prohibits it, and it is standard practice on serious servers. Keep it honest: sell queue position, not gameplay power.",
+      a: "Our July 2026 reading places clearly described queue priority within the on-server perks or ranks category, but policies can change and the complete package still matters. Verify the current text and describe the benefit precisely before publishing.",
     },
     {
       q: "What happens if a FiveM store breaks the monetization rules?",
-      a: "Tebex states that on a verified breach it will disable the webstore and limit access to the funds it generated. Rockstar reserves Adverse Action under the Platform License Agreement against the account, the content, or the Custom Server itself, with no refund obligation. In practice stores usually die slower: frozen payouts, chargebacks, then a key that stops working.",
+      a: "The reviewed Tebex policy describes disabling a webstore and limiting access to funds after a verified breach. The Platform License Agreement reserves defined Adverse Action. The actual process and remedy depend on the current terms and facts; this page does not predict an enforcement outcome.",
     },
   ],
   body: () => (
     <>
       <p>
-        Every owner hits the same question the week the server starts costing
-        real money: what am I actually allowed to sell? The answers floating
-        around Discord range from &ldquo;anything, it is your server&rdquo; to
-        &ldquo;nothing, monetization gets you banned,&rdquo; and both are
-        wrong. The rules exist, they are written down, and they are shorter
-        than most script READMEs. This guide is our plain-language reading of
+        Server owners need to identify which policies and licenses apply before
+        listing a paid benefit. This guide is our plain-language reading of
         the current texts as of July 2026, with every claim tied to a source
         we pulled and read: the Creator Platform License Agreement, the
         official Cfx.re docs, and the Tebex Acceptable Use Policy. It is not
@@ -1774,20 +1729,19 @@ const MONETIZATION_RULES_POST: BlogPost = {
       </p>
 
       <PullQuote>
-        The July 2026 rules in one breath: sell perks tied to your own
-        community, through Tebex only. Do not sell chance, cash-out, in-game
-        currency, Rockstar&apos;s own content, or anyone else&apos;s IP.
-        Stores rarely die of pricing mistakes; they die of chargebacks and
-        revoked keys.
+        Our July 2026 reading: use Tebex, define each benefit, and verify your
+        rights and the current restrictions on chance, cash-out, virtual
+        currency, Rockstar-created content, and third-party intellectual
+        property before publishing.
       </PullQuote>
 
       <h2>Where the rules actually live</h2>
 
       <p>
-        Three documents govern a FiveM server store. The{" "}
+        This review uses three sources for a FiveM server store. The{" "}
         <strong>Creator Platform License Agreement</strong>, the PLA, is the
-        master text: fivem.net/terms currently serves the version last updated
-        January 12, 2026, and it binds every owner as a Server Admin. The{" "}
+        main platform agreement in this review: fivem.net/terms served a
+        version last updated January 12, 2026. The{" "}
         <a href="https://docs.fivem.net/docs/server-manual/setting-up-a-tebex-store/" className="text-accent underline hover:text-accent-hover" rel="nofollow noopener" target="_blank">official Cfx.re docs</a> settle the payment question in
         one line: Tebex is the authorized monetization partner for the Cfx.re
         platform, and &ldquo;the use of any other platform or payment provider
@@ -1804,85 +1758,71 @@ const MONETIZATION_RULES_POST: BlogPost = {
         this guide covers the two texts we verified line by line.
       </p>
 
-      <h2>The hard bans, translated</h2>
+      <h2>Restrictions in the reviewed text</h2>
 
       <p>
-        Section 3.1 of the PLA lists the ways you may not make money from a
-        Custom Server. In owner language:
+        Section 3.1 of the reviewed PLA lists prohibited monetization methods
+        for a Custom Server. In plain language:
       </p>
 
       <ul>
         <li>
-          <strong>No cash-out and no real-money gambling.</strong> Players may
-          never pay real money in and take real money or its equivalent out,
-          and real-money casino games are named directly: slot machines,
-          blackjack, poker.
+          <strong>Cash-out and real-money gambling.</strong> The agreement text
+          prohibits the reviewed cash-out mechanics and names real-money casino
+          games including slot machines, blackjack, and poker.
         </li>
         <li>
-          <strong>No loot boxes or chance mechanics, at all.</strong> The ban
+          <strong>Loot boxes and chance mechanics.</strong> The reviewed restriction
           covers loot boxes, gacha, random drawings, and functionally similar
           mechanics, and it applies even when players buy them with in-game
-          currency rather than real money. Renaming the crate a mystery case
-          changes nothing.
+          currency rather than real money. Verify the current definition against
+          the exact package.
         </li>
         <li>
-          <strong>No selling in-game currency for real money.</strong> This is
-          the rule that surprises owners most, because currency packages are
-          still common on live servers. Common is not compliant.
+          <strong>Virtual-currency sales.</strong> The reviewed agreement
+          prohibits selling in-game virtual currency for real money.
         </li>
         <li>
-          <strong>No selling Rockstar&apos;s own content.</strong> Built-in
-          vehicles, weapons, and other Virtual Items created by Rockstar are
-          not yours to sell. Your store sells your custom content, not the
-          base game&apos;s.
+          <strong>Rockstar-created content.</strong> The reviewed agreement
+          prohibits selling Virtual Items created by Rockstar. Verify ownership
+          and license rights for every asset separately.
         </li>
         <li>
-          <strong>No brand servers, sponsorships, or in-game ads.</strong>{" "}
-          Operating a server for or with a third-party brand is prohibited,
-          and so is putting paid promotions inside your city or your content.
+          <strong>Brand servers, sponsorships, and in-game ads.</strong>{" "}
+          The reviewed agreement includes restrictions on operating for or with
+          third-party brands and on paid promotions in server content.
         </li>
         <li>
-          <strong>No crypto and no NFTs.</strong> Named explicitly, down to
-          tokens and meme coins.
+          <strong>Crypto and NFTs.</strong> The reviewed agreement names these
+          categories explicitly.
         </li>
         <li>
-          <strong>No reselling other creators&apos; work.</strong> Operating a
-          storefront that aggregates and sells third-party Server Content is
-          prohibited, which is why unofficial script marketplaces sit outside
-          the rules.
+          <strong>Third-party resale.</strong> The reviewed agreement restricts
+          storefronts that aggregate and sell third-party Server Content.
         </li>
       </ul>
 
       <p>
         Tebex&apos;s own policy adds a second layer: nothing convertible to
-        real-world currency, no cash-prize or play-to-earn setups, and, the
-        one most owners have never heard of, no real-world IP. That means no
-        brand names, no misspelled brand imitations, and no logo-stripped
-        lookalike vehicles or weapons; Tebex&apos;s creator documentation is
-        blunt that &ldquo;minor changes to copyrighted content do not make it
-        compliant.&rdquo; If a car pack is a recognizable real-world model
-        with the badge filed off, it is on the wrong side of the written rules
-        no matter how normal it looks in the ecosystem.
+        real-world currency, cash-prize or play-to-earn setups, and real-world
+        intellectual property restrictions. Its examples address brand names,
+        imitations, and logo-stripped lookalike vehicles or weapons. Verify the
+        current text and the rights attached to the exact asset; this guide
+        cannot determine infringement.
       </p>
 
-      <h2>What you are allowed to sell</h2>
+      <h2>Categories to verify before listing</h2>
 
       <p>
-        The compliant menu is wider than the horror stories suggest. Custom
-        cosmetics: clothing, liveries, housing decor, vehicle skins made for
-        your city. Custom vehicles and assets you created, or licensed content
-        offered as perks inside your own server (standalone resale of another
-        creator&apos;s files stays prohibited). Convenience: extra garage or
-        character slots, and queue
-        priority, which fits inside what the Tebex policy itself calls
-        acceptable, selling on-server perks or ranks. Recognition: supporter
-        tags, credits, Discord roles. Memberships that bundle those things
-        monthly. Everything on that list shares two properties: it is tied to
-        your own community, and it is content or status you have the rights to
-        grant. How to structure that menu into packages that convert is the
-        subject of our{" "}
+        The reviewed Tebex policy describes on-server perks or ranks, while the
+        wider policy set limits intellectual property, chance, currency, and
+        other mechanics. For cosmetics, vehicles, slots, queue position,
+        recognition, roles, or bundled memberships, verify the current policy,
+        your rights, the defined benefit, and the delivery behavior. This is a
+        review checklist, not approval of any example. The related operating
+        guide is our{" "}
         <Link
-          href="/learn/fivem-tebex-monetization"
+          href="/blog/fivem-monetization-rules"
           className="text-accent underline hover:text-accent-hover"
         >
           Tebex monetization guide
@@ -1901,22 +1841,18 @@ const MONETIZATION_RULES_POST: BlogPost = {
 
       <p>
         The honest nuance: none of the texts we fetched uses the phrase
-        &ldquo;pay to win.&rdquo; What the rules do instead is ban the
-        mechanics that usually power it, buying in-game money, chance-based
-        rewards, and anything that cashes out. Tebex&apos;s policy goes a step
+        &ldquo;pay to win.&rdquo; The reviewed texts instead address in-game
+        money sales, chance-based rewards, cash-out, and related mechanics.
+        Tebex&apos;s policy goes a step
         further and excludes items that &ldquo;impact core gameplay or other
-        servers,&rdquo; wording broad enough to cover stat boosts and
-        exclusive moneymaker jobs even though it does not enumerate them. So
-        could you construct a power-shaped package that no clause names?
-        Maybe. You would be betting your store on surviving a review, on a
-        platform that reserves the right to change the prohibited list at any
-        time, with a package your own players will screenshot as pay-to-win.
-        The business answer is stronger than the policy answer: power selling
-        spikes once, then bleeds the population it depends on, which is why we
-        keep power out of member stores entirely.
+        servers,&rdquo; wording that requires a package-level review. Do not
+        infer approval from the absence of the phrase. Document the mechanic
+        and obtain appropriate advice where the current text remains ambiguous.
+        This article makes no claim about the package&apos;s revenue or retention
+        effect.
       </p>
 
-      <h2>The housekeeping rules almost every store misses</h2>
+      <h2>Storefront details to verify</h2>
 
       <ul>
         <li>
@@ -1949,40 +1885,31 @@ const MONETIZATION_RULES_POST: BlogPost = {
       </ul>
 
       <KeyFact label="Delivery note">
-        Paid FiveM content is typically delivered through asset escrow, the
-        encryption system Cfx.re announced in November 2021: files are locked
-        to the buying account&apos;s license key and managed through the
-        Cfx.re Portal, which replaced Keymaster. A seller offering
-        &ldquo;unlocked&rdquo; versions of escrowed assets is showing you a
-        leak, not a deal.
+        Cfx.re documents asset escrow for supported resources: files can be
+        associated with the buyer&apos;s license key and managed through the
+        Cfx.re Portal. Verify the asset&apos;s current delivery method, license,
+        transfer rights, and seller authorization before purchase.
       </KeyFact>
 
-      <h2>What enforcement actually looks like</h2>
+      <h2>What the reviewed enforcement text says</h2>
 
       <p>
-        Two independent hammers. Tebex states that on a verified breach it
-        will disable the webstore and limit access to the funds it generated,
-        which is how an owner discovers that a gray-area store was also
-        holding the payout pipeline. Rockstar, through the PLA, reserves
-        Adverse Action against the account, the content, or the Custom Server
-        itself, with no obligation to refund anything, and our reading is that
-        this reaches the license key your city boots with. Add the ordinary
-        commerce failure mode, chargebacks from buyers who did not get what a
-        vague package implied, and the pattern is consistent: stores rarely
-        die of one dramatic ban. They die of frozen funds, disputed payments,
-        and a key that stops working.
+        Tebex states that after a verified breach it may disable the webstore
+        and limit access to associated funds. The Platform License Agreement
+        reserves defined Adverse Action involving an account, content, or a
+        Custom Server. Read the current clauses for the complete conditions;
+        the actual process and remedy depend on the facts, and this guide does
+        not predict enforcement, refunds, disputes, or key status.
       </p>
 
-      <h2>The rules are a moat, not a fence</h2>
+      <h2>Run a package-level review</h2>
 
       <p>
-        Ambiguity is the enemy here, not the policy. A store that sells
-        clearly described custom content through Tebex, carries the required
-        disclaimer, and never touches chance or currency has nothing to fear
-        from a review, charges back less because buyers got exactly what the
-        page promised, and keeps compounding while gray-area competitors
-        rebuild from zero. If you also sell scripts as a creator, the same
-        discipline applies to listings, covered in{" "}
+        For each package, record the operator, contact details, disclaimer,
+        benefit, delivery test, price, refund and support terms, rights evidence,
+        and the policy version reviewed. Passing that checklist does not provide
+        legal assurance or guarantee a platform decision. If you also sell
+        scripts as a creator, use the same evidence discipline with{" "}
         <Link
           href="/blog/how-to-price-fivem-scripts-on-tebex"
           className="text-accent underline hover:text-accent-hover"
@@ -1997,7 +1924,7 @@ const MONETIZATION_RULES_POST: BlogPost = {
         >
           server checkup
         </Link>{" "}
-        and we will tell you what a reviewer would flag first.
+        to organize the next review step.
       </p>
 
       <h2>Frequently asked questions</h2>
@@ -2374,7 +2301,7 @@ const SERVER_READY_POST: BlogPost = {
       <p>
         Use this guide as your{" "}
         <Link
-          href="/resources/server-launch-checklist"
+          href="/blog/7-day-fivem-server-launch-playbook"
           className="text-accent underline hover:text-accent-hover"
         >
           Server Launch Checklist
@@ -2383,7 +2310,7 @@ const SERVER_READY_POST: BlogPost = {
         unsure about where your server stands, get a second opinion from operators
         who have seen everything you have not built yet. Start with{" "}
         <Link
-          href="/launch-checklist"
+          href="/blog/7-day-fivem-server-launch-playbook"
           className="text-accent underline hover:text-accent-hover"
         >
           The FiveM Server Launch Checklist (14-Day Countdown)
@@ -2406,266 +2333,6 @@ export const POSTS: readonly BlogPost[] = [
   SCRIPT_COMPATIBILITY_AUDIT_POST,
   TEBEX_STORE_REVIEW_POST,
   DISCORD_SETUP_CHECKLIST_POST,
-  {
-    slug: "how-to-become-a-fivem-developer-reem-case-study",
-  heroImage: "/images/blog/how-to-become-a-fivem-developer-reem-case-study.webp",
-    title:
-      "How to Become a FiveM Developer (Full-Time): Reem's Path from Academy Student to the Quasar Store Team",
-    description:
-      "A real case study: how Reem went from FiveM Coach by Quasar student to a paid full-time developer on the Quasar Store team, and the four steps that replicate the path.",
-    excerpt:
-      "The common question we get in the Academy Discord is some version of: \"Can you actually make this a career?\" Reem is the short answer. He joined the Academy on the Developer path, shipped real work with our team, and is now a full-time developer on the Quasar Store team, the same team behind 60,000+ scripts sold.",
-    publishedAt: "2026-04-24",
-    author: {
-      name: "Kishi",
-      role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-      url: "https://fivemcoach.com/about",
-    },
-    tags: [
-      "case-study",
-      "developer-path",
-      "career",
-      "fivem-developer",
-      "lua",
-      "tebex",
-    ],
-    category: "Case Study",
-    readingTime: 8,
-    primaryQueryCluster: [
-      "how to become a fivem developer",
-      "fivem developer career",
-      "how to become a paid fivem developer",
-      "how to get a job making fivem scripts",
-      "quasar store developer",
-    ],
-    aiAnswerTarget:
-      "To become a FiveM developer full-time, start with Lua fundamentals, pick a framework (ESX, QBCore, or QBox), ship small reviewable scripts under mentorship, and work your way into a real team through consistent contribution. Reem, a FiveM Coach by Quasar student, did exactly this and now works full-time on the Quasar Store team behind 60,000+ scripts sold.",
-    faq: [
-      {
-        q: "How long does it take to become a full-time FiveM developer?",
-        a: "For most of our Academy students on the Developer path, shippable skill takes 3-6 months of consistent, guided work, not tutorials. A full-time position depends on whether a team actually needs someone at that moment, but the pipeline from competent contributor to paid is weeks, not years, once the portfolio is real.",
-      },
-      {
-        q: "Do I need a computer-science degree to make FiveM scripts?",
-        a: "No. The FiveM ecosystem is almost entirely self-taught. What we look for when hiring is: shipped code, readable style, knowing which native to call and why, and a track record of fixing things other people broke. The Academy's Developer path gets you through those four gates.",
-      },
-      {
-        q: "What frameworks should I learn to become a FiveM developer?",
-        a: "Start with one of ESX, QBCore, or QBox, whichever your target community already runs. Academy covers all three with framework-specific milestones. Don't try to learn all three at once; ship on one, then cross over.",
-      },
-      {
-        q: "What does a FiveM developer actually do day-to-day?",
-        a: "Build new scripts, debug conflicts between scripts, review other developers' code, answer Tebex support tickets, help servers set up, and occasionally do live server diagnostics. On the Quasar Store team specifically, it's roughly 60% writing and reviewing Lua, 30% debugging real customer servers, 10% planning new resources.",
-      },
-      {
-        q: "How is this different from a free YouTube tutorial path?",
-        a: "YouTube gets you from zero to a working script. It does not get you to employable. The difference is feedback, weekly code reviews, a mentor who spots the habits you can't see, and real problems from real servers instead of toy examples. That is what Reem's case study is about.",
-      },
-    ],
-    body: () => (
-      <>
-        <p>
-          The most common question in our Academy Discord is a version of:
-          &ldquo;Can you actually make this a career?&rdquo;
-        </p>
-
-        <p>
-          Reem is the short answer. He joined FiveM Coach by Quasar wanting to build
-          and sell FiveM scripts. A few months later he is a full-time
-          developer on the Quasar Store team, the same team behind 60,000+
-          scripts sold and six Tebex Legends Awards.
-        </p>
-
-        <figure className="my-10 flex flex-col items-center">
-          <Image
-            src="/images/team/reem.webp"
-            alt="ReemExtreme, FiveM Coach by Quasar student turned full-time Quasar Store developer"
-            width={400}
-            height={400}
-            className="rounded-2xl border border-border"
-            sizes="(max-width: 768px) 80vw, 400px"
-          />
-          <figcaption className="mt-3 text-xs text-muted-foreground">
-            ReemExtreme, full-time developer, Quasar Store team
-          </figcaption>
-        </figure>
-
-        <PullQuote>
-          The bar for becoming a full-time FiveM developer is not &ldquo;know
-          Lua.&rdquo; It&apos;s &ldquo;ship readable code, on a real codebase,
-          at a pace a team can rely on.&rdquo; With mentorship, that&apos;s a
-          months-long transition, not a years-long slog alone.
-        </PullQuote>
-
-        <h2>The Academy Developer path, in four steps</h2>
-
-        <p>
-          Every Developer-path student moves through the same four gates.
-          Reem cleared them in order. If you&apos;re reading this trying to
-          follow the same route, whether your goal is the Store team, a job
-          at a specific server, or your own Tebex studio, these are the
-          steps we push everyone through.
-        </p>
-
-        <h3>1. Pick one framework and actually finish a script on it</h3>
-
-        <p>
-          The first trap is trying to learn ESX, QBCore, and QBox in parallel.
-          Nobody hires the person who &ldquo;knows a bit of each.&rdquo; They
-          hire the person who has a specific, working, documented resource
-          published under one framework.
-        </p>
-
-        <p>
-          Small + finished + reviewed beats ambitious + half-working. That
-          matters more than the specific framework you pick, it&apos;s the
-          habit of shipping a small thing all the way to done that separates
-          the people who end up paid for this from the people who don&apos;t.
-        </p>
-
-        <h3>2. Get your code reviewed by someone who won&apos;t be polite</h3>
-
-        <p>
-          The second trap is coding in isolation and getting feedback only
-          from strangers on a Discord. Academy Elite includes weekly code
-          reviews from the Quasar Store team, the people who will tell you,
-          specifically, that your event handler is registering twice, that
-          your SQL query will scale like a brick at 64 players, and that you
-          should name your callback something a human can read in six months.
-        </p>
-
-        <KeyFact label="The actual gate">
-          You need to write code that someone who ships for a living can read
-          without wincing. YouTube tutorials do not teach this because the
-          feedback loop is missing. The moment a student&apos;s reviewed
-          script could ship on our Store without a rewrite, that&apos;s the
-          moment the conversation changes.
-        </KeyFact>
-
-        <h3>3. Contribute to a real codebase before you ask to be paid</h3>
-
-        <p>
-          The FiveM Coach by Quasar has a path where advanced Elite developers get
-          practical work on the Store: starting as support (answering Tebex
-          tickets, reproducing bugs), progressing to debugging (fixing
-          reported issues), then building features alongside the core team.
-          This is not an internship, it&apos;s a progression from
-          &ldquo;student who wants to learn&rdquo; to &ldquo;contributor we
-          can trust on a production release.&rdquo;
-        </p>
-
-        <p>
-          The pattern we see repeatedly: the people who ask &ldquo;when do I
-          get paid?&rdquo; never get there. The people who quietly ship
-          consecutive PRs the team would have written themselves get offered
-          a role. Reem was firmly in the second group.
-        </p>
-
-        <h3>4. Decide, in writing, what kind of FiveM developer you want to be</h3>
-
-        <p>
-          There are at least four real career tracks inside FiveM:
-        </p>
-
-        <ul>
-          <li>
-            <strong>Store developer</strong>, build and maintain scripts for
-            a commercial store, like Quasar Store. Steady work, clean
-            codebase, high standards. (This is the track Reem ended up on.)
-          </li>
-          <li>
-            <strong>Freelancer for servers</strong>, take commission-style
-            work from individual servers. Higher variance; faster cash.
-          </li>
-          <li>
-            <strong>In-house developer for a single server</strong>, one
-            employer, one codebase, deep context.
-          </li>
-          <li>
-            <strong>Tebex seller / studio</strong>, publish your own scripts
-            on Tebex. Own the asset, own the income, own the support burden.
-          </li>
-        </ul>
-
-        <p>
-          Reem started with track four in mind, wanted to build and sell
-          scripts. The Academy pushed him through the Developer foundations
-          first, and the shift to track one (our team) happened naturally
-          once his code was at Store quality. If you&apos;re aiming at track
-          four specifically, the Academy pushes you through a different
-          sequence too, pricing, positioning, support playbooks, and the{" "}
-          <Link href="/en#pricing" className="text-accent underline hover:text-accent-hover">
-            Enterprise scoped execution track
-          </Link>
-          .
-        </p>
-
-        <h2>Why this is replicable, not a one-off</h2>
-
-        <p>
-          Reem is the first Academy-to-team case study we&apos;re publishing.
-          He will not be the last. The reason we can say that without hedging
-          is structural: the Quasar Store team has an ongoing need for
-          developers who write code the way we write code. There is no
-          scenario where that stops being true. If you become that person,
-          there is a door.
-        </p>
-
-        <p>
-          The thing people get wrong is assuming the door is the important
-          part. The door is trivial. The hard part is becoming the person who
-          can walk through it. That&apos;s where mentorship collapses a
-          three-year path into a six-month one.
-        </p>
-
-        <PullQuote>
-          We don&apos;t run a course library. We guide you until you ship.
-          Sometimes that means shipping a side resource on your own Tebex.
-          Sometimes it means shipping on our team. Either way, the work is
-          the work.
-        </PullQuote>
-
-        <h2>What to do if you want to be the next Reem</h2>
-
-        <ol>
-          <li>
-            <strong>Pick your path.</strong> Server Creator or Script Creator, on the{" "}
-            <Link href="/about" className="text-accent underline hover:text-accent-hover">
-              Academy
-            </Link>
-            , the two paths change what we push you through. Most people
-            reading this want Script Creator (Tebex monetization is a module
-            inside that path).
-          </li>
-          <li>
-            <strong>Start with the right support level.</strong> FiveM Coach by Quasar
-            gives you the courses and community. Elite adds the thing that
-            changed Reem&apos;s trajectory: private review from the Store team.
-            If you&apos;re optimizing for a career, guidance matters more than
-            another passive tutorial.
-          </li>
-          <li>
-            <strong>Ship one real thing every 30 days.</strong> Not a
-            tutorial. Not a rewrite of someone else&apos;s script. Something
-            small, yours, finished, and reviewable.
-          </li>
-          <li>
-            <strong>When you&apos;re ready,{" "}
-              <Link href="/apply" className="text-accent underline hover:text-accent-hover">
-                apply through the Enterprise track
-              </Link>
-              .</strong>{" "}
-            This is where we have the serious conversation about working
-            with you or bringing you onto the team.
-          </li>
-        </ol>
-
-        <h2>Frequently asked questions</h2>
-        {/* Rendered FAQ for readers and AI retrieval. Commercial blog pages do
-            not emit FAQPage schema by default. */}
-      </>
-    ),
-  },
 ];
 
 const SERVER_COST_POST: BlogPost = {
@@ -2673,9 +2340,9 @@ const SERVER_COST_POST: BlogPost = {
   heroImage: "/images/blog/how-much-does-a-fivem-server-cost.webp",
   title: "How Much Does It Cost to Run a FiveM Server in 2026?",
   description:
-    "What a FiveM server really costs in 2026: the startup bill plus the monthly bill. Hosting by player count, script subscriptions, anticheat, staff time, and Tebex fees.",
+    "Build a current FiveM server cost worksheet from dated hosting quotes, selected resources, contract fees, security needs, implementation scope, and your own time.",
   excerpt:
-    "A FiveM server is cheaper to start and more expensive to run well than most owners expect. Hosting is the small number. The real cost is scripts, payment fees, and the time it takes to keep a stable server live. Here is the honest breakdown: day-one costs, the monthly bill, and where the money actually leaks.",
+    "There is no defensible universal FiveM server total. This worksheet separates startup and recurring lines so you can replace every assumption with a dated quote, contract rate, selected resource, and time estimate.",
   publishedAt: "2026-06-21",
   updatedAt: "2026-07-12",
   author: FIX_ORDER_AUTHOR,
@@ -2700,28 +2367,28 @@ const SERVER_COST_POST: BlogPost = {
     "fivem server total cost of ownership",
   ],
   aiAnswerTarget:
-    "The total cost of owning a FiveM server in 2026 has two parts. Startup: hosting setup, a script stack (the largest one-time line for most serious servers), and a Cfx license that is free up to a slot cap set by Cfx.re (current thresholds on the Cfx.re Portal). Ongoing, every month: hosting that scales with player count (from a small VPS to a dedicated machine), script subscriptions and update work, an anticheat subscription, Tebex platform and payment fees on any store sales, and staff or founder hours, which are the largest unbudgeted line. Hosting is the smallest number on the bill; scripts, fees, and time decide the real total.",
+    "Calculate a FiveM server budget from two columns. Startup: the selected hosting setup, purchased resources, data or migration work, and scoped implementation. Recurring: the current hosting quote, recurring resource and security subscriptions, contract payment fees, support or staff commitments, and an explicit estimate of your own time. These are planning heuristics, not a market-price dataset; replace every line with dated evidence from your stack.",
   ctaType: "fix-order",
   relatedLinks: [
-    { label: "FiveM server cost calculator", href: "/fivem-server-cost" },
+    { label: "FiveM server cost calculator", href: "/blog/how-much-does-a-fivem-server-cost" },
     { label: "FiveM hardware requirements by player count", href: "/blog/fivem-server-hardware-requirements-by-player-count" },
     { label: "server.cfg performance checklist", href: "/blog/fivem-server-cfg-performance-checklist" },
     { label: "What to check before buying more scripts", href: "/blog/fivem-server-fix-order-before-buying-scripts" },
-    { label: "How to choose FiveM hosting", href: "/learn/how-to-choose-fivem-hosting" },
+    { label: "How to choose FiveM hosting", href: "/blog/fivem-server-hardware-requirements-by-player-count" },
     { label: "We build your FiveM server for you", href: "/services#packages" },
-    { label: "Custom FiveM scripts, scoped at a fixed price", href: "/custom-fivem-scripts" },
+    { label: "Custom FiveM scripts, scoped at a fixed price", href: "/plans/enterprise" },
   ],
   evidenceNotes: [
     "Cfx license slot thresholds and paid-tier prices are set by Cfx.re and change; verify current numbers on the Cfx.re Portal before budgeting.",
-    "Hosting figures are market-range estimates as of mid-2026 across managed game hosts, VPS providers, and dedicated machines, not quotes from any single provider; verify with the host you shortlist.",
-    "Script subscription, update-cost, and DIY-hours observations are operating heuristics from Academy member servers and Quasar Store support work, not platform-published statistics.",
+    "No current hosting quote sample or market-price range was collected for this page. Record dated quotes from the providers you actually shortlist.",
+    "Resource-update work, implementation effort, and owner hours are disclosed planning heuristics, not measured market statistics. Estimate them from your own inventory and acceptance scope.",
     "Tebex platform and payment-processing percentages are set by Tebex and your processor; check your own Tebex agreement for current rates.",
-    "Done-for-you package prices (EUR 590 / 1,490 / 2,990) and the fixed Script Build tiers are FiveM Coach's own live prices as shown on /services#packages and /custom-fivem-scripts at the time of this update.",
+    "Enterprise implementation is qualified and scoped before pricing. The current process and boundaries are published on /plans/enterprise.",
   ],
   faq: [
     {
       q: "How much does a FiveM server cost per month?",
-      a: "The hosting itself can start at the price of a small VPS and rise to a dedicated machine for large servers. On top of hosting you have scripts, Tebex and payment fees on sales, and a Cfx license cost only once you pass the free slot cap set by Cfx.re. For most serious roleplay servers the monthly total is driven by scripts and player count, not the base hosting.",
+      a: "Add the dated hosting quote, every recurring resource or security subscription, applicable Cfx.re tier, payment fees from your own agreements, paid support or staffing, and the hours you expect to spend. This page does not publish a universal monthly range.",
     },
     {
       q: "How much is FiveM itself?",
@@ -2729,56 +2396,48 @@ const SERVER_COST_POST: BlogPost = {
     },
     {
       q: "Is a FiveM server free to run?",
-      a: "You can run a small private server for the price of hosting alone using free frameworks and free scripts. It stops being free the moment you need paid scripts, a higher slot count, payment processing for a store, or someone's time to keep it stable.",
+      a: "FXServer and free resources can remove software-license lines, but hosting, optional paid resources, fees, and time depend on your plan. Write each required line down before describing your specific build as free.",
     },
     {
       q: "What is the most expensive part of running a FiveM server?",
-      a: "For owners who monetize, payment and platform fees plus paid scripts usually outweigh hosting. For everyone, the largest hidden cost is time: diagnosing conflicts, updating artifacts, and keeping TPS healthy.",
+      a: "This cannot be known without your worksheet. Compare the dated hosting quote, selected resources, agreement fees, staffing or support, implementation, and valued owner hours instead of assuming one category dominates.",
     },
     {
       q: "How much does it cost to keep a FiveM server running per month?",
-      a: "Budget four recurring lines: hosting (as a mid-2026 market estimate, roughly EUR 15 to 60 a month for a solid VPS at small scale, more once you need a dedicated machine), script subscriptions for any assets billed monthly, an anticheat subscription, and platform plus payment fees on anything your store sells. Then add the hours you or your staff spend on updates, tickets, and moderation. For most small and mid-size servers the cash portion is smaller than the value of the time portion.",
+      a: "Use the recurring column: current hosting, recurring assets, security tooling you choose, contract payment fees, support or staff commitments, and owner hours. Attach a date and source to each cash line and state how you estimated time.",
     },
     {
       q: "Is it cheaper to build a FiveM server yourself or pay someone to build it?",
-      a: "In cash, DIY is cheaper: you pay for hosting and scripts and spend your own hours. In total cost, it depends on what those hours are worth and how much rework you hit. A first solo build commonly stretches across weeks of evenings. Done-for-you builds at FiveM Coach are fixed packages at EUR 590, EUR 1,490, and EUR 2,990 depending on scope, which is the honest comparison point once you price your own time.",
+      a: "Compare the same written scope. For DIY, estimate tasks, hours, rework allowance, and your hourly value. For implementation, use a qualified written quote with responsibilities and acceptance checks. Neither is universally cheaper.",
     },
   ],
   body: () => (
     <>
       <p>
-        <strong>Short answer:</strong> hosting is the small number. A FiveM server
-        runs on anything from an entry VPS to a dedicated machine, and that line
-        is the cheapest part of the bill. The real cost is the scripts you buy,
-        the payment fees on what you sell, and the hours it takes to keep the
-        server stable. Owners who only budget for hosting are the ones who stall.
-        And if what you are really asking is how much is FiveM itself, the
-        answer is simpler: the platform costs nothing, the server around it is
-        what you pay for. This guide covers the whole bill: the day-one costs,
-        the monthly bill that starts the moment you go live, and the two lines
-        (bad purchases and your own hours) that decide whether the total stays
-        sane.
+        <strong>Short answer:</strong> there is no universal total. Build two
+        columns, startup and recurring, then replace every assumption with a
+        dated quote, contract rate, selected resource, scoped task, or explicit
+        estimate of your own time. These are planning heuristics, not a
+        market-price dataset.
       </p>
       <h2>How much is FiveM itself vs running a server?</h2>
       <p>
-        The two questions get mixed together constantly, so separate them.
+        Separate the client cost from the cost of operating a server.
         FiveM, the client you play on, costs nothing: you download it directly
         from fivem.net with no purchase step, and the only thing you must own is
         your own copy of GTA V. On the server side, the baseline is also free:
         the official FiveM docs instruct you to register a free license key on
         the Cfx.re Portal, and the FXServer software itself costs nothing to
         download and run. So how much is FiveM? Zero, at both ends of the
-        connection. Every euro in this guide comes from the third thing: the
-        server you build around that free platform, meaning hosting, scripts,
-        fees, and time. That is the bill the rest of this article breaks down.
+        connection. The worksheet starts with the server you build around that
+        platform: hosting, selected resources, applicable fees, and time.
       </p>
-      <h2>The six real cost lines</h2>
+      <h2>The six cost lines to quote</h2>
       <ul>
         <li>
-          <strong>Hosting.</strong> An entry VPS handles a small server; a busy
-          roleplay server with a heavy script stack needs more CPU per core and
-          usually a dedicated box. Single-core performance matters more than core
-          count, because FiveM is largely single-threaded per resource.
+          <strong>Hosting.</strong> Record dated quotes for the region and service
+          level you are considering, then test the selected option against your
+          actual resources and controlled load.
         </li>
         <li>
           <strong>Cfx license.</strong> Free up to a slot cap set by Cfx.re. Above
@@ -2786,175 +2445,130 @@ const SERVER_COST_POST: BlogPost = {
           the current thresholds and prices are listed on the Cfx.re Portal.
         </li>
         <li>
-          <strong>Scripts.</strong> Free catalogs exist, but most servers buy at
-          least a core stack (inventory, housing, jobs, dispatch). This is where
-          budgets actually go, and where buying in the wrong order wastes the most
-          money.
+          <strong>Scripts.</strong> Inventory each required free, one-time, and
+          recurring resource. Do not estimate this line from another server&apos;s
+          stack.
         </li>
         <li>
-          <strong>Tebex and payment fees.</strong> If you sell anything, the store
-          platform plus the payment processor take a percentage of every sale. On
-          a real store this adds up faster than hosting.
+          <strong>Tebex and payment fees.</strong> If you sell anything, copy the
+          applicable rates and conditions from your own current agreements.
         </li>
         <li>
-          <strong>Anticheat.</strong> A standing monthly line on any public
-          server, not an optional extra; cheaters cost you players faster than
-          any other failure. Pricing is set by the vendor.
+          <strong>Security tooling.</strong> Define the controls your threat model
+          requires and record current quotes for any paid product you select.
         </li>
         <li>
-          <strong>Time.</strong> The cost nobody lists. Conflicts, artifact
-          updates, TPS drops, and database latency all cost hours. For a team this
-          is payroll; for a solo owner it is the reason servers get abandoned.
+          <strong>Time.</strong> Estimate setup, testing, maintenance, support, and
+          incident work from named tasks. State the hourly value used.
         </li>
       </ul>
       <KeyFact label="Budget rule">
-        Budget for scripts and time, not just hosting. The owners who overspend
-        are almost always the ones who bought assets before checking what their
-        stack actually needed.
+        Do not compare totals until every worksheet line has a date, source, and
+        stated assumption.
       </KeyFact>
       <h2>Day one is a snapshot. Ownership is a stream.</h2>
       <p>
-        Most cost guides stop at the launch bill. The launch bill is the easy
-        part: you can see it, compare it, and cap it. The bill that decides
-        whether your server survives is the monthly one, because it never stops
-        and most of it is invisible until you are already committed. The rest of
-        this guide walks those ownership lines one by one.
+        A launch quote is a snapshot. Hosting, recurring assets, fees, support,
+        and maintenance continue after launch, so keep a separate recurring
+        column and review it whenever the stack or agreements change.
       </p>
-      <h2>Hosting over time: the only line that should grow</h2>
+      <h2>Hosting: compare current quotes against one test plan</h2>
       <p>
-        Hosting is the line owners obsess over and the one that matters least at
-        the start. As mid-2026 market estimates to sanity-check quotes against,
-        not prices from any single host: a solid high-clock VPS for a small server
-        commonly runs around EUR 15 to 60 a month, a managed game host around
-        EUR 20 to 80, and a dedicated machine for a large or heavily scripted
-        city around EUR 50 to 150 and up.
+        This page has no current provider-quote sample, so it publishes no market
+        price band. Ask shortlisted providers for dated quotes covering the same
+        region, service level, backups, support, and billing period. Record what
+        is and is not included.
       </p>
       <p>
-        The sizing rule: a small server (under roughly 32 players) is comfortable
-        on a modern high-clock VPS with 2 to 4 vCPU and 4 to 8 GB of RAM. Between
-        32 and 64 players you want a strong single-core host and 8 to 16 GB.
-        Beyond that, or with a heavy script stack, you are shopping for dedicated
-        hardware. Single-thread clock speed beats core count at every stage; the
-        full breakdown is in our{" "}
-        <Link
-          href="/blog/fivem-server-hardware-requirements-by-player-count"
-          className="text-accent underline hover:text-accent-hover"
-        >
-          hardware requirements guide
-        </Link>
-        . And upgrade on evidence, not anxiety: profile with resmon before paying
-        for a bigger box, because a tick-loop script does not get faster on more
-        expensive hardware. Our{" "}
-        <Link
-          href="/learn/how-to-choose-fivem-hosting"
-          className="text-accent underline hover:text-accent-hover"
-        >
-          hosting decision guide
-        </Link>{" "}
-        covers how to pick a host without overspending.
+        Size from the framework, resources, database, region, and controlled-load
+        target you actually intend to run. Use Resmon and txAdmin to record the
+        baseline before changing capacity; more expensive hosting is not evidence
+        that a resource-level bottleneck is fixed.
       </p>
       <h2>Scripts are a stream, not a one-time purchase</h2>
       <p>
-        The script line looks like a startup cost and behaves like a
-        subscription, for three reasons. First, a growing share of premium FiveM
-        assets bill monthly, so a stack of subscription resources adds a
-        recurring line before you notice it. Second, updates cost something even
-        when they are free: every server artifact update and framework release
-        can break a resource, and the fix is either your hours or a paid
-        developer. Third, abandoned assets are a tax: when a creator disappears,
-        the update that breaks their script turns your one-time purchase into a
-        replacement purchase.
+        Separate one-time purchases from recurring licenses. For every resource,
+        record its current price, renewal terms, included updates, dependencies,
+        support boundary, and replacement plan. Estimate update work as a named
+        task rather than inferring it from catalog-wide trends.
       </p>
       <p>
-        Budget accordingly: assume the core stack you buy at launch is not the
-        last time you pay for it. Prefer maintained assets from teams with a
-        track record over the cheapest listing, and when a system has to fit
-        your stack exactly, a scoped{" "}
+        Compare the exact resource inventory with a scoped{" "}
         <Link
-          href="/custom-fivem-scripts"
+          href="/plans/enterprise"
           className="text-accent underline hover:text-accent-hover"
         >
           custom build
         </Link>{" "}
-        with source code and a written scope is often cheaper than buying the
-        wrong asset twice.
+        with source-code, support, and acceptance boundaries. Neither path is
+        assumed cheaper until both cover the same requirements.
       </p>
-      <h2>Anticheat: the insurance line</h2>
+      <h2>Security controls and tooling</h2>
       <p>
-        If your server has players and progression, an anticheat is a standing
-        monthly line, not an optional extra. Cheaters bill you in the most
-        expensive currency a server has: economy resets, ruined roleplay, and
-        players who quietly leave after one bad night. We partner with{" "}
+        Define the server-side controls, monitoring, response process, and any
+        paid detection layer required by your threat model. We partner with{" "}
         <Link
           href="/blog/fivemcoach-partners-with-zerotrust-anticheat"
           className="text-accent underline hover:text-accent-hover"
         >
           ZeroTrust
         </Link>
-        , an anticheat used by several large roleplay communities. Whichever
-        anticheat you choose, current pricing lives on the vendor site, and it
-        belongs in your monthly budget the same way hosting does.
+        . That commercial relationship is disclosed and is not comparative
+        performance evidence. If you select a paid product, record its current
+        quote, renewal terms, support boundary, and tested performance cost.
       </p>
-      <h2>Staff and moderation: the payroll line nobody budgets</h2>
+      <h2>Staff and moderation: record the operating work</h2>
       <p>
-        Every live server consumes moderation hours: tickets, disputes, ban
-        appeals, whitelist reviews, and the late-night restart. On a small server
-        that is founder time. On a growing one it is a volunteer team you
-        recruit, train, and replace. On a monetized city, if you pay staff at
-        all, it is often the largest real cost after scripts. Count the hours
-        even when no money moves, because founder burnout is one of the most
-        common ways FiveM servers die, and it never appears on an invoice.
+        List the moderation and support tasks your operating plan requires:
+        tickets, disputes, ban appeals, whitelist reviews, incidents, and
+        restarts. Estimate hours and any payroll from that task list. Volunteer
+        time is still capacity, but this page does not claim a universal rank or
+        hourly total for it.
       </p>
       <h2>Store fees: the cost of making money</h2>
       <p>
-        The moment you sell anything, the platform and the payment processor take
-        a percentage of every sale. The exact rates are in your Tebex agreement
-        and processor terms, so treat them as a revenue share rather than a fixed
-        cost: they scale with your store, and on a store doing real volume they
-        outgrow the hosting bill quickly. Price your packages with the fee
-        already inside, not bolted on afterward.
+        If your agreements apply platform or payment-processing fees, record the
+        exact rates, conditions, refunds, and dispute treatment from those
+        agreements. Apply them to your own forecast instead of assuming how this
+        line compares with hosting.
       </p>
-      <h2>Where owners waste money</h2>
+      <h2>Record rework before another purchase</h2>
       <p>
-        The expensive mistake is buying scripts to fix a symptom before knowing
-        the system causing it. A duplicate inventory, a framework that does not
-        fit the assets you bought, or a server.cfg in the wrong order can cost more
-        in rework than the scripts cost to buy. Diagnose first, then spend.
+        Buying scripts before reproducing a symptom can introduce duplicate
+        systems or additional dependencies. Record the framework, resource,
+        configuration, and reproduction case first, then compare the purchase
+        with the scoped integration work it requires.
       </p>
       <p>
-        A bad purchase bills you three times: the price, the hours you spend
-        making it fit, and the players you lose while it does not. That is what
-        the{" "}
+        A mismatched purchase can add replacement and integration work beyond
+        its listed price. Record those tasks in the worksheet. That is what the{" "}
         <Link
           href="/blog/fivem-server-fix-order-before-buying-scripts"
           className="text-accent underline hover:text-accent-hover"
         >
-          Server X-Ray checklist
+        Server X-Ray checklist
         </Link>{" "}
-        exists to prevent: an audit of what you already run, so the next purchase
-        goes to the actual blocker instead of a duplicate system. If you want the
-        audit done for you, start with the{" "}
+        helps document: an audit of what you already run before the next
+        purchase adds another variable. If you want the audit done for you,
+        start with the{" "}
         <Link
           href="/checkup"
           className="text-accent underline hover:text-accent-hover"
         >
           free server checkup
         </Link>{" "}
-        and it will route you to the right audit depth.
+        and review the resulting next-step options.
       </p>
       <PullQuote>
-        Hosting is rent. Scripts and time are the mortgage. Plan for the second
-        one.
+        A total without dated cash sources and explicit time assumptions is not
+        a budget yet.
       </PullQuote>
       <h2>DIY hours vs done-for-you: the honest math</h2>
       <p>
-        Building it yourself is the cheapest path in cash and the most expensive
-        path in hours. A first solo build is rarely a weekend: framework setup,
-        script configuration, database fixes, and rework after the first
-        conflicts commonly stretch across weeks of evenings, and those hours are
-        a real cost line even when nobody invoices them. The math to run is
-        simple: multiply the hours you expect (plus the rework you do not expect)
-        by what your time is worth, and compare.
+        For DIY, break framework setup, resource configuration, data work,
+        testing, documentation, and rework allowance into named tasks. Estimate
+        the hours and multiply by the value you assign to that time. The result
+        is your planning assumption, not a measured market average.
       </p>
       <p>
         For that comparison, our{" "}
@@ -2962,63 +2576,56 @@ const SERVER_COST_POST: BlogPost = {
           href="/services#packages"
           className="text-accent underline hover:text-accent-hover"
         >
-          done-for-you server builds
+          scoped Enterprise implementation
         </Link>{" "}
-        are fixed packages at EUR 590, EUR 1,490, and EUR 2,990 depending on
-        scope, delivered by the team that ships Quasar Store resources. If the
-        server is fine and one system is missing, fixed-price{" "}
+        is qualified and quoted against a written scope. The same process can
+        scope one missing system through an{" "}
         <Link
-          href="/custom-fivem-scripts"
+          href="/plans/enterprise"
           className="text-accent underline hover:text-accent-hover"
         >
-          Script Builds
+        implementation request
         </Link>{" "}
-        come in three sizes with the price on the page before you pay. Neither is
-        the default answer; they are the comparison points that make your own
-        hours visible in the budget.
+        . Compare that written scope, responsibilities, and acceptance checks
+        with the same DIY task inventory. Neither is the default answer.
       </p>
-      <h2>A realistic budget by stage</h2>
+      <h2>Worksheet lines by stage</h2>
       <ul>
         <li>
-          <strong>Testing with friends.</strong> An entry VPS or managed host, a
-          free framework, free scripts. Cash cost is close to hosting alone, and
-          the Cfx license is free at this scale.
+          <strong>Testing with friends.</strong> Quote the chosen host and list
+          every selected resource, backup, and testing task even when its cash
+          price is zero.
         </li>
         <li>
-          <strong>Serious public launch.</strong> A mid-tier high-clock VPS, a
-          paid core stack up front (inventory, jobs, dispatch), a few
-          subscription assets, and an anticheat. Once the one-time stack is paid,
-          expect a recurring cash bill in the low tens of dollars or euros each
-          month, plus meaningful founder hours every week.
+          <strong>Public launch.</strong> Add the validated hosting option,
+          selected resource licenses, security controls, backups, support plan,
+          launch tasks, and recurring terms.
         </li>
         <li>
-          <strong>Monetized city.</strong> Dedicated-class hosting, staff time,
-          store fees as a share of every sale, and a script budget that never
-          fully closes. The bill is bigger, but most of it now scales with
-          revenue instead of running ahead of it.
+          <strong>Monetized server.</strong> Add agreement-specific store and
+          payment fees, refund or dispute operations, staffing commitments, and
+          the resource and support terms required by the offer.
         </li>
       </ul>
       <KeyFact label="The ownership rule">
-        Every recurring line must buy stability or retention. If it does
-        neither, cut it. A healthy bill scales with your players, never ahead of
-        them.
+        Review every recurring line against its stated operational purpose and
+        current evidence. Remove or rescope lines that no longer serve it.
       </KeyFact>
       <h2>How to keep the bill sane</h2>
       <ul>
-        <li>Right-size hosting to player count, not to the biggest server you imagine.</li>
-        <li>Audit your stack before each purchase so you stop paying for overlap.</li>
-        <li>Keep artifacts and resources current so you spend less time firefighting.</li>
+        <li>Size hosting from the tested workload, not an imagined future total.</li>
+        <li>Audit the stack for overlap before each purchase.</li>
+        <li>Record artifact and resource versions, then test updates against a rollback plan.</li>
         <li>
-          Price your own hours into every DIY decision; free is not free at
-          twenty hours a week.
+          Price your own hours into every DIY decision and state the estimate.
         </li>
         <li>
-          Grow through channels that compound instead of renting visibility;{" "}
+          Keep acquisition work in its own measured budget; use the{" "}
           <Link
             href="/blog/how-to-advertise-fivem-server"
             className="text-accent underline hover:text-accent-hover"
           >
-            most advertising that works in FiveM costs time, not money
+            FiveM server promotion guide
           </Link>
           .
         </li>
@@ -3038,15 +2645,12 @@ const SERVER_LAUNCH_POST: BlogPost = {
   title:
     "The 7-Day FiveM Server Launch Playbook (VPS to First Player)",
   description:
-    "Day-by-day playbook from the Academy Server Owner path: pick a VPS, install your framework, configure txAdmin, add a core script stack, open to the public, and actually keep the players who show up.",
+    "Day-by-day operating checklist from the FiveMCoach server-owner path: define the build, configure FXServer and txAdmin, validate the stack, run a controlled test, and record launch issues.",
   excerpt:
-    "Most FiveM servers die in the first week, not because the game is hard, but because the launch sequence is wrong. This is the exact seven-day order we walk Academy students through, from VPS purchase to first paying player, including the specific things most tutorials skip.",
+    "This seven-day operating checklist sequences concept, hosting, txAdmin, framework, compatibility, store setup, testing, and launch. It is the FiveMCoach server-owner method, not a measured success-rate claim.",
   publishedAt: "2026-04-24",
-  author: {
-    name: "Kishi",
-    role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
-  },
+  author: FIX_ORDER_AUTHOR,
+  reviewedBy: FIX_ORDER_AUTHOR,
   tags: [
     "playbook",
     "server-owner-path",
@@ -3066,53 +2670,55 @@ const SERVER_LAUNCH_POST: BlogPost = {
     "txadmin setup",
   ],
   aiAnswerTarget:
-    "To launch a FiveM server in seven days: Day 1, buy a VPS with 4+ vCPU (high single-thread clock), 8GB+ RAM, and low-latency hosting. Day 2, get a free Cfx.re Portal license key (portal.cfx.re), download the recommended FXServer artifact, and run it — txAdmin is bundled and launches automatically on localhost:40120. Day 3, pick and install a framework (ESX, QBCore, or Qbox) via a txAdmin recipe. Day 4, add your core script stack (inventory, housing, phone, dispatch). Day 5, set up a Tebex store and basic branding. Day 6, soft-launch to a small Discord audience. Day 7, iterate based on what actually broke. The critical gate is Day 4: script compatibility, not game knowledge, kills most new servers.",
+    "Use this seven-day planning sequence as an operating checklist, not outcome evidence: Day 1 define the concept and quote hosting against your expected workload; Day 2 follow the official FXServer and txAdmin setup; Day 3 choose a framework after inventorying required resources; Day 4 validate the core stack and dependencies; Day 5 prepare policies, community, and any compliant store; Day 6 test with a controlled group; Day 7 launch only after the recorded checks pass, then measure what needs correction.",
+  evidenceNotes: [
+    "The seven-day sequence is the FiveMCoach operating method. No comparative launch cohort, survival rate, or causal outcome study supports it.",
+    "Cfx.re documentation supports the FXServer and txAdmin setup steps; hosting size, framework fit, resource count, and launch timing must be validated against the reader's own stack.",
+  ],
   faq: [
     {
       q: "How much does it cost to launch a FiveM server?",
-      a: "A realistic first-month budget is $50-150: $15-40 for the VPS, $0-50 for a starter script stack (many free options exist), and $20-60 for a Tebex setup and a Discord bot if you don't DIY it. Academy Elite includes a 1-month free VPS on a partner host, which covers the largest recurring cost while you figure out whether the server is going to stick.",
+      a: "There is no defensible universal launch total. Record dated quotes for hosting, every paid resource, security tools, payment fees, and any implementation work, then add your own time estimate. The cost guide provides the worksheet, not a market-price dataset.",
     },
     {
       q: "What VPS specs do I need for a FiveM server?",
-      a: "Minimum for a 32-player server: 4 vCPU (3.5 GHz+), 8GB RAM, NVMe SSD, 1Gbps uplink, and, crucially, low latency to your player base. A high-spec VPS in the wrong region is worse than a modest one in the right one. We default Academy students to Goodleaf Hosting because of latency footprint and the bundled 1-month inclusion in Elite.",
+      a: "Start from the requirements of your actual framework, resources, database, region, and test load. Compare current provider options, then validate the selected host with Resmon, txAdmin, and controlled load before increasing capacity.",
     },
     {
       q: "ESX, QBCore, or Qbox, which framework should I install?",
-      a: "For a blank-page start in 2026 we lean Qbox: it's the actively developed QBCore successor (built on the ox stack) and its default-on qb-core bridge runs most QBCore scripts unmodified. QBCore is still a solid choice with the largest ready-made catalog, though its own development has slowed. ESX has the largest overall script catalog (especially in the EU) and is the right pick if your audience or existing scripts are already there. Our full comparison is in the ESX vs QBCore vs Qbox framework post.",
+      a: "Choose only after inventorying the resources, bridges, database changes, and team knowledge your build requires. Maintainer documentation can confirm documented interfaces, but it does not prove catalog size or migration effort. The framework comparison supplies the planning worksheet.",
     },
     {
       q: "Can I launch a FiveM server in less than 7 days?",
-      a: "Technically yes, a bare txAdmin + default framework can be live in a few hours. But the servers that survive their first month invest the full week in a proper script stack, configured economy, Tebex store, and Discord setup. The week isn't overhead; it's what prevents week-two churn.",
+      a: "The number of days is a planning cadence, not a success threshold. Launch when the documented setup, compatibility, policy, community, and controlled-load checks pass; extend or shorten the schedule based on that evidence.",
     },
     {
       q: "Do I need to know Lua to launch a server?",
-      a: "No, to launch. Yes, eventually. You can reach Day 7 with zero Lua by using pre-built scripts (Store-bought or free open-source). But the moment a script conflicts with another, the moment an update breaks your economy, the moment a player finds an exploit, you'll need enough Lua to read a stack trace and change a config. That's a Week 3-4 skill, not a Day 1 blocker. The Academy Server Owner path gets you there.",
+      a: "Lua knowledge is not a universal launch prerequisite, but someone must be able to inspect logs, understand resource configuration, validate server-side events, and maintain the selected stack. Assign that responsibility before launch and use the schedule only as a planning cadence.",
     },
   ],
   relatedLinks: [
-    { label: "How to start a FiveM server: the full guide", href: "/learn/how-to-start-a-fivem-server" },
+    { label: "How to start a FiveM server: the full guide", href: "/blog/how-to-make-a-fivem-server-2026" },
   ],
   body: () => (
     <>
       <p>
-        Most FiveM servers die in the first week. It&apos;s never because the
-        game is too hard or the market is saturated. It&apos;s because the{" "}
-        <em>launch sequence</em> was wrong, a $200 script stack installed on
-        a $5 VPS, or a public launch before the economy works, or a Tebex
-        store that goes live three weeks after the Discord hype peaks.
+        This is a sequencing checklist for a first public launch. It separates
+        decisions that can be verified before launch from issues that can only
+        be measured under controlled load. It does not establish a survival
+        rate or claim that this order causes a commercial outcome.
       </p>
 
       <p>
-        This is the exact seven-day order we walk Academy Server Owner path
-        students through. It&apos;s not theoretical, it&apos;s the order
-        because we&apos;ve seen every alternative order fail.
+        This is the seven-day order used in the FiveMCoach server-owner path.
+        It is an unmeasured operating method: use the checks, record the result,
+        and change the timing when your stack requires it.
       </p>
 
       <PullQuote>
-        The single biggest predictor of whether a FiveM server survives month
-        one is not the script budget. It&apos;s whether Days 4-5 (script
-        stack compatibility + Tebex setup) happened before the public launch
-        on Day 6.
+        Treat compatibility, policies, community setup, and a controlled test
+        as pre-launch gates. Passing them removes known blockers; it does not
+        guarantee retention, revenue, or server longevity.
       </PullQuote>
 
       <h2>Day 1, Decide what the server is, then buy the VPS</h2>
@@ -3130,27 +2736,21 @@ const SERVER_LAUNCH_POST: BlogPost = {
           What&apos;s the one-sentence pitch you&apos;ll give a stranger?
         </li>
         <li>
-          How is it different from the top five already-running servers in
-          your language?
+          Which alternatives will a player compare it with in your language?
         </li>
       </ol>
 
       <p>
-        If those three sentences don&apos;t exist, go no further. A VPS
-        bought before the pitch is a pure cost burn.
+        If those three sentences do not exist, treat the concept as an open
+        planning dependency before committing to infrastructure.
       </p>
 
       <p>
-        Once they exist, buy the VPS. Minimums for 32 slots:{" "}
-        <strong>4 vCPU (3.5 GHz+), 8GB RAM, NVMe SSD, low-latency region</strong>.
-        The region matters more than the CPU benchmark, latency to your
-        target players is the metric, not GHz. Elite members get one month
-        free on our partner host,{" "}
-        <Link href="/about" className="text-accent underline hover:text-accent-hover">
-          included
-        </Link>
-        , which covers the entire VPS cost during the Day 1-30 survival
-        window.
+        Once they exist, document the expected region, player test, framework,
+        resources, and database workload. Compare current provider quotes and
+        record the assumptions behind the shortlist. VIP members can bring that
+        shortlist and measured server requirements to a private review before
+        committing to a plan.
       </p>
 
       <h2>Day 2, Boot FXServer and txAdmin</h2>
@@ -3163,148 +2763,135 @@ const SERVER_LAUNCH_POST: BlogPost = {
         <strong>txAdmin ships bundled inside FXServer</strong> (since 2020),
         so it launches automatically on first run — no separate install. Open
         the printed <code>localhost:40120</code> URL to finish the setup
-        wizard. If you get through Day 2 with txAdmin running and reachable
-        from your browser, you&apos;ve cleared the single biggest
-        infrastructure gate. The other 95% of Day 2 failures are firewall
-        rules or the VPS provider&apos;s port-blocking policy (ports 30120
-        and 40120), all faster to solve with someone on voice in{" "}
+        wizard. If txAdmin is running and reachable from your browser, the
+        documented setup gate has passed. If it is not reachable, check the
+        firewall and provider networking policy before changing unrelated
+        resources. You can work through that evidence with{" "}
         <Link href="/" className="text-accent underline hover:text-accent-hover">
-          the Academy Discord
-        </Link>{" "}
-        than alone at 3am.
+        the FiveMCoach community
+        </Link>.
       </p>
 
       <h2>Day 3, Pick and install the framework</h2>
 
       <p>
-        This is the decision that locks in the next year of your script
-        purchases, your configs, and your support burden. See the full{" "}
-        <Link href="/learn/qbcore-vs-qbox-vs-esx" className="text-accent underline hover:text-accent-hover">
+        This decision affects script compatibility, configuration, data, and
+        support work. See the full{" "}
+        <Link href="/blog/qbcore-vs-qbox-vs-esx-framework-fit" className="text-accent underline hover:text-accent-hover">
           ESX vs QBCore vs QBox comparison
         </Link>{" "}
-        for the decision tree. For most 2026 launches we default to Qbox
-        (the actively developed, QBCore-compatible framework) or QBCore if
-        you want the largest ready-made catalog; ESX if your audience or
-        existing scripts are already there.
+        for the decision tree. Inventory the scripts, bridges, database changes,
+        and team knowledge you require, then verify each dependency against the
+        current maintainer and vendor documentation before choosing.
       </p>
 
       <p>
         Install the framework, start the server, connect with your Cfx
-        account, walk around. If you can&apos;t walk around by end of Day 3,
-        escalate before Day 4. Days 4-7 compound on top of a working base.
+        account, and run the written smoke test. If that gate fails, record and
+        resolve the blocker before moving to dependent checks; the day labels
+        are sequencing aids, not evidence of completion time.
       </p>
 
-      <h2>Day 4, The core script stack (the gate most servers fail)</h2>
+      <h2>Day 4, Validate the core script stack</h2>
 
       <p>
-        The average survival-grade server runs roughly eight core resources:
-        inventory, housing, phone, dispatch, garage, jobs, core HUD, and a
-        money/banking system. The failure mode is not picking the wrong
-        resources, it&apos;s picking resources that don&apos;t work well
-        together.
+        This checklist uses eight example functions: inventory, housing,
+        phone, dispatch, garage, jobs, core HUD, and money or banking. Your
+        stack may use fewer, more, or different resources. The test is whether
+        every selected dependency and shared data contract works together.
       </p>
 
       <KeyFact label="The real gate">
-        Two resources that each work individually can break each other in a
-        dozen silent ways: duplicate event names, shared SQL tables, version
-        mismatches on dependencies like ox_lib. This is the single biggest
-        reason servers die silently in the Day 4-7 window. Academy
-        Enterprise includes a done-with-you stack audit before launch;
-        Elite includes the review.
+        Two resources that work separately can still conflict through event
+        names, shared SQL tables, or dependency versions. Reproduce and resolve
+        the selected stack&apos;s conflicts before public launch. VIP includes
+        recurring private reviews; Enterprise is reserved for qualified,
+        scoped implementation.
       </KeyFact>
 
       <p>
-        Defaults we&apos;d pick for a QBCore server launching today:
+        Functions to evaluate for a QBCore stack:
       </p>
 
       <ul>
         <li>
-          <strong>Inventory</strong>, ox_inventory (open-source, high
-          quality) or qs-inventory (Quasar Store) if you want the phone/
-          housing integrations bundled.
+          <strong>Inventory</strong>, verify one candidate against the current
+          framework, database, phone, housing, and permission requirements.
         </li>
         <li>
-          <strong>Housing</strong>, qs-housing is what most of our students
-          pick after trying three alternatives. Not because it&apos;s free;
-          because the conflicts are fewer.
+          <strong>Housing</strong>, compare the documented framework,
+          inventory, database, and phone integrations before choosing.
         </li>
         <li>
-          <strong>Phone</strong>, the modern consolidated phones
-          (npwd-derived or commercial) save more support tickets than they
-          cost.
+          <strong>Phone</strong>, verify the framework, inventory, job, and
+          database integration against a test copy of your stack.
         </li>
         <li>
-          <strong>Dispatch</strong>, sleek or linden-style dispatch. Don&apos;t
-          cheap out here, a broken dispatch is an immediate RP breaker.
+          <strong>Dispatch</strong>, verify job permissions, alerts, locations,
+          and failure states in the same test stack.
         </li>
       </ul>
 
       <p>
-        Spend Day 4 installing the stack, config-mapping shared tables, and
-        stress-testing with a small alt-account rotation. Don&apos;t launch
-        if two resources are producing errors in the console. That&apos;s
-        tomorrow-you&apos;s ticket queue.
+        Use this stage to install the stack, map shared tables, and test with a
+        controlled group. Record unresolved console errors and do not mark the
+        compatibility gate as passed while they remain reproducible.
       </p>
 
       <h2>Day 5, Tebex store, branding, rules</h2>
 
       <p>
-        Stand up the Tebex store with at least three packages: a cheap
-        supporter tier, a priority-queue tier, and a vehicle/cosmetic cap
-        bundle. Get the Tebex icon/cover branded properly, a blank Tebex is
-        a conversion killer. Then write the server rules. Then take the
-        screenshots you&apos;ll use for Discord and FiveM&apos;s server
-        list.
+        If the server will monetize, configure only packages allowed by the
+        current Cfx.re and Tebex rules. Record each benefit, price, delivery
+        test, refund and support boundary, and the branding or screenshots the
+        package uses. This is a completeness check, not a conversion promise.
       </p>
 
       <p>
-        If you skip Day 5 and launch on Day 6, you will lose the one week of
-        peak Discord hype without having anything to sell. Every Academy
-        Server Owner path student has this tattooed on their brain by the
-        second milestone.
+        Before launch, verify that the rules, community onboarding, screenshots,
+        and any store packages are complete and compliant. The server-owner
+        path treats that record as a required launch milestone.
       </p>
 
       <h2>Day 6, Soft launch to a small audience</h2>
 
       <p>
-        Not a public launch. A soft launch: invite 20-50 people from your
-        Discord, your local friends, your regulars from a previous server.
-        Give them a priority role. Watch what breaks. Fix it live.
+        Not a public launch. Invite a controlled group that your team can
+        observe and support. Give them a test brief, watch what breaks, record
+        the conditions, and verify each fix.
       </p>
 
       <p>
-        The soft launch is the stress test. If your VPS falls over at 20
-        players, you will not survive 80 on Day 7. Better to find out on
-        Sunday evening with friends than Monday at peak hours with
-        strangers.
+        The soft launch is the stress test. If the measured load fails, do not
+        increase it for public launch. Correct the bottleneck, repeat the same
+        test, and keep the before-and-after evidence.
       </p>
 
       <h2>Day 7, Public launch, then iterate</h2>
 
       <p>
         Open the server to the FiveM server list. Open the Tebex store. Post
-        in the relevant communities. Then <em>do not leave</em>, the first
-        12 hours post-launch is where your retention rate is set. Be in the
-        server, in the Discord, and on voice.
+        in the relevant communities. Stay available during the opening period
+        so errors, onboarding friction, and support requests are recorded
+        while they can still be reproduced.
       </p>
 
       <p>
-        After Day 7, the game changes: launch-week survival becomes
-        retention-grind. That&apos;s the next playbook.
+        After Day 7, replace the launch checklist with an operating cadence:
+        measure onboarding, stability, support load, and return behavior. That
+        is the next playbook.
       </p>
 
-      <h2>What we&apos;d change if you have Academy Elite or Enterprise</h2>
+      <h2>What we&apos;d change with VIP or Enterprise support</h2>
 
       <p>
-        Most of the Day 2, Day 4, and Day 6 failure modes are the reason the
-        Academy Elite tier exists. When we review a launch plan on a weekly
-        call, the single most common intervention is condensing this 7-day
-        plan into 3-5 days without losing the Day 4 compatibility audit.
+        VIP can review the evidence from the setup, compatibility, and
+        controlled-load gates. Enterprise is for a qualified implementation
+        scope when the team, responsibilities, and acceptance checks are clear.
       </p>
 
       <p>
-        If you&apos;re launching in the next 30 days and the Day 4 stack
-        audit is what you need most,{" "}
+        If the stack audit requires hands-on implementation beyond guidance,{" "}
         <Link href="/apply" className="text-accent underline hover:text-accent-hover">
           apply through the Enterprise track
         </Link>
@@ -3321,16 +2908,16 @@ const TEBEX_PRICING_POST: BlogPost = {
   slug: "how-to-price-fivem-scripts-on-tebex",
   heroImage: "/images/blog/how-to-price-fivem-scripts-on-tebex.webp",
   title:
-    "How to Price FiveM Scripts on Tebex in 2026 (From a Team Behind 60k+ Sales)",
+    "How to Price FiveM Scripts on Tebex in 2026",
   description:
-    "The exact pricing framework we use on the Quasar Store, price floor, ceiling, the mid-range that actually converts, and the four mistakes that kill your Tebex revenue.",
+    "A practical pricing framework for FiveM scripts based on support cost, buyer value, comparable listings, packaging, and reviewable tests.",
   excerpt:
-    "The cheapest script on Tebex isn't the one that sells the most. The most expensive isn't either. After shipping 60,000+ script installs, the pattern we see is boring and repeatable: the $15-25 band converts, the sub-$8 band trains your buyers to devalue you, and the $50+ band needs proof most developers don't have yet. Here's how to actually price a FiveM script for revenue.",
+    "A low price does not fix a weak listing, unclear support, or poor product fit. Build a price from the work required to maintain the script, the value of the problem it solves, and comparable offers your buyer can verify.",
   publishedAt: "2026-04-25",
   author: {
     name: "Kishi",
     role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
+    url: "https://fivemcoach.com/authors/kishi",
   },
   tags: [
     "tebex",
@@ -3350,11 +2937,11 @@ const TEBEX_PRICING_POST: BlogPost = {
     "sell fivem scripts tebex",
   ],
   aiAnswerTarget:
-    "Price most FiveM scripts on Tebex between $15 and $25, that band outconverts both cheap ($5-10) and premium ($40+) for the typical FiveM buyer. The $15-25 range is above the 'too cheap, must be broken' signal and below the 'needs justification' threshold. Use $5-10 only for true impulse items, and reserve $40+ for scripts with standout visuals, demo videos, and social proof. Always anchor with a free or very low-priced entry product to establish trust.",
+    "Price a FiveM script by documenting its maintenance and support cost, the operational value it creates, the completeness of its package, and the current price of genuinely comparable listings. Publish the support boundary, use a clear demo, and test one pricing change at a time instead of presenting a universal price band as fact.",
   faq: [
     {
       q: "What's the sweet spot for FiveM script pricing in 2026?",
-      a: "The $15-25 range converts best for the average FiveM buyer. Below $10, buyers assume the script is broken or unsupported; above $40, they demand proof (video demos, reviews, a known author name). Between $15 and $25, the default FiveM script buyer will purchase without researching deeply if the thumbnail and feature list look right.",
+        a: "There is no universal sweet spot. Compare products with similar scope and support, calculate your own maintenance cost, and test a clearly documented price against real store behavior.",
     },
     {
       q: "Should I offer a free version of my script?",
@@ -3376,11 +2963,10 @@ const TEBEX_PRICING_POST: BlogPost = {
   body: () => (
     <>
       <p>
-        There is a pricing myth in the FiveM community that cheaper scripts
-        sell more units. After shipping 60,000+ script installs through the
-        Quasar Store, we can say flatly: that&apos;s wrong. The cheapest
-        script on Tebex is almost never the best seller in its category.
-        The most expensive one usually isn&apos;t either.
+        A lower price does not automatically make a FiveM script easier to
+        sell. Buyers also evaluate the demo, compatibility, documentation,
+        update history, and the support boundary. Treat price as one part of
+        the package and change one variable at a time.
       </p>
 
       <p>
@@ -3391,11 +2977,9 @@ const TEBEX_PRICING_POST: BlogPost = {
       </p>
 
       <PullQuote>
-        Most FiveM scripts should be priced between $15 and $25. Below
-        that, buyers assume the script is broken. Above that, they demand
-        proof you don&apos;t yet have. The middle band is the only one
-        where the default FiveM buyer clicks &ldquo;buy&rdquo; without
-        needing to be convinced.
+        A useful starting price comes from support cost, buyer value, and
+        comparable scope. Document those inputs so the next price change can
+        be evaluated instead of guessed.
       </PullQuote>
 
       <h2>The three pricing bands that actually exist on Tebex</h2>
@@ -3504,15 +3088,14 @@ const TEBEX_PRICING_POST: BlogPost = {
       <h2>One related resource</h2>
 
       <p>
-        If you&apos;re considering building and selling your own scripts,{" "}
+        If you&apos;re considering building and selling your own scripts, read the{" "}
         <Link
-          href="/blog/how-to-become-a-fivem-developer-reem-case-study"
+          href="/blog/fivem-monetization-rules"
           className="text-accent underline hover:text-accent-hover"
         >
-          Reem&apos;s case study
+          FiveM monetization rules guide
         </Link>{" "}
-        covers the Academy Developer path that ends in either your own
-        Tebex studio or a role on a team like ours.
+        before choosing packages, perks, or a Tebex store model.
       </p>
 
       <h2>How we guide this in the Academy</h2>
@@ -3555,7 +3138,7 @@ const OX_LIB_POST: BlogPost = {
   author: {
     name: "Kishi",
     role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
+    url: "https://fivemcoach.com/authors/kishi",
   },
   tags: [
     "ox_lib",
@@ -3736,7 +3319,7 @@ const OX_LIB_POST: BlogPost = {
         QBCore, QBox, or ESX&apos;s job. You still need one of those -
         see our{" "}
         <Link
-          href="/learn/qbcore-vs-qbox-vs-esx"
+          href="/blog/qbcore-vs-qbox-vs-esx-framework-fit"
           className="text-accent underline hover:text-accent-hover"
         >
           framework comparison
@@ -3784,7 +3367,7 @@ const OX_LIB_POST: BlogPost = {
         next things to read are Overextended&apos;s official docs for the
         specific modules you&apos;ll use, and our{" "}
         <Link
-          href="/learn/fivem-server-optimization"
+          href="/blog/fix-fivem-server-lag-high-resmon-usage"
           className="text-accent underline hover:text-accent-hover"
         >
           FiveM server optimization guide
@@ -3795,14 +3378,14 @@ const OX_LIB_POST: BlogPost = {
 
       <p>
         If you&apos;re trying to build your first real script and want
-        mentorship on the architectural decisions,{" "}
+        a clearer architectural starting point, use the{" "}
         <Link
-          href="/blog/how-to-become-a-fivem-developer-reem-case-study"
+          href="/blog/qbcore-vs-qbox-vs-esx-framework-fit"
           className="text-accent underline hover:text-accent-hover"
         >
-          Reem&apos;s case study
+          framework fit guide
         </Link>{" "}
-        covers the Academy Developer path.
+        before committing to dependencies.
       </p>
 
       <h2>Frequently asked questions</h2>
@@ -3823,7 +3406,7 @@ const CFX_RANKING_POST: BlogPost = {
   author: {
     name: "Kishi",
     role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
+    url: "https://fivemcoach.com/authors/kishi",
   },
   tags: [
     "cfx",
@@ -3869,7 +3452,7 @@ const CFX_RANKING_POST: BlogPost = {
   relatedLinks: [
     {
       label: "How to get players on a FiveM server",
-      href: "/learn/how-to-get-players-fivem-server",
+      href: "/blog/how-to-advertise-fivem-server",
     },
     {
       label: "Why your server isn't showing in the list",
@@ -4010,7 +3593,7 @@ const CFX_RANKING_POST: BlogPost = {
         click decides whether it mattered. The other half of discovery is the
         growth loop itself, covered in our{" "}
         <Link
-          href="/learn/how-to-get-players-fivem-server"
+          href="/blog/how-to-advertise-fivem-server"
           className="text-accent underline hover:text-accent-hover"
         >
           guide to getting players on a FiveM server (and keeping them)
@@ -4057,7 +3640,7 @@ const TPS_POST: BlogPost = {
   author: {
     name: "Kishi",
     role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-    url: "https://fivemcoach.com/about",
+    url: "https://fivemcoach.com/authors/kishi",
   },
   tags: [
     "fivem-performance",
@@ -4179,7 +3762,7 @@ const TPS_POST: BlogPost = {
         (the oxmysql promise-based API) and
         index your queries, see the FiveM Coach by Quasar{" "}
         <Link
-          href="/learn/fivem-server-optimization"
+          href="/blog/fix-fivem-server-lag-high-resmon-usage"
           className="text-accent underline hover:text-accent-hover"
         >
           FiveM server optimization guide
@@ -4259,14 +3842,14 @@ const TPS_POST: BlogPost = {
 
       <p>
         TPS diagnosis is the single most common &ldquo;bring your server
-        to the call&rdquo; topic in Academy Elite. If you&apos;ve gone
+        to the call&rdquo; topic in VIP. If you&apos;ve gone
         through the checklist above and still can&apos;t identify the
         bottleneck,{" "}
         <Link
-          href="/en#pricing"
+          href="/#pricing"
           className="text-accent underline hover:text-accent-hover"
         >
-          Elite
+          VIP
         </Link>{" "}
         gets you a weekly code review that almost always resolves this in
         one session. The Enterprise track includes done-with-you server
@@ -4279,9 +3862,7 @@ const TPS_POST: BlogPost = {
 };
 
 const BLOG_AUTHOR = {
-  name: "Kishi",
-  role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-  url: "https://fivemcoach.com/about",
+  ...FIX_ORDER_AUTHOR,
 };
 
 const HARDWARE_REQUIREMENTS_POST: BlogPost = {
@@ -4544,9 +4125,9 @@ const FIX_LAG_RESMON_POST: BlogPost = {
   title:
     "How to Fix FiveM Server Lag and High Resmon Usage: A Diagnosis Playbook",
   description:
-    "A practical playbook for diagnosing FiveM server lag and high resmon usage. Use resmon and txAdmin to find the real culprit: unoptimized scripts, oxmysql queries, streamed assets, or thread hitches.",
+    "A practical playbook for diagnosing FiveM server lag and high Resmon usage. Reproduce the issue, measure candidates with Resmon and txAdmin, and verify one change at a time.",
   excerpt:
-    "FiveM lag is rarely your internet and rarely your CPU plan. It is almost always a resource doing too much work per tick. This playbook shows how to use resmon and txAdmin to find the actual culprit in under fifteen minutes, then fix the common causes in order.",
+    "FiveM lag can come from scripts, database work, assets, hardware, or a specific reproduction case. Use resmon and txAdmin to measure candidates, change one variable, and verify the result.",
   publishedAt: "2026-06-17",
   updatedAt: "2026-06-17",
   author: BLOG_AUTHOR,
@@ -4571,7 +4152,7 @@ const FIX_LAG_RESMON_POST: BlogPost = {
     "fivem server thread hitch",
   ],
   aiAnswerTarget:
-    "To fix FiveM server lag, diagnose before changing anything: open txAdmin and read the server thread-hitch graph, then connect in-game, press F8, and run resmon true to see per-resource CPU time per tick. Sort by CPU time, the top resources are your suspects. A resource averaging over 1 to 2 ms per tick deserves review; over 5 ms sustained is usually the problem. The common culprits, in order, are unoptimized script loops (while true do with Wait(0)), synchronous or in-loop oxmysql database queries, resource startup spikes, and entity-density hotspots. Hardware and VPS upgrades rarely help because the FXServer main thread is single-threaded.",
+    "To diagnose FiveM server lag, reproduce the issue while reading txAdmin and Resmon, identify resources whose cost changes with the symptom, then change one variable and compare the same scenario again. Script loops, database work, startup behavior, entity density, assets, and hardware are candidates; the readings are contextual, not universal pass/fail thresholds.",
   ctaType: "fix-order",
   relatedLinks: [
     {
@@ -4590,41 +4171,39 @@ const FIX_LAG_RESMON_POST: BlogPost = {
   faq: [
     {
       q: "Why is my FiveM server lagging when CPU usage is low?",
-      a: "Because the metric that decides smoothness is tick rate on a single thread, not total CPU usage across cores. The FXServer main thread is largely single-threaded, so one busy core can drag the server while the operating system reports overall CPU at 40 percent. The fix is to find the resource burning that one thread, not to add cores or RAM.",
+      a: "Low aggregate CPU does not rule out a constrained FXServer execution path, but it also does not identify the cause. Reproduce the symptom and compare thread, hitch, Resmon, host, database, and client evidence before changing hardware or resources.",
     },
     {
       q: "How do I use resmon to find what is lagging my server?",
-      a: "Connect to your server in-game, press F8 to open the client console, and run resmon true. It shows per-resource CPU time per tick. Sort by CPU time and read the top few. A resource averaging over 1 to 2 ms deserves a look; anything sustained over 5 ms is usually the cause. Admins can also run resmon on the server console for the server-side view.",
+      a: "Connect in-game, open F8, and run resmon true. Reproduce the reported lag, compare readings during and outside that scenario, and investigate resources whose cost changes with the symptom. Admins can also run Resmon from the server console for the server-side view.",
     },
     {
       q: "Will upgrading my VPS fix FiveM lag?",
-      a: "Usually not. Lag is most often a single-thread bottleneck from a script doing too much per tick, and more cores cannot help a single thread. A faster single-core clock helps marginally, but if a resource is doing 30 ms of work per tick, no hardware fixes that. Diagnose and fix the resource first, then choose hardware by single-thread performance.",
+      a: "It depends on the measured bottleneck. More cores do not remove work from a saturated main thread, while a genuinely constrained host may still need an upgrade. Reproduce and profile the issue first, then choose hardware from the observed constraint.",
     },
   ],
   body: () => (
     <>
       <p>
         When a FiveM server lags, the instinct is to blame the host and buy a
-        bigger plan. That instinct is wrong often enough to be expensive. Lag is
-        almost always a resource doing more work per tick than it should, and you
-        can find it with tools you already have.
+        bigger plan. Lag can come from a resource, a database path, streamed
+        assets, the host, or the reproduction case. Use the tools you already
+        have to separate them before changing the plan.
       </p>
 
       <PullQuote>
-        FiveM lag is a script-quality problem far more often than a hardware
-        problem. Before you spend a dollar on an upgrade, spend fifteen minutes
-        with resmon and txAdmin to find the resource that is actually doing the
-        damage.
+        Profile the same reproducible scenario before and after each change.
+        Resmon and txAdmin show whether the measured bottleneck moved; an
+        assumption about scripts or hardware does not.
       </PullQuote>
 
       <h2>First, understand what is lagging</h2>
       <p>
-        Player-felt lag, rubber-banding, delayed menus, pressing a key and
-        nothing happening, comes from the server failing to complete its work
-        inside the tick budget on its main thread. That thread is largely
-        single-threaded, which is why the operating system can report low total
-        CPU while the server feels terrible: one core is saturated and the rest
-        are idle and cannot help. If the underlying concept is new to you, read{" "}
+        Rubber-banding, delayed menus, or input delay can involve server work,
+        resources, database behavior, the host, network conditions, or the
+        client. Aggregate CPU alone does not distinguish those cases. Reproduce
+        the same scenario and compare the relevant readings. If the underlying
+        concepts are new to you, read{" "}
         <Link
           href="/blog/fivem-server-tps-explained"
           className="text-accent underline hover:text-accent-hover"
@@ -4634,13 +4213,13 @@ const FIX_LAG_RESMON_POST: BlogPost = {
         first, then come back to diagnose.
       </p>
 
-      <h2>The 15-minute diagnosis</h2>
+      <h2>A reproducible diagnosis</h2>
       <ol>
         <li>
           Open <code>txAdmin</code> and look at the server dashboard. Note the
-          thread tick time and the hitch graph. Persistent high tick time or
-          frequent hitches confirm the problem is server-side, not a single
-          player&apos;s connection.
+          thread tick time and the hitch graph. Compare the readings with the
+          reproduction case; they support a server-side hypothesis but do not
+          exclude client or network factors on their own.
         </li>
         <li>
           Connect to your own server in-game, press <code>F8</code> to open the
@@ -4649,9 +4228,9 @@ const FIX_LAG_RESMON_POST: BlogPost = {
           view.
         </li>
         <li>
-          Sort by CPU time. The top three resources are your suspects. A
-          resource averaging over 1 to 2 ms per tick deserves a look; anything
-          sustained over 5 ms is usually a real problem.
+          Sort by CPU time, reproduce the symptom, and note which resources
+          change with it. Those are candidates for investigation, not proof by
+          threshold alone.
         </li>
         <li>
           Reproduce the lag while watching resmon. The resource whose cost
@@ -4661,36 +4240,32 @@ const FIX_LAG_RESMON_POST: BlogPost = {
       </ol>
 
       <KeyFact label="Measure before you change anything">
-        Every fix below should move a number you can see in resmon or txAdmin. If
-        a change does not lower a resource&apos;s tick cost or reduce hitches, it
-        did not help, no matter how reasonable it sounded.
+        Measure before and after each change in the same scenario. Define the
+        reading and user-visible symptom the hypothesis predicts. If neither
+        changes, record that result and reconsider the hypothesis instead of
+        declaring a universal fix.
       </KeyFact>
 
-      <h2>The common culprits, in order of frequency</h2>
+      <h2>Patterns to check</h2>
 
       <h3>1. Unoptimized script loops</h3>
       <p>
-        The most common cause is a resource doing more work per tick than it
-        needs to. Classic mistakes: heavy logic inside a tight{" "}
-        <code>while true do ... Wait(0)</code> loop that would be fine at{" "}
-        <code>Wait(500)</code> or <code>Wait(1000)</code>; calling expensive
-        natives every frame instead of caching the result; iterating over every
-        player on every tick when a check every second would do. These add up
-        fast because they run constantly. In resmon they show as a resource with
-        a steady, high baseline cost even when nothing is happening.
+        One pattern is a resource doing more work per tick than it needs to.
+        Examples include heavy logic inside a tight{" "}
+        <code>while true do ... Wait(0)</code> loop, repeated native calls, or
+        iterating across players more often than the behavior requires. Change
+        timing or caching only after confirming the required behavior and
+        measuring the same scenario; a longer wait is not automatically safe.
       </p>
 
       <h3>2. Database queries on a hot path</h3>
       <p>
-        oxmysql is well-optimized, but how you call it decides everything. Two
-        patterns cause most database-driven lag: synchronous queries that block
-        the calling thread until the database answers, so one slow query stalls
-        everything behind it, and queries inside a loop that fire constantly
-        instead of caching a value read once. A third, quieter cause is
-        unindexed lookups that scan an entire growing table, which is why a
-        server feels fine at launch and sluggish months later. Cache reads, batch
-        writes, prefer the async oxmysql API, and add indexes on the columns you
-        filter by. The{" "}
+        oxmysql is well-optimized, but calling patterns still matter. Check for
+        repeated queries on a reproduced hot path, long-running statements, or
+        lookups whose query plan scans more data than expected. Capture the
+        query and plan first; apply caching, batching, async calls, or indexes
+        only when the trace supports that change and correctness is preserved.
+        The{" "}
         <Link
           href="/blog/fivem-server-cfg-performance-checklist"
           className="text-accent underline hover:text-accent-hover"
@@ -4702,51 +4277,45 @@ const FIX_LAG_RESMON_POST: BlogPost = {
 
       <h3>3. Resource startup spikes</h3>
       <p>
-        When a server restarts, resources initialize in parallel. A stack of
-        many resources all starting at once produces a window of low TPS while
-        everything boots, and a resource doing heavy work in its top-level start
-        thread makes it worse. This is felt right after a restart and then
-        settles. If players complain specifically in the minute after a restart,
-        look here.
+        Profile startup separately from steady-state operation. Record which
+        resources start, their dependencies, the observed hitch window, and
+        whether the symptom persists after initialization. A restart-time
+        reading does not establish the cause of a later steady-state issue.
       </p>
 
       <h3>4. Entity-density hotspots</h3>
       <p>
-        Areas crowded with NPCs, vehicles, or props, hospitals, police stations,
-        the busy downtown bank, create local surges in entity synchronization
-        that hit the server tick. The mitigations are to run NPC and prop logic
-        only when a player is actually nearby (zone-gated activation), despawn
-        unused vehicles, and cap NPC counts per zone. In resmon this shows as a
-        resource whose cost is fine everywhere except one location.
+        If the symptom reproduces only in a location with many entities, compare
+        entity counts, relevant resources, and sync behavior inside and outside
+        that location. Test one scoped change, such as zone activation or an
+        entity cap, and keep it only when the same reproduction evidence improves.
       </p>
 
       <h3>5. Streamed asset pressure</h3>
       <p>
-        Oversized or excessive streamed assets are more often a client-side
-        problem, texture loss, missing models, client crashes, than a server-tick
-        problem, but a bloated stream library still bloats memory and the initial
-        download that drives players away before they spawn. Audit your{" "}
-        <code>stream</code> folders, remove add-ons nobody uses, and prefer
-        optimized models over the heaviest available.
+        Streamed assets are one client, memory, and download hypothesis. Audit
+        your <code>stream</code> folders, file sizes, observed client behavior,
+        and actual use before removing or replacing an asset. Do not infer a
+        server-tick cause from asset size alone.
       </p>
 
-      <h2>What almost never fixes lag</h2>
+      <h2>Changes that need evidence first</h2>
       <ul>
         <li>
-          <strong>Upgrading to more CPU cores.</strong> The main thread is
-          single-threaded; idle cores cannot help it.
+          <strong>Upgrading to more CPU cores.</strong> Do not assume aggregate
+          core count resolves the measured execution-path bottleneck.
         </li>
         <li>
           <strong>Adding RAM</strong> when you were not actually out of memory.
         </li>
         <li>
-          <strong>Switching operating system</strong> for its own sake. Marginal
-          at best.
+          <strong>Switching operating system</strong> without a reproduced
+          operating-system-specific constraint.
         </li>
         <li>
-          <strong>Removing well-optimized libraries</strong> like ox_lib or
-          ox_inventory, which typically run well under a millisecond per tick.
-          Profile before you blame a dependency.
+          <strong>Removing shared libraries</strong> like ox_lib or
+          ox_inventory without a profile that identifies them. Measure before
+          you blame a dependency.
         </li>
       </ul>
 
@@ -4765,17 +4334,16 @@ const FIX_LAG_RESMON_POST: BlogPost = {
 
       <h2>When to get help</h2>
       <p>
-        Lag diagnosis is the most common &ldquo;bring your server to the
-        call&rdquo; topic we see. If you have worked the checklist and still
-        cannot identify the bottleneck, a structured review with someone who
-        profiles servers for a living usually resolves it in one session. A{" "}
+        If you have worked the checklist and still cannot identify the
+        bottleneck, a structured review can document the measured candidates
+        and their fix order. A{" "}
         <Link
           href="/audit"
           className="text-accent underline hover:text-accent-hover"
         >
           Server X-Ray Audit
         </Link>{" "}
-        is the fast way to get a prioritized list of what to fix first.
+        returns a prioritized written list of what to investigate first.
       </p>
 
       <h2>Frequently asked questions</h2>

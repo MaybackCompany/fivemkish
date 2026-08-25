@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { KanbanSquare, Table2 } from "lucide-react";
+import { KanbanSquare, Table2 } from "@/components/icons";
 
 // One CRM, two views: Board (stages, drag-and-drop) and Table (filters,
 // search, full export). Shared header so both routes read as a single tool.

@@ -1,8 +1,7 @@
 // Localized <title> + meta description for pages whose BODY is already translated
 // (registered in LOCALIZED_PATHS) but whose <title>/description were still
-// hardcoded English in generateMetadata: the home page, /for/server-owners, and
-// /for/developers. (hire-fivem-developer + custom-fivem-scripts already localize
-// their metadata via their own per-page copy.ts, so they are not here.)
+// hardcoded English in generateMetadata: the home page and the two audience
+// offer pages. Retired acquisition routes are deliberately absent.
 //
 // Kept in ONE file outside the next-intl message JSONs on purpose — so this does
 // not collide with the active i18n message-file workspace; the i18n owner can
@@ -22,25 +21,39 @@ export interface LocalizedMeta {
 const PAGE_META: Record<string, Partial<Record<string, LocalizedMeta>>> = {
   "/": {
     en: {
-      title: "FiveM Coach | Get Your FiveM Server Live and Stable",
+      title: "FiveMCoach | Learn FiveM, Build Servers & Get Expert Help",
       description:
-        "Build, fix, or launch your FiveM server with a clear plan, tested delivery, and the level of help you need. Start with the free Server Checkup.",
+        "Learn FiveM development, build or improve your server, get AI answers to routine questions, and use private advisory or scoped implementation when needed.",
       ogDescription:
-        "Build, fix, or launch your FiveM server with a clear plan and the level of help you need. Start with the free Server Checkup.",
+        "Learn FiveM, get AI answers to routine questions, and add private guidance or scoped implementation when needed.",
     },
     es: {
-      title: "FiveM Coach | Pon tu servidor FiveM en línea y estable",
+      title: "FiveMCoach | Aprende FiveM, crea servidores y recibe ayuda",
       description:
-        "Crea, corrige o lanza tu servidor FiveM con un plan claro, entregas probadas y el nivel de ayuda que necesitas. Empieza con el Server Checkup gratuito.",
+        "Aprende FiveM, crea o mejora tu servidor, obtén respuestas de IA para dudas rutinarias y usa asesoría privada o implementación cuando la necesites.",
       ogDescription:
-        "Crea, corrige o lanza tu servidor FiveM con un plan claro y el nivel de ayuda que necesitas. Empieza con el Server Checkup gratuito.",
+        "Aprende FiveM, obtén respuestas de IA y añade asesoría privada o implementación cuando la necesites.",
     },
     fr: {
-      title: "FiveM Coach | Mets ton serveur FiveM en ligne et stable",
+      title: "FiveMCoach | Apprenez FiveM, créez et obtenez de l’aide",
       description:
-        "Crée, corrige ou lance ton serveur FiveM avec un plan clair, des livrables testés et le niveau d'aide dont tu as besoin. Commence par le Server Checkup gratuit.",
+        "Apprenez FiveM, créez ou améliorez votre serveur, obtenez des réponses IA aux questions courantes et choisissez un accompagnement privé ou ciblé.",
       ogDescription:
-        "Crée, corrige ou lance ton serveur FiveM avec un plan clair et le niveau d'aide dont tu as besoin. Commence par le Server Checkup gratuit.",
+        "Apprenez FiveM, obtenez des réponses IA et ajoutez un accompagnement privé ou une mise en œuvre ciblée.",
+    },
+    de: {
+      title: "FiveMCoach | FiveM lernen, Server bauen und Hilfe erhalten",
+      description:
+        "Lerne FiveM-Entwicklung, baue oder verbessere deinen Server, erhalte KI-Antworten auf Routinefragen und nutze private Beratung oder gezielte Umsetzung.",
+      ogDescription:
+        "Lerne FiveM, erhalte KI-Antworten und nutze bei Bedarf private Beratung oder gezielte Umsetzung.",
+    },
+    "pt-BR": {
+      title: "FiveMCoach | Aprenda FiveM, crie servidores e receba ajuda",
+      description:
+        "Aprenda FiveM, crie ou melhore seu servidor, obtenha respostas de IA para dúvidas comuns e use orientação privada ou implementação sob escopo.",
+      ogDescription:
+        "Aprenda FiveM, obtenha respostas de IA e use orientação privada ou implementação sob escopo quando precisar.",
     },
   },
   "/for/server-owners": {
@@ -67,40 +80,20 @@ const PAGE_META: Record<string, Partial<Record<string, LocalizedMeta>>> = {
     en: {
       title: "For FiveM Developers | FiveM Coach",
       description:
-        "The system behind 60,000+ scripts sold, now available as structured training with expert code review. Build scripts buyers want. Ship faster. List on Tebex with confidence.",
-      ogDescription: "Build scripts buyers want. Ship faster. List on Tebex with confidence.",
+        "Learn FiveM development, improve debugging and delivery, and package resources with clearer documentation, compatibility, and support boundaries.",
+      ogDescription: "Build, debug, document, and package better FiveM resources.",
     },
     es: {
       title: "Para desarrolladores de FiveM | FiveM Coach",
       description:
-        "El sistema detrás de más de 60.000 scripts vendidos, ahora como formación estructurada con revisión de código por expertos. Crea scripts que los compradores quieren. Publica más rápido. Sube a Tebex con confianza.",
-      ogDescription: "Crea scripts que los compradores quieren. Publica más rápido. Sube a Tebex con confianza.",
+        "Aprende desarrollo de FiveM, mejora la depuración y la entrega, y prepara recursos con documentación, compatibilidad y límites de soporte más claros.",
+      ogDescription: "Crea, depura, documenta y prepara mejores recursos de FiveM.",
     },
     fr: {
       title: "Pour les développeurs FiveM | FiveM Coach",
       description:
-        "Le système derrière plus de 60 000 scripts vendus, désormais en formation structurée avec revue de code par des experts. Crée des scripts que les acheteurs veulent. Livre plus vite. Publie sur Tebex en toute confiance.",
-      ogDescription: "Crée des scripts que les acheteurs veulent. Livre plus vite. Publie sur Tebex en toute confiance.",
-    },
-  },
-  "/pricing": {
-    en: {
-      title: "Pricing: Memberships and EUR 590-2,990 Server Builds | FiveM Coach",
-      description:
-        "Compare membership tiers, live operator access, and done-for-you server builds from EUR 590 to EUR 2,990. See exactly what each plan includes before you pay.",
-      ogDescription: "Membership, live operator access, or done-for-you builds. Pick your path.",
-    },
-    es: {
-      title: "Precios: membresía y planes hechos para ti | FiveM Coach",
-      description:
-        "Elige tu objetivo y cuánta ayuda quieres: membresía autoguiada, acceso en vivo a los operadores o ejecución hecha para ti por Quasar.",
-      ogDescription: "Membresía, acceso en vivo a los operadores o builds hechos para ti. Elige tu camino.",
-    },
-    fr: {
-      title: "Tarifs : abonnement et offres clé en main | FiveM Coach",
-      description:
-        "Choisis ton objectif et le niveau d'aide voulu : abonnement en autonomie, accès en direct aux opérateurs, ou exécution clé en main par Quasar.",
-      ogDescription: "Abonnement, accès en direct aux opérateurs, ou builds clé en main. Choisis ta voie.",
+        "Apprenez le développement FiveM, améliorez le débogage et la livraison, et préparez des ressources avec une documentation, une compatibilité et des limites de support plus claires.",
+      ogDescription: "Créez, déboguez, documentez et préparez de meilleures ressources FiveM.",
     },
   },
 };

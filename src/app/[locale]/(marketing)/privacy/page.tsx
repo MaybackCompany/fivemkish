@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { localizedPath } from "@/lib/member-navigation";
-import { pageAlternates } from "@/lib/seo-meta";
+import { pageAlternates, publicPageRobots } from "@/lib/seo-meta";
+import { LegalDocumentShell } from "@/components/legal/LegalDocumentShell";
+import { PrivacyConsentControls } from "@/components/analytics/PrivacyConsentControls";
 
 export async function generateMetadata({
   params,
@@ -10,25 +12,23 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   return {
-    title: "Privacy Policy | FiveM Coach",
+    title: "Privacy Policy | FiveMCoach",
     description:
-      "Privacy Policy for FiveM Coach by KGA TECH FZ LLC. Learn how we collect, use, and protect your personal data.",
+      "Privacy Policy for FiveMCoach by KGA TECH FZ LLC. Learn how we collect, use, and protect your personal data.",
     alternates: pageAlternates(locale, "/privacy"),
+    robots: publicPageRobots(locale, "/privacy"),
   };
 }
 
 export default async function PrivacyPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <>
-      <main id="main-content" className="lv2-dense max-w-3xl mx-auto px-5 py-16">
-        <h1 className="text-3xl font-semibold font-display leading-[1.15] mb-2">
-          Privacy Policy
-        </h1>
-        <p className="text-xs text-muted-foreground mb-10">
-          Last updated: April 2026
-        </p>
-
+    <LegalDocumentShell
+      locale={locale}
+      title="Privacy Policy"
+      updated="20 August 2026"
+      summary="How KGA TECH FZ LLC collects, uses, protects, and retains personal data when you use FiveMCoach."
+    >
         <div className="space-y-10">
           {/* 1. Introduction */}
           <section>
@@ -39,15 +39,15 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               This Privacy Policy explains how KGA TECH FZ LLC
               (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;)
               collects, uses, and protects your personal data when you use
-              FiveM Coach by Quasar at{" "}
+              FiveMCoach at{" "}
               <Link
                 href={localizedPath(locale, "/")}
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
                 fivemcoach.com
               </Link>
-              . By using our platform, you consent to the practices described
-              in this policy.
+              . Optional analytics and attribution do not run unless you
+              explicitly allow them.
             </p>
           </section>
 
@@ -90,7 +90,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               <li>Pages visited, features used, and time spent on the platform</li>
               <li>Course progress, lesson completions, and quiz results</li>
               <li>Device type, browser type, IP address, and approximate location</li>
-              <li>Referral source and landing page</li>
+              <li>
+                Referral source and landing page, only when you allow analytics
+              </li>
             </ul>
           </section>
 
@@ -160,9 +162,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
                 request metadata as part of serving the application.
               </li>
               <li>
-                <strong className="text-foreground">Turso (libSQL)</strong>{" "}
-                &mdash; database hosting. Your account data and usage records
-                are stored in our Turso-hosted database.
+                <strong className="text-foreground">Database hosting provider</strong>{" "}
+                &mdash; account, purchase and service records are stored in our
+                managed PostgreSQL database.
               </li>
               <li>
                 <strong className="text-foreground">Discord</strong> &mdash;
@@ -171,8 +173,18 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               </li>
               <li>
                 <strong className="text-foreground">PostHog</strong> &mdash;
-                product analytics. PostHog collects anonymized usage data to
-                help us understand how the platform is used.
+                product analytics, enabled only after consent.
+              </li>
+              <li>
+                <strong className="text-foreground">Google Analytics and Google Tag Manager</strong>{" "}
+                &mdash; usage measurement and tag delivery, enabled only after
+                consent.
+              </li>
+              <li>
+                <strong className="text-foreground">Opinly</strong> &mdash;
+                campaign and conversion attribution. After consent, Opinly may
+                receive usage events, an anonymous visitor identifier and, for
+                a signed-in user, their email address and user ID.
               </li>
             </ul>
           </section>
@@ -194,8 +206,14 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               </li>
               <li>
                 <strong className="text-foreground">Analytics cookies:</strong>{" "}
-                used by PostHog to collect anonymized usage data and improve the
-                platform experience.
+                used by Google Analytics, Google Tag Manager, PostHog and
+                Opinly only after you allow analytics.
+              </li>
+              <li>
+                <strong className="text-foreground">Attribution storage:</strong>{" "}
+                after consent, the <code>qu_ft</code> and <code>qu_ref</code>{" "}
+                values remember the referral source and landing page in a
+                cookie and, for first-touch attribution, local storage.
               </li>
               <li>
                 <strong className="text-foreground">Preference cookies:</strong>{" "}
@@ -203,10 +221,12 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               </li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed mt-3">
-              You can control cookies through your browser settings. Disabling
-              essential cookies may prevent you from using certain features of
-              the platform.
+              You can allow or withdraw optional analytics at any time below.
+              Withdrawal removes FiveMCoach referral and first-touch storage
+              and stops new client-side analytics events. Disabling essential
+              cookies in your browser may prevent core features from working.
             </p>
+            <PrivacyConsentControls />
           </section>
 
           {/* 6. Data Retention */}
@@ -219,8 +239,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               active or as needed to provide services. After account deletion,
               we may retain certain data for up to 90 days for backup and
               recovery purposes, and as required by law (e.g., financial
-              records for tax compliance). Anonymized analytics data may be
-              retained indefinitely.
+              records for tax compliance). Optional analytics data is retained
+              according to each provider&apos;s configured retention settings and
+              applicable deletion requirements.
             </p>
           </section>
 
@@ -263,10 +284,10 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             <p className="text-sm text-muted-foreground leading-relaxed mt-3">
               To exercise any of these rights, contact us at{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+              href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               . We will respond within 30 days.
             </p>
@@ -284,7 +305,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               contract (providing the services you subscribed to), (c)
               legitimate interests (improving our platform and preventing
               fraud), and (d) legal obligations. You have the right to withdraw
-              consent at any time by contacting us. Data transfers outside the
+              consent at any time using the controls in section 5 or by
+              contacting us. Data transfers outside the
               EEA are protected by appropriate safeguards, including standard
               contractual clauses.
             </p>
@@ -296,17 +318,17 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               9. Children&apos;s Privacy
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              FiveM Coach by Quasar is not intended for children under the age of 13.
+              FiveMCoach is not intended for children under the age of 13.
               We do not knowingly collect personal data from children under 13.
               If we become aware that we have collected data from a child under
               13, we will take steps to delete that information promptly. If you
               believe a child under 13 has provided us with personal data,
               please contact us at{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               .
             </p>
@@ -320,7 +342,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             <p className="text-sm text-muted-foreground leading-relaxed">
               We may update this Privacy Policy from time to time. When we make
               material changes, we will notify you by email or by posting a
-              notice on the platform. Your continued use of FiveM Coach by Quasar
+              notice on the platform. Your continued use of FiveMCoach
               after such changes constitutes acceptance of the updated policy.
             </p>
           </section>
@@ -334,10 +356,10 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               If you have questions about this Privacy Policy or wish to
               exercise your data rights, contact us at{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               .
             </p>
@@ -348,7 +370,6 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             </p>
           </section>
         </div>
-      </main>
-    </>
+    </LegalDocumentShell>
   );
 }

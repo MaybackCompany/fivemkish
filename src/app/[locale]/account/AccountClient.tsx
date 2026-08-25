@@ -17,8 +17,8 @@ import {
   User,
   Users,
   type LucideIcon,
-} from "lucide-react";
-import { Navbar } from "@/components/Navbar";
+} from "@/components/icons";
+import { MemberShell } from "@/components/account/MemberShell";
 import { ProfileCard } from "@/components/account/ProfileCard";
 import { AccountPathSwitcher } from "@/components/account/sections/AccountPathSwitcher";
 import { fqsThemeClass } from "@/lib/theme-flags";
@@ -222,8 +222,7 @@ export default function AccountPage() {
   }, []);
 
   return (
-    <div data-surface="app" className={`min-h-screen bg-background ${fqsThemeClass()}`}>
-      <Navbar />
+    <MemberShell className={fqsThemeClass()}>
       <main id="main-content" className="mx-auto max-w-[1192px] px-4 sm:px-6 py-8">
         <AccountHub />
 
@@ -320,6 +319,6 @@ export default function AccountPage() {
           )}
         </div>
       </main>
-    </div>
+    </MemberShell>
   );
 }

@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { verifyRuntimeBuild } from "./lib/runtime-build.mjs";
 
 const base = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
 const label = process.argv[3] ?? "after";
 const productionOrigin = "https://fivemcoach.com";
+const qaHostname = new URL(base).hostname;
 const outputPrefix = `artifacts/seo-crawl-${label}`;
+
+await mkdir("artifacts", { recursive: true });
+const buildEvidence = await verifyRuntimeBuild(base);
+console.log(
+  `[seo:crawl] build ${buildEvidence.buildId} ${buildEvidence.localManifestFingerprint} (${buildEvidence.distDir})`,
+);
 
 function decode(value = "") {
   return value
@@ -24,6 +32,10 @@ function textContent(value = "") {
 
 function attr(tag, name) {
   return decode(tag.match(new RegExp(`\\b${name}=["']([^"']*)["']`, "i"))?.[1] ?? "");
+}
+
+function hasAttr(tag, name) {
+  return new RegExp(`\\b${name}(?:\\s*=|\\s|>)`, "i").test(tag);
 }
 
 function tags(html, name) {
@@ -71,12 +83,13 @@ function jsonLd(html) {
 function productionUrl(value) {
   try {
     const parsed = new URL(value, productionOrigin);
-    if (!["fivemcoach.com", "www.fivemcoach.com", "localhost"].some((host) => parsed.hostname === host || parsed.hostname.startsWith(`${host}:`))) return "";
+    if (!["fivemcoach.com", "www.fivemcoach.com", "localhost", qaHostname].includes(parsed.hostname)) return "";
     parsed.protocol = "https:";
-    parsed.host = "fivemcoach.com";
+    parsed.hostname = "fivemcoach.com";
+    parsed.port = "";
     parsed.hash = "";
     parsed.search = "";
-    return parsed.href.replace(/\/$/, "");
+    return parsed.pathname === "/" ? `${productionOrigin}/` : parsed.href.replace(/\/$/, "");
   } catch {
     return "";
   }
@@ -103,14 +116,23 @@ async function mapLimit(items, limit, task) {
   return results;
 }
 
-const before = JSON.parse(await readFile("artifacts/seo-crawl-before.json", "utf8"));
+const before = await readFile("artifacts/seo-crawl-before.json", "utf8")
+  .then((value) => {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : (parsed.results ?? []);
+  })
+  .catch((error) => {
+    if (error?.code === "ENOENT") return [];
+    throw error;
+  });
 const beforeByUrl = new Map(before.map((row) => [row.url, row]));
 const sitemapResponse = await fetch(`${base}/sitemap.xml`);
 if (!sitemapResponse.ok) throw new Error(`sitemap.xml returned ${sitemapResponse.status}`);
 const sitemapUrls = [...new Set(xmlLocs(await sitemapResponse.text()))];
 const sitemapSet = new Set(sitemapUrls);
 
-const rows = await mapLimit(sitemapUrls, 10, async (url) => {
+const crawlConcurrency = Math.max(1, Math.min(6, Number(process.env.SEO_CRAWL_CONCURRENCY ?? 3)));
+const rows = await mapLimit(sitemapUrls, crawlConcurrency, async (url) => {
   const prior = beforeByUrl.get(url);
   try {
     const first = await fetch(localUrl(url), { redirect: "manual" });
@@ -151,13 +173,16 @@ const rows = await mapLimit(sitemapUrls, 10, async (url) => {
       outlinkCount: outlinks.length,
       duplicateLinkOccurrences: duplicates,
       imageCount: images.length,
-      imagesMissingAlt: images.filter((tag) => !attr(tag, "alt").trim()).length,
+      imagesMissingAlt: images.filter((tag) => !hasAttr(tag, "alt")).length,
+      imagesEmptyAlt: images.filter((tag) => hasAttr(tag, "alt") && !attr(tag, "alt").trim()).length,
       initialHtmlBytes: Buffer.byteLength(html),
       loadingPlaceholder: /Loading\.\.\.|data-loading|aria-busy=["']true/i.test(html),
       appShellLabelHits: /aria-label=["']Member navigation["']/i.test(html) ? 1 : 0,
       sitemap: true,
       sourceFile: prior?.sourceFile ?? "database:course",
-      locale: url.split("/")[3] ?? "en",
+      locale: ["es", "fr", "de", "pt-BR"].includes(new URL(url).pathname.split("/")[1] ?? "")
+        ? new URL(url).pathname.split("/")[1]
+        : "en",
       purpose: prior?.purpose ?? "Public course preview",
       indexable: first.status === 200 && !robots.toLowerCase().includes("noindex"),
       internalInlinks: [],
@@ -179,7 +204,7 @@ for (const source of rows) {
   }
 }
 
-const root = `${productionOrigin}/en`;
+const root = `${productionOrigin}/`;
 const depths = new Map([[root, 0]]);
 const queue = [root];
 while (queue.length) {
@@ -200,6 +225,7 @@ for (const row of rows) {
 const linkReport = {
   generatedAt: new Date().toISOString(),
   base: productionOrigin,
+  buildEvidence,
   nodes: rows.map((row) => ({
     url: row.url,
     inlinks: row.internalInlinks ?? [],
@@ -209,13 +235,52 @@ const linkReport = {
   })),
 };
 
-const csvColumns = ["url", "status", "finalStatus", "title", "metaDescription", "robots", "canonical", "h1Count", "wordCount", "outlinkCount", "inlinkCount", "crawlDepth", "orphan", "imageCount", "imagesMissingAlt", "sourceFile", "purpose"];
+const csvColumns = ["buildId", "manifestFingerprint", "url", "status", "finalStatus", "title", "metaDescription", "robots", "canonical", "h1Count", "wordCount", "outlinkCount", "inlinkCount", "crawlDepth", "orphan", "imageCount", "imagesMissingAlt", "imagesEmptyAlt", "sourceFile", "purpose"];
 const csv = [csvColumns.join(","), ...rows.map((row) => csvColumns.map((key) => {
-  const value = Array.isArray(row[key]) ? row[key].join("|") : (row[key] ?? "");
+  const value = key === "buildId"
+    ? buildEvidence.buildId
+    : key === "manifestFingerprint"
+      ? buildEvidence.localManifestFingerprint
+      : Array.isArray(row[key]) ? row[key].join("|") : (row[key] ?? "");
   return `"${String(value).replaceAll('"', '""')}"`;
 }).join(","))].join("\n");
 
-await writeFile(`${outputPrefix}.json`, `${JSON.stringify(rows, null, 2)}\n`);
+await writeFile(`${outputPrefix}.json`, `${JSON.stringify({
+  generatedAt: new Date().toISOString(),
+  baseUrl: base,
+  buildEvidence,
+  results: rows,
+}, null, 2)}\n`);
 await writeFile(`${outputPrefix}.csv`, `${csv}\n`);
 await writeFile(`artifacts/internal-links-${label}.json`, `${JSON.stringify(linkReport, null, 2)}\n`);
 console.log(`[seo:crawl] wrote ${rows.length} URLs to ${outputPrefix}.{json,csv} and artifacts/internal-links-${label}.json`);
+
+const failures = rows.filter((row) =>
+  row.error ||
+  row.status !== 200 ||
+  row.finalStatus !== 200 ||
+  row.h1Count !== 1 ||
+  row.structuredDataErrors?.length ||
+  row.imagesMissingAlt > 0 ||
+  row.orphan ||
+  row.finalUrl !== row.url ||
+  row.canonical?.replace(/\/$/, "") !== row.url.replace(/\/$/, "")
+);
+if (failures.length) {
+  console.error(`[seo:crawl] ${failures.length} release-gate failures (concurrency=${crawlConcurrency})`);
+  console.error(JSON.stringify(failures.map((row) => ({
+    url: row.url,
+    status: row.status,
+    finalStatus: row.finalStatus,
+    error: row.error,
+    h1Count: row.h1Count,
+    structuredDataErrors: row.structuredDataErrors,
+    imagesMissingAlt: row.imagesMissingAlt,
+    orphan: row.orphan,
+    finalUrl: row.finalUrl,
+    canonical: row.canonical,
+  })), null, 2));
+  process.exitCode = 1;
+} else {
+  console.log(`[seo:crawl] release gate passed (concurrency=${crawlConcurrency})`);
+}

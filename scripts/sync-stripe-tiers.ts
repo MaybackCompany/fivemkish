@@ -1,7 +1,6 @@
 import "dotenv/config";
 import Stripe from "stripe";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 
 // ─── Stripe tier sync ────────────────────────────────────────
 //
@@ -19,16 +18,7 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 //     live Stripe account. Roll the key + archive the products
 //     before going to production with real customers.
 
-const url = new URL(process.env.DATABASE_URL!);
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""),
-  connectionLimit: 10,
-});
-const db = new PrismaClient({ adapter });
+const db = createPrismaClient();
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
 if (!stripeKey) {

@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "@/components/icons";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { useCurrency } from "@/providers/CurrencyProvider";

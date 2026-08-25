@@ -1,8 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import { getStripeInstance, syncSubscriptionStatus } from "@/lib/stripe";
 import { EmailSender } from "@/lib/email/sender";
+import { authRateLimitKey, checkAuthRateLimit } from "@/lib/auth-rate-limit";
+import {
+  assertCanonicalPublicRecurringPrice,
+  CanonicalPublicPriceError,
+  configuredPriceAmountForCurrency,
+} from "@/lib/canonical-subscription-price";
+import { publicOfferNameForLegacyTier } from "@/lib/offer-pages";
 
 // POST /api/billing/yearly-upgrade
 //
@@ -10,10 +17,21 @@ import { EmailSender } from "@/lib/email/sender";
 // active subscription. Uses Stripe's price-swap with prorations so the current
 // period is credited and the yearly price takes over immediately.
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const rate = await checkAuthRateLimit(
+    "billing_write",
+    authRateLimitKey(request, `user:${session.user.id}`),
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: rate.unavailable ? "Request protection is temporarily unavailable." : "Too many requests. Please try again later." },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+    );
   }
 
   try {
@@ -60,6 +78,23 @@ export async function POST() {
       );
     }
 
+    const priceValidation = await assertCanonicalPublicRecurringPrice(stripe, {
+      priceId: currentSub.tier.stripeYearlyPriceId,
+      tierSlug: currentSub.tier.slug,
+      cadence: "yearly",
+      subscriptionCurrency: stripeSub.currency,
+    });
+    const yearlyPriceCents = priceValidation.validated
+      ? priceValidation.amountMinor
+      : await configuredPriceAmountForCurrency(
+          stripe,
+          currentSub.tier.stripeYearlyPriceId,
+          stripeSub.currency,
+        );
+    if (yearlyPriceCents == null) {
+      throw new Error("The configured yearly price has no amount for the subscription currency.");
+    }
+
     await stripe.subscriptions.update(currentSub.stripeSubscriptionId, {
       items: [{ id: itemId, price: currentSub.tier.stripeYearlyPriceId }],
       proration_behavior: "create_prorations",
@@ -80,7 +115,12 @@ export async function POST() {
     await syncSubscriptionStatus(currentSub.stripeSubscriptionId);
 
     // Fire-and-forget confirmation email. EmailLog dedups repeat conversions.
-    void sendConversionEmail(session.user.id, currentSub.tier).catch((err) =>
+    void sendConversionEmail(
+      session.user.id,
+      currentSub.tier,
+      stripeSub.currency,
+      yearlyPriceCents,
+    ).catch((err) =>
       console.error("[yearly-upgrade] confirmation email failed:", err),
     );
 
@@ -91,6 +131,12 @@ export async function POST() {
     });
   } catch (error) {
     console.error("POST /api/billing/yearly-upgrade error:", error);
+    if (error instanceof CanonicalPublicPriceError) {
+      return NextResponse.json(
+        { error: "This plan is temporarily unavailable.", detail: "price_configuration_mismatch" },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Failed to switch to yearly billing" },
       { status: 500 },
@@ -100,10 +146,10 @@ export async function POST() {
 
 async function sendConversionEmail(
   userId: string,
-  tier: { name: string; price: number; yearlyPrice: number | null },
+  tier: { name: string; slug: string },
+  currency: string,
+  yearlyPriceCents: number,
 ): Promise<void> {
-  if (!tier.yearlyPrice) return;
-
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { email: true, displayName: true, emailOptOut: true },
@@ -115,15 +161,14 @@ async function sendConversionEmail(
   });
   if (already) return;
 
-  const savings = Math.max(0, tier.price * 12 - tier.yearlyPrice);
   const result = await EmailSender.send(
     "conversion.sendYearlyConversionConfirmation",
     { userId, email: user.email },
     {
       displayName: user.displayName,
-      tierName: tier.name,
-      yearlyPriceCents: tier.yearlyPrice,
-      savingsCents: savings,
+      tierName: publicOfferNameForLegacyTier(tier.slug) ?? tier.name,
+      yearlyPriceCents,
+      currency,
     },
   );
 

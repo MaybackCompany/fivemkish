@@ -1,6 +1,5 @@
 import "dotenv/config";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 
 // ─── Community seed ──────────────────────────────────────────
 //
@@ -16,16 +15,7 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 //
 // Run: npx tsx scripts/seed-community.ts
 
-const url = new URL(process.env.DATABASE_URL!);
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""),
-  connectionLimit: 5,
-});
-const db = new PrismaClient({ adapter });
+const db = createPrismaClient();
 
 const INTRO_TITLE = "Introduce yourself";
 const TEAM_EMAIL = "team@fivemcoach.com";

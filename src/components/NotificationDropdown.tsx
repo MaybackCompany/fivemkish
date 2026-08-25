@@ -127,11 +127,6 @@ export function NotificationDropdown() {
     }
   }, []);
 
-  // Fetch on mount
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
-
   // Close on outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -186,12 +181,20 @@ export function NotificationDropdown() {
     setOpen(false);
   }, [markAsRead, router]);
 
+  const handleToggle = () => {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen && notifications.length === 0 && !loading) {
+      void fetchNotifications();
+    }
+  };
+
   return (
     <div ref={dropdownRef} className="relative">
       {/* Bell trigger */}
       <button
         ref={triggerRef}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={handleToggle}
         className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
         aria-expanded={open}

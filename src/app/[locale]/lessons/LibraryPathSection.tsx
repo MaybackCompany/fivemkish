@@ -8,7 +8,7 @@ import {
   Circle,
   FileText,
   PlayCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import type { LibraryPath } from "@/lib/library";
 

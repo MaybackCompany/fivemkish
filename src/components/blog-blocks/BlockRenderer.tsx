@@ -1,6 +1,7 @@
 import "./blog-blocks.css";
 
 import type { Block, BlockType, BlockSettings } from "@/lib/blog-blocks/types";
+import { isLaunchApprovedArticleHref } from "@/lib/content-launch-policy";
 
 // Structure
 import HeroBlock from "@/components/blog-blocks/HeroBlock";
@@ -43,23 +44,32 @@ import ShareBlock from "@/components/blog-blocks/ShareBlock";
 // body. Each block is wrapped in an envelope <div> carrying its presentation
 // settings (spacing / background / entrance animation / device visibility) as
 // data-* attributes + visibility classes that blog-blocks.css scopes under
-// :where(.blog-os, .blogos). Article context (slug/title/url) is accepted for
-// the contract; the conversion + share + related blocks resolve their own
-// context (Share reads window.location, the lead forms attribute via meta), so
-// only TocBlock is threaded the full block list to build its anchor index.
+// :where(.blog-os, .blogos). Article slug is threaded into inline lead forms so
+// their API payloads retain article attribution. Share reads window.location;
+// TocBlock receives the full block list to build its anchor index.
 
 export interface BlockRendererProps {
   blocks: Block[];
   articleSlug?: string;
   articleTitle?: string;
   articleUrl?: string;
+  approvedDynamicSlugs?: ReadonlySet<string>;
 }
 
 const SPACING_DEFAULT: NonNullable<BlockSettings["spacingTop"]> = "m";
 const BG_DEFAULT: NonNullable<BlockSettings["background"]> = "none";
 const ANIM_DEFAULT: NonNullable<BlockSettings["animation"]> = "none";
 
-function renderBlock(block: Block, allBlocks: Block[]): React.ReactNode {
+function renderBlock(
+  block: Block,
+  allBlocks: Block[],
+  articleSlug?: string,
+  approvedDynamicSlugs?: ReadonlySet<string>,
+): React.ReactNode {
+  const isHrefAllowed = (href: string) =>
+    approvedDynamicSlugs === undefined ||
+    isLaunchApprovedArticleHref(href, approvedDynamicSlugs);
+
   // The switch is exhaustive over BlockType; each branch narrows `block` to its
   // concrete interface so the component receives the exact prop shape.
   switch (block.type) {
@@ -68,7 +78,12 @@ function renderBlock(block: Block, allBlocks: Block[]): React.ReactNode {
     case "toc":
       return <TocBlock block={block} blocks={allBlocks} />;
     case "p":
-      return <ParagraphBlock block={block} />;
+      return (
+        <ParagraphBlock
+          block={block}
+          approvedDynamicSlugs={approvedDynamicSlugs}
+        />
+      );
     case "h2":
       return <Heading2Block block={block} />;
     case "h3":
@@ -96,23 +111,32 @@ function renderBlock(block: Block, allBlocks: Block[]): React.ReactNode {
     case "faq":
       return <FaqBlock block={block} />;
     case "leadmagnet":
-      return <LeadMagnetBlock block={block} />;
+      return <LeadMagnetBlock block={block} articleSlug={articleSlug} />;
     case "newsletter":
-      return <NewsletterBlock block={block} />;
+      return <NewsletterBlock block={block} articleSlug={articleSlug} />;
     case "pricing":
       return <PricingBlock block={block} />;
     case "productcards":
-      return <ProductCardsBlock block={block} />;
+      return <ProductCardsBlock block={block} isHrefAllowed={isHrefAllowed} />;
     case "comparison":
       return <ComparisonBlock block={block} />;
     case "proscons":
       return <ProsConsBlock block={block} />;
     case "stickycta":
-      return <StickyCtaBlock block={block} />;
+      return (
+        <StickyCtaBlock block={block} linkAllowed={isHrefAllowed(block.href)} />
+      );
     case "exitintent":
-      return <ExitIntentBlock block={block} />;
+      return (
+        <ExitIntentBlock block={block} linkAllowed={isHrefAllowed(block.href)} />
+      );
     case "banner":
-      return <BannerBlock block={block} />;
+      return (
+        <BannerBlock
+          block={block}
+          linkAllowed={!block.href || isHrefAllowed(block.href)}
+        />
+      );
     case "bento":
       return <BentoBlock block={block} />;
     case "testimonials":
@@ -120,9 +144,14 @@ function renderBlock(block: Block, allBlocks: Block[]): React.ReactNode {
     case "logos":
       return <LogosBlock block={block} />;
     case "casestudy":
-      return <CaseStudyBlock block={block} />;
+      return (
+        <CaseStudyBlock
+          block={block}
+          linkAllowed={!block.href || isHrefAllowed(block.href)}
+        />
+      );
     case "related":
-      return <RelatedBlock block={block} />;
+      return <RelatedBlock block={block} isHrefAllowed={isHrefAllowed} />;
     case "authorbio":
       return <AuthorBioBlock block={block} />;
     case "share":
@@ -141,7 +170,11 @@ function assertNever(block: never): null {
   return null;
 }
 
-export function BlockRenderer({ blocks }: BlockRendererProps): React.ReactElement {
+export function BlockRenderer({
+  blocks,
+  articleSlug,
+  approvedDynamicSlugs,
+}: BlockRendererProps): React.ReactElement {
   return (
     <>
       {blocks.map((block) => {
@@ -159,7 +192,7 @@ export function BlockRenderer({ blocks }: BlockRendererProps): React.ReactElemen
             data-bg={s.background ?? BG_DEFAULT}
             data-anim={s.animation ?? ANIM_DEFAULT}
           >
-            {renderBlock(block, blocks)}
+            {renderBlock(block, blocks, articleSlug, approvedDynamicSlugs)}
           </div>
         );
       })}

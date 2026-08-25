@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/permissions";
 import { seatSummary } from "@/lib/team";
 import { addSeats, seatBilling, MAX_SEATS } from "@/lib/seats";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET() {
     maxSeats: MAX_SEATS,
     billing: billing
       ? {
-          tierName: billing.tierName,
+          tierName: publicOfferLabelForLegacyPlanLabel(billing.tierName),
           interval: billing.interval,
           currency: billing.currency,
           seatPriceMinor: billing.seatPriceMinor,

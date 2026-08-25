@@ -10,7 +10,7 @@ import {
   MonitorPlay,
   Paperclip,
   Type,
-} from "lucide-react";
+} from "@/components/icons";
 import type { BlockTypeOption, ContentBlock, Lesson, VideoType } from "@/app/[locale]/classroom/[slug]/course-viewer/types";
 
 export const BLOCK_TYPES: BlockTypeOption[] = [

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Link2 } from "lucide-react";
+import { ArrowUpRight, Link2 } from "@/components/icons";
 import { schoolMemberGate } from "../gate";
 import { SchoolPaywall } from "@/components/access/school-paywall";
 import { localePathPrefix } from "@/i18n/config";

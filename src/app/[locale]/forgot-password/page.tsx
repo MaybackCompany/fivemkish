@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth/AuthForms";
-import { SignInPage as AuthShell } from "@/components/ui/sign-in";
+import { AuthShell } from "@/components/auth/AuthShell";
+import {
+  authRouteWithCallback,
+  normalizeLocalCallback,
+} from "@/components/auth/routing";
 import { NOINDEX_ROBOTS } from "@/lib/seo-meta";
 
 // Utility page: keep out of the index. robots.txt's bare "/forgot-password"
@@ -14,17 +18,31 @@ export const metadata: Metadata = {
 
 export default async function ForgotPasswordPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ callbackUrl?: string | string[] }>;
 }) {
   const { locale } = await params;
+  const query = await searchParams;
+  const rawCallback = Array.isArray(query.callbackUrl)
+    ? query.callbackUrl[0]
+    : query.callbackUrl;
+  const callbackUrl = normalizeLocalCallback(rawCallback) ?? undefined;
 
   return (
     <AuthShell
+      locale={locale}
+      variant="recovery"
       title="Reset your password"
-      description="Enter your email and we'll send a secure reset link if the account exists."
+      description="No worries. Enter your email and we'll send reset instructions if the account exists."
+      alternate={{
+        prompt: "Remembered your password?",
+        label: "Back to sign in",
+        href: authRouteWithCallback(locale, "/sign-in", callbackUrl),
+      }}
     >
-      <AuthForm mode="forgot" locale={locale} />
+      <AuthForm mode="forgot" locale={locale} callbackUrl={callbackUrl} />
     </AuthShell>
   );
 }

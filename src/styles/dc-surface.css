@@ -60,8 +60,8 @@
 
 /* ---------- LIGHT (only when the app is in light mode) ---------- */
 [data-theme="light"] .dc-surface {
-  --bg: #F8F6EE;
-  --bg-deep: #F3F0E8;
+  --bg: #FFFFFF;
+  --bg-deep: #F5F5F4;
   --surface: oklch(1 0 0);
   --surface-2: oklch(.972 .003 264);
   --surface-3: oklch(.94 .004 264);

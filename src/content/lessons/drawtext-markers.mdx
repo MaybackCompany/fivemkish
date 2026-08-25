@@ -3,7 +3,7 @@
   meta={[
     { label: "You'll build", value: "qu_draw: a render-loop resource that drops a marker on the ground and floats a label above it, drawn every frame but only when you are close." },
     { label: "Time", value: "~26 minutes" },
-    { label: "You need", value: <><a href="/lessons/createthread-and-wait">CreateThread and Wait</a> and <a href="/lessons/natives-toolbox">natives</a> (so you already know how to read your own coords).</> },
+    { label: "You need", value: <><a href="/school/lessons/createthread-and-wait">CreateThread and Wait</a> and <a href="/school/lessons/natives-toolbox">natives</a> (so you already know how to read your own coords).</> },
     { label: "You'll learn", value: "DrawMarker -> DrawText3D (SetDrawOrigin + DrawText) -> why drawing lives in a Wait(0) loop -> the distance gate that makes it cost nothing when far away." },
   ]}
 >
@@ -188,7 +188,7 @@ else
 end
 ```
 
-Here is the trick that separates a script that tanks framerate from one that costs nothing. `#(pos - point)` is FiveM's vector distance: subtract two `vector3` values and the `#` length operator gives you the straight-line distance in metres. You computed it from your own coordinates, exactly the `GetEntityCoords(PlayerPedId())` call from the [natives lesson](/lessons/natives-toolbox), so this is that skill paying off.
+Here is the trick that separates a script that tanks framerate from one that costs nothing. `#(pos - point)` is FiveM's vector distance: subtract two `vector3` values and the `#` length operator gives you the straight-line distance in metres. You computed it from your own coordinates, exactly the `GetEntityCoords(PlayerPedId())` call from the [natives lesson](/school/lessons/natives-toolbox), so this is that skill paying off.
 
 The `if` does two different things with two different `Wait` values, and the difference is everything:
 

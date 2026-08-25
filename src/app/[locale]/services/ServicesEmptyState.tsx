@@ -8,7 +8,7 @@ import { DISCORD_INVITE_URL } from "@/lib/brand";
 // line — always offers the Done4U lane + Discord so the page still converts.
 
 import Link from "next/link";
-import { PackageOpen, Filter } from "lucide-react";
+import { PackageOpen, Filter } from "@/components/icons";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { localizedPath } from "@/lib/member-navigation";
 

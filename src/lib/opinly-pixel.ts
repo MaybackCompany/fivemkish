@@ -10,6 +10,7 @@
 // page must not be silently dropped.
 
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
+import { hasAnalyticsConsent } from "@/lib/consent";
 
 /** Options accepted by `window.opinly.track`. */
 export interface OpinlyTrackOptions {
@@ -59,7 +60,7 @@ function isNorthStarPreview(): boolean {
 function run(api: OpinlyApi, fn: (api: OpinlyApi) => void): void {
   // A public-route call may have been queued before navigation. Re-check when
   // draining so it cannot flush while the browser is inside the preview.
-  if (isNorthStarPreview()) return;
+  if (!hasAnalyticsConsent() || isNorthStarPreview()) return;
   try {
     fn(api);
   } catch {
@@ -97,6 +98,7 @@ function startDraining(): void {
 /** Run `fn` against the pixel now, or as soon as it finishes loading. */
 function withOpinly(fn: (api: OpinlyApi) => void): void {
   if (typeof window === "undefined") return;
+  if (!hasAnalyticsConsent()) return;
   if (isNorthStarPreview()) return;
   const api = window.opinly;
   if (api) {
@@ -140,6 +142,13 @@ export function opinlyIdentify(user: {
  */
 export function opinlyAnonId(): string | null {
   if (typeof window === "undefined") return null;
+  if (!hasAnalyticsConsent()) return null;
   if (isNorthStarPreview()) return null;
   return window.opinly?.anonId ?? null;
+}
+
+/** Drop work that was awaiting the pixel when consent is withdrawn. */
+export function revokeOpinlyAnalytics(): void {
+  pending = [];
+  stopDraining();
 }

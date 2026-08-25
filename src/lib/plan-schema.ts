@@ -1,46 +1,43 @@
-// Plan tier names + descriptions + schema amount derivation for JSON-LD.
-// ONE definition consumed by the homepage (LandingPage courseList) and
-// /pricing (Product nodes) so the two surfaces can never describe the same
-// tier differently. Amounts derive from the ONE price-derivation seam
-// (resolvePrice / resolveEnterprisePackage, ADR 0002) so schema == card ==
-// charged, in the crawler-deterministic EUR. Enterprise is NOT sold as a
+// Plan tier names, descriptions, and schema amount derivation for JSON-LD.
+// Amounts derive from the public offer registry or the Enterprise package seam
+// so schema == card ==
+// charged, in the crawler-deterministic EUR. Membership and VIP include only
+// the monthly and yearly cadences declared in the public offer registry.
+// Enterprise is NOT sold as a
 // subscription: the visible offers are the one-time outcome packages (Server
 // Base / Branded / Custom); the PRICING.enterprise subscription matrix is
 // never rendered, and sourcing schema from it produced a phantom highPrice
 // (EUR 9,297.99) no crawler could reconcile with the page.
 
 import { minorUnitsToMajorAmount } from "./pricing-matrix";
+import { PUBLIC_PLAN_PAGES, publicPlanFeatureSummary } from "./offer-pages";
 import {
   ENTERPRISE_SLUGS,
   resolveEnterprisePackage,
-  resolvePrice,
 } from "./resolve-price";
 
 export const SCHEMA_CURRENCY = "EUR";
-
-const VISIBLE_INTERVALS = ["monthly", "yearly", "lifetime"] as const;
 
 export const TIER_PLANS = [
   {
     tier: "pro",
     slug: "builder",
-    name: "Builder",
-    description:
-      "Self-serve build paths, playbooks, templates, roadmap resources, and the operator community for owners building their FiveM server.",
+    name: "Membership",
+    description: publicPlanFeatureSummary("membership", 5),
   },
   {
     tier: "elite",
     slug: "elite",
-    name: "Elite",
+    name: "VIP",
     description:
-      "Live access to the operators: diagnostic, roadmap, project reviews, setup or Tebex audits, private guidance, and answers from the team under 24h Mon-Fri.",
+      "Membership plus private onboarding, a personal roadmap, two mentorship calls per month, recurring reviews, and priority guidance.",
   },
   {
     tier: "enterprise",
     slug: "enterprise",
     name: "Enterprise",
     description:
-      "Scoped Quasar execution for owners who need implementation, configuration, installation, planning, or custom work.",
+      "Qualified, scoped FiveMCoach implementation for teams that need configuration, installation, debugging, planning, or custom work.",
   },
 ] as const;
 
@@ -57,8 +54,8 @@ export function tierVisibleAmounts(tier: SchemaPlanTier): number[] {
       return pkg ? [pkg.amountMinor] : [];
     });
   }
-  return VISIBLE_INTERVALS.flatMap((interval) => {
-    const resolved = resolvePrice({ tier, currency: SCHEMA_CURRENCY, interval, seats: 1 });
-    return resolved.defined && resolved.planMinor != null ? [resolved.planMinor] : [];
-  });
+  const price = PUBLIC_PLAN_PAGES[tier === "pro" ? "membership" : "vip"].price;
+  return [price?.monthlyMinor, price?.annualMinor].filter(
+    (amount): amount is number => typeof amount === "number",
+  );
 }

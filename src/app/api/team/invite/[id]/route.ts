@@ -3,6 +3,7 @@ import { getSession } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/blog-public";
+import { inviteEmailHtml, lockTeamOwner } from "@/lib/team-invitations";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +13,15 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
 
-  const invite = await db.seatInvitation.findFirst({
-    where: { id, ownerUserId: session.user.id, status: "pending" },
-    select: { id: true },
+  const revoked = await db.$transaction(async (tx) => {
+    if (!(await lockTeamOwner(tx, session.user.id))) return false;
+    const result = await tx.seatInvitation.updateMany({
+      where: { id, ownerUserId: session.user.id, status: "pending" },
+      data: { status: "revoked" },
+    });
+    return result.count === 1;
   });
-  if (!invite) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  await db.seatInvitation.update({ where: { id: invite.id }, data: { status: "revoked" } });
+  if (!revoked) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
 
@@ -39,8 +43,12 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   await sendEmail(
     invite.email,
     `Reminder: ${ownerName} invited you to their FiveM Coach team`,
-    `<p>${ownerName} added you as <strong>${invite.seatRole}</strong> on their FiveM Coach membership.</p>
-     <p><a href="${acceptUrl}">Accept your team seat</a></p>`,
+    inviteEmailHtml({
+      ownerName,
+      seatRole: invite.seatRole,
+      acceptUrl,
+      reminder: true,
+    }),
   ).catch(() => {});
   return NextResponse.json({ ok: true });
 }

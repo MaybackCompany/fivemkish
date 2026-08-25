@@ -2,7 +2,7 @@
  * Referral attribution and conversion.
  *
  * Flow:
- *   1. Visitor lands on /anything?ref=CODE → middleware writes qu_ref cookie
+ *   1. Visitor accepts analytics on /anything?ref=CODE → qu_ref is stored
  *   2. Visitor signs up → linkReferralOnSignup(userId) reads cookie, creates
  *      the Referral link so the referrer knows who joined
  *   3. Referred user starts a paid subscription → markReferralConverted(userId)
@@ -22,6 +22,7 @@ import {
   type CurrencyTotal,
   type ReferralStats,
 } from "@/lib/affiliates";
+import { ANALYTICS_CONSENT_COOKIE } from "@/lib/consent";
 
 export const REFERRAL_COOKIE = "qu_ref";
 export const REFERRAL_COOKIE_MAX_AGE_DAYS = 30;
@@ -31,6 +32,7 @@ export const REFERRAL_COOKIE_MAX_AGE_DAYS = 30;
 export async function linkReferralOnSignup(userId: string): Promise<void> {
   try {
     const jar = await cookies();
+    if (jar.get(ANALYTICS_CONSENT_COOKIE)?.value !== "accepted") return;
     const code = jar.get(REFERRAL_COOKIE)?.value;
     if (!code) return;
 
@@ -109,7 +111,9 @@ export interface AffiliateSummary {
  */
 export async function getAffiliateSummary(
   userId: string,
+  options: { includeHistory?: boolean } = {},
 ): Promise<AffiliateSummary> {
+  const includeHistory = options.includeHistory ?? true;
   const [referrals, grouped, rows] = await Promise.all([
     db.referral.findMany({
       where: { referrerUserId: userId, referredUserId: { not: null } },
@@ -120,24 +124,26 @@ export async function getAffiliateSummary(
       where: { referral: { referrerUserId: userId } },
       _sum: { amountMinor: true },
     }),
-    db.commission.findMany({
-      where: { referral: { referrerUserId: userId } },
-      orderBy: { createdAt: "desc" },
-      take: HISTORY_LIMIT,
-      select: {
-        id: true,
-        amountMinor: true,
-        currency: true,
-        status: true,
-        createdAt: true,
-        referral: {
+    includeHistory
+      ? db.commission.findMany({
+          where: { referral: { referrerUserId: userId } },
+          orderBy: { createdAt: "desc" },
+          take: HISTORY_LIMIT,
           select: {
-            referredEmail: true,
-            referred: { select: { email: true } },
+            id: true,
+            amountMinor: true,
+            currency: true,
+            status: true,
+            createdAt: true,
+            referral: {
+              select: {
+                referredEmail: true,
+                referred: { select: { email: true } },
+              },
+            },
           },
-        },
-      },
-    }),
+        })
+      : Promise.resolve([]),
   ]);
 
   const converted = referrals.filter(

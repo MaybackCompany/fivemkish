@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Crown, ShieldCheck, Check, Loader2, X, ArrowRight } from "lucide-react";
+import { Crown, ShieldCheck, Check, Loader2, X, ArrowRight } from "@/components/icons";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 interface TierUpgradeStatus {
   show: boolean;
@@ -42,7 +43,7 @@ export function isTierUpgradeDismissed(): boolean {
 }
 
 /**
- * Dashboard nudge that upgrades engaged Builder members to Elite.
+ * Dashboard nudge that upgrades engaged Membership members to VIP.
  * Self-fetches status; renders null unless criteria met.
  */
 export function TierUpgradeBanner() {
@@ -104,6 +105,12 @@ export function TierUpgradeBanner() {
   const proPriceLabel = formatAmount(status.proPrice);
   const deltaLabel = formatAmount(status.delta);
   const intervalLabel = status.intervalLabel ?? "mo";
+  const currentTierName = publicOfferLabelForLegacyPlanLabel(
+    status.currentTierName ?? "Membership",
+  );
+  const targetTierName = publicOfferLabelForLegacyPlanLabel(
+    status.targetTierName ?? "VIP",
+  );
 
   return (
     <div className="mb-6 rounded-xl border border-accent/30 bg-accent/5 p-5 sm:p-6">
@@ -117,10 +124,10 @@ export function TierUpgradeBanner() {
             {status.milestonesDone}+ milestones shipped
           </div>
           <h2 className="font-display text-lg font-semibold text-foreground sm:text-xl">
-            You outgrew {status.currentTierName}. Elite is built for where you&apos;re going.
+            You outgrew {currentTierName}. VIP gives you closer project guidance.
           </h2>
           <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Elite adds a kickoff call with your roadmap in 48h, VPS hosting on us, monthly Live Sessions, and answers under 24h Mon-Fri.{" "}
+            VIP adds private onboarding, a personal roadmap, two mentorship calls per month, and project reviews.{" "}
             <span className="font-medium text-foreground">{elitePriceLabel}/{intervalLabel}</span> replaces your{" "}
             <span className="font-medium text-foreground">{proPriceLabel}/{intervalLabel}</span>. Delta of {deltaLabel}/{intervalLabel} with prorated credit applied.
           </p>
@@ -128,7 +135,7 @@ export function TierUpgradeBanner() {
           <div className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-success" />
             <span>
-              Ship It Guarantee. Your roadmap, reviews, and direct answers while you build. Cancel anytime, no lock-in.
+              Billing and cancellation terms are shown before you confirm the upgrade.
             </span>
           </div>
 
@@ -151,11 +158,11 @@ export function TierUpgradeBanner() {
               ) : action === "success" ? (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  You&apos;re on {status.targetTierName}
+                  You&apos;re on {targetTierName}
                 </>
               ) : (
                 <>
-                  Upgrade to {status.targetTierName}
+                  Upgrade to {targetTierName}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </>
               )}

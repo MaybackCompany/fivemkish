@@ -1,6 +1,5 @@
 import "dotenv/config";
-import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 
 // ---------------------------------------------------------------------------
 // One-shot export of every stored email (leads / members / buyers) to a
@@ -17,18 +16,7 @@ if (!WEBHOOK) {
   throw new Error("DISCORD_LEADS_WEBHOOK_URL is not configured");
 }
 
-function makeClient(): PrismaClient {
-  const url = new URL(process.env.DATABASE_URL!);
-  const adapter = new PrismaMariaDb({
-    host: url.hostname,
-    port: url.port ? Number(url.port) : 3306,
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    database: url.pathname.replace(/^\//, ""),
-    connectionLimit: 10,
-  });
-  return new PrismaClient({ adapter });
-}
+const makeClient = createPrismaClient;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

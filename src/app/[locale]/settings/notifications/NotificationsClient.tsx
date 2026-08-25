@@ -15,8 +15,8 @@ import {
   Inbox,
   MessageSquare,
   Users,
-} from "lucide-react";
-import { Navbar } from "@/components/Navbar";
+} from "@/components/icons";
+import { MemberShell } from "@/components/account/MemberShell";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { localizedPath } from "@/lib/member-navigation";
 import CheckedIcon from "@/components/ui/checked-icon";
@@ -342,8 +342,8 @@ export default function NotificationSettingsPage() {
   const [email, setEmail] = useState("");
   const [originalEmail, setOriginalEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [emailOptOut, setEmailOptOut] = useState(false);
-  const [originalEmailOptOut, setOriginalEmailOptOut] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [originalMarketingConsent, setOriginalMarketingConsent] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -357,8 +357,8 @@ export default function NotificationSettingsPage() {
       setEmail(data.email ?? "");
       setOriginalEmail(data.email ?? "");
       setDisplayName(data.displayName ?? "");
-      setEmailOptOut(data.emailOptOut ?? false);
-      setOriginalEmailOptOut(data.emailOptOut ?? false);
+      setMarketingConsent(data.marketingConsent === true);
+      setOriginalMarketingConsent(data.marketingConsent === true);
     } catch {
       setError("Unable to load notification settings.");
     } finally {
@@ -372,7 +372,7 @@ export default function NotificationSettingsPage() {
 
   const hasChanges =
     email.trim() !== (originalEmail ?? "") ||
-    emailOptOut !== originalEmailOptOut;
+    marketingConsent !== originalMarketingConsent;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,7 +386,7 @@ export default function NotificationSettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim() || null,
-          emailOptOut,
+          marketingConsent,
         }),
       });
 
@@ -397,7 +397,8 @@ export default function NotificationSettingsPage() {
 
       const data = await res.json();
       setOriginalEmail(data.email ?? "");
-      setOriginalEmailOptOut(data.emailOptOut ?? false);
+      setMarketingConsent(data.marketingConsent === true);
+      setOriginalMarketingConsent(data.marketingConsent === true);
       setSuccess("Notification settings saved.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
@@ -414,10 +415,8 @@ export default function NotificationSettingsPage() {
   const emailEnabled = email.trim().length > 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-
-      <main className="mx-auto max-w-2xl px-6 py-8 sm:py-12">
+    <MemberShell>
+      <main id="main-content" className="mx-auto max-w-2xl px-6 py-8 sm:py-12">
         <span className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           Inbox
         </span>
@@ -425,7 +424,7 @@ export default function NotificationSettingsPage() {
           Notifications
         </h1>
         <p className="mb-8 text-[15px] text-muted-foreground">
-          Your recent activity, and how you receive notifications from FiveM Coach by Quasar.
+          Your recent activity and how you receive notifications from FiveMCoach.
         </p>
 
         {/* Notifications list (real /api/notifications data) */}
@@ -576,11 +575,12 @@ export default function NotificationSettingsPage() {
                   <span className="flex w-12 justify-center">
                     <ToggleSwitch
                       id="pref-email-marketing"
-                      checked={!emailOptOut}
+                      checked={marketingConsent}
                       onChange={(checked) => {
-                        setEmailOptOut(!checked);
+                        setMarketingConsent(checked);
                         setSuccess(null);
                       }}
+                      disabled={!emailEnabled}
                     />
                   </span>
                 </div>
@@ -588,8 +588,8 @@ export default function NotificationSettingsPage() {
 
               <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
                 {emailEnabled
-                  ? "Email is account-wide: one switch covers every category above. In-app notifications always appear here."
-                  : "Add an email address above to turn on email notifications. In-app notifications always appear here."}
+                  ? "Account and transactional notifications use the email address above. Product and marketing email is a separate opt-in."
+                  : "Add an email address above to receive account notifications and choose whether to opt into marketing. In-app notifications always appear here."}
               </p>
             </div>
 
@@ -617,6 +617,6 @@ export default function NotificationSettingsPage() {
           </form>
         )}
       </main>
-    </div>
+    </MemberShell>
   );
 }

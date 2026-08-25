@@ -1,3 +1,10 @@
+# Historical design-system migration reference
+
+> This file is retained for implementation history. `design.md` and the
+> rendered FiveMCoach landing page are the canonical visual source of truth.
+> Where this document mentions Space Grotesk, a legacy orange token, or a
+> conflicting component rule, follow `design.md`.
+
 # Quasar / FiveM Coach — Design System (architect spec)
 
 The contract every UI agent builds to. Goal: clean, spacious, premium, single-brand. Dark-first, light parity. FiveM/GTA-RP audience, Apple/SaaS-modern restraint. One product feel across landing, app, admin, checkout.

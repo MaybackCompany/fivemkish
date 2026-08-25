@@ -2,8 +2,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn-tailwind.css";
+@import "dither-plugin";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Approved FiveMCoach identity assets switch against the same explicit theme
+   attribute used by ThemeProvider. Keeping this outside Tailwind avoids both
+   variants occupying the same image layer during hydration. */
+.fmc-logo__light { opacity: 1; visibility: visible; }
+.fmc-logo__dark { opacity: 0; visibility: hidden; }
+.fmc-logo__dark--horizontal { filter: brightness(0) invert(1); }
+[data-theme="dark"] .fmc-logo__light { opacity: 0; visibility: hidden; }
+[data-theme="dark"] .fmc-logo__dark { opacity: 1; visibility: visible; }
+[data-theme="dark"] .fmc-logo__stacked { filter: invert(1); }
 
 /* =================================================================
    FiveM Coach Design Token Bridge
@@ -819,10 +830,9 @@ button {
 .animate-shine {
   animation: shine var(--duration, 14s) infinite linear;
 }
-/* Motion for everyone: reduced-motion suppression intentionally removed across
-   the marketing surfaces (matches landing-v2's reveal note). Windows defaults
-   OS animations off far more often than macOS, which made the site read as
-   static/broken for a large share of visitors. */
+/* Keep the default scrolling polished, but honor an explicit OS request for
+   reduced motion below. Individual marketing sections apply the same rule to
+   their decorative animation loops. */
 
 /* Skip link target — first main element receives focus */
 main:first-of-type {
@@ -832,6 +842,12 @@ main:first-of-type {
 /* Smooth anchor scroll for marquee pillar links */
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 /* Lenis smooth scrolling (LenisProvider). When Lenis is active it drives scroll
@@ -865,6 +881,9 @@ section[id] {
   scrollbar-width: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   .scrollbar-hide {
     scroll-behavior: auto !important;
   }
@@ -1127,13 +1146,8 @@ section[id] {
    ============================================================ */
 [data-theme="dark"] body {
   background-image:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.92) 100%),
-    radial-gradient(
-      circle at 50% 12%,
-      color-mix(in oklab, oklch(0.5 0.17 250) 9%, transparent),
-      transparent 42%
-    ),
-    url("/images/banners/quasar-signup-bg.jpg");
+    linear-gradient(180deg, rgb(5 4 4 / 0.52) 0%, rgb(5 4 4 / 0.72) 62%, rgb(5 4 4 / 0.9) 100%),
+    url("/images/fivemcoach-dark-background.jpg");
   background-position: center top;
   background-repeat: no-repeat;
   background-size: cover;
@@ -1211,3 +1225,7 @@ section[id] {
   padding: 0.1em 0.4em; border-radius: 5px; white-space: nowrap;
 }
 .lesson-guide strong { color: var(--foreground); font-weight: 700; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}

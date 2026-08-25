@@ -81,7 +81,7 @@ The key (`'testburger'`) is the string used everywhere: in shops, in the databas
   web/images/burger_chicken.png   icon, filename = client.image (or the key)`}</pre>
 </Mockup>
 
-A one-line note on the paid alternative: **qs-inventory** (Quasar Store) defines items in `shared/items.lua` with a flatter QBCore-style shape and uses `unique = true` where ox uses `stack = false`, so an ox item config will not stack correctly if you paste it straight into qs without translating those fields. Defining a full item in both is its own walkthrough: [Create a usable item in ox_inventory (and qs-inventory)](/lessons/creating-items-ox-qs-inventory).
+A one-line note on the paid alternative: **qs-inventory** (Quasar Store) defines items in `shared/items.lua` with a flatter QBCore-style shape and uses `unique = true` where ox uses `stack = false`, so an ox item config will not stack correctly if you paste it straight into qs without translating those fields. Defining a full item in both is its own walkthrough: [Create a usable item in ox_inventory (and qs-inventory)](/school/lessons/creating-items-ox-qs-inventory).
 
 ### The owner way to give an item: /giveitem
 
@@ -94,7 +94,7 @@ Once an item is defined in the items file, you do not need to write a script to 
 Run it from the server console or in game as an admin. `[id]` is the target player's server id, `[item]` is the item key from `data/items.lua`, and `[count]` is how many. For example, `/giveitem 1 burger 5` hands five burgers to the player with server id `1`. Most inventories also expose an in-game admin menu that gives items by clicking. This built-in command is ACE-gated, so grant it to your admin group first, for example `add_ace group.admin command.giveitem allow`. If the item name is not in the items file, the give fails with `invalid_item`.
 
 <Callout title="Make your own items">
-  This lesson uses the ox_inventory shape. To define your own items (data/items.lua, the icon) and the qs-inventory equivalent, see [Creating items for ox and qs inventory](/lessons/creating-items-ox-qs-inventory).
+  This lesson uses the ox_inventory shape. To define your own items (data/items.lua, the icon) and the qs-inventory equivalent, see [Creating items for ox and qs inventory](/school/lessons/creating-items-ox-qs-inventory).
 </Callout>
 
 ## If something went wrong

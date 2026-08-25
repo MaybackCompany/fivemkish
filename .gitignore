@@ -23,6 +23,21 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
+
+# Local AI/editor skill mirrors. Keep one project context in .agents/, but do
+# not publish duplicated marketplace installs or their packaged archive.
+/.agent/
+/.cline/
+/.continue/
+/.cursor/
+/.windsurf/
+/.github/skills/
+/.github/copilot-instructions.md
+/.clinerules
+/seo.plugin
 
 # debug
 npm-debug.log*
@@ -79,6 +94,7 @@ discord-issues/
 
 # Rotated production build output (NEXT_DIST_DIR) + runtime artifacts
 .next-build*/
+/.deploy/
 .next-qa/
 .next-pr*/
 logs/
@@ -111,3 +127,6 @@ tmp-qa-refuter*.mjs
 
 # Secret-scan output must never become source material.
 .gitleaks-report*
+
+# Local gstack security/audit state and reports.
+/.gstack/

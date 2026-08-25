@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Pencil, Check, X } from "lucide-react";
+import { Camera, Pencil, Check, X } from "@/components/icons";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 function initialsOf(name: string): string {

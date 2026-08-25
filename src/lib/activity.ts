@@ -6,24 +6,15 @@ import { db } from "./db";
  */
 export async function updateUserActivity(userId: string): Promise<void> {
   try {
-    const user = await db.user.findUnique({
-      where: { id: userId },
-      select: { lastActiveAt: true },
-    });
-
-    if (!user) return;
-
     const now = new Date();
-    const lastActive = user.lastActiveAt;
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-
-    // Only update if never set or last update was 1+ hour ago
-    if (!lastActive || lastActive < oneHourAgo) {
-      await db.user.update({
-        where: { id: userId },
-        data: { lastActiveAt: now },
-      });
-    }
+    await db.user.updateMany({
+      where: {
+        id: userId,
+        OR: [{ lastActiveAt: null }, { lastActiveAt: { lt: oneHourAgo } }],
+      },
+      data: { lastActiveAt: now },
+    });
   } catch {
     // Non-critical — don't fail the request
   }

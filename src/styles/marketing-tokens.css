@@ -1,0 +1,182 @@
+/* Scoped public marketing foundation.
+ *
+ * Keep these aliases inside the marketing shell. The application still has
+ * older global consumers (checkout, member, classroom and admin) that must not
+ * be recolored by a sitewide token swap.
+ */
+.fcm-marketing-scope {
+  --fcm-canvas: #0c0a09;
+  --fcm-canvas-deep: #070605;
+  --fcm-surface: #1c1917;
+  --fcm-surface-muted: #25211f;
+  --fcm-surface-raised: #302a27;
+  --fcm-border: rgb(255 255 255 / 0.1);
+  --fcm-border-strong: rgb(255 255 255 / 0.18);
+  --fcm-ink: #ffffff;
+  --fcm-muted: #c8c1ba;
+  --fcm-subtle: #a8a29e;
+  --fcm-accent: #3ba6f1;
+  --fcm-accent-edge: #3398e1;
+  --fcm-action-ink: #0c0a09;
+  --fcm-nav-surface: #171412;
+  --fcm-nav-muted: #2c2724;
+  --fcm-nav-border: #514943;
+  --fcm-highlight: #c1e1f7;
+  --fcm-highlight-ink: #176fae;
+  --fcm-success: #4ed99a;
+  --fcm-warning: #f5a03c;
+  --fcm-danger: #f26464;
+  --fcm-shadow-card: 0 4px 16px rgb(0 0 0 / 0.2);
+  --fcm-shadow-preview: 0 12px 45px rgb(0 0 0 / 0.28);
+  --fcm-font-heading: var(--font-fqs-body), "Roobert", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --fcm-font-body: var(--font-geist-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --fcm-radius-card: 10px;
+  --fcm-radius-feature: 16px;
+  --fcm-radius-control: 999px;
+  --fcm-space-section: 96px;
+
+  /* Landing V3 aliases. Keeping these local prevents the public shell from
+   * drifting back to the legacy global palette. */
+  --bg-deep: var(--fcm-canvas-deep);
+  --bg: var(--fcm-canvas);
+  --surface: var(--fcm-surface);
+  --surface-2: var(--fcm-surface-muted);
+  --surface-3: var(--fcm-surface-raised);
+  --surface-hi: var(--fcm-surface-raised);
+  --text: var(--fcm-ink);
+  --text-mute: var(--fcm-muted);
+  --text-dim: var(--fcm-subtle);
+  --accent: var(--fcm-accent);
+  --accent-hover: var(--fcm-accent-edge);
+  --accent-line: color-mix(in oklab, var(--fcm-accent) 42%, var(--fcm-border));
+  --accent-ghost: color-mix(in oklab, var(--fcm-accent) 14%, transparent);
+  --accent-ink: var(--fcm-action-ink);
+  --success: var(--fcm-success);
+  --warn: var(--fcm-warning);
+  --danger: var(--fcm-danger);
+  --warning: var(--fcm-warning);
+  --destructive: var(--fcm-danger);
+  --color-soot: var(--fcm-canvas-deep);
+  --grid-line: color-mix(in oklab, var(--fcm-ink) 9%, transparent);
+  --noise-opacity: 0.025;
+  --shadow-1: var(--fcm-shadow-card);
+  --shadow-card: var(--fcm-shadow-card);
+  --shadow-glow: 0 14px 34px color-mix(in oklab, var(--fcm-accent) 22%, transparent);
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-2xl: 20px;
+  --r-pill: 999px;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Compatibility aliases for existing retained public components. */
+  --background: var(--fcm-canvas);
+  --foreground: var(--fcm-ink);
+  --card: var(--fcm-surface);
+  --card-foreground: var(--fcm-ink);
+  --popover: var(--fcm-surface);
+  --popover-foreground: var(--fcm-ink);
+  --muted: var(--fcm-surface-muted);
+  --muted-foreground: var(--fcm-muted);
+  --border: var(--fcm-border);
+  --border-strong: var(--fcm-border-strong);
+  --border-hi: var(--fcm-border-strong);
+  --input: var(--fcm-border-strong);
+  --primary: var(--fcm-accent);
+  --primary-foreground: var(--fcm-action-ink);
+  --accent: var(--fcm-accent);
+  --accent-foreground: var(--fcm-action-ink);
+  --ring: var(--fcm-accent);
+  --font-sans: var(--fcm-font-body);
+  --font-body: var(--fcm-font-body);
+  --font-roobert: var(--fcm-font-heading);
+  --font-inter: var(--fcm-font-body);
+  --font-display: var(--fcm-font-heading);
+  --font-heading: var(--fcm-font-heading);
+
+  min-height: 100%;
+  background: var(--fcm-canvas);
+  color: var(--fcm-ink);
+  font-family: var(--fcm-font-body);
+}
+
+html[data-theme="light"] .fcm-marketing-scope {
+  --fcm-canvas: #ffffff;
+  --fcm-canvas-deep: #ffffff;
+  --fcm-surface: #ffffff;
+  --fcm-surface-muted: #f5f5f4;
+  --fcm-surface-raised: #e8e6e5;
+  --fcm-border: #e8e6e5;
+  --fcm-border-strong: #d6d3d1;
+  --fcm-ink: #0c0a09;
+  --fcm-muted: #78716c;
+  --fcm-subtle: #a8a29e;
+  --fcm-shadow-card: 0 4px 16px rgb(20 18 10 / 0.05);
+  --fcm-shadow-preview: 0 12px 45px rgb(17 12 46 / 0.12);
+  --fcm-highlight-ink: #3398e1;
+  --fcm-nav-surface: #ffffff;
+  --fcm-nav-muted: #ffffff;
+  --fcm-nav-border: #e8e6e5;
+  --accent-ink: var(--fcm-action-ink);
+  --card: var(--fcm-surface);
+  --popover: var(--fcm-surface);
+  --muted: var(--fcm-surface-muted);
+  --border: var(--fcm-border);
+  --border-strong: var(--fcm-border-strong);
+  --border-hi: var(--fcm-border-strong);
+  --input: var(--fcm-border-strong);
+}
+
+.fcm-marketing-scope h1,
+.fcm-marketing-scope h2,
+.fcm-marketing-scope h3,
+.fcm-marketing-scope h4 {
+  font-family: var(--fcm-font-heading);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.fcm-marketing-scope a,
+.fcm-marketing-scope button,
+.fcm-marketing-scope input,
+.fcm-marketing-scope textarea,
+.fcm-marketing-scope select {
+  font-family: var(--fcm-font-body);
+}
+
+.fcm-marketing-scope :focus-visible {
+  outline: 2px solid var(--fcm-accent);
+  outline-offset: 3px;
+}
+
+.fcm-nav-secondary-action {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 18%, transparent);
+}
+
+.fcm-nav-secondary-action:hover {
+  box-shadow: 0 8px 18px color-mix(in oklab, var(--fcm-accent) 13%, transparent);
+}
+
+.fcm-nav-primary-action {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 38%, transparent),
+    0 8px 18px color-mix(in oklab, var(--fcm-accent) 25%, transparent);
+}
+
+.fcm-nav-primary-action:hover {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 45%, transparent),
+    0 12px 24px color-mix(in oklab, var(--fcm-accent) 32%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fcm-marketing-scope *,
+  .fcm-marketing-scope *::before,
+  .fcm-marketing-scope *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

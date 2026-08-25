@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { expandEventOccurrences } from "@/lib/events";
 import type {
   ContinueLearning,
   NextEvent,
@@ -53,46 +54,41 @@ export async function loadContinueLearning(
 
   const courseSlug = recent.lesson.module.course.slug;
 
-  // Pull the whole course's module/lesson order once to compute the lesson's
-  // ordinal position and total — modules then lessons both ordered by position.
-  const course = await db.course.findUnique({
-    where: { slug: courseSlug },
-    select: {
-      modules: {
-        orderBy: { position: "asc" },
-        select: {
-          id: true,
-          lessons: {
-            orderBy: { position: "asc" },
-            select: { id: true },
+  const [course, completedLessons] = await Promise.all([
+    db.course.findUnique({
+      where: { slug: courseSlug },
+      select: {
+        modules: {
+          orderBy: { position: "asc" },
+          select: {
+            id: true,
+            lessons: {
+              orderBy: { position: "asc" },
+              select: { id: true },
+            },
           },
         },
       },
-    },
-  });
+    }),
+    db.lessonProgress.count({
+      where: {
+        userId,
+        completed: true,
+        lesson: { module: { course: { slug: courseSlug } } },
+      },
+    }),
+  ]);
 
   // Flatten lessons in display order to find this lesson's 1-based index.
   const orderedLessonIds: string[] = [];
   let moduleNumber = 1;
   course?.modules.forEach((mod, modIdx) => {
     if (mod.id === recent.lesson.module.id) moduleNumber = modIdx + 1;
-    mod.lessons.forEach((l) => orderedLessonIds.push(l.id));
+    mod.lessons.forEach((lesson) => orderedLessonIds.push(lesson.id));
   });
   const totalLessons = orderedLessonIds.length;
   const lessonIndex = orderedLessonIds.indexOf(recent.lesson.id);
   const lessonNumber = lessonIndex === -1 ? 1 : lessonIndex + 1;
-
-  // Completed lessons in THIS course by the viewer.
-  const completedLessons =
-    totalLessons > 0
-      ? await db.lessonProgress.count({
-          where: {
-            userId,
-            completed: true,
-            lessonId: { in: orderedLessonIds },
-          },
-        })
-      : 0;
 
   return {
     courseSlug,
@@ -115,21 +111,49 @@ export async function loadContinueLearning(
 export async function loadNextEvent(
   userId: string | null,
 ): Promise<NextEvent | null> {
-  const event = await db.event.findFirst({
-    where: { published: true, startTime: { gte: new Date() } },
+  const now = new Date();
+  const recurrenceHorizon = new Date(now.getTime() + 32 * 366 * 24 * 60 * 60 * 1000);
+  const candidates = await db.event.findMany({
+    where: {
+      published: true,
+      OR: [
+        { exceptions: { some: { startTime: { gte: now, lt: recurrenceHorizon } } } },
+        { isRecurring: true, startTime: { lt: recurrenceHorizon } },
+        { isRecurring: false, startTime: { gte: now } },
+      ],
+    },
     orderBy: { startTime: "asc" },
     select: {
       id: true,
       title: true,
+      description: true,
       startTime: true,
       endTime: true,
+      duration: true,
       timezone: true,
+      isRecurring: true,
+      rrule: true,
+      locationUrl: true,
+      locationAddress: true,
+      exceptions: true,
       createdBy: { select: { displayName: true, name: true } },
       _count: { select: { rsvps: { where: { status: "going" } } } },
     },
   });
 
-  if (!event) return null;
+  const next = candidates
+    .flatMap((event) => {
+      const rangeEnd = event.isRecurring
+        ? recurrenceHorizon
+        : new Date(Math.max(recurrenceHorizon.getTime(), event.startTime.getTime() + 1));
+      return expandEventOccurrences(event, event.exceptions, now, rangeEnd, 1).map(
+        (occurrence) => ({ event, occurrence }),
+      );
+    })
+    .sort((a, b) => a.occurrence.startTime.getTime() - b.occurrence.startTime.getTime())[0];
+
+  if (!next) return null;
+  const { event, occurrence } = next;
 
   let viewerGoing = false;
   if (userId) {
@@ -142,9 +166,9 @@ export async function loadNextEvent(
 
   return {
     id: event.id,
-    title: event.title,
-    startTime: event.startTime.toISOString(),
-    endTime: event.endTime ? event.endTime.toISOString() : null,
+    title: occurrence.title,
+    startTime: occurrence.startTime.toISOString(),
+    endTime: occurrence.endTime.toISOString(),
     timezone: event.timezone,
     host: event.createdBy?.displayName || event.createdBy?.name || null,
     goingCount: event._count.rsvps,

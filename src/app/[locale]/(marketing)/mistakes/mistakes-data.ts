@@ -1,4 +1,4 @@
-// Shared data for the "7 Deadly FiveM Server Mistakes" lead magnet.
+// Shared data for the seven-pattern FiveM server diagnostic.
 // Pure data (no React / no lucide) so it can be imported by the client page,
 // the API route, and the email template without pulling UI deps server-side.
 //
@@ -26,83 +26,83 @@ export const MISTAKES: readonly Mistake[] = [
   {
     id: 1,
     icon: "Crosshair",
-    title: "You launched before you had a hook",
+    title: "Your server description is too generic",
     looksLike: "“Another RP server with custom cars and gangs.”",
     whyKills:
-      "Players have tens of thousands of servers to choose from. If they can't tell what makes yours different in 5 seconds, they're gone. You don't have a server problem, you have a differentiation problem.",
+      "A generic description does not help a visitor understand who the server is for or what makes its experience distinct.",
     selfCheck:
       "Can a stranger explain what makes your server unique after reading your description once?",
-    fix: "Write one sentence a stranger can repeat back. Lead with the single thing only your server does, then put it at the top of every listing and your Discord.",
+    fix: "Write one specific sentence about the intended player and experience, then use the same wording in listings and Discord.",
   },
   {
     id: 2,
     icon: "Wrench",
-    title: "You're optimizing scripts while your city is empty",
+    title: "You prioritize scripts before the first-session path",
     looksLike:
-      "Tweaking police payouts, adding car packs, debugging a housing script, all for a server with 3 players online.",
+      "Adding vehicles and jobs while the join, character, spawn, and first-task flow is still unclear.",
     whyKills:
-      "You're polishing the engine of a car with no wheels. Players join because of other players, not because your job payouts are perfectly balanced.",
+      "Technical polish and first-session clarity solve different problems. New scripts do not correct an unclear onboarding path by themselves.",
     selfCheck:
       "Are you spending more than half your dev time on things players won't see until they've already committed?",
-    fix: "Freeze new scripts. Put 80% of your time into the first-session experience and getting the first 10 real, recurring players in the door.",
+    fix: "Pause new additions for one review cycle. Map and test the first session before choosing the next script task.",
   },
   {
     id: 3,
     icon: "UserX",
-    title: "You hired the wrong developer (or no developer)",
+    title: "Your development scope is not verifiable",
     looksLike:
-      "Paid $500 for a script that broke in 2 weeks. Or spent 6 months learning Lua instead of launching.",
+      "Work starts without written deliverables, dependencies, acceptance checks, ownership, or a support boundary.",
     whyKills:
-      "Bad devs cost you money and time. No dev costs you the entire market window. The right developer pays for themselves fast.",
+      "Without a written scope, the buyer and developer cannot verify completion or distinguish a defect from a new request.",
     selfCheck:
       "When was the last time a script you paid for actually shipped and worked without revision?",
-    fix: "Hire on proof of shipped, working servers, not promises or portfolios. One vetted builder beats five cheap ones who ghost.",
+    fix: "Write the expected behavior, dependencies, acceptance checks, ownership, and support boundary before work begins.",
   },
   {
     id: 4,
     icon: "Wallet",
-    title: "You have no monetization plan (or the wrong one)",
+    title: "Your operating costs and monetization rules are undocumented",
     looksLike:
       "“I'll figure out money once people are playing.” Or donation-only with zero donations.",
     whyKills:
-      "Servers cost money. If you're not covering costs, your server will die, usually in months 4 to 6 when cash and motivation run out at the same time.",
+      "Hosting, tools, scripts, and support create ongoing costs. Monetization also has platform and community constraints that need review before launch.",
     selfCheck:
       "Do you have at least one monetization stream that covers your monthly server costs right now?",
-    fix: "Pick ONE revenue stream that covers your monthly bill before you scale players. Design it to be fair and TOS-safe from day one.",
+    fix: "Document recurring costs, then review one optional monetization model against current Cfx.re and Tebex terms. Do not treat revenue as guaranteed.",
   },
   {
     id: 5,
     icon: "DoorOpen",
-    title: "Your onboarding experience is hostile",
+    title: "Your first-session path is unclear",
     looksLike:
       "Player joins, sees 20 rules, spawns in the middle of nowhere, presses alt+F4.",
     whyKills:
-      "You spent real time and money to get that player. They decide within 90 seconds whether to stay. If your first 90 seconds don't hook them, everything else you built is wasted.",
+      "A long rules wall, unclear controls, or no first task adds avoidable friction before a new player understands the server.",
     selfCheck:
-      "Can a brand new player accomplish something meaningful in their first 5 minutes?",
-    fix: "Cut the rules wall. Spawn new players straight into something fun and guided so they win once inside the first 5 minutes.",
+      "Can a first-time player find the next required action without asking staff?",
+    fix: "Run a fresh-account walkthrough. Record every blocked or ambiguous step, then fix the earliest one first.",
   },
   {
     id: 6,
     icon: "Copy",
-    title: "You're copying servers that already won",
+    title: "You copy visible features without defining your audience",
     looksLike: "“Let's do what the big servers do, but with our own twist.”",
     whyKills:
-      "Top servers have years of custom code, full-time teams, and huge communities. You can't out-copy them. You have to out-position them, find the niche they're too big to serve.",
+      "Copying visible features does not reproduce another server's community, operations, positioning, or technical constraints.",
     selfCheck:
       "If someone asked why they should play YOUR server instead of the big ones, do you have an answer that isn't “we have cool scripts”?",
-    fix: "Stop copying the giants. Pick a specific audience or theme they're too big to serve well, and build the best server in the world for exactly those players.",
+    fix: "Name one specific audience and the experience you intend to serve, then remove features that do not support that choice.",
   },
   {
     id: 7,
     icon: "Users",
-    title: "You're building alone",
+    title: "The project depends on one person",
     looksLike: "Solo dev, solo admin, solo everything. Burning out in silence.",
     whyKills:
-      "This is the most common killer of FiveM servers. Not bad scripts, not low player counts. Burnout. The owner quits because they're doing 12 jobs alone and nobody knows or cares.",
+      "When every operational decision and credential depends on one person, ordinary interruptions can stop support, moderation, and development work.",
     selfCheck:
       "Do you have at least ONE person you can call when you're stuck, frustrated, or about to quit?",
-    fix: "Get one person in your corner before burnout decides for you, a co-owner, an active community, or a mentor who has already shipped a server.",
+    fix: "Document responsibilities, secure access, and one backup owner for each critical operational task.",
   },
 ] as const;
 
@@ -119,26 +119,26 @@ export const SCORE_TIERS: readonly ScoreTier[] = [
   {
     min: 0,
     max: 1,
-    label: "Ahead of the pack",
-    message: "You're ahead of most server owners. Keep going, and shore up the one leak you flagged.",
+    label: "Review the details",
+    message: "Few patterns are selected. Verify the remaining assumptions before changing the stack.",
   },
   {
     min: 2,
     max: 3,
-    label: "Fixable leaks",
-    message: "You have fixable leaks. Fix the highest-impact one this week before it compounds.",
+    label: "Prioritize the next review",
+    message: "Several patterns are selected. Start with the earliest dependency in the build or operating flow.",
   },
   {
     min: 4,
     max: 5,
-    label: "Hemorrhaging",
-    message: "Your server is hemorrhaging players. Start with onboarding and monetization, in that order.",
+    label: "Map the dependencies",
+    message: "Multiple patterns overlap. Confirm the problem and dependency order before adding new work.",
   },
   {
     min: 6,
     max: 7,
-    label: "Needs help now",
-    message: "You need help now. The good news: all of these are fixable, and most of them this week.",
+    label: "Plan the recovery sequence",
+    message: "Most patterns are selected. Use the report as a planning heuristic, then verify each item against the actual server.",
   },
 ] as const;
 

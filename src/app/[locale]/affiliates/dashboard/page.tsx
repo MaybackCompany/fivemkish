@@ -3,10 +3,6 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/permissions";
-// Landing/checkout token scope so the dashboard reads as the same product as
-// the /affiliates landing, /build and /services (it was bare app tokens — an
-// affiliate crossed three design worlds inside one feature).
-import "../../checkout/checkout-theme.css";
 import { AffiliateDashboardClient } from "./AffiliateDashboardClient";
 import { localePathPrefix } from "@/i18n/config";
 
@@ -30,13 +26,11 @@ export default async function AffiliateDashboardPage({
   const { locale } = await params;
   const session = await getSession();
   if (!session?.user?.id) {
-    redirect(
-      `${localePathPrefix(locale)}/sign-in?callbackUrl=${encodeURIComponent(`${localePathPrefix(locale)}/affiliates/dashboard`)}`,
-    );
+    redirect(`${localePathPrefix(locale)}/affiliates`);
   }
-  return (
-    <div className="checkout-brand cov3">
-      <AffiliateDashboardClient />
-    </div>
-  );
+
+  const dashboardPath = `${localePathPrefix(locale)}/affiliates/dashboard`;
+  const signInHref = `${localePathPrefix(locale)}/sign-in?callbackUrl=${encodeURIComponent(dashboardPath)}`;
+
+  return <AffiliateDashboardClient signInHref={signInHref} />;
 }

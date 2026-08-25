@@ -10,7 +10,13 @@ import type { NewsletterBlock as NewsletterBlockT } from "@/lib/blog-blocks/type
 
 type FormState = "idle" | "busy" | "done" | "error";
 
-export default function NewsletterBlock({ block }: { block: NewsletterBlockT }) {
+export default function NewsletterBlock({
+  block,
+  articleSlug,
+}: {
+  block: NewsletterBlockT;
+  articleSlug?: string;
+}) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<FormState>("idle");
 
@@ -22,7 +28,12 @@ export default function NewsletterBlock({ block }: { block: NewsletterBlockT }) 
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source: "blog_newsletter" }),
+        body: JSON.stringify({
+          email,
+          source: "blog_newsletter",
+          marketingConsent: true,
+          ...(articleSlug ? { articleSlug } : {}),
+        }),
       });
       setState(res.ok ? "done" : "error");
     } catch {
@@ -33,9 +44,9 @@ export default function NewsletterBlock({ block }: { block: NewsletterBlockT }) 
   return (
     <div className="newsletter-band beam" style={{ padding: "36px 24px" }}>
       <span className="bos-badge">The Server Owner&apos;s Brief</span>
-      <h2 style={{ fontSize: 23 }}>{block.title ?? "Want the next playbook in your inbox?"}</h2>
+      <h2 style={{ fontSize: 23 }}>{block.title ?? "Want one useful FiveM decision in your inbox?"}</h2>
       <p className="pitch">
-        {block.blurb ?? "One fix-order guide and one practical server tactic. No fluff, no spam."}
+        {block.blurb ?? "One practical problem, one clearer decision, and one actionable next step. No filler."}
       </p>
       {state === "done" ? (
         <p className="ok-badge">You&apos;re in. Watch your inbox.</p>

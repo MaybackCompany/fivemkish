@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/permissions";
-import { runQaChecks, canPublish, type BlogArticleInput } from "@/lib/blog-qa";
-import { articleInputFromBody, BLOG_SLUG_RE } from "@/lib/blog-admin";
+import type { BlogArticleInput } from "@/lib/blog-qa";
+import {
+  articleInputFromBody,
+  blogPublicationDecision,
+  BLOG_SLUG_RE,
+} from "@/lib/blog-admin";
 
 // GET /api/admin/blog — list all articles with QA status
 export async function GET() {
@@ -15,7 +19,8 @@ export async function GET() {
   // Same row shape the admin list page computes server-side — the client
   // refresh() swaps this in directly after saves.
   const rows = articles.map((a) => {
-    const checks = runQaChecks(a as unknown as BlogArticleInput);
+    const decision = blogPublicationDecision(a as unknown as BlogArticleInput);
+    const { checks } = decision;
     const passed = checks.filter((c) => c.pass).length;
     return {
       id: a.id,
@@ -27,7 +32,8 @@ export async function GET() {
       targetQueryTheme: a.targetQueryTheme,
       readingTime: a.readingTime,
       score: checks.length ? Math.round((passed / checks.length) * 100) : 0,
-      qaPass: canPublish(checks),
+      qaPass: decision.canPublish,
+      publicationBlockReasons: decision.publicationBlockReasons,
       viewCount: a.viewCount,
       updatedAt: a.updatedAt.toISOString(),
       publishedAt: a.publishedAt ? a.publishedAt.toISOString() : null,

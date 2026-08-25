@@ -39,6 +39,7 @@ const FIXED_USER = {
   email: "member@example.com",
   displayName: "Alex Rivera",
   emailOptOut: false,
+  marketingConsent: true,
   unsubscribeToken: "unsub_token_fixed_deadbeef",
 };
 const FIXED_REFERRAL_CODE = "qu-userfx-abcd";
@@ -54,6 +55,7 @@ vi.mock("@/lib/db", () => {
           email: FIXED_USER.email,
           displayName: FIXED_USER.displayName,
           emailOptOut: FIXED_USER.emailOptOut,
+          marketingConsent: FIXED_USER.marketingConsent,
           unsubscribeToken: FIXED_USER.unsubscribeToken,
         })),
         update: vi.fn(async () => ({})),
@@ -75,6 +77,13 @@ vi.mock("@/lib/db", () => {
     },
   };
 });
+
+const { mockDeliveryLock } = vi.hoisted(() => ({
+  mockDeliveryLock: vi.fn(async (_key: string, work: () => Promise<unknown>) => work()),
+}));
+vi.mock("@/lib/postgres-advisory-lock", () => ({
+  withPostgresAdvisoryTransactionLock: mockDeliveryLock,
+}));
 
 // Import AFTER the mock is registered.
 import { EmailSender } from "@/lib/email/sender";
@@ -158,6 +167,7 @@ const TIER = "Elite";
 
 // The 6 campaigns whose dedupKey policy changes null -> key in the seam.
 const DEDUP_ADDED: Record<string, string> = {
+  "welcome.sendWelcome_Day0": "welcome_day0",
   "dunning.sendDunning_Day0": "dunning_day0",
   "dunning.sendDunning_Day3": "dunning_day3",
   "dunning.sendDunning_Day7": "dunning_day7",
@@ -245,8 +255,8 @@ const CASES: SeamCase[] = [
   { goldenId: "drip.sendTestimonialRequest_Day60", campaignId: "drip.sendTestimonialRequest_Day60", data: { displayName: FIXED_USER.displayName } },
 
   // ── email-conversion.ts ──
-  { goldenId: "conversion.sendYearlyConversionConfirmation", campaignId: "conversion.sendYearlyConversionConfirmation", data: { displayName: FIXED_USER.displayName, tierName: TIER, yearlyPriceCents: 32000, savingsCents: 6400 } },
-  { goldenId: "conversion.sendTierUpgradeConfirmation", campaignId: "conversion.sendTierUpgradeConfirmation", data: { displayName: FIXED_USER.displayName, fromTierName: "Builder", toTierName: "Elite", newPriceCents: 9900, intervalLabel: "month" } },
+  { goldenId: "conversion.sendYearlyConversionConfirmation", campaignId: "conversion.sendYearlyConversionConfirmation", data: { displayName: FIXED_USER.displayName, tierName: TIER, yearlyPriceCents: 166900, currency: "EUR" } },
+  { goldenId: "conversion.sendTierUpgradeConfirmation", campaignId: "conversion.sendTierUpgradeConfirmation", data: { displayName: FIXED_USER.displayName, fromTierName: "Builder", toTierName: "Elite", newPriceCents: 19900, currency: "EUR", intervalLabel: "month" } },
 
   // ── email-dunning.ts (dedupKey ADDED) ──
   { goldenId: "dunning.sendDunning_Day0", campaignId: "dunning.sendDunning_Day0", data: { displayName: FIXED_USER.displayName, tierName: TIER } },
@@ -290,6 +300,12 @@ describe("EmailSender render parity — 51 campaigns byte-identical to golden", 
       expect(out.to).toBe(g.to);
       if (UPDATE_GOLDEN) {
         rerecorded.set(c.goldenId, { to: out.to, subject: out.subject, html: out.html });
+      } else if (["email.sendUpgradePrompt14d", "email.sendUpgradePrompt30d"].includes(c.campaignId)) {
+        // Intentional compliance fix: unsubscribe endpoints are keyed by the
+        // immutable user id, never by an email address.
+        expect(out.subject).toBe(g.subject);
+        expect(out.html).toContain(`userId=${UID}`);
+        expect(out.html).not.toContain("userId=member%40example.com");
       } else {
         expect(out.subject).toBe(g.subject);
         expect(out.html).toBe(g.html);
@@ -323,6 +339,59 @@ describe("EmailSender render parity — 51 campaigns byte-identical to golden", 
 });
 
 describe("EmailSender dedup policy — per-campaign, never universal", () => {
+  it("still sends transactional mail after a non-transactional opt-out", async () => {
+    vi.mocked((await import("@/lib/db")).db.user.findUnique).mockResolvedValueOnce({
+      ...FIXED_USER,
+      emailOptOut: true,
+    } as never);
+    const r = await EmailSender.send("email.sendReceiptEmail", { userId: UID }, {
+      description: "x", amountLabel: "€1", dateLabel: "d", receiptUrl: "https://x",
+    });
+    expect(r.success).toBe(true);
+    expect(captured).toHaveLength(1);
+  });
+
+  it("suppresses marketing mail after opt-out", async () => {
+    vi.mocked((await import("@/lib/db")).db.user.findUnique).mockResolvedValueOnce({
+      ...FIXED_USER,
+      emailOptOut: true,
+    } as never);
+    const r = await EmailSender.send("email.sendWinback30d", { userId: UID });
+    expect(r).toMatchObject({ success: false, skipped: true, error: "opted_out" });
+    expect(captured).toHaveLength(0);
+  });
+
+  it("requires explicit consent for marketing sent to a raw address", async () => {
+    const r = await EmailSender.send(
+      "email.sendWinback30d",
+      { email: "raw@example.com" },
+    );
+    expect(r).toMatchObject({ success: false, skipped: true, error: "consent_required" });
+    expect(captured).toHaveLength(0);
+  });
+
+  it("fails closed for user marketing without durable explicit consent", async () => {
+    vi.mocked((await import("@/lib/db")).db.user.findUnique).mockResolvedValueOnce({
+      ...FIXED_USER,
+      marketingConsent: false,
+    } as never);
+    const r = await EmailSender.send("email.sendWinback30d", { userId: UID });
+    expect(r).toMatchObject({ success: false, skipped: true, error: "consent_required" });
+    expect(captured).toHaveLength(0);
+  });
+
+  it("serializes a deduped delivery and writes the sent marker only after success", async () => {
+    const r = await EmailSender.send("dunning.sendDunning_Day0", { userId: UID }, {
+      displayName: "A", tierName: TIER,
+    });
+    expect(r.success).toBe(true);
+    expect(mockDeliveryLock).toHaveBeenCalledWith(
+      `email:${UID}:dunning_day0`,
+      expect.any(Function),
+    );
+    expect(capturedLogCreates).toEqual([{ userId: UID, template: "dunning_day0" }]);
+  });
+
   it("transactional campaigns send every time (dedup:null, no EmailLog write)", async () => {
     resetCapture();
     const r = await EmailSender.send("email.sendReceiptEmail", { userId: UID }, {

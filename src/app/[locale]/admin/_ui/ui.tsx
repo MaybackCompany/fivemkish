@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 
 /* Small shared chrome for admin panels — page header, filter chip, pager.
    Pixel-matched to the FiveM Coach CRM design. */

@@ -33,7 +33,8 @@ function getResendClient(): Resend {
 
 // ─── Constants ──────────────────────────────────────────────
 
-const FROM_ADDRESS = "FiveM Coach <hello@quasaruniversity.com>";
+// Preserve the verified infrastructure domain; only the display name is branded.
+const FROM_ADDRESS = "FiveMCoach <hello@quasaruniversity.com>";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com";
 
 // ─── Base Send Function ─────────────────────────────────────

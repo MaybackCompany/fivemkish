@@ -29,8 +29,8 @@ import {
   Settings,
   Trash2,
   X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@/components/icons";
+import type { LucideIcon } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -469,7 +469,7 @@ export function CourseOutlineSidebar(props: CourseOutlineSidebarProps): ReactEle
           <SheetTrigger className={cn(buttonVariants({ variant: "outline", size: "icon" }), "ml-auto")} aria-label="Open course outline">
             <Menu className="size-4" aria-hidden="true" />
           </SheetTrigger>
-          <SheetContent side="left" data-theme="dark" className="dark w-[min(92vw,360px)] touch-pan-y overflow-y-auto overscroll-contain p-3" data-lenis-prevent>
+          <SheetContent side="left" className="w-[min(92vw,360px)] touch-pan-y overflow-y-auto overscroll-contain p-3" data-lenis-prevent>
             <SheetTitle className="sr-only">Course outline</SheetTitle>
             {body}
           </SheetContent>
@@ -477,7 +477,7 @@ export function CourseOutlineSidebar(props: CourseOutlineSidebarProps): ReactEle
       </div>
 
       <Dialog open={lessonPickerModule !== null} onOpenChange={(open) => { if (!open) setLessonPickerModule(null); }}>
-        <DialogContent data-theme="dark" className="dark max-w-lg">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Add content</DialogTitle>
             <DialogDescription>Select the lesson format to create.</DialogDescription>

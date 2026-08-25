@@ -254,7 +254,7 @@ export const WHY_GTA_6_IS_THE_BIGGEST_GTA_RP_OPPORTUNITY_POST: BlogPost = {
       <p>
         If you want to be positioned for this window, the build starts
         today. Get a roadmap, lock your framework, and start with{" "}
-        <Link href="/learn-fivem">
+        <Link href="/for/developers">
           the FiveM server owner learning hub
         </Link>{" "}
         to see what a realistic timeline looks like from idea to live

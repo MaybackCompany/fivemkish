@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 // ─── Auth Models ───────────────────────────────────────────
@@ -29,13 +29,15 @@ model User {
   // Community mute: posting/commenting blocked until this moment (admin-set).
   communityMutedUntil DateTime?
   lastLoginAt   DateTime?
-  selectedPath  String?  // "server_owner" | "developer" | "entrepreneur"
+  selectedPath  String?  // learning track: "server_owner" | "developer"
+  selectedAudiencePath String? // acquisition/onboarding: server_owner | developer | tebex_seller | existing_server
   ninetyDayGoal String?  // user-stated 90-day outcome captured in onboarding
   onboardingCompletedAt DateTime? // set when the member finishes the onboarding wizard; gates re-runs + the dashboard redirect
   discordRolesClaimed Boolean @default(false) // true once user has claimed roles via the Skool app
   discordRolesClaimedAt DateTime? // timestamp of the first successful claim
   lastActiveAt  DateTime? // updated on key actions, for inactivity detection
   emailOptOut   Boolean   @default(false) // opt out of non-transactional emails
+  marketingConsent Boolean @default(false) // explicit durable opt-in for marketing campaigns
   unsubscribeToken String? // cryptographically random token for unsubscribe links
   isLifetime    Boolean   @default(false) // lifetime access — bypass subscription checks
 
@@ -271,18 +273,18 @@ model Lesson {
   contentType     String   @default("video") // player type: "video" | "embed" | "text" | "pdf" | "quiz" | "code"
   videoUrl        String?  // YouTube or Loom URL
   embedUrl        String?  // website embed URL
-  richText        String   @default("") @db.LongText // HTML/markdown content with code snippets
-  transcript      String   @default("") @db.LongText // video transcript text
+  richText        String   @default("") @db.Text // HTML/markdown content with code snippets
+  transcript      String   @default("") @db.Text // video transcript text
   attachmentsJson String   @default("[]") @db.Text // JSON array of {name, url, size}
   linkedCourseSlugs String @default("[]") @db.Text // JSON array of course slugs
-  blocksJson      String   @default("[]") @db.LongText // JSON array of content blocks [{type,data}]
-  transcriptsJson String   @default("") @db.LongText // multi-lang timestamped transcript {"EN":[{t,text}],...} (VTT/SRT import); empty = adapt legacy `transcript`
-  quizJson        String   @default("") @db.LongText // {passThreshold, questions:[{id,q,choices,correct}]}; empty = no quiz tab
+  blocksJson      String   @default("[]") @db.Text // JSON array of content blocks [{type,data}]
+  transcriptsJson String   @default("") @db.Text // multi-lang timestamped transcript {"EN":[{t,text}],...} (VTT/SRT import); empty = adapt legacy `transcript`
+  quizJson        String   @default("") @db.Text // {passThreshold, questions:[{id,q,choices,correct}]}; empty = no quiz tab
   thumbnail       String?  // custom thumbnail URL (overrides auto-detected from video)
   videoAssetId    String?  // R2-backed MediaAsset id for a local MP4/webm (Phase 4); null = external videoUrl/embedUrl only
   pdfUrl          String?  // R2 media route or public URL of an attached PDF (Phase 4); null = no pdf panel
   codeLanguage    String   @default("lua") // syntax label for contentType="code"
-  codeContent     String   @default("") @db.LongText // copyable code lesson body
+  codeContent     String   @default("") @db.Text // copyable code lesson body
   durationSeconds Int?     // lesson runtime in seconds (catalog/sidebar "12m" label); null = unknown
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -604,6 +606,10 @@ model Purchase {
   /// before this shipped, and for genuinely direct traffic — the two are
   /// distinguished by createdAt, never backfilled with a guess.
   utmJson               String?  @db.Text
+  /// Canonical clean-launch acquisition context copied from verified Stripe
+  /// metadata: public offer, cadence, audience, CTA source, learning path,
+  /// intake join, and first touch. It contains no form text or identity.
+  acquisitionJson       String?  @db.Text
 
   ticket ServiceTicket?
 
@@ -918,7 +924,7 @@ model Lead {
   phone           String?
   message         String?   @db.Text // contact/audit form body, when present
   discordUsername String?
-  source          String    // exit_intent | time_popup | footer_form | blog_newsletter | lead_magnet | contact_form | audit_request | server_checkup | cohort_waitlist | checkout_lead
+  source          String    // acquisition key, including enterprise_apply | enterprise_unqualified
   leadMagnet      String    // which resource was offered
   articleSlug     String?   // blog article that captured the lead, when known
   metaJson        String    @default("{}") @db.Text // capture context (page, answers, scores)
@@ -927,14 +933,18 @@ model Lead {
   assignedToId    String?
   convertedToUser Boolean   @default(false)
   convertedAt     DateTime?
+  unsubscribeToken String   @unique @default(cuid())
+  unsubscribedAt   DateTime?
   createdAt       DateTime  @default(now())
 
   emails LeadEmail[]
   notes  LeadNote[]
+  enterpriseApplications EnterpriseApplication[]
 
   @@index([email])
   @@index([source])
   @@index([stage])
+  @@index([unsubscribedAt])
 }
 
 // Admin note on a lead (CRM timeline). Author is an admin user id.
@@ -957,6 +967,7 @@ model LeadEmail {
   sentAt   DateTime @default(now())
 
   @@index([leadId])
+  @@unique([leadId, template])
 }
 
 // ─── Abandoned Cart Recovery ─────────────────────────────────
@@ -971,6 +982,9 @@ model AbandonedCart {
   kind            String    @default("subscription") // "subscription" | "store"
   cartJson        String?   @db.Text // store cart items [{productId,qty}] when kind="store"
   emailsSent      Int       @default(0)
+  marketingConsent Boolean  @default(false)
+  recoveryClaimedAt DateTime?
+  unsubscribeToken String    @unique @default(cuid())
   recoveredAt     DateTime?
   createdAt       DateTime  @default(now())
 
@@ -1041,22 +1055,48 @@ model AffiliatePayoutRequest {
 
 model EnterpriseApplication {
   id                 String   @id @default(cuid())
+  applicationKind    String   @default("enterprise") // enterprise | service | coaching
+  serviceSlug        String?
   name               String
   email              String
+  phone              String?
   discordUsername    String?
   projectDescription String
   goals              String?  // What they want to achieve
+  scope              String?  // normalized Enterprise scope
+  projectStage       String?  // normalized current stage
   language           String?  // Preferred language
   timezone           String?  // e.g. "America/New_York"
   availability       String?  // e.g. "Weekdays 9am-5pm"
   teamSize           String?  // "solo" | "2-5" | "6-10" | "10+"
   timeline           String?
-  budgetRange        String?  // "$1k-3k" | "$3k-5k" | "$5k-10k" | "$10k+"
+  budgetCode         String?  // normalized server-owned budget band
+  budgetRange        String?  // human-readable EUR band at submission time
+  budgetMinimumMinor Int?     // normalized EUR lower bound in cents
+  budgetMaximumMinor Int?     // normalized EUR upper bound in cents, null for open-ended
+  startWindow        String?  // normalized server-owned start band
+  preferredContact   String   @default("email") // "email" | "discord"
+  contactConsent     Boolean  @default(false)
+  marketingConsent   Boolean  @default(false)
+  source              String   @default("enterprise_apply") // enterprise_apply | enterprise_unqualified
+  qualificationStatus String  @default("review") // qualified | review | not_qualified
+  qualificationRule  String?
+  attributionJson    String   @default("{}") @db.Text
+  referralCode       String?
+  ownerDelivery      String   @default("auto") // auto | channel | dm | both
+  submittedVia       String   @default("legacy") // canonical | legacy
+  leadId             String?
+  lead               Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
   status             String   @default("pending") // "pending" | "contacted" | "accepted" | "rejected"
   notes              String   @default("") // admin internal notes
   createdAt          DateTime @default(now())
 
   @@index([status])
+  @@index([qualificationStatus])
+  @@index([source])
+  @@index([applicationKind])
+  @@index([serviceSlug])
+  @@index([leadId])
   @@index([email])
 }
 

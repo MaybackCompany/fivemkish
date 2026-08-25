@@ -1,15 +1,14 @@
 "use client";
 
-// FiveM Coach CRM admin shell — Whop-grade reskin from the claude.ai/design
-// "FiveM Coach CRM.dc.html" handoff. 252px grouped sidebar (workspace switcher,
-// theme toggle, member-portal / back-to-site links, user card) + 60px topbar
-// (page title + breadcrumb, ⌘K search, notifications, avatar).
+// FiveMCoach admin shell. Dense grouped sidebar (workspace switcher, theme
+// toggle, member-portal / back-to-site links, user card) + compact topbar
+// (page title + breadcrumb, command search, avatar).
 //
 // All visuals come from `.crmx` in src/styles/crm-admin.css, scoped to the admin
 // only — the member workspace keeps its own .cos look, and /admin/blog keeps its
-// own Blog OS shell (the early-return branch below is intentionally untouched).
+// own Blog OS workspace beneath the approved branded return bar.
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -39,11 +38,12 @@ import {
   UsersRound,
   Wrench,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import CommandPalette from "./CommandPalette";
 import "@/styles/command-os.css";
 import "@/styles/crm-admin.css";
 import { fqsThemeClass } from "@/lib/theme-flags";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 
 interface NavItem {
   href: string;
@@ -127,6 +127,7 @@ export interface AdminUser {
 }
 
 const THEME_KEY = "crmx-theme";
+const MOBILE_SIDEBAR_QUERY = "(max-width: 960px)";
 
 export default function AdminShell({
   children,
@@ -140,6 +141,10 @@ export default function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [isMobileSidebar, setIsMobileSidebar] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const isBlogOs = path.startsWith("/admin/blog");
   const isNorthStarPreview = path.startsWith("/admin/north-star");
@@ -155,6 +160,14 @@ export default function AdminShell({
     }
   }, []);
 
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_SIDEBAR_QUERY);
+    const syncMobileSidebar = () => setIsMobileSidebar(media.matches);
+    syncMobileSidebar();
+    media.addEventListener("change", syncMobileSidebar);
+    return () => media.removeEventListener("change", syncMobileSidebar);
+  }, []);
+
   const toggleTheme = () =>
     setTheme((t) => {
       const next = t === "dark" ? "light" : "dark";
@@ -166,6 +179,15 @@ export default function AdminShell({
       return next;
     });
 
+  const openPalette = useCallback(() => {
+    if (isMobileSidebar && mobileOpen) {
+      setMobileOpen(false);
+      requestAnimationFrame(() => setPaletteOpen(true));
+      return;
+    }
+    setPaletteOpen(true);
+  }, [isMobileSidebar, mobileOpen]);
+
   const isActive = useMemo(
     () => (item: NavItem) => (item.exact ? path === item.href : path.startsWith(item.href)),
     [path],
@@ -176,14 +198,56 @@ export default function AdminShell({
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((v) => !v);
+        if (paletteOpen) setPaletteOpen(false);
+        else openPalette();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [openPalette, paletteOpen]);
 
   useEffect(() => setMobileOpen(false), [path]);
+
+  useEffect(() => {
+    if (!isMobileSidebar || !mobileOpen) return;
+
+    const returnFocusTo = menuButtonRef.current;
+
+    requestAnimationFrame(() => sidebarCloseRef.current?.focus());
+
+    const keepFocusInSidebar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const sidebar = sidebarRef.current;
+      if (!sidebar) return;
+      const focusable = Array.from(
+        sidebar.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute("hidden"));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", keepFocusInSidebar);
+    return () => {
+      document.removeEventListener("keydown", keepFocusInSidebar);
+      requestAnimationFrame(() => returnFocusTo?.focus());
+    };
+  }, [isMobileSidebar, mobileOpen]);
 
   const active = useMemo(() => {
     // Longest matching href wins so /admin/blog beats /admin.
@@ -194,16 +258,14 @@ export default function AdminShell({
     return matches[0] ?? null;
   }, [path]);
 
-  // Blog OS owns its own shell below a slim topbar — left exactly as-is.
+  // Blog OS owns its own workspace below this slim shared return bar.
   if (isBlogOs) {
     return (
-      <div data-surface="app" className={`dark brand-aurora-bg min-h-screen bg-muted ${fqsThemeClass()}`}>
+      <div data-surface="app" data-theme="dark" className={`fcm-admin-scope dark min-h-screen bg-muted ${fqsThemeClass()}`}>
         <header className="sticky top-0 z-50 border-b border-border bg-card">
           <div className="mx-auto flex h-12 max-w-7xl items-center justify-between px-4 sm:px-6">
             <Link href="/admin" className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <span className="rounded bg-accent px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-accent-foreground">
-                Admin
-              </span>
+              <FiveMCoachLogo variant="mark" className="h-7 w-7" priority />
               Back to CRM
             </Link>
             <Link href="/" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -225,27 +287,54 @@ export default function AdminShell({
   const crumb = active?.group ?? "Admin";
 
   return (
-    <div data-surface="app" data-theme={theme} className={`crmx cos ${theme === "dark" ? "dark" : ""}`}>
+    <div data-surface="app" data-theme={theme} className={`fcm-admin-scope crmx cos ${theme === "dark" ? "dark" : ""}`}>
       <div className="crmx-shell">
         {/* ---------- Sidebar ---------- */}
-        <aside id="crmx-side" className="crmx-side" data-open={mobileOpen ? "1" : "0"} aria-label="Admin navigation">
+        <aside
+          id="crmx-side"
+          ref={sidebarRef}
+          className="crmx-side"
+          data-open={mobileOpen ? "1" : "0"}
+          aria-label="Admin navigation"
+          aria-hidden={isMobileSidebar && !mobileOpen ? true : undefined}
+          aria-modal={isMobileSidebar && mobileOpen ? true : undefined}
+          inert={isMobileSidebar && !mobileOpen ? true : undefined}
+          role={isMobileSidebar ? "dialog" : undefined}
+        >
           <div className="crmx-brand">
             <Link href="/admin" aria-label="FiveM Coach admin home" className="crmx-brand-mark">
-              Q
+              <FiveMCoachLogo variant="mark" className="h-7 w-7" priority />
             </Link>
             <span className="crmx-brand-name">FiveM Coach</span>
             <span style={{ flex: 1 }} />
-            <button type="button" onClick={toggleTheme} className="crmx-icon-btn" title="Toggle theme" aria-label="Toggle theme">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="crmx-icon-btn"
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              ref={sidebarCloseRef}
+              type="button"
+              className="crmx-side-close"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation"
+            >
+              <X className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           </div>
 
-          <button type="button" className="crmx-ws" onClick={() => setPaletteOpen(true)} aria-label="Switch workspace">
-            <span className="crmx-ws-mark" aria-hidden="true">FM</span>
+          <button type="button" className="crmx-ws" onClick={openPalette} aria-label="Open workspace switcher">
+            <span className="crmx-ws-mark" aria-hidden="true">
+              <FiveMCoachLogo variant="mark" className="h-7 w-7" decorative />
+            </span>
             <span className="crmx-ws-body">
               <span className="crmx-ws-title">FiveM Coach</span>
               <span className="crmx-ws-sub">
-                {isNorthStarPreview ? "Internal preview - Admin" : "by Quasar · Admin"}
+                {isNorthStarPreview ? "Internal preview" : "Admin workspace"}
               </span>
             </span>
             <ChevronRight className="h-3.5 w-3.5" style={{ color: "var(--c-faint)" }} aria-hidden="true" />
@@ -345,11 +434,13 @@ export default function AdminShell({
         <div className="crmx-main">
           <header className="crmx-top">
             <button
+              ref={menuButtonRef}
               type="button"
               className="crmx-burger"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
               aria-expanded={mobileOpen}
+              aria-controls="crmx-side"
             >
               {mobileOpen ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
             </button>
@@ -364,7 +455,7 @@ export default function AdminShell({
 
             <span style={{ flex: 1 }} />
 
-            <button type="button" className="crmx-search max-sm:hidden" onClick={() => setPaletteOpen(true)} aria-label="Open command palette">
+            <button type="button" className="crmx-search max-sm:hidden" onClick={openPalette} aria-label="Open command palette">
               <Search className="h-[15px] w-[15px]" aria-hidden="true" />
               <span className="ph">Search or jump to…</span>
               <span className="crmx-kbd">⌘K</span>

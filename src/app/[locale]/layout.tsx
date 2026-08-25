@@ -6,7 +6,6 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { LocaleSync } from "@/components/LocaleSync";
 import { ToastProvider } from "@/components/ui/Toast";
-import { AuthSessionProvider } from "@/providers/AuthSessionProvider";
 import { UserProvider } from "@/providers/UserProvider";
 import { AnalyticsProvider } from "@/providers/AnalyticsProvider";
 import { FirstTouch } from "@/components/FirstTouch";
@@ -19,6 +18,8 @@ import { CookieConsent } from "@/components/CookieConsent";
 import { RouteProgress } from "@/components/RouteProgress";
 import { routing } from "@/i18n/routing";
 import { LOCALE_META, type Locale } from "@/i18n/config";
+import { BRAND_NAME } from "@/lib/brand";
+import { projectClientMessages } from "@/lib/client-messages";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://fivemcoach.com";
@@ -42,22 +43,22 @@ export async function generateMetadata({
   const defaultOgImage = DEFAULT_OG_IMAGE;
   return {
     title: {
-      default: "FiveM Coach | FiveM Server Coaching, Audits & Builds",
+      default: `${BRAND_NAME} | FiveM Server Coaching, Audits & Builds`,
       template: "%s",
     },
     description:
-      "FiveM Coach is the coaching and done-for-you arm of Quasar Store: FiveM server builds, audits, roadmaps, and training for server owners and developers.",
+      "FiveMCoach provides FiveM server builds, audits, roadmaps, training, and practical support for server owners and developers.",
     metadataBase: new URL(siteUrl),
     openGraph: {
       type: "website",
-      siteName: "FiveM Coach",
+      siteName: BRAND_NAME,
       locale: meta.intlLocale.replace("-", "_"),
       images: [
         {
           url: defaultOgImage,
           width: 1200,
           height: 630,
-          alt: "FiveM Coach: FiveM server coaching, audits, and done-for-you builds",
+          alt: `${BRAND_NAME}: FiveM server coaching, audits, and done-for-you builds`,
         },
       ],
     },
@@ -91,7 +92,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
 
   setRequestLocale(locale);
 
-  const messages = await getMessages();
+  const messages = projectClientMessages(await getMessages());
 
   return (
     <>
@@ -107,7 +108,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
           <ThemeProvider>
             <AnalyticsProvider>
               <CurrencyProvider>
-                <AuthSessionProvider>
                   <UserProvider>
                     <OpinlyIdentify />
                     {/* T1.11: records the first channel that sent this visitor,
@@ -123,7 +123,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
                       <CookieConsent />
                     </ToastProvider>
                   </UserProvider>
-                </AuthSessionProvider>
               </CurrencyProvider>
             </AnalyticsProvider>
           </ThemeProvider>

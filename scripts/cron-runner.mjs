@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BASE = process.env.CRON_BASE || "http://127.0.0.1:3001";
 
 function readProductionEnv() {
   try {
@@ -32,8 +31,15 @@ function readProductionEnv() {
 }
 
 const PRODUCTION_ENV = readProductionEnv();
-const SECRET = PRODUCTION_ENV.CRON_SECRET ?? "";
-const OPS_WEBHOOK_URL = PRODUCTION_ENV.DISCORD_OPS_WEBHOOK_URL ?? "";
+const BASE =
+  process.env.CRON_BASE ||
+  PRODUCTION_ENV.CRON_BASE ||
+  "http://127.0.0.1:3001";
+const SECRET = process.env.CRON_SECRET || PRODUCTION_ENV.CRON_SECRET || "";
+const OPS_WEBHOOK_URL =
+  process.env.DISCORD_OPS_WEBHOOK_URL ||
+  PRODUCTION_ENV.DISCORD_OPS_WEBHOOK_URL ||
+  "";
 const HOUR = 60 * 60 * 1000;
 
 // Each job: hourly (everyHours) or daily at a local hour (dailyAtHour). All
@@ -41,6 +47,7 @@ const HOUR = 60 * 60 * 1000;
 const JOBS = [
   { path: "/api/cron/abandoned-cart", everyHours: 1, enabled: true }, // resume emails (deduped by emailsSent)
   { path: "/api/cron/event-reminders", everyHours: 1, enabled: true }, // future events only, EmailLog-deduped
+  { path: "/api/cron/publish-scheduled-blog", everyHours: 1, enabled: true }, // promote due drafts transactionally
   { path: "/api/cron/check-triggers", dailyAtHour: 0, enabled: true }, // Day-1 activation email, deduped per user
   { path: "/api/cron/health-score", dailyAtHour: 3, enabled: true }, // internal recalc, no outbound
   { path: "/api/cron/refresh-discord-roles", dailyAtHour: 4, enabled: true }, // nightly role re-pull, idempotent
@@ -78,9 +85,17 @@ async function ping(p) {
       headers: { Authorization: `Bearer ${SECRET}` },
     });
     const body = (await res.text()).slice(0, 200);
-    console.log(`[cron] ${started} ${p} -> ${res.status} ${body}`);
+    const summary = `[cron] ${started} ${p} -> ${res.status} ${body}`;
+    if (!res.ok) {
+      console.error(summary);
+      await notifyOps(`Scheduled job failed\n\`\`\`\n${summary}\n\`\`\``);
+      return;
+    }
+    console.log(summary);
   } catch (e) {
-    console.error(`[cron] ${started} ${p} -> ERR ${e?.message ?? e}`);
+    const summary = `[cron] ${started} ${p} -> ERR ${e?.message ?? e}`;
+    console.error(summary);
+    await notifyOps(`Scheduled job failed\n\`\`\`\n${summary}\n\`\`\``);
   }
 }
 
@@ -125,7 +140,8 @@ function tick() {
 }
 
 if (!SECRET) {
-  console.error("[cron] CRON_SECRET not found in .env.production — endpoints will 401");
+  console.error("[cron] CRON_SECRET not found in .env.production; refusing to start");
+  process.exit(1);
 }
 console.log(`[cron] fmc-cron started; base=${BASE}; SEO health daily at 02:00`);
 tick();

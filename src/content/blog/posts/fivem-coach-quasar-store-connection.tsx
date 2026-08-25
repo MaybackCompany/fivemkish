@@ -27,7 +27,7 @@ export const FIVEM_COACH_QUASAR_STORE_CONNECTION_POST: BlogPost = {
   ctaType: "membership",
   relatedLinks: [
     { label: "FiveM Coach: who it's for and what it does", href: "/blog/fivem-coach-who-its-for" },
-    { label: "Custom FiveM scripts and scoped builds", href: "/custom-fivem-scripts" },
+    { label: "Custom FiveM scripts and scoped builds", href: "/plans/enterprise" },
     { label: "FiveM Coach services storefront", href: "/services" },
   ],
   faq: [
@@ -111,7 +111,7 @@ export const FIVEM_COACH_QUASAR_STORE_CONNECTION_POST: BlogPost = {
         perform better, how to adapt systems to a specific server concept, or
         how to diagnose a problem that lives below the surface of the error
         log. If you are weighing whether to buy a script or go custom, see our{" "}
-        <Link href="/custom-fivem-scripts">custom FiveM scripts and scoped builds</Link>{" "}
+        <Link href="/plans/enterprise">custom FiveM scripts and scoped builds</Link>{" "}
         page for the trade-offs.
       </p>
 
@@ -236,7 +236,7 @@ export const FIVEM_COACH_QUASAR_STORE_CONNECTION_POST: BlogPost = {
         another dollar on scripts or freelancers. Current plans and services
         are listed on the{" "}
         <Link href="/services">FiveM Coach services page</Link>, with full
-        pricing on the <Link href="/pricing">pricing page</Link>.
+        pricing on the <Link href="/plans/membership">pricing page</Link>.
       </p>
     </>
   ),

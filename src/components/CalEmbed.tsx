@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Cal.com scheduling embeds. One owner calendar ("kishi/fivemaudit") surfaced
 // wherever a buyer might want a call: enterprise post-purchase, the quiz
@@ -151,6 +151,76 @@ export function CalBookButton({
     >
       {children}
     </button>
+  );
+}
+
+interface VipCallBookButtonProps {
+  children: React.ReactNode;
+  className?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+interface VipCallBookingResponse {
+  reservationId?: string;
+  status?: "requested";
+  remaining?: number;
+  error?: string;
+}
+
+/** Records a user-bound VIP call request after the server atomically claims quota. */
+export function VipCallBookButton({
+  children,
+  className,
+  disabled = false,
+  onClick,
+}: VipCallBookButtonProps) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const requestIdRef = useRef<string | null>(null);
+
+  async function requestVipCall() {
+    if (disabled || loading) return;
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      requestIdRef.current ??= crypto.randomUUID();
+      const response = await fetch("/api/booking/vip-call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: requestIdRef.current }),
+      });
+      const result = (await response.json().catch(() => ({}))) as VipCallBookingResponse;
+      if (!response.ok || !result.reservationId) {
+        throw new Error(result.error || "The call request could not be recorded.");
+      }
+
+      requestIdRef.current = null;
+      setSuccess("Request received. We will contact you to arrange the private call.");
+      onClick?.();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The call request could not be recorded.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        disabled={disabled || loading}
+        aria-busy={loading}
+        onClick={() => void requestVipCall()}
+      >
+        {loading ? "Recording call request…" : children}
+      </button>
+      {success ? <span role="status">{success}</span> : null}
+      {error ? <span role="alert">{error}</span> : null}
+    </>
   );
 }
 

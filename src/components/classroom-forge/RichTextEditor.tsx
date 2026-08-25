@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactElement } from "react";
-import { Bold, Italic, List, ListOrdered, RemoveFormatting } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, RemoveFormatting } from "@/components/icons";
 
 import { Button } from "@/components/ui/button";
 import { sanitizeHtml } from "@/lib/sanitize";

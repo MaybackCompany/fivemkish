@@ -3,7 +3,7 @@
 export const PATHS = [
   {
     id: "builder",
-    label: "Builder",
+    label: "Membership",
     tagline: "Build paths, templates, beginner roadmap.",
     desc: "For builders who want clear structure before spending money on scripts.",
     bullets: ["Build paths + walkthroughs", "Server templates", "Beginner roadmap", "Community guidance"],
@@ -12,7 +12,7 @@ export const PATHS = [
   },
   {
     id: "elite",
-    label: "Elite",
+    label: "VIP",
     tagline: "Roadmap, audits, stack guidance, reviews.",
     desc: "For server owners who want a written roadmap PDF + stack audit and someone who has seen the mistakes before.",
     bullets: ["Personalized roadmap", "Stack recommendations", "Setup reviews", "Launch planning"],
@@ -91,25 +91,28 @@ export const MICRO_PROOF = [
   { quote: "Make your Tebex page actually convert.",        label: "Monetization" },
 ] as const;
 
-/* Canonical guarantee, single source of truth (locked by founder; Elite scope
-   reworded 2026-07-24 per PR-1 founder decision: Elite = guidance commitments,
-   never open-ended execution; Enterprise keeps the delivery promise).
-   Rendered VERBATIM everywhere a guarantee appears: landing pricing card,
-   checkout summary seal, sticky buy bar, checkout submit caption, /compare/*.
-   NO CASH REFUNDS in marketing/checkout copy. hands_on applies to Elite +
-   Enterprise only; builder_promise is the Builder tier promise (not a guarantee). */
+/* Canonical purchase-terms summary. Public names are Membership/VIP/Enterprise;
+   legacy tier identifiers remain private compatibility details. */
 export interface ShipItGuarantee {
-  name: "Ship It Guarantee";
+  name: "Clear purchase terms";
   hands_on: string;
   builder_promise: string;
+  vip_terms: string;
+  enterprise_terms: string;
 }
 
+const VIP_PURCHASE_TERMS =
+  "VIP provides private guidance and recurring reviews.";
+const ENTERPRISE_PURCHASE_TERMS =
+  "Enterprise work is limited to the written scope, timing, and handoff agreed before work begins.";
+
 export const SHIP_IT_GUARANTEE: ShipItGuarantee = {
-  name: "Ship It Guarantee",
-  hands_on:
-    "Elite backs your build with your roadmap, reviews, and direct answers at set response times. Enterprise builds until the agreed scope is delivered, at no extra cost if delivery slips on our side. Your part is simple: show up and do the agreed steps.",
+  name: "Clear purchase terms",
+  hands_on: `${VIP_PURCHASE_TERMS} ${ENTERPRISE_PURCHASE_TERMS}`,
   builder_promise:
-    "Cancel anytime, no lock-in. All sales final, no cash refunds.",
+    "Membership billing, renewal, cancellation, and access terms are shown before confirmation.",
+  vip_terms: VIP_PURCHASE_TERMS,
+  enterprise_terms: ENTERPRISE_PURCHASE_TERMS,
 };
 
 /** Real founding-price-lock. Rendered on all three tiers. No deadline, no fake

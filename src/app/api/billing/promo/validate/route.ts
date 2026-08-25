@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getStripeInstance } from "@/lib/stripe";
+import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
+import { validatePromotionCampaign } from "../school15";
 
 // ---------------------------------------------------------------------------
 // POST /api/billing/promo/validate
@@ -32,6 +34,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { valid: false, error: "Please enter a code." },
         { status: 400 },
+      );
+    }
+
+    const rate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, "promo_validate"),
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { valid: false, error: "Too many promo attempts. Please wait before trying again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfter ?? 60) },
+        },
       );
     }
 
@@ -90,11 +106,46 @@ export async function POST(request: NextRequest) {
         { status: 410 },
       );
     }
+    if (coupon.redeem_by != null && coupon.redeem_by <= now) {
+      return NextResponse.json(
+        { valid: false, error: "That code has expired." },
+        { status: 410 },
+      );
+    }
+    if (
+      coupon.max_redemptions != null &&
+      coupon.times_redeemed >= coupon.max_redemptions
+    ) {
+      return NextResponse.json(
+        { valid: false, error: "That code has been fully redeemed." },
+        { status: 410 },
+      );
+    }
+
+    const campaign = validatePromotionCampaign({
+      code: matched.code,
+      tierSlug: body.tierSlug,
+      billing: body.billing,
+      coupon: {
+        valid: coupon.valid,
+        percentOff: coupon.percent_off ?? null,
+        duration: coupon.duration,
+      },
+    });
+    if (!campaign.ok) {
+      return NextResponse.json(
+        { valid: false, error: campaign.error, detail: campaign.detail },
+        { status: campaign.status },
+      );
+    }
 
     // Describe the discount for the UI in a neutral currency-agnostic way.
     // The client renders the actual dollar amount from its own cart math
     // (percent_off * cartTotal), since we can't know the cart here.
     const description = (() => {
+      if (campaign.campaign === "school15") {
+        return "15% off your first invoice";
+      }
       if (coupon.percent_off) return `${coupon.percent_off}% off`;
       if (coupon.amount_off && coupon.currency) {
         const amount = (coupon.amount_off / 100).toFixed(2);
@@ -112,6 +163,7 @@ export async function POST(request: NextRequest) {
       currency: coupon.currency ?? null,
       duration: coupon.duration,
       durationInMonths: coupon.duration_in_months ?? null,
+      firstInvoiceOnly: campaign.firstInvoiceOnly,
       description,
     });
   } catch (err) {

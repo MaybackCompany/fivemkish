@@ -28,7 +28,7 @@ export const WHAT_IS_FIVEM_POST: BlogPost = {
   relatedLinks: [
     { label: "QBCore vs QBox vs ESX: which framework fits", href: "/blog/qbcore-vs-qbox-vs-esx-framework-fit" },
     { label: "FiveM server hardware requirements by player count", href: "/blog/fivem-server-hardware-requirements-by-player-count" },
-    { label: "Learn FiveM: how to run and build a server", href: "/learn-fivem" },
+    { label: "Learn FiveM: how to run and build a server", href: "/for/developers" },
   ],
   faq: [
     {
@@ -263,7 +263,7 @@ export const WHAT_IS_FIVEM_POST: BlogPost = {
         route often means paying for a build that is not tested, not documented, and
         collapses the moment something breaks after handoff. A practical starting
         point is to review structured learning first, like{" "}
-        <Link href="/learn-fivem">Learn FiveM: how to run and build a server</Link>,
+        <Link href="/for/developers">Learn FiveM: how to run and build a server</Link>,
         before spending on custom development.
       </p>
       <p>
@@ -272,7 +272,7 @@ export const WHAT_IS_FIVEM_POST: BlogPost = {
         roadmap, then done-with-you or done-for-you execution depending on how much you
         want handled for you. When you are ready to move from learning to launching,
         start with a{" "}
-        <Link href="/custom-fivem-scripts">scoped build or Server X-Ray</Link>{" "}
+        <Link href="/plans/enterprise">scoped build or Server X-Ray</Link>{" "}
         instead of guessing.
       </p>
 

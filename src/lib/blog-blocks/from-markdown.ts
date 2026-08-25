@@ -158,7 +158,7 @@ export function articleToBlocks(a: ArticleBlockSource): Block[] {
     blocks.push({ id: mk(), type: "p", html: renderMarkdown(a.commonMistakesMd) });
   }
   if (a.quasarOpinionMd.trim()) {
-    blocks.push({ id: mk(), type: "h3", text: "The Quasar take" });
+    blocks.push({ id: mk(), type: "h3", text: "FiveMCoach perspective" });
     blocks.push({ id: mk(), type: "p", html: renderMarkdown(a.quasarOpinionMd) });
   }
 

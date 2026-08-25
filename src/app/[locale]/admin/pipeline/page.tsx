@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { revalidatePath } from "next/cache";
-import { Mail, StickyNote, UserCheck } from "lucide-react";
+import { Mail, StickyNote, UserCheck } from "@/components/icons";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/permissions";
 import PipelineBoard from "./PipelineBoard";

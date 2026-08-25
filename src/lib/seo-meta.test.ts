@@ -3,6 +3,8 @@ import {
   localeUrl,
   localizedWebPageJsonLd,
   pageAlternates,
+  pageRobots,
+  publicPageRobots,
   SITE_URL,
 } from "@/lib/seo-meta";
 
@@ -23,16 +25,16 @@ describe("localeUrl", () => {
   });
 
   it("emits unprefixed URLs for en paths", () => {
-    expect(localeUrl("en", "/pricing")).toBe(`${SITE_URL}/pricing`);
+    expect(localeUrl("en", "/plans/membership")).toBe(`${SITE_URL}/plans/membership`);
   });
 
   it("keeps the prefix for non-default locales, without trailing slash on roots", () => {
     expect(localeUrl("es", "/")).toBe(`${SITE_URL}/es`);
-    expect(localeUrl("es", "/pricing")).toBe(`${SITE_URL}/es/pricing`);
+    expect(localeUrl("es", "/plans/membership")).toBe(`${SITE_URL}/es/plans/membership`);
   });
 
   it("falls back to the default locale for unknown locales", () => {
-    expect(localeUrl("zz", "/pricing")).toBe(`${SITE_URL}/pricing`);
+    expect(localeUrl("zz", "/plans/membership")).toBe(`${SITE_URL}/plans/membership`);
   });
 });
 
@@ -40,6 +42,9 @@ describe("pageAlternates on the homepage", () => {
   it("canonicalizes to the bare origin and emits no /en or trailing-slash-root URLs", () => {
     const alternates = pageAlternates("en", "/");
     expect(alternates.canonical).toBe(`${SITE_URL}/`);
+    expect(alternates.types).toEqual({
+      "application/rss+xml": `${SITE_URL}/rss.xml`,
+    });
     for (const url of Object.values(alternates.languages)) {
       expect(url.startsWith(`${SITE_URL}/en`)).toBe(false);
       if (url !== `${SITE_URL}/`) {
@@ -49,30 +54,64 @@ describe("pageAlternates on the homepage", () => {
   });
 });
 
-describe("localizedWebPageJsonLd", () => {
-  it("uses unprefixed English and locale-prefixed translated page identities", () => {
-    expect(localizedWebPageJsonLd("en", "/pricing", "Pricing", ["h1"])).toMatchObject({
-      "@id": `${SITE_URL}/pricing#webpage`,
-      url: `${SITE_URL}/pricing`,
-      inLanguage: "en",
+describe("pageRobots", () => {
+  it("makes non-live locale fallbacks explicitly noindex", () => {
+    expect(pageRobots("de", "/plans/membership")).toEqual({ index: false, follow: true });
+    expect(pageRobots("es", "/blog/example")).toEqual({ index: false, follow: true });
+  });
+
+  it("keeps English inherited and explicitly indexes live translations", () => {
+    expect(pageRobots("en", "/plans/membership")).toBeUndefined();
+    expect(pageRobots("es", "/plans/membership")).toEqual({ index: false, follow: true });
+  });
+});
+
+describe("publicPageRobots", () => {
+  it("keeps approved English acquisition pages indexable", () => {
+    expect(publicPageRobots("en", "/plans/membership")).toBeUndefined();
+    expect(
+      publicPageRobots("en", "/blog/best-fivem-anticheat-2026"),
+    ).toBeUndefined();
+    expect(publicPageRobots("en", "/services")).toBeUndefined();
+    expect(publicPageRobots("en", "/school")).toBeUndefined();
+  });
+
+  it("noindexes arbitrary and withheld article-shaped paths", () => {
+    expect(publicPageRobots("en", "/blog/example")).toMatchObject({
+      index: false,
+      follow: true,
     });
-    expect(localizedWebPageJsonLd("es", "/pricing", "Precios", ["h1"])).toMatchObject({
-      "@id": `${SITE_URL}/es/pricing#webpage`,
-      url: `${SITE_URL}/es/pricing`,
-      inLanguage: "es-ES",
+    expect(publicPageRobots("en", "/blog/fivem-server-statistics")).toMatchObject({
+      index: false,
+      follow: true,
     });
   });
 
-  it("uses English for fallback locales but preserves locales registered for the page", () => {
-    expect(localizedWebPageJsonLd("de", "/pricing", "Pricing", ["h1"])).toMatchObject({
-      url: `${SITE_URL}/pricing`,
+  it("explicitly noindexes public operational and transactional pages", () => {
+    for (const path of ["/store/example", "/apply", "/terms", "/checkup", "/booked"]) {
+      expect(publicPageRobots("en", path)).toMatchObject({ index: false, follow: true });
+    }
+  });
+});
+
+describe("localizedWebPageJsonLd", () => {
+  it("uses the unprefixed English identity while the launch is English-first", () => {
+    expect(localizedWebPageJsonLd("en", "/", "FiveMCoach", ["h1"])).toMatchObject({
+      "@id": `${SITE_URL}/#webpage`,
+      url: `${SITE_URL}/`,
       inLanguage: "en",
     });
-    expect(
-      localizedWebPageJsonLd("de", "/custom-fivem-scripts", "FiveM Scripts", ["h1"]),
-    ).toMatchObject({
-      url: `${SITE_URL}/de/custom-fivem-scripts`,
-      inLanguage: "de-DE",
+    expect(localizedWebPageJsonLd("es", "/", "FiveMCoach", ["h1"])).toMatchObject({
+      "@id": `${SITE_URL}/#webpage`,
+      url: `${SITE_URL}/`,
+      inLanguage: "en",
+    });
+  });
+
+  it("uses English for locales without reviewed homepage translations", () => {
+    expect(localizedWebPageJsonLd("de", "/", "FiveMCoach", ["h1"])).toMatchObject({
+      url: `${SITE_URL}/`,
+      inLanguage: "en",
     });
   });
 });

@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
+import { useAnalyticsConsent } from "@/components/analytics/useAnalyticsConsent";
 
 // Google Tag Manager container (GTM-NXQK88RT). Runs ALONGSIDE the direct GA4
 // tag (see GoogleAnalytics.tsx) per the "Both" setup — so GA4 must NOT be added
@@ -17,6 +18,8 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-NXQK88RT";
 /** GTM container loader — rendered high in the tree (afterInteractive). */
 export function GoogleTagManager() {
   const pathname = usePathname();
+  const consent = useAnalyticsConsent();
+  if (!consent) return null;
   if (isNorthStarPreviewPath(pathname)) return null;
   if (!GTM_ID) return null;
   return (
@@ -33,6 +36,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 /** GTM <noscript> fallback — must sit immediately after the opening <body>. */
 export function GoogleTagManagerNoScript() {
   const pathname = usePathname();
+  const consent = useAnalyticsConsent();
+  if (!consent) return null;
   if (isNorthStarPreviewPath(pathname)) return null;
   if (!GTM_ID) return null;
   return (

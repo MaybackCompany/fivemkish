@@ -9,11 +9,13 @@ import {
 } from "@stripe/react-stripe-js";
 import type { Stripe as StripeJs, StripeElementLocale } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { Lock, Loader2 } from "lucide-react";
+import { Lock, Loader2 } from "@/components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { getQuasarStripeAppearance } from "@/lib/stripe-appearance";
 import { trackEvent } from "@/lib/analytics";
 import type { PaymentUiState } from "@/components/checkout/CheckoutPaymentForm";
+import { withIntentReturnParams } from "./intent-return-url";
+import { intentConfirmationProblem } from "./payment-confirmation";
 
 // ---------------------------------------------------------------------------
 // Stripe.js singleton
@@ -30,25 +32,6 @@ function getStripePromise(): Promise<StripeJs | null> {
     stripePromise = loadStripe(key);
   }
   return stripePromise;
-}
-
-/**
- * Inline-success redirect: when confirm resolves WITHOUT a 3DS redirect, Stripe
- * does not append the intent id to return_url, so the success page can't
- * reconcile. Append it ourselves. (Shared logic with CheckoutPaymentForm.)
- */
-function withIntentParam(
-  url: string,
-  result: {
-    paymentIntent?: { id?: string | null } | null;
-    setupIntent?: { id?: string | null } | null;
-  },
-): string {
-  const pi = result.paymentIntent?.id;
-  const si = result.setupIntent?.id;
-  const pair = pi ? `payment_intent=${pi}` : si ? `setup_intent=${si}` : "";
-  if (!pair) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}${pair}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -86,6 +69,8 @@ export interface DeferredTierCheckoutProps {
   formId?: string;
   onUiStateChange?: (state: PaymentUiState) => void;
   altPay?: { label: string; onSelect: () => void } | null;
+  /** Prevent confirmation while server-side pricing or promo validation is pending. */
+  blocked?: boolean;
   /**
    * Create the subscription + return its client secret. Called ONCE, on submit,
    * so no subscription is minted while the buyer browses/changes options.
@@ -151,6 +136,8 @@ export function DeferredTierCheckout(props: DeferredTierCheckoutProps) {
 // ---------------------------------------------------------------------------
 
 function InnerForm({
+  amount,
+  currency,
   returnUrl,
   submitLabel = "Complete secure payment",
   submitCaption,
@@ -158,6 +145,7 @@ function InnerForm({
   onUiStateChange,
   altPay = null,
   createIntent,
+  blocked = false,
 }: DeferredTierCheckoutProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -167,13 +155,18 @@ function InnerForm({
   const [paymentReady, setPaymentReady] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const expressRowRef = useRef<HTMLDivElement | null>(null);
+  const createdIntentRef = useRef<CreatedIntent | null>(null);
+
+  useEffect(() => {
+    createdIntentRef.current = null;
+  }, [amount, currency]);
 
   // Shared confirm path for both the card form and the express (wallet) button.
   // Order is the whole point of the deferred flow: validate inputs → CREATE the
   // subscription (exactly once, here) → confirm with its client secret.
   const runConfirm = useCallback(
     async (method: "card" | "express") => {
-      if (!stripe || !elements || submitting) return;
+      if (!stripe || !elements || submitting || blocked) return;
       setSubmitting(true);
       setErrorMessage(null);
       trackEvent("add_payment_info", { method });
@@ -185,35 +178,40 @@ function InnerForm({
         return;
       }
 
-      let outcome: IntentOutcome;
-      try {
-        outcome = await createIntent();
-      } catch {
-        setSubmitting(false);
-        setErrorMessage("We couldn't start your payment. Please try again.");
-        return;
+      let intent = createdIntentRef.current;
+      if (!intent) {
+        let outcome: IntentOutcome;
+        try {
+          outcome = await createIntent();
+        } catch {
+          setSubmitting(false);
+          setErrorMessage("We couldn't start your payment. Please try again.");
+          return;
+        }
+
+        // Non-payment outcomes: the parent owns navigation. Keep the form mounted
+        // (no charge happened) except on free-grant/active-sub which navigate away.
+        if (outcome.kind === "free_redirect") {
+          window.location.href = outcome.url;
+          return;
+        }
+        if (outcome.kind === "active_subscription" || outcome.kind === "need_email") {
+          // Parent (CheckoutClient) reacts via createIntent's side effects
+          // (router redirect / step change). Stop the spinner here.
+          setSubmitting(false);
+          if (outcome.kind === "need_email") setErrorMessage(outcome.message);
+          return;
+        }
+        if (outcome.kind === "error") {
+          setSubmitting(false);
+          setErrorMessage(outcome.message);
+          return;
+        }
+        intent = outcome.intent;
+        createdIntentRef.current = intent;
       }
 
-      // Non-payment outcomes: the parent owns navigation. Keep the form mounted
-      // (no charge happened) except on free-grant/active-sub which navigate away.
-      if (outcome.kind === "free_redirect") {
-        window.location.href = outcome.url;
-        return;
-      }
-      if (outcome.kind === "active_subscription" || outcome.kind === "need_email") {
-        // Parent (CheckoutClient) reacts via createIntent's side effects
-        // (router redirect / step change). Stop the spinner here.
-        setSubmitting(false);
-        if (outcome.kind === "need_email") setErrorMessage(outcome.message);
-        return;
-      }
-      if (outcome.kind === "error") {
-        setSubmitting(false);
-        setErrorMessage(outcome.message);
-        return;
-      }
-
-      const { clientSecret, intentType } = outcome.intent;
+      const { clientSecret, intentType } = intent;
       const result =
         intentType === "setup"
           ? await stripe.confirmSetup({
@@ -237,9 +235,23 @@ function InnerForm({
         return;
       }
 
-      window.location.href = withIntentParam(returnUrl, result);
+      const confirmationProblem = intentConfirmationProblem(result);
+      if (confirmationProblem) {
+        if (
+          ("paymentIntent" in result &&
+            result.paymentIntent?.status === "canceled") ||
+          ("setupIntent" in result && result.setupIntent?.status === "canceled")
+        ) {
+          createdIntentRef.current = null;
+        }
+        setErrorMessage(confirmationProblem);
+        setSubmitting(false);
+        return;
+      }
+
+      window.location.href = withIntentReturnParams(returnUrl, result);
     },
-    [stripe, elements, submitting, createIntent, returnUrl],
+    [stripe, elements, submitting, blocked, createIntent, returnUrl],
   );
 
   const handleConfirm = useCallback(
@@ -250,7 +262,7 @@ function InnerForm({
     [runConfirm],
   );
 
-  const isReady = paymentReady && Boolean(stripe) && Boolean(elements);
+  const isReady = paymentReady && Boolean(stripe) && Boolean(elements) && !blocked;
 
   useEffect(() => {
     onUiStateChange?.({ ready: isReady, submitting });
@@ -278,8 +290,9 @@ function InnerForm({
       <div
         ref={expressRowRef}
         tabIndex={-1}
+        aria-disabled={blocked}
         className={`rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-opacity duration-200 ${
-          expressReady ? "opacity-100" : "opacity-0 pointer-events-none"
+          expressReady && !blocked ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <ExpressCheckoutElement
@@ -315,7 +328,10 @@ function InnerForm({
       </div>
 
       {/* Card / alternatives */}
-      <div className="relative min-h-[280px]">
+      <div
+        aria-disabled={blocked}
+        className={`relative min-h-[280px] ${blocked ? "pointer-events-none opacity-60" : ""}`}
+      >
         {!paymentReady && (
           <div className="absolute inset-0 flex items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" strokeWidth={1.5} />
@@ -357,7 +373,12 @@ function InnerForm({
         disabled={!isReady || submitting}
         className="co-cta w-full px-6 py-3.5 text-[15px]"
       >
-        {submitting ? (
+        {blocked ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" strokeWidth={2} />
+            <span>Validating promo…</span>
+          </>
+        ) : submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
             <span>Processing…</span>
@@ -370,9 +391,13 @@ function InnerForm({
         )}
       </button>
 
-      {submitCaption && (
+      {blocked ? (
+        <p className="text-center text-xs text-muted-foreground" role="status">
+          We verify the code and eligible plan before payment.
+        </p>
+      ) : submitCaption ? (
         <p className="text-center text-xs text-muted-foreground">{submitCaption}</p>
-      )}
+      ) : null}
     </form>
   );
 }

@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
+import { useAnalyticsConsent } from "@/components/analytics/useAnalyticsConsent";
 
 // GA4 (gtag.js). The measurement ID is a PUBLIC value (it ships in the client
 // bundle by design), so a named constant here is the single source of truth;
@@ -15,6 +16,8 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-RY3DSW383V";
 
 export function GoogleAnalytics() {
   const pathname = usePathname();
+  const consent = useAnalyticsConsent();
+  if (!consent) return null;
   if (isNorthStarPreviewPath(pathname)) return null;
   if (!GA_ID) return null;
   return (
@@ -26,6 +29,7 @@ export function GoogleAnalytics() {
       <Script id="ga4-init" strategy="afterInteractive">
         {`window.dataLayer = window.dataLayer || [];
 window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+window.gtag('consent', 'update', {analytics_storage: 'granted'});
 window.gtag('js', new Date());
 window.gtag('config', '${GA_ID}');`}
       </Script>

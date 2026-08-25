@@ -3,7 +3,7 @@
 // Read-only lesson playback. The real native or provider player is mounted
 // immediately with a stable aspect ratio and explicit loading/error states.
 
-import { ExternalLink, PictureInPicture2, RotateCcw, Video } from "lucide-react";
+import { ExternalLink, PictureInPicture2, RotateCcw, Video } from "@/components/icons";
 import { useEffect, useMemo, useState } from "react";
 
 import {

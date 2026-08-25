@@ -27,7 +27,7 @@ export const FIVEM_FREELANCER_PROBLEMS_WHAT_TO_DO_POST: BlogPost = {
   ctaType: "membership",
   relatedLinks: [
     { label: "FiveM Coach or a freelancer: how to decide", href: "/blog/hire-a-fivem-freelancer-or-coach" },
-    { label: "Hire a FiveM developer: vetting checklist, prices, red flags", href: "/hire-fivem-developer" },
+    { label: "Hire a FiveM developer: vetting checklist, prices, red flags", href: "/plans/enterprise" },
     { label: "FiveM freelancer risks: what every server owner must know", href: "/blog/fivem-freelancer-risks-server-owners" },
   ],
   faq: [
@@ -285,7 +285,7 @@ export const FIVEM_FREELANCER_PROBLEMS_WHAT_TO_DO_POST: BlogPost = {
         been through one failed build and do not want to run the same
         experiment twice, working with a team that has already solved these
         problems is the most reliable path forward. Start with{" "}
-        <Link href="/hire-fivem-developer">
+        <Link href="/plans/enterprise">
           a vetting checklist and diagnosis
         </Link>{" "}
         of where your server stands today.

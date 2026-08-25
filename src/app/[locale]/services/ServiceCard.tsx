@@ -18,7 +18,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ShoppingCart, Clock, CalendarClock } from "lucide-react";
+import { Check, ShoppingCart, Clock, CalendarClock } from "@/components/icons";
+import { OperatorAvatars } from "@/components/OperatorAvatars";
+import type { ServiceOperator } from "@/lib/service-operators";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { CalBookButton } from "@/components/CalEmbed";
 import { useTranslations } from "next-intl";
@@ -82,6 +84,44 @@ export function MotifHeader({
       className={`relative ${heightClass} overflow-hidden rounded-t-2xl border-b border-[var(--border)] bg-[var(--surface-2)] [&_svg]:block [&_svg]:h-full [&_svg]:w-full`}
       dangerouslySetInnerHTML={{ __html: sceneFor(sceneKey) }}
     />
+  );
+}
+
+/** Human delivery header for the qualification-first catalog. It uses only
+ * verified operator identities already assigned to each service. */
+export function ServiceTeamHeader({
+  operators,
+  note = "Scope confirmed before payment",
+  className = "min-h-[116px]",
+}: {
+  operators: ServiceOperator[];
+  note?: string;
+  className?: string;
+}) {
+  const names = operators
+    .map((operator) => (operator.id === "team" ? "Quasar team" : operator.name))
+    .join(" · ");
+
+  return (
+    <div
+      aria-label="Service delivery team"
+      className={`relative flex flex-col justify-between overflow-hidden rounded-t-2xl border-b border-[var(--border)] bg-[color-mix(in_oklab,var(--accent)_7%,var(--card))] p-4 ${className}`}
+    >
+      <div aria-hidden className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] blur-2xl" />
+      <div className="relative flex items-center justify-between gap-3">
+        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-accent">
+          Specialist-led delivery
+        </span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">FiveMCoach</span>
+      </div>
+      <div className="relative mt-4 flex min-w-0 items-center gap-3">
+        <OperatorAvatars operators={operators} size={36} ringClass="ring-[var(--card)]" label={false} />
+        <div className="min-w-0">
+          <p className="truncate text-[12px] font-semibold text-foreground">{names}</p>
+          <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-muted-foreground">{note}</p>
+        </div>
+      </div>
+    </div>
   );
 }
 

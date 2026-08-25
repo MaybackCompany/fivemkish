@@ -3,7 +3,7 @@
   meta={[
     { label: "You'll build", value: "A qu_variables_numbers_strings resource that prints a structured server info line: name, slots, version." },
     { label: "Time", value: "~15 minutes" },
-    { label: "You need", value: <>The <code>qu_first_line_of_lua</code> resource you built in <a href="/lessons/first-line-of-lua">Your first line of Lua</a>; we pick up where it stopped.</> },
+    { label: "You need", value: <>The <code>qu_first_line_of_lua</code> resource you built in <a href="/school/lessons/first-line-of-lua">Your first line of Lua</a>; we pick up where it stopped.</> },
     { label: "You'll learn", value: "Numbers and arithmetic -> strings vs numbers -> the .. concatenation operator -> type() -> comments -> re-assignment" },
   ]}
 >
@@ -53,7 +53,7 @@ resources/qu_variables_numbers_strings/
     server_script 'server.lua'
     ```
 
-    Same manifest shape as [your first Lua resource](/lessons/first-line-of-lua). There is no `lua54 'yes'` line: that setting was deprecated in June 2025 and is now ignored, because Lua 5.4 is the only Lua runtime FiveM ships. Leave it out.
+    Same manifest shape as [your first Lua resource](/school/lessons/first-line-of-lua). There is no `lua54 'yes'` line: that setting was deprecated in June 2025 and is now ignored, because Lua 5.4 is the only Lua runtime FiveM ships. Leave it out.
   </Step>
 
   <Step num={4} title="Write the lesson code" outcome="The topic is now represented by runnable code.">
@@ -87,7 +87,7 @@ resources/qu_variables_numbers_strings/
     restart qu_variables_numbers_strings
     ```
 
-    Unlike [your first Lua lesson](/lessons/first-line-of-lua), there is no command to type. These three prints sit at the top level of `server.lua`, so they fire the instant the resource starts. The restart **is** the test. Read the three lines it prints:
+    Unlike [your first Lua lesson](/school/lessons/first-line-of-lua), there is no command to type. These three prints sit at the top level of `server.lua`, so they fire the instant the resource starts. The restart **is** the test. Read the three lines it prints:
 
     <ExpectedOutput>
       [qu_variables_numbers_strings] Quasar Practice slots=48 version=1.0
@@ -111,7 +111,7 @@ local version = 1.0
 
 Each line is a variable: a name you pick that points at a value. `local` means the variable lives only inside this file, which is the habit you want by default so your names do not collide with other resources. The interesting part is what is on the right of each `=`.
 
-`'Quasar Practice'` is a **string**, a run of text fenced by quotes, exactly like in [your first Lua lesson](/lessons/first-line-of-lua). `48` is a **number**. `1.0` is also a number. Lua has one number type for both whole numbers and decimals, which is why you do not declare `int` or `float` the way you would in C#. You just write the value and Lua sorts out the rest.
+`'Quasar Practice'` is a **string**, a run of text fenced by quotes, exactly like in [your first Lua lesson](/school/lessons/first-line-of-lua). `48` is a **number**. `1.0` is also a number. Lua has one number type for both whole numbers and decimals, which is why you do not declare `int` or `float` the way you would in C#. You just write the value and Lua sorts out the rest.
 
 The quotes are the whole tell. `slots = 48` is a number you can add and subtract. `slots = '48'` would be a string that happens to look like a number, and you could not do arithmetic on it without converting first. The presence or absence of quotes is the single most important decision you make every time you assign a value, and getting it wrong is behind a huge share of beginner bugs.
 
@@ -121,7 +121,7 @@ The quotes are the whole tell. `slots = 48` is a number you can add and subtract
 print('[qu_variables_numbers_strings] ' .. serverName .. ' slots=' .. slots .. ' version=' .. version)
 ```
 
-`..` is the **concatenation operator**. It glues two values together end to end and hands back one string. You met it briefly in the [first Lua lesson](/lessons/first-line-of-lua) exercise; here it is doing real work. Read the line left to right: start with the tag string, glue on `serverName`, glue on the literal text `' slots='`, glue on `slots`, and so on. The result is one long string, which is the single argument `print` writes to the console.
+`..` is the **concatenation operator**. It glues two values together end to end and hands back one string. You met it briefly in the [first Lua lesson](/school/lessons/first-line-of-lua) exercise; here it is doing real work. Read the line left to right: start with the tag string, glue on `serverName`, glue on the literal text `' slots='`, glue on `slots`, and so on. The result is one long string, which is the single argument `print` writes to the console.
 
 Now the part the old version of this lesson skipped. Look at `.. slots ..` and `.. version`. Those are **numbers**, not strings, yet `..` swallowed them without complaint. That is **coercion**: when `..` meets a number, Lua automatically converts that number to its text form for the join. `48` becomes the characters `48`, and `1.0` becomes the characters `1.0`. You did not call any convert function, and you did not need `tostring()`, because `..` does that step for you for plain numbers. This is why the printed line reads `slots=48 version=1.0` and not an error.
 

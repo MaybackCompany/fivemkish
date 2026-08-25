@@ -8,12 +8,12 @@
 // Overviews).
 //
 // Construction routes through the typed JSON-LD builders (src/lib/jsonld.ts) so
-// the WebSite / Organization / parent-Organization shapes are built once.
+// the WebSite and Organization shapes are built once.
 
 import {
   buildOrganization,
-  buildParentOrganization,
   buildWebSite,
+  serializeJsonLd,
 } from "@/lib/jsonld";
 import {
   BRAND_NAME,
@@ -65,12 +65,12 @@ export const ORGANIZATION_SCHEMA = buildOrganization({
     logo: {
       id: LOGO_ID,
       url: LOGO_URL,
-      width: 512,
-      height: 512,
+      width: 229,
+      height: 229,
     },
     image: LOGO_URL,
     description: ORG_DESCRIPTION,
-    slogan: "Build a FiveM server players actually stay in.",
+    slogan: "Learn, build, and fix FiveM faster.",
     knowsAbout: [
       "FiveM",
       "GTA V roleplay servers",
@@ -82,11 +82,6 @@ export const ORGANIZATION_SCHEMA = buildOrganization({
       "FiveM scripting",
     ],
     areaServed: "Worldwide",
-    // FiveM Coach IS Quasar Store's coaching arm — model Quasar as a full parent
-    // entity (with its own sameAs) so Google merges the two and FiveM Coach
-    // inherits Quasar Store's established authority.
-    parentOrganizationId: "https://www.quasar-store.com/#organization",
-    brandId: "https://www.quasar-store.com/#organization",
     contactPoint: {
       contactType: "customer support",
       url: DISCORD_INVITE_URL,
@@ -100,22 +95,6 @@ export const ORGANIZATION_SCHEMA = buildOrganization({
     sameAs: SAME_AS,
 });
 
-const PARENT_ORGANIZATION_SCHEMA = buildParentOrganization({
-    id: "https://www.quasar-store.com/#organization",
-    name: "Quasar Store",
-    alternateName: ["Quasar", "Quasar-Store"],
-    url: "https://www.quasar-store.com",
-    description:
-      "Quasar Store is a leading FiveM script marketplace: 60,000+ scripts sold and 6x Tebex Legends. FiveM Coach is its coaching, audit, and done-for-you build arm.",
-    sameAs: [
-      "https://store.quasar-store.com",
-      "https://www.youtube.com/@quasarstore",
-      "https://discord.gg/quasarstore",
-      "https://github.com/quasar-store-organizations",
-    ],
-    subOrganizationId: `${SITE_URL}/#organization`,
-});
-
 /**
  * The ONE canonical WebSite node for `#website`.
  *
@@ -123,7 +102,7 @@ const PARENT_ORGANIZATION_SCHEMA = buildParentOrganization({
  * per locale. The reason: `#website` is a SITE-level node with a single @id.
  * Making its language depend on which URL you happened to fetch it from meant
  * one @id had three different definitions in the live graph — verified
- * 2026-07-26: "en" from /, "es-ES" from /es/pricing, "fr-FR" from
+ * 2026-07-26: "en" from /, "es-ES" from /es, "fr-FR" from
  * /fr/for/server-owners. A consumer merging by @id gets whichever it crawled
  * last.
  *
@@ -144,9 +123,12 @@ export const WEBSITE_SCHEMA = buildWebSite({
   inLanguage: "en",
 });
 
-// Locale-invariant by design: all three nodes here are site-level singletons
+// Locale-invariant by design: both nodes here are site-level singletons
 // with fixed @ids. Per-URL language lives on the page's own #webpage node.
-const SITE_GRAPH = [WEBSITE_SCHEMA, ORGANIZATION_SCHEMA, PARENT_ORGANIZATION_SCHEMA];
+const SITE_GRAPH = {
+  "@context": "https://schema.org",
+  "@graph": [WEBSITE_SCHEMA, ORGANIZATION_SCHEMA],
+};
 
 /**
  * `locale` is still accepted so call sites do not churn, and because it is the
@@ -158,7 +140,7 @@ export function SiteSchema({ locale = "en" }: { locale?: string }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_GRAPH) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(SITE_GRAPH) }}
     />
   );
 }

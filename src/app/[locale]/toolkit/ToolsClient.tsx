@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Navbar } from "@/components/Navbar";
+import { MemberShell } from "@/components/account/MemberShell";
 import { ToolIcon } from "@/components/tools/ToolIcon";
 import {
   TOOL_AUDIENCE_META,
   type PublicTool,
   type ToolAudience,
 } from "@/lib/tools-config";
+import { TOOL_CATEGORIES } from "@/lib/tools-registry";
 import { ToolEntryCard } from "./ToolEntryCard";
 
 interface ToolsClientProps {
@@ -33,6 +34,14 @@ function groupByCategory(tools: PublicTool[]): CategoryGroup[] {
     }
     map.get(key)!.push(tool);
   }
+  const categoryOrder = new Map<string, number>(
+    TOOL_CATEGORIES.map((category, index) => [category, index]),
+  );
+  order.sort(
+    (a, b) =>
+      (categoryOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -
+      (categoryOrder.get(b) ?? Number.MAX_SAFE_INTEGER),
+  );
   return order.map((category) => ({ category, tools: map.get(category)! }));
 }
 
@@ -74,19 +83,18 @@ export function ToolsClient({
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="mx-auto max-w-[1192px] px-4 py-5 sm:px-6">
+    <MemberShell>
+      <main id="main-content" className="mx-auto max-w-[1192px] px-4 py-5 sm:px-6">
         <div className="flex flex-col gap-2 pb-6 pt-6 sm:pt-9">
           <span className="text-[11px] font-mono font-medium uppercase tracking-wide text-muted-foreground">
             Toolkit
           </span>
           <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.025em] text-foreground">
-            Tools we actually use
+            FiveM builder toolkit
           </h1>
           <p className="max-w-[60ch] text-pretty text-[15px] leading-relaxed text-muted-foreground">
-            A vetted shortlist for building, hosting, monetizing, and shipping a
-            FiveM server. Picks are the ones we reach for first.
+            A curated directory for building, hosting, monetizing, and securing
+            a FiveM server.
           </p>
         </div>
 
@@ -146,7 +154,7 @@ export function ToolsClient({
               </p>
 
               {groups.length === 0 ? (
-                <div className="rounded-[var(--r-card)] border border-border bg-[var(--surface)] p-12 text-center">
+                <div className="rounded-[var(--r-card)] border border-border bg-[var(--surface)] p-8 text-center">
                   <p className="text-[15px] text-muted-foreground">
                     No {activeMeta.label.toLowerCase()} tools yet. Check another
                     tab, or come back soon.
@@ -176,7 +184,7 @@ export function ToolsClient({
           </>
         )}
       </main>
-    </div>
+    </MemberShell>
   );
 }
 
@@ -184,7 +192,7 @@ export function ToolsClient({
 // fresh environment). Calm, on-brand, never a crash.
 function EmptyRegistry() {
   return (
-    <div className="mt-2 rounded-[var(--r-card)] border border-border bg-[var(--surface)] p-12 text-center">
+    <div className="mt-2 rounded-[var(--r-card)] border border-border bg-[var(--surface)] p-8 text-center">
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-[var(--r-ctl)] border border-border bg-muted text-muted-foreground">
         <ToolIcon iconKey="Wrench" className="h-5 w-5" />
       </span>
@@ -192,8 +200,8 @@ function EmptyRegistry() {
         The toolkit is being stocked
       </h2>
       <p className="mx-auto mt-2 max-w-[42ch] text-[14px] leading-relaxed text-muted-foreground">
-        Our vetted tools, starter templates, and reference links are on their
-        way. Check back shortly.
+        Curated tools and reference links will appear here after the registry is
+        seeded. Check back shortly.
       </p>
     </div>
   );

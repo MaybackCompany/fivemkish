@@ -5,7 +5,7 @@ import { getSession } from "@/lib/permissions";
 import { getStripeInstance, getOrCreateCustomer, getCustomerPinnedCurrency } from "@/lib/stripe";
 import { COOKIE_CURRENCY, TIER1_CURRENCIES, type Tier1Currency } from "@/i18n/config";
 import { formatMinorUnits, localizedAddonMinor } from "@/lib/pricing-matrix";
-import { ensureGuestUser, sendGuestSetPassword, backfillUserEmail } from "@/lib/guest-checkout";
+import { ensureGuestUser, backfillUserEmail } from "@/lib/guest-checkout";
 import { linkReferralOnSignup } from "@/lib/referral";
 import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
 import { applyCartDiscount } from "@/lib/cart-pricing";
@@ -13,6 +13,10 @@ import { resolveBillingTier } from "@/lib/billing-tier";
 import { checkProductPurchasable } from "@/lib/product-fulfillment";
 import { entitlementsFor, ACCESS_LEVEL } from "@/lib/access-control";
 import { opinlyAnonIdMetadata } from "@/lib/opinly-purchase";
+import { isSchool15Code } from "../promo/school15";
+import { ANALYTICS_CONSENT_COOKIE } from "@/lib/consent";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
+import { normalizeLocale } from "@/lib/seo-meta";
 
 // ---------------------------------------------------------------------------
 // POST /api/billing/cart-checkout
@@ -68,9 +72,26 @@ export async function POST(request: NextRequest) {
     stage = "session";
     const session = await getSession();
     let userId = session?.user?.id;
+    let isGuestCheckout = false;
 
     stage = "parse_body";
     const body: CartRequestBody = await request.json();
+    const analyticsConsentAccepted =
+      request.cookies.get(ANALYTICS_CONSENT_COOKIE)?.value === "accepted";
+    const rawPromo =
+      typeof body.promotionCode === "string" ? body.promotionCode.trim() : "";
+    // SCHOOL15 is an application-owned subscription campaign. Reject it
+    // before creating a guest, customer or PaymentIntent so a crafted cart
+    // request cannot extend the School offer to one-time purchases.
+    if (rawPromo && isSchool15Code(rawPromo)) {
+      return NextResponse.json(
+        {
+          error: "SCHOOL15 is only available for Membership or VIP subscriptions.",
+          detail: "school15_cart_ineligible",
+        },
+        { status: 400 },
+      );
+    }
 
     // Consolidate duplicate ids BEFORE clamping. A normal UI cart is a Record
     // keyed by id so it can't produce duplicates, but a crafted request body
@@ -98,12 +119,52 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
     }
 
+    // Validate the complete product set before resolving a guest identity.
+    // This keeps arbitrary product IDs from creating user rows or mail side
+    // effects, while retaining the same authoritative DB price/fulfillment row.
+    stage = "preflight_products";
+    const ids = norm.map((i) => i.id);
+    const products = await db.product.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true, slug: true, title: true, price: true, type: true,
+        description: true, outcomePromise: true,
+        isActive: true, stripePriceId: true, accessGrantsJson: true, deliveryChannel: true,
+        membershipRequired: true,
+      },
+    });
+    const found = new Map(products.map((product) => [product.id, product]));
+    const presentedById = new Map<string, (typeof products)[number]>();
+    for (const item of norm) {
+      const product = found.get(item.id);
+      const presented = product ? publicProductPresentation(product) : null;
+      const blocked = product ? checkProductPurchasable(product) : null;
+      if (!product || !presented || blocked) {
+        return NextResponse.json(
+          {
+            error: "Some items in your cart can't be purchased.",
+            detail: "lines_rejected",
+            rejected: [{
+              id: item.id,
+              reason: !product
+                ? "unknown"
+                : !presented
+                  ? "public_product_not_approved"
+                  : blocked!.code,
+            }],
+          },
+          { status: 400 },
+        );
+      }
+      presentedById.set(item.id, presented);
+    }
+
     // Guest checkout: resolve a passwordless user from the email so the rest of
     // the flow matches a logged-in buyer (mirrors /api/billing/intent).
     if (!userId) {
       stage = "guest_resolve";
       const emailRaw = typeof body.email === "string" ? body.email.trim() : "";
-      const rl = await checkAuthRateLimit("signup", authRateLimitKey(request, emailRaw));
+      const rl = await checkAuthRateLimit("signup", authRateLimitKey(request));
       if (!rl.allowed) {
         return NextResponse.json(
           { error: "Too many attempts. Please wait a moment and try again." },
@@ -120,15 +181,24 @@ export async function POST(request: NextRequest) {
         );
       }
       userId = guest.userId;
-      if (guest.created) {
-        // Referral attribution for guest buyers (see billing/intent — same P0).
+      isGuestCheckout = true;
+      if (guest.created && analyticsConsentAccepted) {
         await linkReferralOnSignup(guest.userId);
-        await sendGuestSetPassword(
-          emailRaw,
-          typeof body.locale === "string" ? body.locale : "en",
-          request.nextUrl.origin,
-        );
       }
+    }
+
+    const billingRate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, `user:${userId}`),
+    );
+    if (!billingRate.allowed) {
+      return NextResponse.json(
+        { error: "Too many billing attempts. Please wait before trying again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(billingRate.retryAfter ?? 60) },
+        },
+      );
     }
 
     // Member discount + membership-gated line eligibility both need the
@@ -183,21 +253,6 @@ export async function POST(request: NextRequest) {
         : null);
 
     stage = "load_products";
-    const ids = norm.map((i) => i.id);
-    // Fetch every requested id regardless of isActive/membershipRequired — the
-    // per-line loop below classifies each one (unknown, inactive, membership
-    // required, ...) instead of the query silently excluding it. Members can
-    // buy membershipRequired products (they're exposed with a basket button on
-    // /api/services); non-members are rejected explicitly, not dropped.
-    const products = await db.product.findMany({
-      where: { id: { in: ids } },
-      select: {
-        id: true, slug: true, title: true, price: true, type: true,
-        isActive: true, stripePriceId: true, accessGrantsJson: true, deliveryChannel: true,
-        membershipRequired: true,
-      },
-    });
-    const found = new Map(products.map((p) => [p.id, p]));
 
     // Drop digital products the buyer already owns (guides can't be re-bought;
     // services/consultations are re-bookable, so they stay). Prevents a stale
@@ -223,6 +278,7 @@ export async function POST(request: NextRequest) {
       below_min: "has no valid price configured",
       no_fulfillment: "can't be delivered right now",
       membership_required: "requires an active membership",
+      public_product_not_approved: "is not available for public purchase",
     };
     const rejected: { id: string; title: string; reason: string }[] = [];
     const lines: { id: string; qty: number }[] = [];
@@ -232,13 +288,19 @@ export async function POST(request: NextRequest) {
         rejected.push({ id: i.id, title: i.id, reason: "unknown" });
         continue;
       }
+      const presentedProduct = presentedById.get(i.id);
+      if (!presentedProduct) {
+        rejected.push({ id: i.id, title: i.id, reason: "public_product_not_approved" });
+        continue;
+      }
+      presentedById.set(i.id, presentedProduct);
       const err = checkProductPurchasable(p);
       if (err) {
-        rejected.push({ id: i.id, title: p.title, reason: err.code });
+        rejected.push({ id: i.id, title: presentedProduct.title, reason: err.code });
         continue;
       }
       if (p.membershipRequired && !isMember) {
-        rejected.push({ id: i.id, title: p.title, reason: "membership_required" });
+        rejected.push({ id: i.id, title: presentedProduct.title, reason: "membership_required" });
         continue;
       }
       if (owned.has(i.id) && !QTY1_TYPES.has(p.type)) continue; // already owned — silent drop
@@ -327,7 +389,6 @@ export async function POST(request: NextRequest) {
     stage = "promo_resolve";
     let promoDiscount = 0;
     let promoCode: string | null = null;
-    const rawPromo = typeof body.promotionCode === "string" ? body.promotionCode.trim() : "";
     if (rawPromo) {
       const candidates = Array.from(new Set([rawPromo, rawPromo.toUpperCase()]));
       let match: Stripe.PromotionCode | null = null;
@@ -359,42 +420,71 @@ export async function POST(request: NextRequest) {
       // or customer-scoped code apply forever.
       // -----------------------------------------------------------------
       const nowSec = Math.floor(Date.now() / 1000);
-      if (match.expires_at && match.expires_at < nowSec) {
+      if (
+        (match.expires_at != null && match.expires_at <= nowSec) ||
+        (coupon.redeem_by != null && coupon.redeem_by <= nowSec)
+      ) {
         return NextResponse.json({ error: "That promo code has expired.", detail: "promo_expired" }, { status: 400 });
       }
+      if (
+        (match.max_redemptions != null && match.times_redeemed >= match.max_redemptions) ||
+        (coupon.max_redemptions != null && coupon.times_redeemed >= coupon.max_redemptions)
+      ) {
+        return NextResponse.json({ error: "That promo code has been fully redeemed.", detail: "promo_fully_redeemed" }, { status: 400 });
+      }
+      // Raw PaymentIntents do not atomically consume Stripe promotion-code or
+      // coupon redemption limits. Reject capped codes here rather than applying
+      // a discount that concurrent requests could reuse indefinitely.
+      if (match.max_redemptions != null || coupon.max_redemptions != null) {
+        return NextResponse.json(
+          { error: "Limited-use promo codes are not available for cart checkout.", detail: "promo_limited_unsupported" },
+          { status: 400 },
+        );
+      }
       const restrictions = match.restrictions;
-      if (restrictions.minimum_amount != null) {
-        const minCurrency = (restrictions.minimum_amount_currency ?? "").toUpperCase();
-        if (minCurrency && minCurrency !== chargeCurrency) {
+      if (restrictions.first_time_transaction) {
+        return NextResponse.json(
+          { error: "First-purchase promo codes are not available for cart checkout.", detail: "promo_first_time_unsupported" },
+          { status: 400 },
+        );
+      }
+      if (match.customer_account) {
+        return NextResponse.json(
+          { error: "That promo code isn't available for this account.", detail: "promo_customer_mismatch" },
+          { status: 400 },
+        );
+      }
+      if (coupon.applies_to?.products?.length) {
+        return NextResponse.json(
+          { error: "That promo code doesn't apply to this cart.", detail: "promo_product_restricted" },
+          { status: 400 },
+        );
+      }
+
+      const currencyKey = chargeCurrency.toLowerCase();
+      const currencyMinimum = restrictions.currency_options?.[currencyKey]?.minimum_amount;
+      let minimumAmount = currencyMinimum;
+      if (minimumAmount == null && restrictions.minimum_amount != null) {
+        const minCurrency = (restrictions.minimum_amount_currency ?? "").toLowerCase();
+        if (minCurrency && minCurrency !== currencyKey) {
           return NextResponse.json(
             {
-              error: `That promo code requires a minimum order in ${minCurrency}; your cart is charging in ${chargeCurrency}.`,
+              error: "That promo code isn't valid in this currency.",
               detail: "promo_currency_mismatch",
             },
             { status: 400 },
           );
         }
-        if (subtotal < restrictions.minimum_amount) {
+        minimumAmount = restrictions.minimum_amount;
+      }
+      if (minimumAmount != null && subtotal < minimumAmount) {
           return NextResponse.json(
             {
-              error: `That promo code needs a minimum order of ${formatMinorUnits(restrictions.minimum_amount, chargeCurrency)}.`,
+              error: `That promo code needs a minimum order of ${formatMinorUnits(minimumAmount, chargeCurrency)}.`,
               detail: "promo_minimum_amount",
             },
             { status: 400 },
           );
-        }
-      }
-      if (restrictions.first_time_transaction) {
-        const priorPurchase = await db.purchase.findFirst({
-          where: { userId, status: "completed" },
-          select: { id: true },
-        });
-        if (priorPurchase) {
-          return NextResponse.json(
-            { error: "That promo code is for first-time purchases only.", detail: "promo_first_time_only" },
-            { status: 400 },
-          );
-        }
       }
       if (match.customer) {
         const promoCustomerId = typeof match.customer === "string" ? match.customer : match.customer.id;
@@ -424,10 +514,7 @@ export async function POST(request: NextRequest) {
       // Reject when the cap is already met OR the result is truncated (has_more):
       // beyond one page of 100 we can't count accurately, so fail safe rather than
       // undercount and let an over-redeemed code through.
-      if (
-        priorRedemptions.has_more ||
-        (match.max_redemptions && priorRedemptions.data.length >= match.max_redemptions)
-      ) {
+      if (priorRedemptions.has_more) {
         return NextResponse.json(
           { error: "That promo code has been fully redeemed.", detail: "promo_fully_redeemed" },
           { status: 400 },
@@ -441,12 +528,26 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (coupon.percent_off) promoDiscount = Math.round((subtotal * coupon.percent_off) / 100);
+      if (coupon.percent_off != null) {
+        if (coupon.percent_off <= 0 || coupon.percent_off > 100) {
+          return NextResponse.json({ error: "That promo code isn't valid.", detail: "promo_invalid" }, { status: 400 });
+        }
+        promoDiscount = Math.round((subtotal * coupon.percent_off) / 100);
+      }
       // amount_off is denominated in the coupon's OWN currency; only honor it
       // when that matches the charge currency, else its minor units would
       // mean a different amount than the PPP subtotal (over/under-discount).
-      else if (coupon.amount_off && (coupon.currency ?? "").toUpperCase() === chargeCurrency)
-        promoDiscount = Math.min(coupon.amount_off, subtotal);
+      else {
+        const amountOff =
+          coupon.currency_options?.[currencyKey]?.amount_off ??
+          ((coupon.amount_off != null && (coupon.currency ?? "").toLowerCase() === currencyKey)
+            ? coupon.amount_off
+            : null);
+        if (amountOff == null || amountOff <= 0) {
+          return NextResponse.json({ error: "That promo code isn't valid in this currency.", detail: "promo_currency_mismatch" }, { status: 400 });
+        }
+        promoDiscount = Math.min(amountOff, subtotal);
+      }
       promoCode = match.code;
     }
 
@@ -479,7 +580,9 @@ export async function POST(request: NextRequest) {
       source: "checkout_elements",
       kind: "cart",
       currency: chargeCurrency,
-      ...opinlyAnonIdMetadata(body.anonId),
+      locale: normalizeLocale(typeof body.locale === "string" ? body.locale : "en"),
+      ...(isGuestCheckout ? { guestCheckout: "1" } : {}),
+      ...opinlyAnonIdMetadata(body.anonId, analyticsConsentAccepted),
       // Compact id:qty,... list (well under Stripe's 500-char metadata limit);
       // the webhook splits it to fulfill each product. ':' is cuid-safe.
       cartItems: lines.map((l) => `${l.id}:${l.qty}`).join(","),
@@ -514,7 +617,7 @@ export async function POST(request: NextRequest) {
       displayPrice: formatMinorUnits(total, targetCurrency),
       itemCount: count,
       tierName: `Cart · ${count} item${count === 1 ? "" : "s"}`,
-      lines: lines.map((l) => ({ id: l.id, title: found.get(l.id)!.title, qty: l.qty })),
+      lines: lines.map((l) => ({ id: l.id, title: presentedById.get(l.id)!.title, qty: l.qty })),
     });
   } catch (error) {
     console.error(`POST /api/billing/cart-checkout error at stage=${stage}:`, error);

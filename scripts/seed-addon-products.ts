@@ -19,8 +19,11 @@
 //   npx tsx --env-file=.env.production scripts/seed-addon-products.ts --dry-run
 
 import { XRAY_EUR_TARGET_MINOR } from "../src/lib/xray-slots";
+import { pathToFileURL } from "node:url";
+import type { PrismaClient } from "../src/generated/prisma/client";
+import { publicProductPresentation } from "../src/lib/public-product-catalog";
 
-interface CatalogEntry {
+export interface CatalogEntry {
   slug: string;
   title: string;
   eurTargetMinor: number; // EUR cents — locked price book (source of truth)
@@ -35,7 +38,7 @@ interface CatalogEntry {
 // The real catalogue (2026-07-12 R2). sortOrder groups by service-catalog.ts
 // category: server setup 10s, development 20s, branding/discord 30s,
 // websites 40s, strategy & support 50s.
-const CATALOG: CatalogEntry[] = [
+export const CATALOG: CatalogEntry[] = [
   // ── Server setup ─────────────────────────────────────────
   {
     slug: "installation",
@@ -244,13 +247,35 @@ const CATALOG: CatalogEntry[] = [
       "Keep your live server running without lifting a finger. Each month: up to 4 fixes or config changes (each up to about an hour of work), tickets answered within 24 hours Monday to Friday, and one check on performance and updates. New features and full script builds are quoted separately, or add a Dev Retainer to keep building. Priced per month, cancel anytime. Book a call to confirm it fits your server.",
     ticketInstructions: "Tell us about your live server and book a short call so we can confirm the plan fits.",
   },
+  {
+    slug: "coaching-session-60",
+    title: "60-minute coaching session",
+    eurTargetMinor: 14900,
+    pathTag: "developer",
+    sortOrder: 60,
+    outcomePromise: "One focused hour to unblock the next technical or FiveM business decision.",
+    description:
+      "A private 60-minute session focused on one concrete blocker in development, server operations, monetization, or project direction. You leave with the next actions written down.",
+    ticketInstructions: "Describe the blocker, your current stack or project stage, and which outcome you want from the session.",
+  },
+  {
+    slug: "coaching-quarterly",
+    title: "Quarterly coaching programme",
+    eurTargetMinor: 249900,
+    pathTag: "developer",
+    sortOrder: 61,
+    outcomePromise: "Twelve weeks and 24 sessions on Development or FiveM Business, Operations and Accountability.",
+    description:
+      "A structured 12-week programme with two private sessions each week. Choose Development or FiveM Business, Operations and Accountability, then work through a practical plan tied to your real project.",
+    ticketInstructions: "Choose your track, describe your current level and project, and explain the result you want after twelve weeks.",
+  },
 ];
 
 // Everything the R2 audit cut or renamed. Deactivated unconditionally (owner
 // directive) with a "[Superseded by X]" marker so /admin shows them retired.
 // NOTE: `debug-triage-pack` and `script-review` are NOT here — they back the
 // live LEAD_UPSELL_MAP funnel (src/lib/lead-upsell.ts).
-const SUPERSEDED: { slug: string; replacedBy: string }[] = [
+export const SUPERSEDED: { slug: string; replacedBy: string }[] = [
   // Installation collapsed to one outcome SKU
   { slug: "script-install-basic", replacedBy: "installation" },
   { slug: "script-install-advanced", replacedBy: "installation" },
@@ -265,8 +290,8 @@ const SUPERSEDED: { slug: string; replacedBy: string }[] = [
   { slug: "custom-discovery", replacedBy: "strategy-consultation" },
   { slug: "launch-readiness", replacedBy: "strategy-consultation" },
   { slug: "marketing-plan", replacedBy: "strategy-consultation" },
-  // Debugging is now an Elite-plan benefit, not a SKU
-  { slug: "debug-session", replacedBy: "Elite plan (scoped debugging)" },
+  // Debugging is now a VIP benefit, not a standalone SKU.
+  { slug: "debug-session", replacedBy: "VIP (scoped debugging)" },
   // Implementation / security renamed
   { slug: "performance-implementation", replacedBy: "full-server-optimization" },
   { slug: "security-hardening", replacedBy: "anti-cheat-config" },
@@ -298,7 +323,7 @@ const SUPERSEDED: { slug: string; replacedBy: string }[] = [
   { slug: "discord-setup-essential", replacedBy: "discord-setup" },
   { slug: "discord-setup-complete", replacedBy: "discord-setup" },
   { slug: "anticheat-install", replacedBy: "anti-cheat-config" },
-  { slug: "script-conflict-resolver", replacedBy: "Elite plan (scoped debugging)" },
+  { slug: "script-conflict-resolver", replacedBy: "VIP (scoped debugging)" },
   { slug: "done-with-you-launch", replacedBy: "strategy-consultation" },
   { slug: "script-certification", replacedBy: "strategy-consultation" },
 ];
@@ -332,7 +357,10 @@ function deriveUsdBaseForEurTarget(
   return { usdBaseMinor: eurTargetMinor, deltaMinor: 0 };
 }
 
-async function main() {
+export async function seedAddonProducts(
+  suppliedClient?: PrismaClient,
+  { activateNew = false }: { activateNew?: boolean } = {},
+) {
   const { pppPrice, localizedAddonMinor } = await import("../src/lib/pricing-matrix");
 
   const derived = CATALOG.map((a) => ({
@@ -360,7 +388,7 @@ async function main() {
     return;
   }
 
-  const { db } = await import("../src/lib/db");
+  const client = suppliedClient ?? (await import("../src/lib/db")).db;
   let created = 0, updated = 0, skippedLive = 0, deactivated = 0, deactivateSkipped = 0;
 
   // Opt-in force path: normally the seed protects owner-activated rows (never
@@ -374,8 +402,14 @@ async function main() {
     if (deltaMinor > 0) {
       console.log(`WARNING: ${a.slug} has no exact USD base for ${euros(a.eurTargetMinor)} EUR — seeding ${dollars(usdBaseMinor)} USD, which displays ${euros(a.eurTargetMinor + deltaMinor)} EUR (+${euros(deltaMinor)} over target)`);
     }
-    const existing = await db.product.findUnique({ where: { slug: a.slug } });
-    if (existing && existing.isActive && !forceUpdate.has(a.slug)) {
+    const existing = await client.product.findUnique({ where: { slug: a.slug } });
+    const presentation = publicProductPresentation({
+      ...a,
+      type: "service",
+      membershipRequired: a.membershipRequired ?? false,
+    });
+    const approvedForPublication = presentation !== null;
+    if (existing && existing.isActive && approvedForPublication && !forceUpdate.has(a.slug)) {
       skippedLive++;
       console.log(`skip (owner already activated, not touching): ${a.slug}`);
       continue;
@@ -384,43 +418,46 @@ async function main() {
       console.log(`FORCE-UPDATE active row in place (price + copy): ${a.slug}`);
     }
     const data = {
-      title: a.title,
+      title: presentation?.title ?? a.title,
       price: usdBaseMinor,
       type: "service",
-      // Preserve the row's current active state: force-updated live rows stay
-      // live; fresh/inactive drafts stay inactive for the owner to activate.
-      isActive: existing?.isActive ?? false,
+      // Only the reviewed public-product registry can make a seed row live.
+      // Unreviewed legacy rows are retired even when an old caller requests
+      // activation or the database still marks them active.
+      isActive: approvedForPublication && (existing?.isActive ?? activateNew),
       membershipRequired: a.membershipRequired ?? false,
       deliveryChannel: "ticket",
-      outcomePromise: a.outcomePromise,
-      description: a.description,
+      outcomePromise: presentation?.outcomePromise ?? a.outcomePromise,
+      description: presentation?.description ?? a.description,
       ticketInstructions: a.ticketInstructions,
       pathTag: a.pathTag,
       sortOrder: a.sortOrder,
     };
     if (existing) {
-      await db.product.update({ where: { slug: a.slug }, data });
+      await client.product.update({ where: { slug: a.slug }, data });
       updated++;
       console.log(`updated (inactive draft refreshed): ${a.slug} @ ${euros(a.eurTargetMinor)} EUR (usd base ${dollars(usdBaseMinor)})`);
     } else {
-      await db.product.create({ data: { slug: a.slug, ...data } });
+      await client.product.create({ data: { slug: a.slug, ...data } });
       created++;
       console.log(`created (inactive): ${a.slug} @ ${euros(a.eurTargetMinor)} EUR (usd base ${dollars(usdBaseMinor)})`);
     }
   }
 
   for (const s of SUPERSEDED) {
-    const existing = await db.product.findUnique({ where: { slug: s.slug } });
+    const existing = await client.product.findUnique({ where: { slug: s.slug } });
     if (!existing) { deactivateSkipped++; continue; }
     const marker = `[Superseded by ${s.replacedBy}] `;
     const description = existing.description.startsWith("[Superseded by") ? existing.description : marker + existing.description;
-    await db.product.update({ where: { slug: s.slug }, data: { isActive: false, description } });
+    await client.product.update({ where: { slug: s.slug }, data: { isActive: false, description } });
     deactivated++;
     console.log(`deactivated (superseded by ${s.replacedBy}): ${s.slug}`);
   }
 
   console.log(`\ndone: ${created} created, ${updated} updated, ${skippedLive} skipped (live), ${deactivated} deactivated, ${deactivateSkipped} deactivate-skipped (not found)`);
-  await db.$disconnect();
+  if (!suppliedClient) await client.$disconnect();
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  seedAddonProducts().catch((e) => { console.error(e); process.exit(1); });
+}

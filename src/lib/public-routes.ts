@@ -15,8 +15,28 @@
 //   1. AUTH gating  (PUBLIC_PAGE_PATHS)  — "can an anonymous visitor load it?"
 //   2. INDEX gating (PRIVATE_PATHS)      — "should a crawler list it?"
 // A page can be publicly loadable AND noindexed (e.g. /calendar, /forgot-password,
-// /reset-password, /checkout/*, /classroom/*, /affiliates/dashboard). Do NOT
+// /reset-password, /checkout*, /classroom*, /affiliates/dashboard). Do NOT
 // "reconcile" the two lists by removing those overlaps — they are intentional.
+
+import { PUBLIC_PAGE_REGISTRY } from "@/lib/public-page-registry";
+import { LOCALES } from "@/i18n/config";
+import { INDEXABLE_SCHOOL_LESSON_PATHS } from "@/lib/content-index-policy";
+import { LAUNCH_READY_STATIC_SLUGS } from "@/lib/content-launch-policy";
+import {
+  FIVEM_SERVER_STATISTICS_CANDIDATE,
+  FIVEM_SERVER_STATISTICS_SLUG,
+  statisticsPublicationAllowsSlug,
+  statisticsPublicationContractAllowsSlug,
+} from "@/lib/statistics-contract";
+import {
+  LEGACY_BLOG_SLUGS,
+  LEGACY_GONE_PATHS,
+  LEGACY_GONE_PREFIXES,
+  LEGACY_PAGE_PATHS,
+  PRIVATE_OPERATIONAL_PREFIX_REDIRECTS,
+  PRIVATE_OPERATIONAL_REDIRECTS,
+  RETIRED_LOCALE_PREFIXES,
+} from "@/lib/legacy-redirects";
 
 // ---------------------------------------------------------------------------
 // AUTH gating (consumed by src/proxy.ts)
@@ -29,8 +49,6 @@
 // verbatim from the original proxy.ts publicPagePaths, comments included.
 export const PUBLIC_PAGE_PATHS: readonly string[] = [
   "/",
-  "/about", // E-E-A-T authority page — MUST be crawlable (was 307-gated to sign-in,
-  //          blocking the entity page Google needs to know who FiveM Coach is).
   "/sign-in",
   "/sign-up",
   "/forgot-password",
@@ -39,7 +57,6 @@ export const PUBLIC_PAGE_PATHS: readonly string[] = [
   "/quiz",
   "/audit",
   "/mistakes", // "7 Deadly FiveM Server Mistakes" lead magnet — public, no email to start
-  "/fivem-server-cost", // "FiveM server cost" calculator lead magnet — public, no email to start
   "/checkout",
   "/claim-access", // buyers land here from emails before signing in
   "/booked", // Cal.com post-booking confirmation — anonymous bookers land here (noindex)
@@ -47,50 +64,37 @@ export const PUBLIC_PAGE_PATHS: readonly string[] = [
   // merge). Not listed as servable public pages — the redirect fires first.
   "/services", // public add-on catalog (2026-07-10): anyone can see and buy the
   //          public SKUs; member-only services stay gated inside /api/services.
-  //          Prefix match also un-walls /services/tickets — that page's data
-  //          APIs are authed, so a logged-out hit renders only an empty shell.
+  //          /services/tickets is explicitly excluded by
+  //          AUTH_PRIVATE_PAGE_PREFIXES below because ticket processes stay
+  //          authenticated even though the public catalogue shares its prefix.
   // Dedicated X-Ray surface (2026-08-08). Its own short URL because it is named
   // in the Tebex email and the Discord pin, which outlive catalogue renames.
   // /services/server-audit 301s here (legacy-redirects.ts) after 404ing.
   "/server-xray",
   "/apply",
+  "/affiliates",
+  "/contact",
+  "/about",
+  "/partners",
+  "/careers",
+  "/socials",
+  "/customer-stories",
   // /store itself 301s to /services (2026-07-20 merge, legacy-redirects.ts),
   // but this PREFIX entry must stay: it un-walls the /store/[slug] product
   // detail pages, which remain live as the canonical PDP route.
   "/store",
   "/blog",
-  "/partners",
-  "/contact",
+  "/product",
+  "/solutions",
   "/for/",
-  "/hire-fivem-developer", // B30: done-for-you wedge landing
-  "/fivem-server-for-sale", // 2026-07-23 commercial landing: owns "for sale"/
-  //          "buy" intent (480/mo, KD 4); /services stays the checkout target
-  "/pricing", // B21: standalone indexable pricing page (no longer redirects)
-  "/compare", // B22: matches the /compare hub AND /compare/* spokes
-  "/compare/",
-  "/affiliates",
-  "/compatibility",
+  "/plans",
   "/terms",
   "/privacy",
   "/refund",
   "/eula",
-  "/resources", // free-plan accessible: browse + read all guides
-  "/tools", // public calculators and utilities (monetization calc, etc.)
-  // Free funnel + authority pages (B6: were login-walled by allowlist drift).
-  // Each renders public content or self-gates per item; safe to crawl/index.
   "/checkup",
-  "/learn",
-  "/library",
-  "/start-here",
-  "/launch-checklist",
   "/sample-audit",
   "/authors", // E-E-A-T author bio pages (e.g. /authors/kishi)
-  "/company-information", // public entity/company hub (GEO citability); replaces
-  //                    /facts (2026-07-23 consolidation, LEGACY_PAGE_PATHS 301)
-  "/quasar-store-vs-custom-fivem-scripts", // keyword comparison page
-  "/custom-fivem-scripts", // Script Build S/M/L commercial landing (audit 2026-07-12)
-  "/learn-fivem", // top-funnel "learn fivem" keyword hub (also matches /learn prefix)
-  "/best-fivem-scripts", // "best fivem scripts" buyer-guide / store funnel
   "/school", // FiveM School: hub + track + lesson pages self-gate (locked-visible
   //            / first-section preview / free first-module lessons) instead of
   //            redirecting, so the school is crawlable. The /school/* kit pages
@@ -101,6 +105,11 @@ export const PUBLIC_PAGE_PATHS: readonly string[] = [
   //               unpublished 404s; the catalog still gates via viewerGateOrSignIn.
 ];
 
+// Prefixes that sit below a public parent but are still authenticated product
+// surfaces. Keep this list narrowly scoped: /affiliates/dashboard is omitted on
+// purpose because its page owns the approved anonymous redirect to /affiliates.
+const AUTH_PRIVATE_PAGE_PREFIXES: readonly string[] = ["/services/tickets"];
+
 // Public content pages with no per-user data (no pricing/personalization). For
 // anonymous visitors we strip Set-Cookie on these so Cloudflare can edge-cache
 // the HTML (a single Set-Cookie forces Cf-Cache: BYPASS). Pricing, store,
@@ -108,18 +117,21 @@ export const PUBLIC_PAGE_PATHS: readonly string[] = [
 // The proxy matches with p.startsWith(c) after stripping the locale; STRINGS
 // are load-bearing, order is not. Preserved verbatim from proxy.ts.
 export const CACHEABLE_CONTENT_PREFIXES: readonly string[] = [
-  "/learn", // covers /learn, /learn/*, /learn-fivem
+  "/affiliates",
   "/blog",
-  "/partners",
+  "/product",
+  "/solutions",
+  "/contact",
   "/about",
-  "/company-information",
-  "/compare",
-  "/compatibility",
-  "/best-fivem-scripts",
-  "/resources",
-  "/library",
+  "/partners",
+  "/careers",
+  "/socials",
+  "/customer-stories",
   "/authors",
-  "/quasar-store-vs-custom-fivem-scripts",
+  "/for/",
+  "/plans",
+  "/mistakes",
+  "/sample-audit",
 ];
 
 // Multilingual SEO (docs/growth/MULTILINGUAL-SEO-PLAN-2026-07-12.md): paths
@@ -135,29 +147,9 @@ export const CACHEABLE_CONTENT_PREFIXES: readonly string[] = [
 // makes `keyof typeof LOCALIZED_PATHS` equal `string` and silently defeats the
 // LOCALIZED_ROUTE_FILES compile-time pairing below. `satisfies` keeps the
 // literal key union while still type-checking the values.
-export const LOCALIZED_PATHS = {
-  // Wave A (2026-07-12): opus-translated, review-gated (13 findings fixed),
-  // locks verified (terms/placeholders/claims/delivery disclosure).
-  "/custom-fivem-scripts": ["fr", "es", "de", "pt-BR"],
-  "/hire-fivem-developer": ["fr", "es", "de", "pt-BR"],
-  // Homepage (2026-07-12): landing-v2 fully wired to next-intl, es+fr
-  // machine-translated (owner review pending). de/pt-BR are deliberately NOT
-  // listed — de.json is still an English stub, so /de and the other locales keep
-  // collapsing to /en (deepMerge falls back to English) until real copy ships.
-  "/": ["es", "fr"],
-  // Wave 1 (2026-07-14): /for/* already render real es/fr copy (forServerOwners
-  // / forDevelopers namespaces complete in es.json + fr.json; verified live H1 in
-  // Spanish/French). de/pt-BR OMITTED — those namespaces still fall back to
-  // English (stubs), and registering them would publish duplicate-English URLs
-  // (HR2). They join once real de/pt-BR copy ships + passes GATE-A.
-  "/for/server-owners": ["es", "fr"],
-  "/for/developers": ["es", "fr"],
-  // Pricing (2026-07-14): the pricingPaths namespace is fully translated in
-  // es.json + fr.json (render fix: /pricing switched force-static -> ISR +
-  // setRequestLocale so it serves the localized copy). Metadata via
-  // page-meta-i18n.ts. de/pt-BR omitted (namespace not translated for them).
-  "/pricing": ["es", "fr"],
-} satisfies Readonly<Record<string, readonly string[]>>;
+// Clean launch is English-first. Add a path only after that page has a complete,
+// human-reviewed translation with equivalent offer and evidence content.
+export const LOCALIZED_PATHS = {} satisfies Readonly<Record<string, readonly string[]>>;
 
 export type LocalizedPath = keyof typeof LOCALIZED_PATHS;
 
@@ -184,14 +176,7 @@ export type LocalizedPath = keyof typeof LOCALIZED_PATHS;
  * setRequestLocale, so BOTH <html lang> and every getTranslations() call fall
  * back to English. See /es/about for what that looks like in production.
  */
-export const LOCALIZED_ROUTE_FILES: Record<LocalizedPath, string> = {
-  "/": "src/app/[locale]/page.tsx",
-  "/pricing": "src/app/[locale]/pricing/page.tsx",
-  "/for/server-owners": "src/app/[locale]/(marketing)/for/server-owners/page.tsx",
-  "/for/developers": "src/app/[locale]/(marketing)/for/developers/page.tsx",
-  "/custom-fivem-scripts": "src/app/[locale]/custom-fivem-scripts/layout.tsx",
-  "/hire-fivem-developer": "src/app/[locale]/(marketing)/hire-fivem-developer/page.tsx",
-};
+export const LOCALIZED_ROUTE_FILES: Record<LocalizedPath, string> = {};
 
 /** Locales (besides en) with real translations for a locale-stripped path. */
 export function liveLocalesForPath(unprefixed: string): readonly string[] {
@@ -216,9 +201,22 @@ export function liveLocalesForPath(unprefixed: string): readonly string[] {
  * prefix-match for everything else.
  */
 export function isPublicPagePath(unprefixed: string): boolean {
-  return PUBLIC_PAGE_PATHS.some((p) =>
-    p === "/" ? unprefixed === "/" : unprefixed.startsWith(p),
-  );
+  if (
+    AUTH_PRIVATE_PAGE_PREFIXES.some(
+      (path) => unprefixed === path || unprefixed.startsWith(`${path}/`),
+    )
+  ) {
+    return false;
+  }
+
+  return PUBLIC_PAGE_PATHS.some((path) => matchesRoutePrefix(unprefixed, path));
+}
+
+/** Match an exact route or one of its descendants, never a lookalike segment. */
+export function matchesRoutePrefix(pathname: string, prefix: string): boolean {
+  if (prefix === "/") return pathname === "/";
+  const base = prefix.replace(/\/+$/, "");
+  return pathname === base || pathname.startsWith(`${base}/`);
 }
 
 // ---------------------------------------------------------------------------
@@ -230,32 +228,50 @@ export function isPublicPagePath(unprefixed: string): boolean {
 // would pollute results. Consumed by indexnow.ts (URL exclusion) and, via
 // ROBOTS_BLOCKED_PATHS below, by robots.ts.
 // NOTE: some entries here intentionally overlap PUBLIC_PAGE_PATHS above
-// (/calendar, /forgot-password, /reset-password, /checkout/*, /classroom/*,
+// (/calendar, /forgot-password, /reset-password, /checkout*, /classroom*,
 // /affiliates/dashboard) — those pages are publicly LOADABLE but must not be
 // INDEXED. That overlap is by design; see the header note.
 export const PRIVATE_PATHS: readonly string[] = [
-  "/admin/*",
-  "/account/*",
+  "/admin*",
+  "/account*",
   "/affiliates/dashboard*",
-  "/api/*",
-  "/billing/*",
+  "/api*",
+  "/billing*",
   "/booked",
   "/calendar",
-  "/checkout/*",
-  "/classroom/*",
-  "/dashboard/*",
-  "/forgot-password",
-  "/login",
-  "/login/*",
-  "/onboarding/*",
-  "/receipts",
-  "/reset-password",
+  "/checkout*",
+  "/claim-access*",
+  "/classroom*",
+  "/dashboard*",
+  "/forgot-password*",
+  "/apply",
+  "/audit",
+  "/checkup",
+  "/login*",
+  "/onboarding*",
+  "/quiz",
+  "/server-xray",
+  "/sign-in*",
+  "/sign-up*",
+  "/school/cheatsheets*",
+  "/school/expansion*",
+  "/school/guides*",
+  "/school/resources*",
+  "/school/server*",
+  "/school/starter-kit*",
+  "/school/templates*",
+  "/school/toolbox*",
+  "/school/track*",
+  "/store/*",
+  "/receipts*",
+  "/reset-password*",
   // /services is public + indexable since 2026-07-10 (add-on catalog); only the
   // member ticket area stays out of the index.
   "/services/tickets*",
-  "/settings/*",
+  "/settings*",
   "/share-your-win",
-  "/team/*",
+  "/team*",
+  "/toolkit*",
 ];
 
 // The subset of PRIVATE_PATHS that robots.txt HARD-BLOCKS. Under localePrefix
@@ -266,23 +282,48 @@ export const PRIVATE_PATHS: readonly string[] = [
 //  - Hard blocks (below): auth-walled surfaces where the proxy crawler-404s
 //    anyway — blocking saves crawl budget and nothing indexable lives there.
 //  - Deliberately NOT blocked (rest of PRIVATE_PATHS): publicly-loadable
-//    pages whose exclusion is meta noindex (/checkout/*, /calendar, /booked,
+//    pages whose exclusion is meta noindex (/checkout*, /calendar, /booked,
 //    /forgot-password, /reset-password, /share-your-win) — a robots block
 //    would HIDE the noindex from Google; redirects (/login, /receipts) that
-//    crawlers must be able to follow; and /classroom/* whose course PDPs are
-//    sitemap-emitted and INDEXABLE (only lesson content is auth-gated).
+//    crawlers must be able to follow; and /classroom* previews which remain
+//    publicly loadable but are explicitly noindex.
 export const ROBOTS_BLOCKED_PATHS: readonly string[] = [
-  "/admin/*",
-  "/account/*",
+  "/admin*",
+  "/account*",
   "/affiliates/dashboard*",
-  "/api/*",
-  "/billing/*",
-  "/dashboard/*",
-  "/onboarding/*",
+  "/api*",
+  "/billing*",
+  "/dashboard*",
+  "/onboarding*",
   "/services/tickets*",
-  "/settings/*",
-  "/team/*",
+  "/settings*",
+  "/team*",
+  "/toolkit*",
 ];
+
+/**
+ * Match one locale-stripped pathname against a registry pattern. A trailing
+ * `*` means prefix match; every other pattern is exact. Keeping this matcher
+ * beside the data prevents middleware, IndexNow, and tests from implementing
+ * subtly different glob semantics.
+ */
+export function matchesRoutePattern(pathname: string, pattern: string): boolean {
+  return pattern.endsWith("*")
+    ? matchesRoutePrefix(pathname, pattern.slice(0, -1))
+    : pathname === pattern;
+}
+
+/** True when a locale-stripped route must never be indexed. */
+export function isNoindexRoutePath(pathname: string): boolean {
+  return PRIVATE_PATHS.some((pattern) => matchesRoutePattern(pathname, pattern));
+}
+
+/** True when robots.txt may safely hard-block the route. */
+export function isRobotsBlockedPath(pathname: string): boolean {
+  return ROBOTS_BLOCKED_PATHS.some((pattern) =>
+    matchesRoutePattern(pathname, pattern),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // SITEMAP static pages (consumed by src/app/sitemap.ts + the build guard)
@@ -303,75 +344,198 @@ export type StaticSitemapPage = {
   priority: number;
 };
 
-// The static-page list the sitemap emits (dynamic blog/learn/school/compat/
-// store/resource entries are computed separately in sitemap.ts and stay there).
-// This is a SUPERSET of PUBLIC_PAGE_PATHS' page ids: it names concrete child
-// pages (e.g. /for/server-owners, /school/track/server, /authors/kishi)
-// that the proxy covers via a broader public prefix
-// (/for/, /school, /authors). The build guard asserts every path here
+// The static-page list the sitemap emits. Dynamic published blog entries are
+// computed in sitemap.ts; operational and retired marketing routes stay out.
+// This is the explicit indexable acquisition graph. Some entries are concrete
+// children of broader auth-public prefixes such as /for/ and /authors. The
+// build guard asserts every path here
 // is (a) auth-public via isPublicPagePath and (b) not disallowed by robots.
-// Preserved verbatim (path/changeFrequency/priority) from sitemap.ts.
-export const STATIC_SITEMAP_PAGES: readonly StaticSitemapPage[] = [
-  { path: "", changeFrequency: "weekly", priority: 1 },
-  { path: "/quiz", changeFrequency: "monthly", priority: 0.86 },
-  { path: "/audit", changeFrequency: "monthly", priority: 0.9 },
-  { path: "/mistakes", changeFrequency: "monthly", priority: 0.82 },
-  { path: "/fivem-server-cost", changeFrequency: "monthly", priority: 0.82 },
-  { path: "/checkup", changeFrequency: "monthly", priority: 0.88 },
-  { path: "/server-xray", changeFrequency: "weekly", priority: 0.88 },
-  // /library removed (2026-07-23): DB-driven page with zero published
-  // resources — an orphan thin page. It stays live + publicly loadable
-  // (PUBLIC_PAGE_PATHS above) and is never emitted in the sitemap.
-  // Correction (2026-07-26): the noindex comes from an inline conditional in
-  // (marketing)/library/page.tsx (`publishedResources === 0`), NOT from
-  // pageRobots — pageRobots cannot noindex anything, it only LIFTS the
-  // [locale] layout's blanket noindex for registered locales. Note the page
-  // therefore un-noindexes itself the moment one resource publishes, while
-  // staying absent from the sitemap.
-  { path: "/for/server-owners", changeFrequency: "monthly", priority: 0.84 },
-  { path: "/for/developers", changeFrequency: "monthly", priority: 0.84 },
-  { path: "/hire-fivem-developer", changeFrequency: "monthly", priority: 0.82 },
-  { path: "/fivem-server-for-sale", changeFrequency: "monthly", priority: 0.72 },
-  { path: "/services", changeFrequency: "weekly", priority: 0.84 },
-  // Digital catalog page (2026-07-20 storefront redesign): guides/courses/
-  // bundles moved off /services onto their own indexable page. Public access
-  // already covered by the "/services" prefix entry above.
-  { path: "/services/digital", changeFrequency: "weekly", priority: 0.78 },
-  { path: "/quasar-store-vs-custom-fivem-scripts", changeFrequency: "monthly", priority: 0.74 },
-  { path: "/custom-fivem-scripts", changeFrequency: "monthly", priority: 0.82 },
-  { path: "/learn-fivem", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/best-fivem-scripts", changeFrequency: "monthly", priority: 0.72 },
-  { path: "/resources", changeFrequency: "monthly", priority: 0.72 },
-  { path: "/apply", changeFrequency: "monthly", priority: 0.68 },
-  { path: "/compare", changeFrequency: "monthly", priority: 0.74 },
-  { path: "/compare/youtube", changeFrequency: "monthly", priority: 0.72 },
-  { path: "/compare/udemy", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/compare/freelancers", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/compare/discord", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/compare/cfx-marketplace", changeFrequency: "monthly", priority: 0.72 },
-  { path: "/blog", changeFrequency: "weekly", priority: 0.68 },
-  { path: "/learn", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/school", changeFrequency: "weekly", priority: 0.82 },
-  { path: "/school/track/server", changeFrequency: "monthly", priority: 0.76 },
-  { path: "/school/track/scripts", changeFrequency: "monthly", priority: 0.76 },
-  // /about/fivemcoach was consolidated into /facts (2026-07-17), then /facts
-  // itself was folded into /company-information (2026-07-23): all three were
-  // overlapping entity pages; the retired routes now 301 (LEGACY_PAGE_PATHS).
-  { path: "/about", changeFrequency: "monthly", priority: 0.75 },
-  { path: "/company-information", changeFrequency: "monthly", priority: 0.75 },
-  { path: "/partners", changeFrequency: "monthly", priority: 0.65 },
-  { path: "/authors/kishi", changeFrequency: "monthly", priority: 0.55 },
-  { path: "/pricing", changeFrequency: "monthly", priority: 0.85 },
-  { path: "/start-here", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/tools", changeFrequency: "weekly", priority: 0.78 },
-  { path: "/launch-checklist", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/affiliates", changeFrequency: "monthly", priority: 0.5 },
-  { path: "/contact", changeFrequency: "yearly", priority: 0.5 },
-  { path: "/terms", changeFrequency: "yearly", priority: 0.2 },
-  { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
-  { path: "/refund", changeFrequency: "yearly", priority: 0.2 },
-  // /eula is public (PUBLIC_PAGE_PATHS), 200 for crawlers, and self-canonical
-  // but was absent here — Google indexed it undeclared. Declare it like the
-  // other legal pages so the sitemap matches what is indexable.
-  { path: "/eula", changeFrequency: "yearly", priority: 0.2 },
-];
+export const STATIC_SITEMAP_PAGES: readonly StaticSitemapPage[] = PUBLIC_PAGE_REGISTRY
+  .filter(
+    (page) =>
+      page.disposition === "index" &&
+      page.sitemap &&
+      resolveRouteDisposition(page.path).disposition === "index",
+  )
+  .map((page) => ({
+    path: page.path === "/" ? "" : page.path,
+    changeFrequency: page.sitemap!.changeFrequency,
+    priority: page.sitemap!.priority,
+  }));
+
+/**
+ * Canonical index allowlist for direct/manual URL decisions.
+ *
+ * Dynamic blog posts are indexable after their publication layer approves
+ * them. Category and author archives are intentionally omitted here because
+ * sitemap.ts must first verify that they are substantive, non-thin archives.
+ */
+export function isIndexableAcquisitionPath(pathname: string): boolean {
+  const normalized = pathname === "" ? "/" : pathname.replace(/\/+$/, "") || "/";
+  return resolveRouteDisposition(normalized).disposition === "index";
+}
+
+export type CanonicalRouteDisposition =
+  | "index"
+  | "noindex"
+  | "private"
+  | "redirect"
+  | "gone"
+  | "unknown";
+
+export interface CanonicalRouteResolution {
+  disposition: CanonicalRouteDisposition;
+  redirectTarget?: string;
+  redirectKind?: "public-acquisition" | "private-operational";
+}
+
+export interface CanonicalRouteContext {
+  indexEvidence?: "approved-dynamic-blog" | "qualified-category-archive";
+}
+
+function normalizedRoutePath(pathname: string): string {
+  const path = pathname.split(/[?#]/, 1)[0] || "/";
+  return path === "/" ? path : path.replace(/\/+$/, "") || "/";
+}
+
+/**
+ * One authoritative route disposition assembled from the public-page,
+ * anonymous/noindex, private, redirect, and gone registries.
+ */
+export function resolveRouteDisposition(
+  pathname: string,
+  context: CanonicalRouteContext = {},
+): CanonicalRouteResolution {
+  const path = normalizedRoutePath(pathname);
+  const legacyBlogSlug = path.startsWith("/blog/")
+    ? path.slice("/blog/".length)
+    : undefined;
+  const legacyBlogTarget = legacyBlogSlug &&
+    Object.prototype.hasOwnProperty.call(LEGACY_BLOG_SLUGS, legacyBlogSlug)
+    ? LEGACY_BLOG_SLUGS[legacyBlogSlug]
+    : undefined;
+  const publicRedirectTarget = LEGACY_PAGE_PATHS[path] ??
+    (legacyBlogTarget ? `/blog/${legacyBlogTarget}` : undefined);
+  if (publicRedirectTarget) {
+    return {
+      disposition: "redirect",
+      redirectTarget: publicRedirectTarget,
+      redirectKind: "public-acquisition",
+    };
+  }
+
+  const privateRedirectTarget = PRIVATE_OPERATIONAL_REDIRECTS[path];
+  if (privateRedirectTarget) {
+    return {
+      disposition: "redirect",
+      redirectTarget: privateRedirectTarget,
+      redirectKind: "private-operational",
+    };
+  }
+  for (const { sourcePrefix, targetPrefix, preserveSuffix = true } of PRIVATE_OPERATIONAL_PREFIX_REDIRECTS) {
+    if (path.startsWith(sourcePrefix) && path.length > sourcePrefix.length) {
+      return {
+        disposition: "redirect",
+        redirectTarget: preserveSuffix
+          ? `${targetPrefix}${path.slice(sourcePrefix.length)}`
+          : targetPrefix,
+        redirectKind: "private-operational",
+      };
+    }
+  }
+
+  if (
+    LEGACY_GONE_PATHS.has(path) ||
+    LEGACY_GONE_PREFIXES.some((prefix) => path.startsWith(prefix))
+  ) {
+    return { disposition: "gone" };
+  }
+
+  const publicRecord = PUBLIC_PAGE_REGISTRY.find((page) => page.path === path);
+  if (publicRecord) return { disposition: publicRecord.disposition };
+  if (INDEXABLE_SCHOOL_LESSON_PATHS.includes(path)) {
+    return { disposition: "index" };
+  }
+  if (
+    context.indexEvidence === "qualified-category-archive" &&
+    /^\/blog\/category\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)
+  ) {
+    return { disposition: "index" };
+  }
+  if (["/blog/authors", "/blog/category", "/blog/tag"].includes(path)) {
+    return { disposition: "noindex" };
+  }
+  const blogSlug = path.match(/^\/blog\/([^/]+)$/)?.[1];
+  if (blogSlug) {
+    if (
+      (blogSlug === FIVEM_SERVER_STATISTICS_SLUG &&
+        !statisticsPublicationContractAllowsSlug(
+          blogSlug,
+          FIVEM_SERVER_STATISTICS_CANDIDATE,
+        )) ||
+      (blogSlug !== FIVEM_SERVER_STATISTICS_SLUG &&
+        !statisticsPublicationAllowsSlug(blogSlug))
+    ) {
+      return { disposition: "noindex" };
+    }
+    return {
+      disposition:
+        LAUNCH_READY_STATIC_SLUGS.has(blogSlug) ||
+        context.indexEvidence === "approved-dynamic-blog"
+          ? "index"
+          : "noindex",
+    };
+  }
+
+  if (isNoindexRoutePath(path)) {
+    return { disposition: isPublicPagePath(path) ? "noindex" : "private" };
+  }
+  if (isPublicPagePath(path)) return { disposition: "noindex" };
+  return { disposition: "unknown" };
+}
+
+export type LegacyRequestResolution =
+  | { disposition: "redirect"; location: string; status: 301 }
+  | { disposition: "gone" };
+
+function appendSearch(target: string, search: string): string {
+  if (!search) return target;
+  const normalizedSearch = search.startsWith("?") ? search : `?${search}`;
+  const hashAt = target.indexOf("#");
+  return hashAt === -1
+    ? `${target}${normalizedSearch}`
+    : `${target.slice(0, hashAt)}${normalizedSearch}${target.slice(hashAt)}`;
+}
+
+/** Resolve recognized localized legacy URLs before generic locale stripping. */
+export function resolveLegacyRequest(
+  pathname: string,
+  search = "",
+): LegacyRequestResolution | undefined {
+  const path = normalizedRoutePath(pathname);
+  const localeSegment = path.split("/")[1] ?? "";
+  const hasKnownLocale =
+    (LOCALES as readonly string[]).includes(localeSegment) ||
+    RETIRED_LOCALE_PREFIXES.has(localeSegment);
+  const unprefixed = hasKnownLocale
+    ? path.slice(localeSegment.length + 1) || "/"
+    : path;
+  const resolution = resolveRouteDisposition(unprefixed);
+
+  if (resolution.disposition === "gone") return { disposition: "gone" };
+  if (resolution.disposition !== "redirect" || !resolution.redirectTarget) {
+    return undefined;
+  }
+
+  const privateLocalePrefix =
+    resolution.redirectKind === "private-operational" &&
+    (LOCALES as readonly string[]).includes(localeSegment) &&
+    localeSegment !== "en"
+      ? `/${localeSegment}`
+      : "";
+  return {
+    disposition: "redirect",
+    location: appendSearch(`${privateLocalePrefix}${resolution.redirectTarget}`, search),
+    status: 301,
+  };
+}

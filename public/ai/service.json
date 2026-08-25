@@ -1,0 +1,57 @@
+{
+  "name": "FiveMCoach",
+  "provider": "FiveMCoach",
+  "url": "https://fivemcoach.com/product",
+  "audiences": [
+    "server owners",
+    "developers",
+    "Tebex sellers",
+    "existing-server teams"
+  ],
+  "capabilities": [
+    "structured FiveM learning and practical resources",
+    "AI answers for routine FiveM questions",
+    "private project guidance and reviews",
+    "qualified implementation under a written scope"
+  ],
+  "offers": [
+    {
+      "name": "Membership",
+      "monthly": "EUR 49",
+      "yearly": "EUR 399",
+      "url": "https://fivemcoach.com/plans/membership",
+      "evidenceIds": [
+        "offer-contract",
+        "pricing-matrix"
+      ],
+      "mode": "self-directed"
+    },
+    {
+      "name": "VIP",
+      "monthly": "EUR 199",
+      "yearly": "EUR 1669",
+      "url": "https://fivemcoach.com/plans/vip",
+      "evidenceIds": [
+        "offer-contract",
+        "pricing-matrix"
+      ],
+      "mode": "private guidance"
+    },
+    {
+      "name": "Enterprise",
+      "price": "scoped after qualification",
+      "url": "https://fivemcoach.com/plans/enterprise",
+      "evidenceIds": [
+        "offer-contract"
+      ],
+      "mode": "implementation"
+    }
+  ],
+  "boundaries": [
+    "No promised revenue, sales, players, or launch result",
+    "No unlimited development",
+    "VIP does not include implementation",
+    "Enterprise begins only after written scope and responsibilities are agreed"
+  ],
+  "lastReviewed": "2026-08-21"
+}

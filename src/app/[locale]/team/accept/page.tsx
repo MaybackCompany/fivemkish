@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
-import { Navbar } from "@/components/Navbar";
+import { MemberShell } from "@/components/account/MemberShell";
 import { AcceptSeatClient } from "./AcceptSeatClient";
 import { localePathPrefix } from "@/i18n/config";
 
@@ -43,8 +43,7 @@ export default async function AcceptSeatPage({ params, searchParams }: Props) {
   const ownerName = invite?.owner.displayName || invite?.owner.email || "A member";
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <MemberShell>
       <main id="main-content" className="mx-auto max-w-md px-4 py-20 sm:px-6">
         <div className="rounded-[var(--r-card)] border border-border bg-card p-8 text-center">
           {valid ? (
@@ -59,6 +58,6 @@ export default async function AcceptSeatPage({ params, searchParams }: Props) {
           )}
         </div>
       </main>
-    </div>
+    </MemberShell>
   );
 }

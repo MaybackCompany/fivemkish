@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Ticket } from "lucide-react";
+import { Ticket } from "@/components/icons";
 import { PageHeader } from "../_ui/ui";
 import { CrmList, type CrmRow } from "../_ui/CrmList";
 import { CrmModal, CrmField, CrmInput, Toggle } from "../_ui/CrmModal";
@@ -349,7 +349,7 @@ export function CouponsClient() {
                 id="banner-message"
                 value={banner.message}
                 maxLength={160}
-                placeholder="Launch week: 20% off Elite yearly"
+                placeholder="Launch week: 20% off VIP yearly"
                 onChange={(e) => setBanner((b) => ({ ...b, message: e.target.value }))}
               />
             </CrmField>

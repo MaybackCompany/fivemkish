@@ -28,7 +28,10 @@ interface ClassroomForgeShellProps {
 export function ClassroomForgeShell({ children, variant = "catalog" }: ClassroomForgeShellProps) {
   if (variant === "player") {
     return (
-      <div data-surface="app" data-theme="dark" className="dark min-h-dvh bg-background text-foreground">
+      <div
+        data-surface="app"
+        className="fcm-member-scope member-shell min-h-dvh bg-background text-foreground"
+      >
         <Navbar flush spacerClassName="h-[56px]" pillMaxWidthClassName="max-w-none" />
         {/* Fixed-height workspace: fills the viewport minus the 56px flush nav.
             The lesson workspace inside manages its own grid + internal scroll. */}
@@ -37,7 +40,10 @@ export function ClassroomForgeShell({ children, variant = "catalog" }: Classroom
     );
   }
   return (
-    <div data-surface="app" data-theme="dark" className="dark flex min-h-dvh flex-col bg-background text-foreground">
+    <div
+      data-surface="app"
+      className="fcm-member-scope member-shell flex min-h-dvh flex-col bg-background text-foreground"
+    >
       <Navbar />
       <main id="main-content" className="flex-1">
         {children}

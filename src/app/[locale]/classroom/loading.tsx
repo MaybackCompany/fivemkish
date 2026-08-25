@@ -1,5 +1,10 @@
 import { LoadingState } from "@/components/ui/LoadingState";
+import { ClassroomForgeShell } from "@/components/classroom-forge/ClassroomForgeShell";
 
 export default function ClassroomLoading() {
-  return <LoadingState size="page" label="Loading courses..." />;
+  return (
+    <ClassroomForgeShell>
+      <LoadingState size="page" label="Loading courses..." />
+    </ClassroomForgeShell>
+  );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X, ChevronDown } from "lucide-react";
+import { X, ChevronDown } from "@/components/icons";
 
 /* Unified create/edit modal — the design's MODAL template.
    Header (title + sub + close) · body (field stack) · surface-2 footer

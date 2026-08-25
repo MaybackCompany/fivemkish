@@ -8,7 +8,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Plus } from "lucide-react";
+import { Download, Plus } from "@/components/icons";
 import { CrmModal, CrmField, CrmInput, CrmSelect, CrmTextarea } from "../_ui/CrmModal";
 import { createPipelineLead, moveLeadStage } from "./actions";
 

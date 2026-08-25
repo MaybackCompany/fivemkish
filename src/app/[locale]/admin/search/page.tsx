@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { FileText, Inbox, Users } from "lucide-react";
+import { FileText, Inbox, Users } from "@/components/icons";
 import { db } from "@/lib/db";
 
 // Global admin search: clients, leads, blog articles in one sweep.

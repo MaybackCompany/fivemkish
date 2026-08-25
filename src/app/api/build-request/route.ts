@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { checkAuthRateLimit } from "@/lib/auth-rate-limit";
+import { enterpriseRateLimitKey } from "@/lib/enterprise/request-context";
 
 // Receives a custom-build configuration from the private /build page. Stores it
 // as a Lead (so it is never lost) and best-effort relays it to the ops Discord.
@@ -35,6 +37,22 @@ function lineFor(i: BuildRequestItem): string {
 }
 
 export async function POST(req: NextRequest) {
+  let sharedRate: Awaited<ReturnType<typeof checkAuthRateLimit>>;
+  try {
+    sharedRate = await checkAuthRateLimit(
+      "public_build_request",
+      enterpriseRateLimitKey(req),
+    );
+  } catch {
+    sharedRate = { allowed: false, unavailable: true, retryAfter: 60 };
+  }
+  if (!sharedRate.allowed) {
+    return NextResponse.json(
+      { error: sharedRate.unavailable ? "Submission protection is temporarily unavailable." : "Too many requests. Please try again later." },
+      { status: sharedRate.unavailable ? 503 : 429, headers: { "Retry-After": String(sharedRate.retryAfter ?? 60) } },
+    );
+  }
+
   let body: BuildRequestBody;
   try {
     body = (await req.json()) as BuildRequestBody;

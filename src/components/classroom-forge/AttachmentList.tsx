@@ -1,4 +1,4 @@
-import { FileText, Image as ImageIcon, Video } from "lucide-react";
+import { FileText, Image as ImageIcon, Video } from "@/components/icons";
 
 import type { ClassroomAttachment } from "@/lib/classroom-forge/types";
 

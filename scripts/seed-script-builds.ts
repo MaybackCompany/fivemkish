@@ -17,7 +17,8 @@
 // agreed at kickoff, we work until it is delivered; changes inside that scope
 // are included. Source code is yours. 30-day post-delivery bugfix window kept.
 
-import { db } from "../src/lib/db";
+import { pathToFileURL } from "node:url";
+import type { PrismaClient } from "../src/generated/prisma/client";
 import {
   SCRIPT_BUILD_EUR_TARGET_MINOR,
   scriptBuildUsdBaseMinor,
@@ -32,7 +33,7 @@ interface ScriptBuild {
   description: string;
 }
 
-const SCRIPT_BUILDS: ScriptBuild[] = [
+export const SCRIPT_BUILDS: ScriptBuild[] = [
   {
     slug: "script-build-small",
     title: "Script Build - Small",
@@ -59,11 +60,11 @@ const SCRIPT_BUILDS: ScriptBuild[] = [
   },
 ];
 
-async function main() {
+export async function seedScriptBuilds(client: PrismaClient) {
   for (const p of SCRIPT_BUILDS) {
     const eurTargetMinor = SCRIPT_BUILD_EUR_TARGET_MINOR[p.size];
     const usdBaseMinor = scriptBuildUsdBaseMinor(p.size);
-    await db.product.upsert({
+    await client.product.upsert({
       where: { slug: p.slug },
       create: {
         slug: p.slug,
@@ -76,7 +77,7 @@ async function main() {
         deliveryType: "manual",
         deliveryChannel: "ticket",
         membershipRequired: false,
-        isActive: true,
+        isActive: false,
         sortOrder: 40,
         ticketInstructions:
           "Describe the script you want built: what it does, which framework (QBCore, Qbox, ESX), and any references. We reply in this ticket within one business day to scope it and confirm the timeline.",
@@ -86,12 +87,18 @@ async function main() {
         powerUpCategory: "build",
         outcomePromise: p.outcomePromise,
         description: p.description,
-        isActive: true,
+        isActive: false,
       },
     });
     console.log(`upserted: ${p.slug} -> €${(eurTargetMinor / 100).toFixed(2)} (usd base $${(usdBaseMinor / 100).toFixed(2)})`);
   }
-  await db.$disconnect();
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  import("../src/lib/db")
+    .then(async ({ db }) => {
+      await seedScriptBuilds(db);
+      await db.$disconnect();
+    })
+    .catch((error) => { console.error(error); process.exit(1); });
+}

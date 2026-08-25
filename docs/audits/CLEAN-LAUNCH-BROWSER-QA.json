@@ -1,0 +1,1911 @@
+{
+  "generatedAt": "2026-08-25T03:05:38.001Z",
+  "origin": "http://127.0.0.1:3012",
+  "buildEvidence": {
+    "distDir": ".next-build20",
+    "buildId": "gSofvzkOKfwp5P2_xi51N",
+    "manifests": [
+      "build-manifest.json",
+      "prerender-manifest.json",
+      "routes-manifest.json",
+      "server/app-paths-manifest.json",
+      "required-server-files.json",
+      "static/gSofvzkOKfwp5P2_xi51N/_buildManifest.js",
+      "static/gSofvzkOKfwp5P2_xi51N/_ssgManifest.js"
+    ],
+    "releaseNextDir": ".next-build20/release/.next",
+    "releasePublicDir": ".next-build20/release/public",
+    "localManifestFingerprint": "3704e7051eecdde8380ca781d0ad357d68d80902e93e5bd6b8d13782ea0b99a7",
+    "publicManifestFingerprint": "c387d982b63bac2bc24481ea77319896668b9aae67e4d85b1d5b104e2557212f",
+    "publicSnapshotFingerprint": "0992905c6c0a3146b8bfc88e7eda13ec4b5ca5f7e4aefc0f3c13c46b5fe88c99",
+    "operationalSnapshotFingerprint": "18a5ac33c59345a988e0ca8f311c712511ff8cad5a7c9e35ea6bcefcc82642ce",
+    "servedPublicManifestFingerprint": "c387d982b63bac2bc24481ea77319896668b9aae67e4d85b1d5b104e2557212f"
+  },
+  "note": "Secretless local evidence. Protected routes are expected to redirect to sign-in.",
+  "desktop": {
+    "light": [
+      {
+        "requested": "/",
+        "finalUrl": "http://127.0.0.1:3012/",
+        "status": 200,
+        "h1": [
+          "Learn FiveM. Build your project. Know what comes next."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/product",
+        "finalUrl": "http://127.0.0.1:3012/product",
+        "status": 200,
+        "h1": [
+          "One system for learning, deciding, and building in FiveM.Use the level of support you need."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/solutions",
+        "finalUrl": "http://127.0.0.1:3012/solutions",
+        "status": 200,
+        "h1": [
+          "Start from the work in front of you.Choose your route."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans",
+        "finalUrl": "http://127.0.0.1:3012/plans",
+        "status": 200,
+        "h1": [
+          "Choose how much of the work you want to do yourself."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/affiliates",
+        "finalUrl": "http://127.0.0.1:3012/affiliates",
+        "status": 200,
+        "h1": [
+          "Recommend the right path. Earn recurring commission."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/contact",
+        "finalUrl": "http://127.0.0.1:3012/contact",
+        "status": 200,
+        "h1": [
+          "Tell us what you are building and where you are stuck."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/about",
+        "finalUrl": "http://127.0.0.1:3012/about",
+        "status": 200,
+        "h1": [
+          "Know what to do next. Then build it properly."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/authors",
+        "finalUrl": "http://127.0.0.1:3012/authors",
+        "status": 200,
+        "h1": [
+          "Accountable guidance, not anonymous content."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/partners",
+        "finalUrl": "http://127.0.0.1:3012/partners",
+        "status": 200,
+        "h1": [
+          "Verified collaborations, clearly labeled."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/careers",
+        "finalUrl": "http://127.0.0.1:3012/careers",
+        "status": 200,
+        "h1": [
+          "Help FiveM builders make better decisions."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/socials",
+        "finalUrl": "http://127.0.0.1:3012/socials",
+        "status": 200,
+        "h1": [
+          "Choose the place that fits the conversation."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/customer-stories",
+        "finalUrl": "http://127.0.0.1:3012/customer-stories",
+        "status": 200,
+        "h1": [
+          "Customer proof, published only when the record is complete."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sample-audit",
+        "finalUrl": "http://127.0.0.1:3012/sample-audit",
+        "status": 200,
+        "h1": [
+          "See how project context becomes a clear next step."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/services",
+        "finalUrl": "http://127.0.0.1:3012/services",
+        "status": 200,
+        "h1": [
+          "Build, fix, or grow your FiveM server."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/school",
+        "finalUrl": "http://127.0.0.1:3012/school",
+        "status": 200,
+        "h1": [
+          "Learn FiveM by shipping, not by watching."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/server-owners",
+        "finalUrl": "http://127.0.0.1:3012/for/server-owners",
+        "status": 200,
+        "h1": [
+          "Build a better FiveM server without making every decision alone. Know what to do next."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/developers",
+        "finalUrl": "http://127.0.0.1:3012/for/developers",
+        "status": 200,
+        "h1": [
+          "Build better resources and ship them professionally. Move from error to next step."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/tebex-sellers",
+        "finalUrl": "http://127.0.0.1:3012/for/tebex-sellers",
+        "status": 200,
+        "h1": [
+          "Turn a useful FiveM resource into a product buyers can understand. Improve the whole store journey."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/existing-servers",
+        "finalUrl": "http://127.0.0.1:3012/for/existing-servers",
+        "status": 200,
+        "h1": [
+          "Fix the system that is slowing your server down. Prioritize the right problem."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans/membership",
+        "finalUrl": "http://127.0.0.1:3012/plans/membership",
+        "status": 200,
+        "h1": [
+          "Stop rebuilding every decision from scratch. Build with a clear path."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans/vip",
+        "finalUrl": "http://127.0.0.1:3012/plans/vip",
+        "status": 200,
+        "h1": [
+          "Make important project decisions with someone in your corner. Get personal guidance."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans/enterprise",
+        "finalUrl": "http://127.0.0.1:3012/plans/enterprise",
+        "status": 200,
+        "h1": [
+          "Bring in an experienced FiveM team for a defined outcome. Scope the work clearly."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog",
+        "finalUrl": "http://127.0.0.1:3012/blog",
+        "status": 200,
+        "h1": [
+          "Practical FiveM guidance from people who build it"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "blog-blocks-4"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/authors/kishi",
+        "finalUrl": "http://127.0.0.1:3012/authors/kishi",
+        "status": 200,
+        "h1": [
+          "Practical FiveM guidance from someone who has built it."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog/7-day-fivem-server-launch-playbook",
+        "finalUrl": "http://127.0.0.1:3012/blog/7-day-fivem-server-launch-playbook",
+        "status": 200,
+        "h1": [
+          "The 7-Day FiveM Server Launch Playbook (VPS to First Player)"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "grid-2-blog-article-one"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/apply",
+        "finalUrl": "http://127.0.0.1:3012/apply",
+        "status": 200,
+        "h1": [
+          "Tell us what you need built."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/audit",
+        "finalUrl": "http://127.0.0.1:3012/audit",
+        "status": 200,
+        "h1": [
+          "Choose how to review your FiveM server."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/checkup",
+        "finalUrl": "http://127.0.0.1:3012/checkup",
+        "status": 200,
+        "h1": [
+          "Which FiveMCoach path fits your project?"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/mistakes",
+        "finalUrl": "http://127.0.0.1:3012/mistakes",
+        "status": 200,
+        "h1": [
+          "Review Seven FiveM Patterns That Can Block Progress"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/server-xray",
+        "finalUrl": "http://127.0.0.1:3012/server-xray",
+        "status": 200,
+        "h1": [
+          "Server X-Ray"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "finalUrl": "http://127.0.0.1:3012/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "status": 200,
+        "h1": [
+          "Join Membership"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "designmd-compact-checkout"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sign-in",
+        "finalUrl": "http://127.0.0.1:3012/sign-in",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sign-up",
+        "finalUrl": "http://127.0.0.1:3012/sign-up",
+        "status": 200,
+        "h1": [
+          "Create your account"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/dashboard",
+        "finalUrl": "http://127.0.0.1:3012/sign-in?callbackUrl=%2Fdashboard",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/account",
+        "finalUrl": "http://127.0.0.1:3012/sign-in?callbackUrl=%2Faccount",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/admin",
+        "finalUrl": "http://127.0.0.1:3012/sign-in?callbackUrl=%2Fadmin",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      }
+    ],
+    "dark": [
+      {
+        "requested": "/plans/membership",
+        "finalUrl": "http://127.0.0.1:3012/plans/membership",
+        "status": 200,
+        "h1": [
+          "Stop rebuilding every decision from scratch. Build with a clear path."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "finalUrl": "http://127.0.0.1:3012/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "status": 200,
+        "h1": [
+          "Join Membership"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "designmd-compact-checkout"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sign-up",
+        "finalUrl": "http://127.0.0.1:3012/sign-up",
+        "status": 200,
+        "h1": [
+          "Create your account"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog",
+        "finalUrl": "http://127.0.0.1:3012/blog",
+        "status": 200,
+        "h1": [
+          "Practical FiveM guidance from people who build it"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "blog-blocks-4"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog/7-day-fivem-server-launch-playbook",
+        "finalUrl": "http://127.0.0.1:3012/blog/7-day-fivem-server-launch-playbook",
+        "status": 200,
+        "h1": [
+          "The 7-Day FiveM Server Launch Playbook (VPS to First Player)"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "grid-2-blog-article-one"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      }
+    ],
+    "navbar": {
+      "open": "open",
+      "focusedAfterEscape": true,
+      "consoleErrors": [],
+      "runtimeErrors": [],
+      "responseFailures": [],
+      "environmentLimitations": [
+        "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+      ]
+    }
+  },
+  "mobile": {
+    "light": [
+      {
+        "requested": "/",
+        "finalUrl": "http://127.0.0.1:3012/",
+        "status": 200,
+        "h1": [
+          "Learn FiveM. Build your project. Know what comes next."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/product",
+        "finalUrl": "http://127.0.0.1:3012/product",
+        "status": 200,
+        "h1": [
+          "One system for learning, deciding, and building in FiveM.Use the level of support you need."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/solutions",
+        "finalUrl": "http://127.0.0.1:3012/solutions",
+        "status": 200,
+        "h1": [
+          "Start from the work in front of you.Choose your route."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans",
+        "finalUrl": "http://127.0.0.1:3012/plans",
+        "status": 200,
+        "h1": [
+          "Choose how much of the work you want to do yourself."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/affiliates",
+        "finalUrl": "http://127.0.0.1:3012/affiliates",
+        "status": 200,
+        "h1": [
+          "Recommend the right path. Earn recurring commission."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/contact",
+        "finalUrl": "http://127.0.0.1:3012/contact",
+        "status": 200,
+        "h1": [
+          "Tell us what you are building and where you are stuck."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/about",
+        "finalUrl": "http://127.0.0.1:3012/about",
+        "status": 200,
+        "h1": [
+          "Know what to do next. Then build it properly."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/authors",
+        "finalUrl": "http://127.0.0.1:3012/authors",
+        "status": 200,
+        "h1": [
+          "Accountable guidance, not anonymous content."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/partners",
+        "finalUrl": "http://127.0.0.1:3012/partners",
+        "status": 200,
+        "h1": [
+          "Verified collaborations, clearly labeled."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/careers",
+        "finalUrl": "http://127.0.0.1:3012/careers",
+        "status": 200,
+        "h1": [
+          "Help FiveM builders make better decisions."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/socials",
+        "finalUrl": "http://127.0.0.1:3012/socials",
+        "status": 200,
+        "h1": [
+          "Choose the place that fits the conversation."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/customer-stories",
+        "finalUrl": "http://127.0.0.1:3012/customer-stories",
+        "status": 200,
+        "h1": [
+          "Customer proof, published only when the record is complete."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sample-audit",
+        "finalUrl": "http://127.0.0.1:3012/sample-audit",
+        "status": 200,
+        "h1": [
+          "See how project context becomes a clear next step."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/services",
+        "finalUrl": "http://127.0.0.1:3012/services",
+        "status": 200,
+        "h1": [
+          "Build, fix, or grow your FiveM server."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/school",
+        "finalUrl": "http://127.0.0.1:3012/school",
+        "status": 200,
+        "h1": [
+          "Learn FiveM by shipping, not by watching."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/server-owners",
+        "finalUrl": "http://127.0.0.1:3012/for/server-owners",
+        "status": 200,
+        "h1": [
+          "Build a better FiveM server without making every decision alone. Know what to do next."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/developers",
+        "finalUrl": "http://127.0.0.1:3012/for/developers",
+        "status": 200,
+        "h1": [
+          "Build better resources and ship them professionally. Move from error to next step."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/tebex-sellers",
+        "finalUrl": "http://127.0.0.1:3012/for/tebex-sellers",
+        "status": 200,
+        "h1": [
+          "Turn a useful FiveM resource into a product buyers can understand. Improve the whole store journey."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/for/existing-servers",
+        "finalUrl": "http://127.0.0.1:3012/for/existing-servers",
+        "status": 200,
+        "h1": [
+          "Fix the system that is slowing your server down. Prioritize the right problem."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans/membership",
+        "finalUrl": "http://127.0.0.1:3012/plans/membership",
+        "status": 200,
+        "h1": [
+          "Stop rebuilding every decision from scratch. Build with a clear path."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans/vip",
+        "finalUrl": "http://127.0.0.1:3012/plans/vip",
+        "status": 200,
+        "h1": [
+          "Make important project decisions with someone in your corner. Get personal guidance."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/plans/enterprise",
+        "finalUrl": "http://127.0.0.1:3012/plans/enterprise",
+        "status": 200,
+        "h1": [
+          "Bring in an experienced FiveM team for a defined outcome. Scope the work clearly."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog",
+        "finalUrl": "http://127.0.0.1:3012/blog",
+        "status": 200,
+        "h1": [
+          "Practical FiveM guidance from people who build it"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "blog-blocks-4"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/authors/kishi",
+        "finalUrl": "http://127.0.0.1:3012/authors/kishi",
+        "status": 200,
+        "h1": [
+          "Practical FiveM guidance from someone who has built it."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog/7-day-fivem-server-launch-playbook",
+        "finalUrl": "http://127.0.0.1:3012/blog/7-day-fivem-server-launch-playbook",
+        "status": 200,
+        "h1": [
+          "The 7-Day FiveM Server Launch Playbook (VPS to First Player)"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "grid-2-blog-article-one"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/apply",
+        "finalUrl": "http://127.0.0.1:3012/apply",
+        "status": 200,
+        "h1": [
+          "Tell us what you need built."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/audit",
+        "finalUrl": "http://127.0.0.1:3012/audit",
+        "status": 200,
+        "h1": [
+          "Choose how to review your FiveM server."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/checkup",
+        "finalUrl": "http://127.0.0.1:3012/checkup",
+        "status": 200,
+        "h1": [
+          "Which FiveMCoach path fits your project?"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/mistakes",
+        "finalUrl": "http://127.0.0.1:3012/mistakes",
+        "status": 200,
+        "h1": [
+          "Review Seven FiveM Patterns That Can Block Progress"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/server-xray",
+        "finalUrl": "http://127.0.0.1:3012/server-xray",
+        "status": 200,
+        "h1": [
+          "Server X-Ray"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "finalUrl": "http://127.0.0.1:3012/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "status": 200,
+        "h1": [
+          "Join Membership"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "designmd-compact-checkout"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sign-in",
+        "finalUrl": "http://127.0.0.1:3012/sign-in",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sign-up",
+        "finalUrl": "http://127.0.0.1:3012/sign-up",
+        "status": 200,
+        "h1": [
+          "Create your account"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/dashboard",
+        "finalUrl": "http://127.0.0.1:3012/sign-in?callbackUrl=%2Fdashboard",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/account",
+        "finalUrl": "http://127.0.0.1:3012/sign-in?callbackUrl=%2Faccount",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/admin",
+        "finalUrl": "http://127.0.0.1:3012/sign-in?callbackUrl=%2Fadmin",
+        "status": 200,
+        "h1": [
+          "Welcome back"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "light",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      }
+    ],
+    "dark": [
+      {
+        "requested": "/plans/membership",
+        "finalUrl": "http://127.0.0.1:3012/plans/membership",
+        "status": 200,
+        "h1": [
+          "Stop rebuilding every decision from scratch. Build with a clear path."
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "finalUrl": "http://127.0.0.1:3012/checkout?tier=pro&billing=yearly&path=server_owner&source=qa",
+        "status": 200,
+        "h1": [
+          "Join Membership"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "designmd-compact-checkout"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/sign-up",
+        "finalUrl": "http://127.0.0.1:3012/sign-up",
+        "status": 200,
+        "h1": [
+          "Create your account"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "login-blocks-5"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/auth/providers — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog",
+        "finalUrl": "http://127.0.0.1:3012/blog",
+        "status": 200,
+        "h1": [
+          "Practical FiveM guidance from people who build it"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "blog-blocks-4"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      },
+      {
+        "requested": "/blog/7-day-fivem-server-launch-playbook",
+        "finalUrl": "http://127.0.0.1:3012/blog/7-day-fivem-server-launch-playbook",
+        "status": 200,
+        "h1": [
+          "The 7-Day FiveM Server Launch Playbook (VPS to First Player)"
+        ],
+        "mainCount": 1,
+        "overflowPx": 0,
+        "missingControlNames": 0,
+        "unlabeledFields": 0,
+        "missingImageAlt": 0,
+        "theme": "dark",
+        "pageError": false,
+        "templates": [
+          "grid-2-blog-article-one"
+        ],
+        "consoleErrors": [],
+        "runtimeErrors": [],
+        "responseFailures": [],
+        "environmentLimitations": [
+          "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+        ]
+      }
+    ],
+    "navbar": {
+      "lockedWhileOpen": true,
+      "focusedInsideMenu": true,
+      "tabStayedInHeader": true,
+      "focusedAfterEscape": true,
+      "consoleErrors": [],
+      "runtimeErrors": [],
+      "responseFailures": [],
+      "environmentLimitations": [
+        "503 http://127.0.0.1:3012/api/banner — Request throttling is not configured; Retry-After 60"
+      ]
+    }
+  }
+}

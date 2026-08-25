@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "@/components/icons";
 import { formatMinorUnits, PRICING } from "@/lib/pricing-matrix";
 
 interface UpgradePromptProps {
@@ -21,7 +21,7 @@ export function isUpgradePromptExhausted(): boolean {
 }
 
 /**
- * Dashboard upgrade prompt for Builder members.
+ * Dashboard upgrade prompt for Membership members.
  * Shows max 3 times total. Dismissable.
  */
 export function UpgradePrompt({
@@ -32,7 +32,7 @@ export function UpgradePrompt({
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Only show for Builder members who have been around 30+ days or completed 3+ milestones
+    // Only show for Membership members who meet the existing engagement gate.
     if (currentTierSlug !== "pro") return;
     if (memberDays < 30 && milestonesCompleted < 3) return;
 
@@ -68,13 +68,13 @@ export function UpgradePrompt({
             Want the team on your build?
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Elite members get a kickoff call and roadmap in 48h, monthly Live Sessions, VPS hosting, and answers under 24h Mon-Fri.
+            VIP adds private onboarding, a personal roadmap, two mentorship calls per month, and project reviews.
           </p>
           <Link
             href="/checkout?tier=elite&billing=monthly"
             className="mt-3 inline-block rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Upgrade to Elite, {formatMinorUnits(PRICING.elite.monthly.USD, "USD")}/mo
+            Upgrade to VIP, {formatMinorUnits(PRICING.elite.monthly.USD, "USD")}/mo
           </Link>
         </div>
       </div>

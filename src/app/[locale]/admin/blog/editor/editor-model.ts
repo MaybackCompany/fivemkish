@@ -76,13 +76,18 @@ export const EMPTY_ARTICLE: ArticleFull = {
 export const CLUSTERS = ["setup", "frameworks", "optimization", "monetization", "growth", "scripts", "ai"];
 
 export const PILLARS = [
-  "/learn/how-to-start-a-fivem-server",
-  "/learn/qbcore-vs-qbox-vs-esx",
-  "/learn/fivem-server-optimization",
-  "/learn/fivem-tebex-monetization",
-  "/learn/how-to-get-players-fivem-server",
-  "/learn/best-fivem-scripts-stack",
-  "/learn/ai-for-fivem-server-owners",
+  "/blog",
+  "/for/server-owners",
+  "/for/developers",
+  "/plans/membership",
+  "/plans/vip",
+  "/plans/enterprise",
+  "/blog/how-to-make-a-fivem-server-2026",
+  "/blog/qbcore-vs-qbox-vs-esx-framework-fit",
+  "/blog/how-to-fix-fivem-server-lag",
+  "/blog/how-to-monetize-fivem-server-tebex",
+  "/blog/how-to-advertise-fivem-server-get-players",
+  "/blog/best-fivem-scripts-esx-qbcore-standalone",
 ];
 
 /** ISO (or null) -> value for <input type="datetime-local"> in local time. */

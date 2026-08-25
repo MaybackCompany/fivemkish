@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
-import { BookOpen, ChevronDown, ChevronUp, GraduationCap, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, GraduationCap, Loader2, Plus, Search, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -465,7 +465,7 @@ export function ClassroomManageClient(): ReactElement {
             if (!open) resetCreate();
           }}
         >
-          <DialogContent data-theme="dark" className="dark max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>New course</DialogTitle>
               <DialogDescription>Courses start unpublished. Publish once a thumbnail is set.</DialogDescription>

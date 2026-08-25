@@ -1,31 +1,57 @@
 /**
- * Shared email theme + HTML helpers (ADR 0002, candidate 03b).
+ * Shared FiveMCoach email theme + HTML helpers.
  *
- * These primitives were duplicated across email.ts and the 7 email-* campaign
- * files. They are unified here EXACTLY, byte-for-byte. Where two files rendered
- * genuinely different markup for the "same" primitive (e.g. three distinct
- * `wrap` shells), each variant is preserved as a named export and the registry
- * entry points at the correct one. Nothing here is "cleaned up": the output
- * must reproduce the committed golden fixture byte-identical.
- *
- * DO NOT reflow whitespace, re-order attributes, or "fix" the raw (unescaped)
- * interpolation in `serviceBody` — those bytes are load-bearing.
+ * Table layout and inline styles remain the compatibility baseline. The small
+ * embedded style block adds narrow-screen spacing and explicit dark-mode
+ * colors for clients that support media queries; unsupported clients retain a
+ * readable light presentation.
  */
 
 // ─── Brand tokens ───────────────────────────────────────────
 
-/** Core (email.ts) palette — electric blue chrome. */
-export const BRAND_COLOR = "#0091FF"; // electric blue, canonical brand
-export const BRAND_COLOR_LIGHT = "#E0F2FF";
-
-/** Campaign (email-*.ts) palette — amber accent, stone ink. */
-export const BRAND = "#d97706";
-export const BRAND_LIGHT = "#fef3c7";
-export const INK = "#1c1917";
-export const INK_SOFT = "#44403c";
-export const MUTED = "#a8a29e";
+/** Email-safe equivalents of the semantic tokens in design.md. */
+export const BRAND_COLOR = "#3ba6f1";
+export const BRAND_COLOR_LIGHT = "#c1e1f7";
+export const BRAND = BRAND_COLOR;
+export const BRAND_LIGHT = BRAND_COLOR_LIGHT;
+export const INK = "#0c0a09";
+export const INK_SOFT = "#57534e";
+export const MUTED = "#78716c";
 export const DANGER_BG = "#fef2f2";
 export const DANGER_INK = "#991b1b";
+
+const DEFAULT_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com";
+
+export function emailHead(): string {
+  return `<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+  <style>
+    @media only screen and (max-width: 600px) {
+      .email-shell { padding: 20px 12px !important; }
+      .email-content { padding: 24px 20px !important; }
+      .email-cta, .email-cta a { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .email-page { background: #1c1917 !important; }
+      .email-card { background: #292524 !important; border-color: #44403c !important; }
+      .email-brand-text, .email-card h1, .email-card h2, .email-card strong { color: #ffffff !important; }
+      .email-card p, .email-card li { color: #d6d3d1 !important; }
+      .email-muted { color: #a8a29e !important; }
+      .email-logo-light { display: none !important; }
+      .email-logo-dark { display: block !important; }
+    }
+  </style>`;
+}
+
+export function brandHeaderHtml(siteUrl = DEFAULT_SITE_URL): string {
+  const origin = siteUrl.replace(/\/$/, "");
+  return `<a href="${origin}/" style="display:inline-block;text-decoration:none;">
+    <img class="email-logo-light" src="${origin}/brand/fivemcoach/wordmark-light.svg" width="184" alt="FiveMCoach" style="display:block;width:184px;max-width:100%;height:auto;border:0;" />
+    <img class="email-logo-dark" src="${origin}/brand/fivemcoach/wordmark-dark.svg" width="184" alt="" role="presentation" style="display:none;width:184px;max-width:100%;height:auto;border:0;" />
+  </a>`;
+}
 
 // ─── Escape ─────────────────────────────────────────────────
 
@@ -44,37 +70,35 @@ export function escapeHtml(text: string): string {
 
 // ─── Wrap variants ──────────────────────────────────────────
 //
-// THREE genuinely different shells exist. They are NOT reconcilable to one:
-//   - core (email.ts): blue header bar + footer with "Manage email preferences"
+// Three shell variants remain because their footer behavior differs:
+//   - core (email.ts): account context + "Manage email preferences"
 //   - card (welcome/conversion/dunning/reengagement/service/triggers): plain
 //     brand wordmark, white card, NO footer table, single-line <head>
-//   - cardWithFooter (drip): same as card but multi-line <head> and a bottom
-//     "build, launch, and monetize" footer table
+//   - cardWithFooter (drip): same as card plus a brand-context footer table
 //
 // Each registry entry declares which shell it uses.
 
-/** email.ts `wrapTemplate` — blue chrome + preferences footer. */
+/** email.ts `wrapTemplate` — account context + preferences footer. */
 export function wrapCore(content: string, siteUrl: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${emailHead()}
 </head>
-<body style="margin:0;padding:0;background-color:#f9fafb;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f9fafb;padding:32px 16px;">
+<body class="email-page" style="margin:0;padding:0;background-color:#ffffff;font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+  <table class="email-page email-shell" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;padding:32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+        <table class="email-card" role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background-color:#ffffff;border:1px solid #e8e6e5;border-radius:10px;overflow:hidden;">
           <!-- Header -->
           <tr>
-            <td style="background-color:${BRAND_COLOR};padding:24px 32px;text-align:center;">
-              <h1 style="margin:0;font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.02em;">FiveM Coach by Quasar</h1>
+            <td style="padding:24px 32px;text-align:left;">
+              ${brandHeaderHtml(siteUrl)}
             </td>
           </tr>
           <!-- Body -->
           <tr>
-            <td style="padding:32px;">
+            <td class="email-content" style="padding:32px;">
               ${content}
             </td>
           </tr>
@@ -82,7 +106,7 @@ export function wrapCore(content: string, siteUrl: string): string {
           <tr>
             <td style="padding:24px 32px;border-top:1px solid #e5e7eb;text-align:center;">
               <p style="margin:0 0 8px;font-size:12px;color:#9ca3af;">
-                You received this email because you have an account at FiveM Coach by Quasar.
+                You received this email because you have a FiveMCoach account.
               </p>
               <a href="${siteUrl}/settings/notifications" style="font-size:12px;color:#6b7280;text-decoration:underline;">
                 Manage email preferences
@@ -103,15 +127,15 @@ export function wrapCore(content: string, siteUrl: string): string {
  */
 export function wrapCard(content: string): string {
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
-<body style="margin:0;padding:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
+<html lang="en"><head>${emailHead()}</head>
+<body class="email-page" style="margin:0;padding:0;background:#ffffff;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table class="email-shell" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
     <tr><td>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
-        <tr><td style="font-size:18px;font-weight:700;color:${INK};">FiveM Coach by Quasar</td></tr>
+        <tr><td>${brandHeaderHtml()}</td></tr>
       </table>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;border:1px solid #e7e5e4;overflow:hidden;">
-        <tr><td style="padding:32px 24px;">${content}</td></tr>
+      <table class="email-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:10px;border:1px solid #e8e6e5;overflow:hidden;">
+        <tr><td class="email-content" style="padding:32px 24px;">${content}</td></tr>
       </table>
     </td></tr>
   </table>
@@ -126,21 +150,20 @@ export function wrapCardWithFooter(content: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${emailHead()}
 </head>
-<body style="margin:0;padding:0;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
+<body class="email-page" style="margin:0;padding:0;background:#ffffff;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table class="email-shell" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
     <tr><td>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
-        <tr><td style="font-size:18px;font-weight:700;color:${INK};">FiveM Coach by Quasar</td></tr>
+        <tr><td>${brandHeaderHtml()}</td></tr>
       </table>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;border:1px solid #e7e5e4;overflow:hidden;">
-        <tr><td style="padding:32px 24px;">${content}</td></tr>
+      <table class="email-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:10px;border:1px solid #e8e6e5;overflow:hidden;">
+        <tr><td class="email-content" style="padding:32px 24px;">${content}</td></tr>
       </table>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;">
         <tr><td style="text-align:center;font-size:12px;color:${MUTED};line-height:1.6;">
-          FiveM Coach by Quasar: build, launch, and monetize your FiveM server.
+          FiveMCoach: practical guidance for building and running your FiveM server.
         </td></tr>
       </table>
     </td></tr>
@@ -151,12 +174,12 @@ export function wrapCardWithFooter(content: string): string {
 
 // ─── CTA buttons ────────────────────────────────────────────
 
-/** email.ts `ctaButton` — blue button, indented differently from the amber one. */
+/** email.ts `ctaButton`. */
 export function ctaCore(text: string, url: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
   <tr>
-    <td style="background-color:${BRAND_COLOR};border-radius:8px;">
-      <a href="${url}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">
+    <td class="email-cta" style="background-color:${BRAND_COLOR};border-radius:9999px;">
+      <a href="${url}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:600;color:${INK};text-decoration:none;">
         ${text}
       </a>
     </td>
@@ -165,25 +188,25 @@ export function ctaCore(text: string, url: string): string {
 }
 
 /**
- * Amber `cta` used by welcome, conversion, dunning, reengagement, service.
+ * CTA used by welcome, conversion, dunning, reengagement, and service.
  * Single-line anchor.
  */
 export function cta(text: string, url: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
-  <tr><td style="background:${BRAND};border-radius:8px;">
-    <a href="${url}" style="display:inline-block;padding:12px 24px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;">${text}</a>
+  <tr><td class="email-cta" style="background:${BRAND};border-radius:9999px;">
+    <a href="${url}" style="display:inline-block;padding:12px 24px;color:${INK};font-size:14px;font-weight:600;text-decoration:none;">${text}</a>
   </td></tr>
 </table>`;
 }
 
 /**
- * Amber `cta` used by drip and triggers — same as `cta` but the anchor label
+ * CTA used by drip and triggers — same as `cta` but the anchor label
  * sits on its own indented line (extra newlines + 6 spaces). Byte-distinct.
  */
 export function ctaBlock(text: string, url: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
-  <tr><td style="background:${BRAND};border-radius:8px;">
-    <a href="${url}" style="display:inline-block;padding:12px 24px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;">
+  <tr><td class="email-cta" style="background:${BRAND};border-radius:9999px;">
+    <a href="${url}" style="display:inline-block;padding:12px 24px;color:${INK};font-size:14px;font-weight:600;text-decoration:none;">
       ${text}
     </a>
   </td></tr>
@@ -252,9 +275,7 @@ import { PATH_LABELS, type UserPath } from "@/lib/user-path";
 
 export type PathValue = UserPath | null;
 
-/**
- * email-welcome `pathPrimer`. Preserved verbatim (labels come from PATH_LABELS).
- */
+/** Path-specific, evidence-safe orientation copy for welcome emails. */
 export function pathPrimer(path: PathValue): {
   label: string;
   firstUnlock: string;
@@ -264,20 +285,20 @@ export function pathPrimer(path: PathValue): {
     case "server_owner":
       return {
         label: PATH_LABELS.server_owner,
-        firstUnlock: "Your framework + VPS picked in under 15 minutes",
-        outcome: "a live, stable server with real players inside 14 days",
+        firstUnlock: "Review your framework, hosting, and first server milestone",
+        outcome: "a documented server foundation and a concrete next milestone",
       };
     case "developer":
       return {
         label: PATH_LABELS.developer,
-        firstUnlock: "Your Lua + FiveM API foundation installed in under 30 minutes",
-        outcome: "your first working custom resource shipped, and the Tebex monetization module unlocked, inside 21 days",
+        firstUnlock: "Review your Lua environment, FiveM APIs, and first resource milestone",
+        outcome: "a working resource milestone and a clearer delivery checklist",
       };
     default:
       return {
         label: "Member",
-        firstUnlock: "Your path picked and your roadmap live inside 10 minutes",
-        outcome: "your first milestone shipped this week",
+        firstUnlock: "Choose your path and open its first recommended milestone",
+        outcome: "a selected path and a clear next step in your dashboard",
       };
   }
 }

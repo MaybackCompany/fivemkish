@@ -1,0 +1,32 @@
+{
+  "name": "FiveMCoach",
+  "description": "FiveMCoach is a FiveM learning and advisory platform for developers and server owners. It combines structured development paths, AI answers for routine questions, private guidance for project-specific decisions, and separately scoped implementation.",
+  "url": "https://fivemcoach.com/",
+  "lastReviewed": "2026-08-21",
+  "canonicalPages": {
+    "/": "https://fivemcoach.com/",
+    "/product": "https://fivemcoach.com/product",
+    "/solutions": "https://fivemcoach.com/solutions",
+    "/plans": "https://fivemcoach.com/plans",
+    "/affiliates": "https://fivemcoach.com/affiliates",
+    "/contact": "https://fivemcoach.com/contact",
+    "/about": "https://fivemcoach.com/about",
+    "/authors": "https://fivemcoach.com/authors",
+    "/partners": "https://fivemcoach.com/partners",
+    "/careers": "https://fivemcoach.com/careers",
+    "/socials": "https://fivemcoach.com/socials",
+    "/customer-stories": "https://fivemcoach.com/customer-stories",
+    "/sample-audit": "https://fivemcoach.com/sample-audit",
+    "/services": "https://fivemcoach.com/services",
+    "/school": "https://fivemcoach.com/school",
+    "/for/server-owners": "https://fivemcoach.com/for/server-owners",
+    "/for/developers": "https://fivemcoach.com/for/developers",
+    "/for/tebex-sellers": "https://fivemcoach.com/for/tebex-sellers",
+    "/for/existing-servers": "https://fivemcoach.com/for/existing-servers",
+    "/plans/membership": "https://fivemcoach.com/plans/membership",
+    "/plans/vip": "https://fivemcoach.com/plans/vip",
+    "/plans/enterprise": "https://fivemcoach.com/plans/enterprise",
+    "/blog": "https://fivemcoach.com/blog",
+    "/authors/kishi": "https://fivemcoach.com/authors/kishi"
+  }
+}

@@ -2,18 +2,17 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Wrench, BookOpen, FileCode2, Library, Rocket, Puzzle, Server, Briefcase, Terminal, type LucideIcon } from "lucide-react";
+import { Wrench, BookOpen, FileCode2, Library, Rocket, Puzzle, Server, Briefcase, Terminal, type LucideIcon } from "@/components/icons";
 import { PATHS, tierCounts } from "@/lib/curriculum";
 import { CtaCursor } from "@/components/fqs/cta-cursor";
 import { FreshBadge } from "@/components/fqs/fresh-badge";
-import { SiteFooter } from "@/components/fqs/site-footer";
 import { LockedModule } from "@/components/access/LockedModule";
 import { UpsellBanner } from "@/components/access/UpsellBanner";
 import { viewerGate } from "@/components/access/gate";
 import { SiteSchema } from "@/components/seo/SiteSchema";
 import { normalizeLocale, pageAlternates, SITE_URL } from "@/lib/seo-meta";
 import { minorUnitsToMajorAmount } from "@/lib/pricing-matrix";
-import { resolvePrice } from "@/lib/resolve-price";
+import { PUBLIC_PLAN_PAGES } from "@/lib/offer-pages";
 import { buildBreadcrumb, buildCourse, buildItemListOfItems } from "@/lib/jsonld";
 import { db } from "@/lib/db";
 import { localePathPrefix } from "@/i18n/config";
@@ -41,21 +40,20 @@ const TRACK_LETTER: Record<string, string> = { server: "A", scripts: "B" };
 // cites for "learn FiveM" — shipped zero structured data; Course nodes lived
 // only inside the homepage ItemList). One Course per visible track; offers =
 // the EUR membership range that actually unlocks the school, derived from the
-// resolvePrice seam (never hardcoded). Same builders the homepage uses, so the
+// public offer registry (never hardcoded). Same builders the homepage uses, so the
 // nodes merge on the shared #organization provider.
 const SCHEMA_CURRENCY = "EUR";
-const MEMBERSHIP_INTERVALS = ["monthly", "yearly", "lifetime"] as const;
 
 function membershipAccessRangeMinor(): number[] {
-  return (["pro", "elite"] as const).flatMap((tier) =>
-    MEMBERSHIP_INTERVALS.flatMap((interval) => {
-      const resolved = resolvePrice({ tier, currency: SCHEMA_CURRENCY, interval, seats: 1 });
-      return resolved.defined && resolved.planMinor != null ? [resolved.planMinor] : [];
-    }),
-  );
+  return (["membership", "vip"] as const).flatMap((id) => {
+    const price = PUBLIC_PLAN_PAGES[id].price;
+    return [price?.monthlyMinor, price?.annualMinor].filter(
+      (amount): amount is number => typeof amount === "number",
+    );
+  });
 }
 
-function buildSchoolJsonLd() {
+export function buildSchoolJsonLd() {
   const amounts = membershipAccessRangeMinor();
   if (amounts.length === 0) {
     return [
@@ -96,7 +94,7 @@ const KITS: { href: string; title: string; desc: string; icon: LucideIcon }[] = 
   { href: "/school/guides/qbcore-guide", title: "QBCore guide", desc: "How qb-core itself works: players, money, jobs, commands, and callbacks.", icon: BookOpen },
   { href: "/school/guides/qbcore-jobs-guide", title: "QBCore jobs guide", desc: "Define and edit jobs in QBCore.Shared.Jobs, with the full current job list.", icon: Briefcase },
   { href: "/school/guides/quasar-commands", title: "Quasar Store commands", desc: "Every slash command across the Quasar Store scripts, grouped by resource.", icon: Terminal },
-  { href: "/toolkit", title: "Toolbox", desc: "Every tool, doc, and resource worth bookmarking, sorted by what you do.", icon: Wrench },
+  { href: "/school/toolbox", title: "Toolbox", desc: "Every tool, doc, and resource worth bookmarking, sorted by what you do.", icon: Wrench },
   { href: "/school/cheatsheets", title: "Cheatsheets", desc: "One-page references for Lua, events, callbacks, ox_lib, and SQL.", icon: BookOpen },
   { href: "/school/templates", title: "Templates", desc: "Copy-paste starters: fxmanifest, resources, configs, and SQL.", icon: FileCode2 },
   { href: "/school/resources", title: "Resources", desc: "Deep references: framework matrix, error catalog, planning guides.", icon: Library },
@@ -108,13 +106,14 @@ const KITS: { href: string; title: string; desc: string; icon: LucideIcon }[] = 
 function KitCard({ href, title, desc, icon: Icon }: { href: string; title: string; desc: string; icon: LucideIcon }) {
   return (
     <Link
+      className="school-kit-card"
       href={href}
       style={{
         display: "flex",
         flexDirection: "column",
         gap: 8,
         border: "1px solid var(--hairline)",
-        borderRadius: 12,
+        borderRadius: "var(--fcm-radius-card, 10px)",
         padding: "16px 16px 18px",
         background: "var(--surface)",
         textDecoration: "none",
@@ -168,21 +167,27 @@ export default async function SchoolHomePage({
   // plainly; logged-out visitors and search crawlers get it rendered (in the
   // DOM, behind a blur + upsell) so /school is indexable. Track and lesson
   // pages carry the real crawlable funnel content.
-  const gate = await viewerGate();
-  const libraryLocked = gate.isLocked("library");
+  // Local/preview builds intentionally run without the production database.
+  // Do not invoke the DB-backed session gate in that state: the public, locked
+  // school overview should remain crawlable and usable instead of throwing.
+  const hasDatabase = Boolean(process.env.DATABASE_URL);
+  const gate = hasDatabase ? await viewerGate() : null;
+  const libraryLocked = gate?.isLocked("library") ?? true;
   const base = `${localePathPrefix(locale)}/school`;
-  const coursePreviews = await db.course
-    .findMany({
-      where: {
-        published: true,
-        indexable: true,
-        hidden: false,
-        archivedAt: null,
-      },
-      orderBy: [{ position: "asc" }, { title: "asc" }],
-      select: { slug: true, title: true, description: true, level: true },
-    })
-    .catch(() => []);
+  const coursePreviews = hasDatabase
+    ? await db.course
+        .findMany({
+          where: {
+            published: true,
+            indexable: true,
+            hidden: false,
+            archivedAt: null,
+          },
+          orderBy: [{ position: "asc" }, { title: "asc" }],
+          select: { slug: true, title: true, description: true, level: true },
+        })
+        .catch(() => [])
+    : [];
 
   const jsonLd = buildSchoolJsonLd();
 
@@ -201,7 +206,7 @@ export default async function SchoolHomePage({
       <LockedModule
         locked={libraryLocked}
         title="The Library is a member feature"
-        upsell={<UpsellBanner {...gate.upsellFor("library")} />}
+        upsell={<UpsellBanner {...(gate?.upsellFor("library") ?? { variant: "discount" })} locale={locale} />}
       >
       <main>
         {/* Hero */}
@@ -213,7 +218,7 @@ export default async function SchoolHomePage({
             >
               MEMBER GUIDES <span className="sep">·</span> BEGINNER-FIRST <span className="sep">·</span> <FreshBadge compact />
             </div>
-            <h1 className="fqs-h" style={{ fontSize: "clamp(40px, 6vw, 68px)", fontWeight: 700 }}>
+            <h1 className="fqs-h" style={{ fontSize: "clamp(40px, 6vw, 68px)" }}>
               Learn FiveM by shipping, not by watching.
             </h1>
             <p style={{ fontSize: 19, color: "var(--fg-2)", margin: "22px 0 8px", maxWidth: 640 }}>
@@ -307,11 +312,16 @@ export default async function SchoolHomePage({
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 14 }}>
             {KITS.map((k) => (
-              <KitCard key={k.href} href={base + k.href} title={k.title} desc={k.desc} icon={k.icon} />
+              <KitCard
+                key={k.href}
+                href={`${localePathPrefix(locale)}${k.href}`}
+                title={k.title}
+                desc={k.desc}
+                icon={k.icon}
+              />
             ))}
           </div>
         </section>
-        <SiteFooter />
       </main>
       </LockedModule>
     </>

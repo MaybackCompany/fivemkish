@@ -15,24 +15,46 @@ export async function GET(request: Request) {
   const status = url.searchParams.get("status");
   const where = status ? { status } : {};
 
-  const tickets = await db.serviceTicket.findMany({
-    where,
-    include: {
-      product: {
-        select: {
-          slug: true,
-          title: true,
-          pathTag: true,
-          deliveryChannel: true,
-          price: true,
+  const [tickets, groupedCounts] = await Promise.all([
+    db.serviceTicket.findMany({
+      where,
+      include: {
+        product: {
+          select: {
+            slug: true,
+            title: true,
+            pathTag: true,
+            deliveryChannel: true,
+            price: true,
+          },
+        },
+        user: {
+          select: { id: true, email: true, displayName: true },
         },
       },
-      user: {
-        select: { id: true, email: true, displayName: true },
-      },
-    },
-    orderBy: [{ status: "asc" }, { openedAt: "desc" }],
-  });
+      orderBy: [{ status: "asc" }, { openedAt: "desc" }],
+    }),
+    // Counts intentionally ignore the active status filter so every tab remains
+    // truthful while the operator is viewing a filtered result set.
+    db.serviceTicket.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    }),
+  ]);
 
-  return NextResponse.json({ tickets });
+  const counts: Record<string, number> = {
+    pending: 0,
+    in_progress: 0,
+    completed: 0,
+    cancelled: 0,
+  };
+  for (const row of groupedCounts) {
+    counts[row.status] = row._count._all;
+  }
+
+  return NextResponse.json({
+    tickets,
+    counts,
+    total: Object.values(counts).reduce((sum, count) => sum + count, 0),
+  });
 }

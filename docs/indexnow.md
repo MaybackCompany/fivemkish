@@ -22,7 +22,7 @@ diff-based post-deploy step, not a per-request webhook.
 | Tests (mocked fetch, no real submissions) | `src/lib/indexnow.test.ts` |
 | Submit CLI (`--sitemap` / `--changed` / URLs) | `scripts/indexnow-submit.ts` |
 | Verify CLI | `scripts/indexnow-verify.ts` |
-| Auto-trigger (200-gated, changed-only) | `scripts/deploy.sh` |
+| Auto-trigger (release-identity-gated, changed-only) | `scripts/deploy.sh` |
 | Hosted key file | `public/<INDEXNOW_KEY>.txt` |
 | Diff snapshot (gitignored) | `.indexnow-manifest.json` |
 
@@ -57,11 +57,14 @@ the new one.
 
 ## How submissions happen
 
-Automatic, on every production deploy (`scripts/deploy.sh`): after the pm2
-restart and once the live app answers `200`, `pnpm indexnow:changed` submits only
-URLs that changed versus the last snapshot. The first `--changed` run writes a
-baseline and submits nothing (avoids a mass re-ping); run `pnpm seo:indexnow`
-once for a full submit.
+Automatic, on every production deploy (`scripts/deploy.sh`): only after the PM2
+restart, application and database health probes, exact served candidate/public
+byte identity, and canonical `seo:urls` smoke all pass, `pnpm indexnow:changed`
+submits URLs that changed versus the last snapshot. The first `--changed` run
+writes a baseline and submits nothing, avoiding a mass re-ping.
+
+`pnpm seo:indexnow` is a separately authorized manual full submission. Never
+run it during pre-smoke or use it to compensate for a failed release gate.
 
 URL hygiene applied to every submission (`src/lib/indexnow.ts`):
 
@@ -77,19 +80,19 @@ URL hygiene applied to every submission (`src/lib/indexnow.ts`):
 ```bash
 # Verify config + live key file (safe, no submissions). Optionally check a URL.
 pnpm indexnow:verify
-pnpm indexnow:verify -- https://fivemcoach.com/en/blog/<a-real-slug>
+pnpm indexnow:verify -- https://fivemcoach.com/blog/<a-real-slug>
 
 # Submit specific real URLs (use ones that return 200):
-pnpm indexnow:submit -- https://fivemcoach.com/en/blog/<a-real-slug>
+pnpm indexnow:submit -- https://fivemcoach.com/blog/<a-real-slug>
 
 # Submit only what changed since the last snapshot (what the deploy runs):
 pnpm indexnow:changed
 
-# Full submit of every /en sitemap URL (also refreshes the snapshot baseline):
+# Manual full submit of every bare-English sitemap URL (also refreshes the snapshot baseline):
 pnpm seo:indexnow
 
 # Preview any submit without calling IndexNow:
-pnpm indexnow:submit -- --dry-run https://fivemcoach.com/en/pricing
+pnpm indexnow:submit -- --dry-run https://fivemcoach.com/plans/membership
 ```
 
 Pass real URLs — submitting a URL that 404s wastes the engine's crawl and can

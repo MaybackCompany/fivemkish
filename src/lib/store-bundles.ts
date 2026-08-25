@@ -128,7 +128,7 @@ export const HERO_BY_SEGMENT: Record<StoreSegment, SegmentHero> = {
     eyebrow: "Store",
     title: "Build a FiveM server players stay on",
     subtitle:
-      "Guides, kits, and live help from the team behind 60,000+ Quasar Store scripts. Start with one win, or join the full system. 15% off your first plan applies at checkout.",
+      "Guides, kits, and live help for practical FiveM work. Start with one win, or join the full system. Any eligible promotion is shown and validated at checkout.",
     ctaLabel: "Start a membership",
     ctaHref: (locale, path) => membershipCheckoutHref(locale, { path }),
     secondaryLabel: "Browse one-time power-ups",
@@ -245,7 +245,7 @@ export const STORE_BUNDLES: StoreBundle[] = [
   {
     id: "developer-ship-bundle",
     title: "Script Ship Bundle",
-    tagline: "Ship and list your first paid script, with the system behind 60,000+ scripts sold.",
+    tagline: "Ship and list your first paid script with a practical packaging and review workflow.",
     path: "developer",
     items: [
       { label: "Script Builder Kit (Lua starter + 12 resource templates)", worthCents: 14900 },

@@ -26,7 +26,7 @@ export const FIVEM_DEVELOPER_SCAMS_HOW_TO_SPOT_POST: BlogPost = {
     "FiveM developer scams usually start with a demand for upfront payment, push toward untraceable payment methods, and a portfolio that cannot be independently verified. Protect yourself by checking a developer's GitHub commit history, requesting a live demo on a real server, and cross-referencing their reputation across Reddit, the Cfx.re forums, and Tebex before you pay anything.",
   ctaType: "membership",
   relatedLinks: [
-    { label: "Hire a FiveM developer: vetting checklist, prices, red flags", href: "/hire-fivem-developer" },
+    { label: "Hire a FiveM developer: vetting checklist, prices, red flags", href: "/plans/enterprise" },
     { label: "Tebex store review checklist for FiveM", href: "/blog/tebex-store-review-checklist-fivem" },
     { label: "FiveM Coach or a freelancer: how to decide", href: "/blog/hire-a-fivem-freelancer-or-coach" },
   ],
@@ -248,7 +248,7 @@ export const FIVEM_DEVELOPER_SCAMS_HOW_TO_SPOT_POST: BlogPost = {
         build, that difference is exactly the filter that separates a real
         operator from the next FiveM developer scam. For a deeper vetting
         checklist, see{" "}
-        <Link href="/hire-fivem-developer">
+        <Link href="/plans/enterprise">
           our guide to hiring a FiveM developer
         </Link>
         .

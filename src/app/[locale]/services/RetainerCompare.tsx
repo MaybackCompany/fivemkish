@@ -6,7 +6,7 @@
 // path, so no member-rate math here (mirrors the pre-redesign card behavior:
 // a discounted number would be enforced nowhere).
 
-import { CalendarClock, Check } from "lucide-react";
+import { CalendarClock, Check } from "@/components/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CtaIndicator } from "@/components/landing-v2/icons";

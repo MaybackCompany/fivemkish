@@ -7,7 +7,7 @@
 // the services checkout-brand skin — never the lv2/dc-scoped classes.
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { ShoppingCart, X, Plus, Minus, Gift, Lock, ArrowRight } from "lucide-react";
+import { ShoppingCart, X, Plus, Minus, Gift, Lock, ArrowRight } from "@/components/icons";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
 import type { CartDiscountMethod, SubtotalTier, NextTierProgress } from "@/lib/cart-pricing";
 import type { MembershipBilling } from "@/lib/cart-store";
@@ -416,7 +416,7 @@ export function CartDrawer(props: CartDrawerProps) {
                 <ArrowRight className="h-[17px] w-[17px]" strokeWidth={2.2} />
               </a>
               <div className="mt-3 flex items-center justify-center gap-1.5 text-[11.5px] text-muted-foreground">
-                <Lock className="h-[13px] w-[13px]" /> Secure checkout · backed by the Ship It Guarantee
+                <Lock className="h-[13px] w-[13px]" /> Secure checkout · terms shown before purchase
               </div>
             </div>
           </>

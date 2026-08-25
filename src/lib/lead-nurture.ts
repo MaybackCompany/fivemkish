@@ -1,6 +1,25 @@
 import { db } from "@/lib/db";
 import { NURTURE_SCHEDULE, getLeadEmailTemplate } from "@/lib/lead-emails";
 import { sendEmail } from "@/lib/email";
+import { getLeadUnsubscribeUrl } from "@/lib/lead-unsubscribe";
+import { withPostgresAdvisoryTransactionLock } from "@/lib/postgres-advisory-lock";
+
+const NURTURE_SOURCES = [
+  "exit_intent",
+  "time_popup",
+  "quiz",
+  "audit",
+  "lead_magnet",
+  "intake",
+] as const;
+
+function hasExplicitMarketingConsent(metaJson: string | null | undefined): boolean {
+  try {
+    return JSON.parse(metaJson ?? "{}")?.marketingConsent === true;
+  } catch {
+    return false;
+  }
+}
 
 // ─── Lead Nurture Processing ────────────────────────────────
 
@@ -27,9 +46,14 @@ export async function processLeadNurture(): Promise<{
   let errors = 0;
 
   try {
-    // Find all unconverted leads
+    // Suppressed leads are excluded at the source so a previous unsubscribe
+    // can never enter the nurture loop again.
     const leads = await db.lead.findMany({
-      where: { convertedToUser: false },
+      where: {
+        convertedToUser: false,
+        unsubscribedAt: null,
+        source: { in: [...NURTURE_SOURCES] },
+      },
       include: {
         emails: {
           select: { template: true },
@@ -40,6 +64,10 @@ export async function processLeadNurture(): Promise<{
     const now = Date.now();
 
     for (const lead of leads) {
+      if (!hasExplicitMarketingConsent(lead.metaJson)) {
+        skipped++;
+        continue;
+      }
       processed++;
 
       const leadAgeMs = now - lead.createdAt.getTime();
@@ -59,25 +87,60 @@ export async function processLeadNurture(): Promise<{
         }
 
         try {
-          // Create the LeadEmail record
-          await db.leadEmail.create({
-            data: {
-              leadId: lead.id,
-              template: step.template,
+          const outcome = await withPostgresAdvisoryTransactionLock(
+            `lead-email:${lead.id}:${step.template}`,
+            async () => {
+              const alreadyDelivered = await db.leadEmail.findUnique({
+                where: {
+                  leadId_template: { leadId: lead.id, template: step.template },
+                },
+              });
+              if (alreadyDelivered) return "skipped" as const;
+
+              // Re-check immediately before sending in case consent or
+              // conversion changed after this cron batch was loaded.
+              const preference = await db.lead.findUnique({
+                where: { id: lead.id },
+                select: {
+                  unsubscribedAt: true,
+                  metaJson: true,
+                  convertedToUser: true,
+                },
+              });
+              if (
+                !preference ||
+                preference.unsubscribedAt ||
+                preference.convertedToUser ||
+                !hasExplicitMarketingConsent(preference.metaJson)
+              ) {
+                return "suppressed" as const;
+              }
+
+              const tmpl = getLeadEmailTemplate(
+                step.template,
+                undefined,
+                getLeadUnsubscribeUrl(lead.unsubscribeToken),
+              );
+              const result = await sendEmail(lead.email, tmpl.subject, tmpl.html);
+
+              if (!result.success) {
+                console.warn(
+                  `[lead-nurture] Email send failed for ${step.template} to lead ${lead.id}: ${result.error}`,
+                );
+                return "failed" as const;
+              }
+
+              await db.leadEmail.create({
+                data: { leadId: lead.id, template: step.template },
+              });
+              return "sent" as const;
             },
-          });
+          );
 
-          // Send the email via Resend
-          const tmpl = getLeadEmailTemplate(step.template);
-          const result = await sendEmail(lead.email, tmpl.subject, tmpl.html);
-
-          if (!result.success) {
-            console.warn(
-              `[lead-nurture] Email send failed for ${step.template} to lead ${lead.id}: ${result.error}`,
-            );
-          }
-
-          emailsSent++;
+          if (outcome === "sent") emailsSent++;
+          else if (outcome === "failed") errors++;
+          else skipped++;
+          if (outcome === "suppressed") break;
         } catch (err) {
           console.error(
             `[lead-nurture] Error sending ${step.template} to lead ${lead.id}:`,
@@ -98,7 +161,7 @@ export async function processLeadNurture(): Promise<{
 // ─── Lead Conversion Tracking ───────────────────────────────
 
 /**
- * Mark a lead as converted when they sign up via Discord OAuth.
+ * Mark every matching lead as converted after verified signup or purchase.
  *
  * Call this during the auth callback when a new user is created,
  * passing their email to check if they were a lead first.
@@ -109,17 +172,36 @@ export async function convertLeadByEmail(email: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
 
   try {
-    const lead = await db.lead.findFirst({
+    const [consentedCart, matchingLeads] = await Promise.all([
+      db.abandonedCart.findFirst({
+        where: { email: normalizedEmail, marketingConsent: true },
+        select: { id: true },
+      }),
+      db.lead.findMany({
+        where: { email: normalizedEmail, unsubscribedAt: null },
+        select: { metaJson: true },
+      }),
+    ]);
+    const hasLeadConsent = matchingLeads.some((lead) =>
+      hasExplicitMarketingConsent(lead.metaJson),
+    );
+    if (consentedCart || hasLeadConsent) {
+      // Never resurrect an address that explicitly unsubscribed after capture.
+      await db.user.updateMany({
+        where: { email: normalizedEmail, emailOptOut: false },
+        data: { marketingConsent: true },
+      });
+    }
+  } catch (err) {
+    console.error("[lead-nurture] Error promoting marketing consent:", err);
+  }
+
+  try {
+    await db.lead.updateMany({
       where: {
         email: normalizedEmail,
         convertedToUser: false,
       },
-    });
-
-    if (!lead) return;
-
-    await db.lead.update({
-      where: { id: lead.id },
       data: {
         convertedToUser: true,
         convertedAt: new Date(),

@@ -11,8 +11,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { useSession } from "next-auth/react";
-import { ArrowLeft, BookOpen, Boxes } from "lucide-react";
+import { useUser } from "@/providers/UserProvider";
+import { ArrowLeft, BookOpen, Boxes } from "@/components/icons";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { useCurrency } from "@/providers/CurrencyProvider";
@@ -44,7 +44,7 @@ function categoryOf(item: CatalogItem): string {
 
 export default function DigitalClient({ initialProducts }: { initialProducts?: ShelfProduct[] }) {
   const locale = useLocale();
-  const { data: authSession } = useSession();
+  const { user } = useUser();
   const [products, setProducts] = useState<ShelfProduct[]>(initialProducts ?? []);
   const [productsLoaded, setProductsLoaded] = useState(Boolean(initialProducts?.length));
   const [services, setServices] = useState<Service[]>([]);
@@ -160,8 +160,8 @@ export default function DigitalClient({ initialProducts }: { initialProducts?: S
             Build it yourself, with the playbook in hand.
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-pretty text-[15px] leading-relaxed text-muted-foreground">
-            Guides, templates and server-building resources from the team behind 60,000+ scripts.
-            Instant access the moment you check out.
+            Guides, templates and server-building resources for practical FiveM work.
+            Access begins after checkout is confirmed.
           </p>
         </header>
 
@@ -254,7 +254,7 @@ export default function DigitalClient({ initialProducts }: { initialProducts?: S
           unavailableLines={unresolvedCartIds.map((id) => ({ productId: id, qty: cart[id] }))}
           membership={membershipDrawerLine}
           onRemoveMembership={() => setMembership(null)}
-          userEmail={authSession?.user?.email ?? null}
+          userEmail={user?.user?.email ?? null}
           subtotalMinor={basket.subtotalMinor}
           discountMinor={basket.discountMinor}
           discountPct={basket.discountPct}

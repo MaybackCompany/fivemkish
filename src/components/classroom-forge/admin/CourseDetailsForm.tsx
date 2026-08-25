@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2, X } from "@/components/icons";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

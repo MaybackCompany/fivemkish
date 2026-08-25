@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search } from "@/components/icons";
 import { CrmCell, type CellSpec, type Tone } from "./cells";
 
 export interface CrmColumn {

@@ -38,8 +38,8 @@ export type ReferenceKind = "lesson" | "course" | "video" | "resource";
  * "Add reference" modal) writes these from the read-only /api/classroom/refs
  * catalog. Navigation:
  *   lesson   -> /classroom/<courseSlug>?lesson=<lessonSlug>
- *   course   -> /classroom/<courseSlug>  (or /library/<courseSlug> for written)
- *   resource -> /resources/<slug>        (or `url` when external)
+ *   course   -> /classroom/<courseSlug>  (or /lessons/<courseSlug> for written)
+ *   resource -> /school/resources/<slug> (or `url` when external)
  *   video    -> `url` (external player) or the lesson target when course-linked
  */
 export interface ReferenceTarget {

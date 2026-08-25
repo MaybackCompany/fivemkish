@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 // Newsletter opt-in (design: Blog OS newsletter band; spec 2.7). Posts to the
 // real /api/leads endpoint with source "blog_newsletter". When rendered on an
@@ -10,6 +10,8 @@ import { useState } from "react";
 // prefers-reduced-motion.
 
 export function NewsletterForm({ articleSlug }: { articleSlug?: string }) {
+  const emailId = useId();
+  const statusId = useId();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
 
@@ -24,6 +26,7 @@ export function NewsletterForm({ articleSlug }: { articleSlug?: string }) {
         body: JSON.stringify({
           email,
           source: "blog_newsletter",
+          marketingConsent: true,
           ...(articleSlug ? { articleSlug } : {}),
         }),
       });
@@ -34,39 +37,51 @@ export function NewsletterForm({ articleSlug }: { articleSlug?: string }) {
   };
 
   if (state === "done") {
-    return <p className="ok-badge">You&apos;re in. Watch your inbox.</p>;
+    return (
+      <p className="ok-badge" role="status" aria-live="polite" aria-atomic="true">
+        You&apos;re in. Watch your inbox.
+      </p>
+    );
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-[400px]">
+    <form
+      onSubmit={submit}
+      className="mx-auto max-w-[400px]"
+      aria-busy={state === "busy"}
+    >
+      <label htmlFor={emailId} className="newsletter-form__label">
+        Email address
+      </label>
       <div className="flex gap-2">
         <input
+          id={emailId}
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@yourserver.gg"
-          aria-label="Email address"
           aria-invalid={state === "error" || undefined}
+          aria-describedby={state === "error" ? statusId : undefined}
           className="bos-input"
         />
         <button type="submit" disabled={state === "busy"} className="btn-shimmer shrink-0">
-          {state === "busy" ? "..." : "Subscribe"}
+          {state === "busy" ? "Subscribing..." : "Subscribe"}
         </button>
       </div>
-      {state === "error" && (
-        <>
-          <p
-            className="mt-2 text-left text-sm font-medium"
-            style={{ color: "var(--bos-bad)" }}
-          >
-            Subscription failed. Check the address and try again.
-          </p>
-          <span className="sr-only" role="alert">
-            Subscription failed, try again
-          </span>
-        </>
-      )}
+      <p
+        id={statusId}
+        className={state === "error" ? "newsletter-form__status" : "sr-only"}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {state === "busy"
+          ? "Subscribing..."
+          : state === "error"
+            ? "Subscription failed. Check the address and try again."
+            : ""}
+      </p>
     </form>
   );
 }

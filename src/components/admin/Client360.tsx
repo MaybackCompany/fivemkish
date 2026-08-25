@@ -24,7 +24,7 @@ import {
   Shield,
   Map,
   Server,
-} from "lucide-react";
+} from "@/components/icons";
 import { HealthBadge } from "./HealthBadge";
 import { IntakeRoadmap } from "./IntakeRoadmap";
 import { useToast } from "@/components/ui/Toast";
@@ -464,37 +464,12 @@ export function Client360({ clientId }: Client360Props) {
                 </button>
               </div>
             )}
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground">
-              Access
-              <select
-                value={client.permissionLevel}
-                onChange={(e) =>
-                  handleAdminAction("set_access", {
-                    permissionLevel: Number(e.target.value),
-                  })
-                }
-                disabled={actionLoading !== null}
-                className="bg-transparent outline-none"
-              >
-                {[0, 1, 2, 3, 4, 5].map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={() =>
-                handleAdminAction("set_access", {
-                  isLifetime: !client.isLifetime,
-                })
-              }
-              disabled={actionLoading !== null}
-              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            <Link
+              href="/admin/access"
+              className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {client.isLifetime ? "Remove lifetime" : "Grant lifetime"}
-            </button>
+              Manage membership grants
+            </Link>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">

@@ -5,29 +5,50 @@
 
 export const SITE_URL: string = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com").replace(/\/$/, "");
 
-export const BRAND_NAME = "FiveM Coach";
+export const BRAND_NAME = "FiveMCoach";
 export const LEGAL_NAME = "KGA TECH FZ LLC";
 
 export const WEBSITE_ID = `${SITE_URL}/#website`;
 export const ORG_ID = `${SITE_URL}/#organization`;
 export const LOGO_ID = `${SITE_URL}/#logo`;
-export const LOGO_URL = `${SITE_URL}/logos/logoazul.webp`;
+export const LOGO_URL = `${SITE_URL}/brand/fivemcoach/mark-dark.png`;
 
 export const POSITIONING =
-  "Technical execution and growth strategy for FiveM servers, developers, and Tebex store owners.";
-export const PROVENANCE = "Built by the team behind Quasar Store.";
+  "FiveM learning and advisory for developers and server owners, with bounded AI answers, private guidance, and separately scoped implementation.";
+export const PROVENANCE = "FiveMCoach education, guidance, and implementation.";
 export const ORG_DESCRIPTION =
-  "FiveM Coach identifies what is holding your FiveM project back, gives you the right next move, and helps you execute it or executes it for you. Built by the team behind Quasar Store.";
+  "FiveMCoach is a FiveM learning and advisory platform for developers and server owners. It combines structured development paths, AI answers for routine questions, private guidance for project-specific decisions, and separately scoped implementation.";
 
-// "FiveMCoach" (one token) is now the ALTERNATE for co-reference (the domain
-// spelling); the canonical name flipped to "FiveM Coach" on 2026-07-19.
-export const WEBSITE_ALTERNATE_NAMES: readonly string[] = ["FiveMCoach", "fivemcoach.com"];
-export const ORG_ALTERNATE_NAMES: readonly string[] = [
-  "FiveMCoach",
-  "FiveM Coach by Quasar",
-  "Quasar University",
-  "Quasar Academy",
+/** Update only when the public entity, offer, or primary page content changes. */
+export const PUBLIC_SITE_UPDATED_AT = "2026-08-21";
+
+export const FOUNDER_PROFILE = {
+  id: `${SITE_URL}/#kishi`,
+  name: "Kishi",
+  role: "Founder & Lead Mentor",
+  url: `${SITE_URL}/authors/kishi`,
+  image: `${SITE_URL}/landing-v2-assets/operators/kishi.webp`,
+  bio: "Kishi is the founder and lead mentor of FiveMCoach. He leads FiveMCoach's education, audits, strategy, and scoped implementation work for server owners and developers.",
+  knowsAbout: [
+    "FiveM",
+    "QBCore",
+    "ESX",
+    "QBox",
+    "txAdmin",
+    "FiveM server development",
+    "Lua scripting",
+    "Tebex",
+  ],
+} as const;
+
+// The product's active Organization/Brand name is the one-token FiveMCoach.
+// The spaced spelling remains a co-reference for readers and legacy citations;
+// Quasar-era product names are historical context, not active entity aliases.
+export const WEBSITE_ALTERNATE_NAMES: readonly string[] = [
+  "FiveM Coach",
+  "fivemcoach.com",
 ];
+export const ORG_ALTERNATE_NAMES: readonly string[] = ["FiveM Coach"];
 
 /**
  * The ONE Discord invite. Every CTA, email and schema reference reads this.
@@ -57,8 +78,11 @@ export const ORG_ALTERNATE_NAMES: readonly string[] = [
 export const DISCORD_INVITE_URL =
   process.env.NEXT_PUBLIC_DISCORD_INVITE ?? "https://discord.gg/P7397mjsW4";
 
-// Verified entity profiles. Legacy domains included so AI co-references them
-// to fivemcoach.
+// Profiles that identify FiveM Coach itself. Quasar Store's corporate YouTube,
+// Trustpilot, website, and Discord are evidence for the related team, not
+// sameAs identities for this organization, so they deliberately stay out of
+// this list. A redirect alone does not establish same-entity provenance, so
+// legacy domains stay out until independently verified.
 // Wikidata item Q140548666 was DELETED by moderators as self-promotion
 // (owner-created 2026-07-14, confirmed 404 on 2026-07-16) — do not re-add a
 // Wikidata sameAs until an item survives review. Wikidata notability needs
@@ -66,26 +90,30 @@ export const DISCORD_INVITE_URL =
 // anchors are the profiles below.
 export const SAME_AS: readonly string[] = [
   DISCORD_INVITE_URL,
-  "https://www.quasar-store.com",
-  "https://www.trustpilot.com/review/buy.quasar-store.com",
-  "https://www.youtube.com/@quasarstore",
-  "https://quasaruniversity.com",
-  "https://quasaracademy.dev",
 ];
 
-// Public metrics SSOT (2026-07-23): the ONE source for the site's public
-// track-record numbers (scripts sold, servers launched, community size, Tebex
-// awards). Components (AboutStats, ProofStrip, /company-information) read
-// these instead of re-declaring literals — never increment the numbers in a
-// component; update them here, with a source, when the owner reconfirms them.
-export const BRAND_METRICS = {
-  scriptsSold: "60,000+",
-  serversLaunched: "2,000+",
-  communityMembers: "30,000+",
-  tebexAwardsCount: "6x",
-  tebexAwards: "6x Tebex Legends Award",
-  verifiedAt: "July 2026",
-} as const;
+export interface PublicClaimEvidence {
+  approved: true;
+  sourceUrl: string;
+  attribution: string;
+  reviewedAt: string;
+}
+
+/** Evidence records approved for clean-launch public claims. */
+export const PUBLIC_CLAIM_EVIDENCE = {
+  "offer-contract": {
+    approved: true,
+    sourceUrl: "/plans",
+    attribution: "FiveMCoach plan contract",
+    reviewedAt: PUBLIC_SITE_UPDATED_AT,
+  },
+  "pricing-matrix": {
+    approved: true,
+    sourceUrl: "/plans",
+    attribution: "FiveMCoach plan pricing",
+    reviewedAt: PUBLIC_SITE_UPDATED_AT,
+  },
+} as const satisfies Record<string, PublicClaimEvidence>;
 
 export interface PublisherRef {
   "@id": string;

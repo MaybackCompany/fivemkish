@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, Check, Copy, Eye, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, Eye, Loader2 } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";

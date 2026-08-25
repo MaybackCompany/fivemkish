@@ -38,8 +38,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
   const { courseId, published } = parsed.data;
 
-  const course = await db.course.findUnique({ where: { id: courseId }, select: { id: true } });
+  const course = await db.course.findUnique({
+    where: { id: courseId },
+    select: { id: true, archivedAt: true },
+  });
   if (!course) return NextResponse.json({ error: "Course not found" }, { status: 404 });
+
+  if (published && course.archivedAt) {
+    return NextResponse.json(
+      { error: "Restore this course before publishing it." },
+      { status: 409 },
+    );
+  }
 
   // Publish gate: a usable thumbnail must exist before a course goes live.
   if (published && !(await courseHasUsableThumbnail(courseId))) {

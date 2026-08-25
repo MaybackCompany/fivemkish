@@ -49,6 +49,7 @@ const FIXED_USER = {
   email: "member@example.com",
   displayName: "Alex Rivera",
   emailOptOut: false,
+  marketingConsent: true,
   unsubscribeToken: "unsub_token_fixed_deadbeef",
 };
 
@@ -63,6 +64,7 @@ vi.mock("@/lib/db", () => {
           email: FIXED_USER.email,
           displayName: FIXED_USER.displayName,
           emailOptOut: FIXED_USER.emailOptOut,
+          marketingConsent: FIXED_USER.marketingConsent,
           unsubscribeToken: FIXED_USER.unsubscribeToken,
         })),
         update: vi.fn(async () => ({})),
@@ -80,6 +82,11 @@ vi.mock("@/lib/db", () => {
     },
   };
 });
+vi.mock("@/lib/postgres-advisory-lock", () => ({
+  withPostgresAdvisoryTransactionLock: vi.fn(
+    async (_key: string, work: () => Promise<unknown>) => work(),
+  ),
+}));
 
 // Import AFTER the mock is registered.
 import { EmailSender } from "@/lib/email/sender";
@@ -182,6 +189,13 @@ describe("email characterization — golden fixture integrity", () => {
     }
   });
 
+  it("uses a white canvas for every full email document", () => {
+    for (const c of golden.cases.filter((entry) => entry.html?.includes("<body"))) {
+      expect(c.html, c.id).toMatch(/<body[^>]*background(?:-color)?:#ffffff/);
+      expect(c.html, c.id).not.toMatch(/<body[^>]*background(?:-color)?:#fafaf9/);
+    }
+  });
+
   it("a representative transactional case reproduces byte-identical through the seam", async () => {
     const g = goldenById.get("email.sendWelcomeEmail")!;
     const out = await drive("email.sendWelcomeEmail", {
@@ -230,18 +244,40 @@ describe("email characterization — dedup ledger", () => {
     expect(capturedLogCreates.length).toBe(0);
   });
 
-  it("welcome / drip / conversion / service campaigns write NO dedup key", async () => {
+  it("welcome dedupes once while drip / conversion / service remain repeatable", async () => {
     const cases: Array<[string, Record<string, unknown>]> = [
       ["welcome.sendWelcome_Day0", { displayName: "A", tierName: TIER, path: "server_owner", trialEndsAt: null }],
       ["drip.sendDrip_Day8", { displayName: "A" }],
-      ["conversion.sendYearlyConversionConfirmation", { displayName: "A", tierName: TIER, yearlyPriceCents: 32000, savingsCents: 6400 }],
+      ["conversion.sendYearlyConversionConfirmation", { displayName: "A", tierName: TIER, yearlyPriceCents: 166900, currency: "EUR" }],
       ["service.sendServiceDelivery", { displayName: "A", purchaseId: "p1", productTitle: "Svc", deliveryChannel: "ticket", ticketInstructions: "do x" }],
     ];
     for (const [id, data] of cases) {
       const out = await drive(id, data);
-      expect(out.dedupKey, `${id} should not dedup`).toBeNull();
+      expect(out.dedupKey).toBe(
+        id === "welcome.sendWelcome_Day0" ? "welcome_day0" : null,
+      );
+      expect(capturedLogCreates).toEqual(
+        id === "welcome.sendWelcome_Day0"
+          ? [{ userId: FIXED_USER.id, template: "welcome_day0" }]
+          : [],
+      );
     }
-    expect(capturedLogCreates.length).toBe(0);
+  });
+
+  it("escapes service-delivery fields before rendering HTML", async () => {
+    const out = await drive("service.sendServiceDelivery", {
+      displayName: "<img src=x onerror=alert(1)>",
+      purchaseId: "p1",
+      productTitle: "<script>alert(1)</script>",
+      deliveryChannel: "ticket",
+      ticketInstructions: "<a href=javascript:alert(1)>open</a>",
+    });
+
+    expect(out.html).not.toContain("<script>");
+    expect(out.html).not.toContain("<img src=x");
+    expect(out.html).not.toContain("<a href=javascript:");
+    expect(out.html).toContain("&lt;script&gt;");
+    expect(out.html).toContain("&lt;a href=javascript:alert(1)&gt;");
   });
 
   it("email-triggers.* keep their INTERNAL dedup key and write it on send", async () => {

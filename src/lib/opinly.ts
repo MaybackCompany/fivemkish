@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { statisticsPublicationAllowsSlug } from "@/lib/statistics-contract";
 
 // Opinly headless blog API client (read-only). Server-only: the bearer key
 // must never reach the client bundle, so nothing here may be imported from a
@@ -196,22 +197,33 @@ export function opinlyImageUrl(fileKey: string | null | undefined): string | nul
 async function opinlyFetch<T>(
   path: string,
   schema: z.ZodType<T>,
-  revalidate: number = REVALIDATE_SECONDS,
+  options: { failOnError?: boolean; revalidate?: number } = {},
 ): Promise<T | null> {
   const key = process.env.OPINLY_API_KEY;
   if (!key) return null;
   try {
     const res = await fetch(`${API_ORIGIN}${path}`, {
       headers: { Authorization: `Bearer ${key}` },
-      next: { revalidate },
+      next: { revalidate: options.revalidate ?? REVALIDATE_SECONDS },
     });
-    if (res.status === 404) return null;
+    if (res.status === 404) {
+      if (options.failOnError) {
+        throw new Error("Opinly discovery source failed: HTTP 404");
+      }
+      return null;
+    }
     if (!res.ok) {
+      if (options.failOnError) {
+        throw new Error(`Opinly discovery source failed: HTTP ${res.status}`);
+      }
       console.error(`[opinly] GET ${path} -> HTTP ${res.status}`);
       return null;
     }
     const parsed = schema.safeParse(await res.json());
     if (!parsed.success) {
+      if (options.failOnError) {
+        throw new Error("Opinly discovery source failed: invalid response");
+      }
       console.error(
         `[opinly] GET ${path} response failed schema validation:`,
         parsed.error.issues.slice(0, 3),
@@ -220,6 +232,11 @@ async function opinlyFetch<T>(
     }
     return parsed.data;
   } catch (err) {
+    if (options.failOnError) {
+      throw err instanceof Error
+        ? err
+        : new Error(`Opinly discovery source failed: ${String(err)}`);
+    }
     console.error(`[opinly] GET ${path} failed:`, err);
     return null;
   }
@@ -248,19 +265,23 @@ export async function fetchOpinlyPosts(
 }
 
 export async function fetchOpinlyPost(slug: string): Promise<OpinlyFullPost | null> {
-  if (!slug || slug.length > 200) return null;
+  if (!slug || slug.length > 200 || !statisticsPublicationAllowsSlug(slug)) return null;
   return opinlyFetch(
     `/v1/content/post?slug=${encodeURIComponent(slug)}`,
     fullPostSchema,
   );
 }
 
-export async function fetchOpinlyRoutes(): Promise<OpinlyRoute[]> {
-  return (await opinlyFetch("/v1/content/routes", routesSchema)) ?? [];
+export async function fetchOpinlyRoutes(
+  options: { failOnError?: boolean } = {},
+): Promise<OpinlyRoute[]> {
+  return (await opinlyFetch("/v1/content/routes", routesSchema, options)) ?? [];
 }
 
-export async function fetchOpinlyCategories(): Promise<OpinlyCategory[]> {
-  return (await opinlyFetch("/v1/content/categories", categoriesSchema)) ?? [];
+export async function fetchOpinlyCategories(
+  options: { failOnError?: boolean } = {},
+): Promise<OpinlyCategory[]> {
+  return (await opinlyFetch("/v1/content/categories", categoriesSchema, options)) ?? [];
 }
 
 export async function fetchOpinlyAuthors(): Promise<OpinlyAuthor[]> {

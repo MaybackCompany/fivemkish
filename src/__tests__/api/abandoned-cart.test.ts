@@ -13,10 +13,15 @@ import type { NextRequest } from "next/server";
 const mockDb = {
   abandonedCart: {
     findFirst: vi.fn(),
+    findUnique: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     findMany: vi.fn(),
+    updateMany: vi.fn(),
   },
+  user: { findFirst: vi.fn() },
+  lead: { findFirst: vi.fn() },
+  product: { count: vi.fn() },
 };
 
 vi.mock("@/lib/db", () => ({ db: mockDb }));
@@ -60,6 +65,23 @@ describe("POST /api/abandoned-cart — capture", () => {
     vi.clearAllMocks();
     mockDb.abandonedCart.findFirst.mockResolvedValue(null);
     mockDb.abandonedCart.create.mockResolvedValue({ id: "cart-1" });
+    mockDb.user.findFirst.mockResolvedValue(null);
+    mockDb.lead.findFirst.mockResolvedValue(null);
+  });
+
+  it("persists explicit marketing consent and defaults it to false", async () => {
+    const { POST } = await import("@/app/api/abandoned-cart/route");
+    await POST(makeRequest({ email: "yes@example.com", tierSlug: "pro", billing: "monthly", marketingConsent: true }));
+    expect(mockDb.abandonedCart.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ marketingConsent: true }),
+    }));
+
+    vi.clearAllMocks();
+    mockDb.abandonedCart.findFirst.mockResolvedValue(null);
+    await POST(makeRequest({ email: "no@example.com", tierSlug: "pro", billing: "monthly" }));
+    expect(mockDb.abandonedCart.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ marketingConsent: false }),
+    }));
   });
 
   it("creates a new cart record for a valid request", async () => {
@@ -172,6 +194,33 @@ describe("POST /api/abandoned-cart — capture", () => {
     expect(res.status).toBe(400);
   });
 
+  it.each(["quarterly", "lifetime"])(
+    "refuses to create a new public %s recovery offer",
+    async (billing) => {
+      const { POST } = await import("@/app/api/abandoned-cart/route");
+
+      const res = await POST(
+        makeRequest({ email: "a@b.com", tierSlug: "pro", billing }),
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockDb.abandonedCart.create).not.toHaveBeenCalled();
+      expect(mockDb.abandonedCart.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("routes Enterprise to qualification instead of checkout recovery", async () => {
+    const { POST } = await import("@/app/api/abandoned-cart/route");
+
+    const res = await POST(
+      makeRequest({ email: "a@b.com", tierSlug: "enterprise", billing: "monthly" }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mockDb.abandonedCart.create).not.toHaveBeenCalled();
+    expect(mockDb.abandonedCart.update).not.toHaveBeenCalled();
+  });
+
   it("returns 400 for invalid path", async () => {
     const { POST } = await import("@/app/api/abandoned-cart/route");
 
@@ -224,6 +273,20 @@ describe("POST /api/abandoned-cart — capture", () => {
   });
 });
 
+describe("GET /api/abandoned-cart/unsubscribe", () => {
+  it("suppresses every open recovery for the token's address", async () => {
+    mockDb.abandonedCart.findUnique.mockResolvedValue({ email: "stop@example.com" });
+    mockDb.abandonedCart.updateMany.mockResolvedValue({ count: 2 });
+    const { GET } = await import("@/app/api/abandoned-cart/unsubscribe/route");
+    const res = await GET(new Request("http://localhost/api/abandoned-cart/unsubscribe?token=valid"));
+    expect(res.status).toBe(200);
+    expect(mockDb.abandonedCart.updateMany).toHaveBeenCalledWith({
+      where: { email: "stop@example.com", recoveredAt: null },
+      data: { marketingConsent: false, recoveryClaimedAt: null },
+    });
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Tests: GET /api/cron/abandoned-cart — recovery email sequence
 // ---------------------------------------------------------------------------
@@ -233,6 +296,11 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
     vi.clearAllMocks();
     mockResendSend.mockResolvedValue({ success: true });
     mockDb.abandonedCart.update.mockResolvedValue({});
+    mockDb.abandonedCart.updateMany.mockResolvedValue({ count: 1 });
+    mockDb.abandonedCart.findFirst.mockResolvedValue(null);
+    mockDb.user.findFirst.mockResolvedValue(null);
+    mockDb.lead.findFirst.mockResolvedValue(null);
+    mockDb.product.count.mockResolvedValue(1);
   });
 
   it("returns 401 without auth header", async () => {
@@ -247,16 +315,19 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
     expect(res.status).toBe(401);
   });
 
-  it("sends first email (1h) for a 2-hour-old cart with 0 emails sent", async () => {
+  it("sends the one recovery only after 10h with explicit consent", async () => {
     const { GET } = await import("@/app/api/cron/abandoned-cart/route");
 
-    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const twoHoursAgo = new Date(Date.now() - 11 * 60 * 60 * 1000);
     mockDb.abandonedCart.findMany.mockResolvedValue([
       {
         id: "cart-1",
         email: "user@example.com",
         tierSlug: "pro",
         billing: "monthly",
+        marketingConsent: true,
+        unsubscribeToken: "cart-1-token",
+        recoveredAt: null,
         emailsSent: 0,
         createdAt: twoHoursAgo,
       },
@@ -273,15 +344,50 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
       "You were one step away",
       expect.any(String),
     );
+    expect(mockResendSend.mock.calls[0][2]).toContain(
+      "/api/abandoned-cart/unsubscribe?token=cart-1-token",
+    );
     expect(mockDb.abandonedCart.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "cart-1" },
-        data: { emailsSent: 1 },
+        data: expect.objectContaining({ emailsSent: 1 }),
       }),
     );
   });
 
-  it("sends second email (24h) for a 25-hour-old cart with 1 email sent", async () => {
+  it("does not send without explicit marketing consent", async () => {
+    const { GET } = await import("@/app/api/cron/abandoned-cart/route");
+    mockDb.abandonedCart.findMany.mockResolvedValue([{
+      id: "cart-no-consent", email: "no@example.com", tierSlug: "pro", billing: "monthly",
+      marketingConsent: false, emailsSent: 0, recoveredAt: null,
+      createdAt: new Date(Date.now() - 11 * 60 * 60 * 1000),
+    }]);
+    await GET(makeCronRequest("Bearer test_cron_secret"));
+    expect(mockResendSend).not.toHaveBeenCalled();
+  });
+
+  it("suppresses opted-out, recovered, and superseded carts", async () => {
+    const { GET } = await import("@/app/api/cron/abandoned-cart/route");
+    const cart = {
+      id: "cart-old", email: "skip@example.com", tierSlug: "pro", billing: "monthly",
+      marketingConsent: true, emailsSent: 0, recoveredAt: null,
+      createdAt: new Date(Date.now() - 11 * 60 * 60 * 1000),
+    };
+    mockDb.abandonedCart.findMany.mockResolvedValue([cart]);
+    mockDb.user.findFirst.mockResolvedValue({ id: "u", emailOptOut: true });
+    await GET(makeCronRequest("Bearer test_cron_secret"));
+    expect(mockResendSend).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+    mockDb.abandonedCart.findMany.mockResolvedValue([cart]);
+    mockDb.user.findFirst.mockResolvedValue(null);
+    mockDb.lead.findFirst.mockResolvedValue(null);
+    mockDb.abandonedCart.findFirst.mockResolvedValue({ id: "cart-new" });
+    await GET(makeCronRequest("Bearer test_cron_secret"));
+    expect(mockResendSend).not.toHaveBeenCalled();
+  });
+
+  it("does not send a second recovery", async () => {
     const { GET } = await import("@/app/api/cron/abandoned-cart/route");
 
     const twentyFiveHoursAgo = new Date(Date.now() - 25 * 60 * 60 * 1000);
@@ -299,21 +405,11 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
     const res = await GET(makeCronRequest("Bearer test_cron_secret"));
     const json = await res.json();
 
-    expect(json.emailsSent).toBe(1);
-    // 2026-08-09: email 2 was rewritten — its 10% code (BUILD10) never existed
-    // in Stripe and its "Marcus" quote had no Testimonial row behind it. The
-    // gate in abandoned-cart-copy.test.ts keeps those claims out.
-    expect(mockResendSend).toHaveBeenCalledWith(
-      "user@example.com",
-      "Still deciding? Ask us anything",
-      expect.any(String),
-    );
-    expect(mockDb.abandonedCart.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { emailsSent: 2 } }),
-    );
+    expect(json.emailsSent).toBe(0);
+    expect(mockResendSend).not.toHaveBeenCalled();
   });
 
-  it("sends third email (72h) for a 73-hour-old cart with 2 emails sent", async () => {
+  it("does not send a third recovery", async () => {
     const { GET } = await import("@/app/api/cron/abandoned-cart/route");
 
     const seventyThreeHoursAgo = new Date(Date.now() - 73 * 60 * 60 * 1000);
@@ -331,12 +427,8 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
     const res = await GET(makeCronRequest("Bearer test_cron_secret"));
     const json = await res.json();
 
-    expect(json.emailsSent).toBe(1);
-    expect(mockResendSend).toHaveBeenCalledWith(
-      "user@example.com",
-      "Last call on your checkout",
-      expect.any(String),
-    );
+    expect(json.emailsSent).toBe(0);
+    expect(mockResendSend).not.toHaveBeenCalled();
   });
 
   it("skips carts that are too fresh for the next email", async () => {
@@ -389,13 +481,15 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
   it("includes correct checkout URL in email body", async () => {
     const { GET } = await import("@/app/api/cron/abandoned-cart/route");
 
-    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const twoHoursAgo = new Date(Date.now() - 11 * 60 * 60 * 1000);
     mockDb.abandonedCart.findMany.mockResolvedValue([
       {
         id: "cart-url",
         email: "url@example.com",
         tierSlug: "elite",
         billing: "yearly",
+        marketingConsent: true,
+        recoveredAt: null,
         emailsSent: 0,
         createdAt: twoHoursAgo,
       },
@@ -410,10 +504,10 @@ describe("GET /api/cron/abandoned-cart — email recovery", () => {
   it("continues processing other carts if one email fails", async () => {
     const { GET } = await import("@/app/api/cron/abandoned-cart/route");
 
-    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const twoHoursAgo = new Date(Date.now() - 11 * 60 * 60 * 1000);
     mockDb.abandonedCart.findMany.mockResolvedValue([
-      { id: "cart-fail", email: "fail@example.com", tierSlug: "pro", billing: "monthly", emailsSent: 0, createdAt: twoHoursAgo },
-      { id: "cart-ok", email: "ok@example.com", tierSlug: "elite", billing: "monthly", emailsSent: 0, createdAt: twoHoursAgo },
+      { id: "cart-fail", email: "fail@example.com", tierSlug: "pro", billing: "monthly", marketingConsent: true, recoveredAt: null, emailsSent: 0, createdAt: twoHoursAgo },
+      { id: "cart-ok", email: "ok@example.com", tierSlug: "elite", billing: "monthly", marketingConsent: true, recoveredAt: null, emailsSent: 0, createdAt: twoHoursAgo },
     ]);
 
     // First email fails, second succeeds

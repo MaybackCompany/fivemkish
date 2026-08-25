@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import { publicOfferNameForLegacyTier } from "@/lib/offer-pages";
 
 // GET /api/me/conversion-cta
 //
@@ -60,7 +61,7 @@ export async function GET() {
 
   return NextResponse.json({
     show: true,
-    tierName: sub.tier.name,
+    tierName: publicOfferNameForLegacyTier(sub.tier.slug) ?? sub.tier.name,
     tierSlug: sub.tier.slug,
     monthlyPrice: sub.tier.price,
     yearlyPrice: sub.tier.yearlyPrice,

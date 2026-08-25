@@ -9,7 +9,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { StickyCtaBlock as StickyCtaBlockT } from "@/lib/blog-blocks/types";
 
-export default function StickyCtaBlock({ block }: { block: StickyCtaBlockT }) {
+export default function StickyCtaBlock({
+  block,
+  linkAllowed = true,
+}: {
+  block: StickyCtaBlockT;
+  linkAllowed?: boolean;
+}) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const fn = () => {
@@ -27,9 +33,13 @@ export default function StickyCtaBlock({ block }: { block: StickyCtaBlockT }) {
       <span className="hook">
         <b>{block.hook}</b>
       </span>
-      <Link href={block.href} className="bos-btn primary">
-        {block.label}
-      </Link>
+      {linkAllowed ? (
+        <Link href={block.href} className="bos-btn primary">
+          {block.label}
+        </Link>
+      ) : (
+        <span>{block.label}</span>
+      )}
     </div>
   );
 }

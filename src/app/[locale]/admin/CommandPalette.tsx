@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, GaugeCircle, Inbox, KanbanSquare, Search, User } from "lucide-react";
+import { FileText, GaugeCircle, Inbox, KanbanSquare, Search, User } from "@/components/icons";
 
 interface PaletteResults {
   users: { id: string; email: string; displayName: string | null; role: string }[];

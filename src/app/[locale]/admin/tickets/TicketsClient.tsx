@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Ticket, Loader2, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Ticket, Loader2, Check } from "@/components/icons";
 import { PageHeader } from "../_ui/ui";
 import { CrmField, CrmInput, CrmTextarea } from "../_ui/CrmModal";
 import { SectionLabel } from "../_ui/CrmDrawer";
@@ -56,6 +56,13 @@ const COLUMNS = [
   { key: "created", label: "Created", w: "1fr", align: "right" as const },
 ];
 
+const EMPTY_COUNTS: Record<AdminTicket["status"], number> = {
+  pending: 0,
+  in_progress: 0,
+  completed: 0,
+  cancelled: 0,
+};
+
 function formatPrice(cents: number): string {
   const dollars = cents / 100;
   return dollars % 1 === 0 ? `$${dollars}` : `$${dollars.toFixed(2)}`;
@@ -71,32 +78,28 @@ export default function AdminTicketsPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     fetch(`/api/admin/tickets${filter ? `?status=${filter}` : ""}`)
       .then((r) => r.json())
-      .then((d: { tickets?: AdminTicket[]; error?: string }) => {
+      .then((d: {
+        tickets?: AdminTicket[];
+        counts?: Record<AdminTicket["status"], number>;
+        total?: number;
+        error?: string;
+      }) => {
         if (d.error) {
           setError(d.error);
           return;
         }
         setTickets(d.tickets ?? []);
+        setCounts(d.counts ?? EMPTY_COUNTS);
+        setTotal(d.total ?? 0);
       })
       .catch(() => setError("Unable to load tickets."));
   }, [filter]);
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = {
-      pending: 0,
-      in_progress: 0,
-      completed: 0,
-      cancelled: 0,
-    };
-    (tickets ?? []).forEach((t) => {
-      c[t.status] = (c[t.status] ?? 0) + 1;
-    });
-    return c;
-  }, [tickets]);
 
   async function updateTicket(id: string, patch: Partial<AdminTicket>) {
     setUpdatingId(id);
@@ -109,9 +112,25 @@ export default function AdminTicketsPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "Update failed");
-      setTickets((prev) =>
-        (prev ?? []).map((t) => (t.id === id ? { ...t, ...data.ticket } : t)),
-      );
+      const current = (tickets ?? []).find((ticket) => ticket.id === id);
+      const nextStatus = (data.ticket?.status ?? current?.status) as
+        | AdminTicket["status"]
+        | undefined;
+      if (current && nextStatus && current.status !== nextStatus) {
+        setCounts((previous) => ({
+          ...previous,
+          [current.status]: Math.max(0, previous[current.status] - 1),
+          [nextStatus]: previous[nextStatus] + 1,
+        }));
+      }
+      setTickets((prev) => {
+        if (filter && nextStatus && nextStatus !== filter) {
+          return (prev ?? []).filter((ticket) => ticket.id !== id);
+        }
+        return (prev ?? []).map((ticket) =>
+          ticket.id === id ? { ...ticket, ...data.ticket } : ticket,
+        );
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Update failed");
     } finally {
@@ -122,7 +141,7 @@ export default function AdminTicketsPage() {
   const tabs: CrmTab[] = TABS.map((t) => ({
     key: t.key,
     label: t.label,
-    count: t.key === "" ? tickets?.length ?? 0 : counts[t.key] ?? 0,
+    count: t.key === "" ? total : counts[t.key as AdminTicket["status"]] ?? 0,
   }));
 
   const rows: CrmRow[] = (tickets ?? []).map((t) => {
@@ -178,7 +197,7 @@ export default function AdminTicketsPage() {
       <PageHeader
         icon={<Ticket className="h-[18px] w-[18px]" aria-hidden="true" />}
         title="Service tickets"
-        sub={tickets ? `${tickets.length} total` : "Delivery tickets, assignments and team notes"}
+        sub={tickets ? `${total} total` : "Delivery tickets, assignments and team notes"}
       />
 
       {error ? (

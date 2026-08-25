@@ -250,7 +250,7 @@ export default function EditorInspector({ editing, set }: EditorInspectorProps) 
               <option value="">(none)</option>
               {PILLARS.map((p) => (
                 <option key={p} value={p}>
-                  {p.replace("/learn/", "")}
+                  {p === "/blog" ? "Blog home" : p.replace(/^\//, "")}
                 </option>
               ))}
             </select>

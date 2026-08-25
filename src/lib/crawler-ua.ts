@@ -19,4 +19,4 @@
 // strings rather than bot names, and that real browsers do NOT match (a false
 // positive would drag Spanish and French visitors off their localized pages).
 export const CRAWLER_UA =
-  /bot\b|crawl|spider|slurp|googlebot|bingbot|gptbot|oai-searchbot|chatgpt-user|perplexity|claudebot|anthropic-ai|cohere-ai|google-extended|applebot|ccbot|bytespider|amazonbot|facebookexternalhit|embedly|telegrambot|whatsapp|discordbot/i;
+  /bot\b|crawl|spider|slurp|googlebot|bingbot|gptbot|oai-searchbot|chatgpt-user|perplexity|claudebot|claude-user|anthropic-ai|cohere-ai|google-extended|applebot|ccbot|bytespider|amazonbot|facebookexternalhit|embedly|telegrambot|whatsapp|discordbot/i;

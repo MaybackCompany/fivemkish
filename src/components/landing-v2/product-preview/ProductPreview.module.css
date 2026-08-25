@@ -1,0 +1,356 @@
+.shell {
+  min-width: 0;
+  padding: 18px;
+  background: var(--surface-hi);
+  color: var(--accent-ink);
+}
+
+.header {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid color-mix(in oklab, var(--accent-ink) 12%, transparent);
+}
+
+.identity,
+.context {
+  display: inline-flex;
+  align-items: center;
+}
+
+.identity {
+  min-width: 0;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.identity strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brandMark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in oklab, var(--accent-ink) 12%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--accent-ink) 7%, transparent);
+}
+
+.brandMark img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+}
+
+.context {
+  color: color-mix(in oklab, var(--accent-ink) 68%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.panel,
+.browser,
+.phone {
+  border: 1px solid color-mix(in oklab, var(--accent-ink) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--accent-ink) 7%, transparent);
+}
+
+.panel {
+  min-width: 0;
+}
+
+.browser {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.browserBar {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid color-mix(in oklab, var(--accent-ink) 12%, transparent);
+  background: color-mix(in oklab, var(--accent-ink) 5%, transparent);
+}
+
+.browserBar strong,
+.browserBar small {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browserBar strong {
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.browserBar small {
+  color: color-mix(in oklab, var(--accent-ink) 54%, transparent);
+  font-size: 10px;
+}
+
+.browserDots {
+  display: flex;
+  gap: 4px;
+}
+
+.browserDots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--accent-ink) 28%, transparent);
+}
+
+.browserBody {
+  min-width: 0;
+}
+
+.phone {
+  position: relative;
+  width: 168px;
+  min-height: 252px;
+  padding: 18px 10px 15px;
+  border-width: 2px;
+  border-color: color-mix(in oklab, var(--accent-ink) 24%, transparent);
+  border-radius: 23px;
+  background: color-mix(in oklab, var(--surface-hi) 97%, var(--accent-hover));
+  box-shadow: -14px 20px 45px color-mix(in oklab, var(--surface) 58%, transparent);
+}
+
+.phoneSpeaker,
+.phoneHome {
+  position: absolute;
+  left: 50%;
+  border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--accent-ink) 20%, transparent);
+  transform: translateX(-50%);
+}
+
+.phoneSpeaker {
+  top: 7px;
+  width: 32px;
+  height: 3px;
+}
+
+.phoneHome {
+  bottom: 6px;
+  width: 33px;
+  height: 3px;
+}
+
+.phoneBody {
+  min-width: 0;
+}
+
+.footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.footer > span {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 2px 7px;
+  padding: 11px;
+  border: 1px solid color-mix(in oklab, var(--accent-ink) 13%, transparent);
+  border-radius: var(--r-md);
+  background: color-mix(in oklab, var(--accent-ink) 6%, transparent);
+}
+
+.footer svg {
+  grid-row: 1 / 3;
+  width: 14px;
+  height: 14px;
+  color: var(--accent-hover);
+}
+
+.footer small {
+  overflow: hidden;
+  color: color-mix(in oklab, var(--accent-ink) 52%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.footer strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--accent-ink);
+  font-size: 11px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-bottom: 1px solid color-mix(in oklab, var(--accent-ink) 10%, transparent);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowIcon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--accent-ghost);
+  color: var(--accent-hover);
+}
+
+.rowIcon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.rowCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.rowCopy strong,
+.rowCopy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowCopy strong {
+  font-size: 11px;
+}
+
+.rowCopy small {
+  color: color-mix(in oklab, var(--accent-ink) 52%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.rowTrailing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.status {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.status_neutral {
+  border-color: color-mix(in oklab, var(--accent-ink) 14%, transparent);
+  background: color-mix(in oklab, var(--accent-ink) 7%, transparent);
+  color: color-mix(in oklab, var(--accent-ink) 68%, transparent);
+}
+
+.status_accent {
+  border-color: var(--accent-line);
+  background: var(--accent-ghost);
+  color: var(--accent-hover);
+}
+
+.status_success {
+  border-color: color-mix(in oklab, var(--success) 32%, transparent);
+  background: color-mix(in oklab, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.status_warning {
+  border-color: color-mix(in oklab, var(--warn) 32%, transparent);
+  background: color-mix(in oklab, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.status_danger {
+  border-color: color-mix(in oklab, var(--danger) 32%, transparent);
+  background: color-mix(in oklab, var(--danger) 12%, transparent);
+  color: color-mix(in oklab, var(--danger) 78%, var(--accent-ink));
+}
+
+.progress {
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--accent-ink) 14%, transparent);
+}
+
+.progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-hover);
+  transform-origin: left center;
+  transition: transform var(--dur-tap) ease;
+}
+
+@media (max-width: 560px) {
+  .shell {
+    padding: 14px;
+  }
+
+  .header {
+    gap: 8px;
+  }
+
+  .rowCopy strong,
+  .rowCopy small {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .footer {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress > span {
+    transition: none;
+  }
+}

@@ -1,12 +1,13 @@
 "use client";
 
-import { CheckCircle2, Clock } from "lucide-react";
+import { CheckCircle2, Clock } from "@/components/icons";
 import {
   ClientIntakeData,
   ClientRoadmapData,
   PATH_LABELS,
   formatDate,
 } from "./client-360-types";
+import type { IntakeRoadmapStep } from "@/lib/intake-roadmap";
 
 interface IntakeRoadmapProps {
   intake: ClientIntakeData;
@@ -60,14 +61,7 @@ interface RoadmapProps {
 }
 
 function Roadmap({ roadmap }: RoadmapProps) {
-  let steps: Array<{
-    phase: number;
-    phaseTitle: string;
-    title: string;
-    description: string;
-    estimatedDays: number;
-    status: string;
-  }> = [];
+  let steps: Array<Omit<IntakeRoadmapStep, "status"> & { status: string }> = [];
   let warnings: string[] = [];
   try {
     steps = JSON.parse(roadmap.stepsJson);
@@ -124,9 +118,6 @@ function Roadmap({ roadmap }: RoadmapProps) {
                 >
                   {step.title}
                 </span>
-                <span className="ml-auto shrink-0 text-2xs text-muted-foreground">
-                  ~{step.estimatedDays}d
-                </span>
               </div>
             ))}
           </div>
@@ -136,7 +127,7 @@ function Roadmap({ roadmap }: RoadmapProps) {
       {warnings.length > 0 && (
         <div className="mt-1 rounded-lg border border-warning/20 bg-warning/5 p-2">
           <p className="mb-1 text-2xs font-semibold text-foreground">
-            AI Warnings
+            Planning constraints
           </p>
           {warnings.map((w, i) => (
             <p key={i} className="text-2xs text-muted-foreground">

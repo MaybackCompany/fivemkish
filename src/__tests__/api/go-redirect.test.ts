@@ -19,6 +19,7 @@ function request(headers: Record<string, string> = {}): Request {
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
+const ANALYTICS_CONSENT = "analytics_consent=accepted";
 
 async function GET(req: Request, target: string) {
   const mod = await import("@/app/go/[target]/route");
@@ -32,12 +33,19 @@ beforeEach(() => {
 
 describe("T1.11: /go outbound redirects", () => {
   it("redirects a human to the destination and records the click", async () => {
-    const res = await GET(request({ "user-agent": BROWSER_UA }), "tebex");
+    const res = await GET(request({ "user-agent": BROWSER_UA, cookie: ANALYTICS_CONSENT }), "tebex");
 
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toContain("quasar-store.com");
     expect(mockDb.outboundClick.create).toHaveBeenCalledTimes(1);
     expect(mockDb.outboundClick.create.mock.calls[0][0].data.target).toBe("tebex");
+  });
+
+  it("redirects without recording before analytics consent", async () => {
+    const res = await GET(request({ "user-agent": BROWSER_UA }), "tebex");
+
+    expect(res.status).toBe(302);
+    expect(mockDb.outboundClick.create).not.toHaveBeenCalled();
   });
 
   it("tags the outbound URL so the return trip can be matched", async () => {
@@ -67,13 +75,13 @@ describe("T1.11: /go outbound redirects", () => {
 
   it("credits the click to the channel the visitor originally arrived from", async () => {
     const ft = encodeURIComponent(JSON.stringify({ source: "youtube", medium: "referral" }));
-    await GET(request({ "user-agent": BROWSER_UA, cookie: `foo=1; qu_ft=${ft}; bar=2` }), "tebex");
+    await GET(request({ "user-agent": BROWSER_UA, cookie: `${ANALYTICS_CONSENT}; qu_ft=${ft}` }), "tebex");
 
     expect(mockDb.outboundClick.create.mock.calls[0][0].data.firstTouchSource).toBe("youtube");
   });
 
   it("a corrupted first-touch cookie does not stop the click being counted", async () => {
-    await GET(request({ "user-agent": BROWSER_UA, cookie: "qu_ft=%%%garbage" }), "tebex");
+    await GET(request({ "user-agent": BROWSER_UA, cookie: `${ANALYTICS_CONSENT}; qu_ft=%%%garbage` }), "tebex");
 
     expect(mockDb.outboundClick.create).toHaveBeenCalledTimes(1);
     expect(mockDb.outboundClick.create.mock.calls[0][0].data.firstTouchSource).toBeNull();
@@ -97,7 +105,10 @@ describe("T1.11: /go outbound redirects", () => {
     mockDb.outboundClick.create.mockRejectedValue(new Error("db down"));
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const res = await GET(request({ "user-agent": BROWSER_UA }), "discord");
+    const res = await GET(
+      request({ "user-agent": BROWSER_UA, cookie: ANALYTICS_CONSENT }),
+      "discord",
+    );
 
     // Losing a measurement row must never cost the visitor the click.
     expect(res.status).toBe(302);

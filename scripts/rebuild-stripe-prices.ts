@@ -22,8 +22,7 @@
 
 import "dotenv/config";
 import Stripe from "stripe";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 import { PRICING, type PriceRow } from "../src/lib/pricing-matrix";
 import {
   TIER1_CURRENCIES,
@@ -33,21 +32,7 @@ import {
 
 // ─── DB ──────────────────────────────────────────────────────
 
-const dbUrlRaw = process.env.DATABASE_URL;
-if (!dbUrlRaw) {
-  console.error("ERROR: DATABASE_URL not found in .env");
-  process.exit(1);
-}
-const dbUrl = new URL(dbUrlRaw);
-const adapter = new PrismaMariaDb({
-  host: dbUrl.hostname,
-  port: dbUrl.port ? Number(dbUrl.port) : 3306,
-  user: decodeURIComponent(dbUrl.username),
-  password: decodeURIComponent(dbUrl.password),
-  database: dbUrl.pathname.replace(/^\//, ""),
-  connectionLimit: 5,
-});
-const prisma = new PrismaClient({ adapter });
+const prisma = createPrismaClient();
 
 // ─── Stripe ──────────────────────────────────────────────────
 
@@ -65,7 +50,7 @@ const DRY_RUN = process.env.DRY_RUN === "1";
 // ─── Constants ───────────────────────────────────────────────
 
 type TierSlug = "archive" | "pro" | "elite" | "enterprise";
-type Interval = "monthly" | "quarterly" | "yearly" | "lifetime";
+type Interval = "monthly" | "yearly";
 
 interface BuildSpec {
   tier: TierSlug;
@@ -93,24 +78,18 @@ interface BuildSpec {
 }
 
 const PLANS: BuildSpec[] = [
-  // Archive (no quarterly, no lifetime)
+  // Archive approved recurring cadences.
   { tier: "archive",    interval: "monthly",   recurring: true,  recurringInterval: "month",                          dbField: "stripePriceId",          seatDbField: "stripeSeatPriceMonthly",   seatPriceField: "seatPriceMonthly",   nickname: "Archive Monthly",    seatNickname: "Archive Seat (Monthly)" },
   { tier: "archive",    interval: "yearly",    recurring: true,  recurringInterval: "year",                           dbField: "stripeYearlyPriceId",    seatDbField: "stripeSeatPriceYearly",    seatPriceField: "seatPriceYearly",    nickname: "Archive Yearly",     seatNickname: "Archive Seat (Yearly)" },
-  // Builder
-  { tier: "pro",        interval: "monthly",   recurring: true,  recurringInterval: "month",                          dbField: "stripePriceId",          seatDbField: "stripeSeatPriceMonthly",   seatPriceField: "seatPriceMonthly",   nickname: "Builder Monthly",        seatNickname: "Builder Seat (Monthly)" },
-  { tier: "pro",        interval: "quarterly", recurring: true,  recurringInterval: "month", recurringIntervalCount: 3, dbField: "stripeQuarterlyPriceId", seatDbField: "stripeSeatPriceQuarterly", seatPriceField: "seatPriceQuarterly", nickname: "Builder Quarterly",      seatNickname: "Builder Seat (Quarterly)" },
-  { tier: "pro",        interval: "yearly",    recurring: true,  recurringInterval: "year",                           dbField: "stripeYearlyPriceId",    seatDbField: "stripeSeatPriceYearly",    seatPriceField: "seatPriceYearly",    nickname: "Builder Yearly",         seatNickname: "Builder Seat (Yearly)" },
-  { tier: "pro",        interval: "lifetime",  recurring: false,                                                       dbField: "stripeLifetimePriceId",  seatDbField: "stripeSeatPriceLifetime",  seatPriceField: "seatPriceLifetime",  nickname: "Builder Lifetime",       seatNickname: "Builder Seat (Lifetime)" },
-  // Elite
-  { tier: "elite",      interval: "monthly",   recurring: true,  recurringInterval: "month",                          dbField: "stripePriceId",          seatDbField: "stripeSeatPriceMonthly",   seatPriceField: "seatPriceMonthly",   nickname: "Elite Monthly",      seatNickname: "Elite Seat (Monthly)" },
-  { tier: "elite",      interval: "quarterly", recurring: true,  recurringInterval: "month", recurringIntervalCount: 3, dbField: "stripeQuarterlyPriceId", seatDbField: "stripeSeatPriceQuarterly", seatPriceField: "seatPriceQuarterly", nickname: "Elite Quarterly",    seatNickname: "Elite Seat (Quarterly)" },
-  { tier: "elite",      interval: "yearly",    recurring: true,  recurringInterval: "year",                           dbField: "stripeYearlyPriceId",    seatDbField: "stripeSeatPriceYearly",    seatPriceField: "seatPriceYearly",    nickname: "Elite Yearly",       seatNickname: "Elite Seat (Yearly)" },
-  { tier: "elite",      interval: "lifetime",  recurring: false,                                                       dbField: "stripeLifetimePriceId",  seatDbField: "stripeSeatPriceLifetime",  seatPriceField: "seatPriceLifetime",  nickname: "Elite Lifetime",     seatNickname: "Elite Seat (Lifetime)" },
+  // Membership (legacy tier slug: pro)
+  { tier: "pro",        interval: "monthly",   recurring: true,  recurringInterval: "month",                          dbField: "stripePriceId",          seatDbField: "stripeSeatPriceMonthly",   seatPriceField: "seatPriceMonthly",   nickname: "Membership Monthly",        seatNickname: "Membership Seat (Monthly)" },
+  { tier: "pro",        interval: "yearly",    recurring: true,  recurringInterval: "year",                           dbField: "stripeYearlyPriceId",    seatDbField: "stripeSeatPriceYearly",    seatPriceField: "seatPriceYearly",    nickname: "Membership Yearly",         seatNickname: "Membership Seat (Yearly)" },
+  // VIP (legacy tier slug: elite)
+  { tier: "elite",      interval: "monthly",   recurring: true,  recurringInterval: "month",                          dbField: "stripePriceId",          seatDbField: "stripeSeatPriceMonthly",   seatPriceField: "seatPriceMonthly",   nickname: "VIP Monthly",      seatNickname: "VIP Seat (Monthly)" },
+  { tier: "elite",      interval: "yearly",    recurring: true,  recurringInterval: "year",                           dbField: "stripeYearlyPriceId",    seatDbField: "stripeSeatPriceYearly",    seatPriceField: "seatPriceYearly",    nickname: "VIP Yearly",       seatNickname: "VIP Seat (Yearly)" },
   // Enterprise
   { tier: "enterprise", interval: "monthly",   recurring: true,  recurringInterval: "month",                          dbField: "stripePriceId",          seatDbField: "stripeSeatPriceMonthly",   seatPriceField: "seatPriceMonthly",   nickname: "Enterprise Monthly", seatNickname: "Enterprise Seat (Monthly)" },
-  { tier: "enterprise", interval: "quarterly", recurring: true,  recurringInterval: "month", recurringIntervalCount: 3, dbField: "stripeQuarterlyPriceId", seatDbField: "stripeSeatPriceQuarterly", seatPriceField: "seatPriceQuarterly", nickname: "Enterprise Quarterly", seatNickname: "Enterprise Seat (Quarterly)" },
   { tier: "enterprise", interval: "yearly",    recurring: true,  recurringInterval: "year",                           dbField: "stripeYearlyPriceId",    seatDbField: "stripeSeatPriceYearly",    seatPriceField: "seatPriceYearly",    nickname: "Enterprise Yearly",  seatNickname: "Enterprise Seat (Yearly)" },
-  { tier: "enterprise", interval: "lifetime",  recurring: false,                                                       dbField: "stripeLifetimePriceId",  seatDbField: "stripeSeatPriceLifetime",  seatPriceField: "seatPriceLifetime",  nickname: "Enterprise Lifetime", seatNickname: "Enterprise Seat (Lifetime)" },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────

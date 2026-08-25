@@ -19,8 +19,8 @@ describe("north-star preview route boundary", () => {
 
   it("stays private, robots-blocked, and absent from the sitemap", () => {
     expect(isPublicPagePath("/admin/north-star")).toBe(false);
-    expect(PRIVATE_PATHS).toContain("/admin/*");
-    expect(ROBOTS_BLOCKED_PATHS).toContain("/admin/*");
+    expect(PRIVATE_PATHS).toContain("/admin*");
+    expect(ROBOTS_BLOCKED_PATHS).toContain("/admin*");
     expect(
       STATIC_SITEMAP_PAGES.some(({ path }) => path.includes("north-star")),
     ).toBe(false);

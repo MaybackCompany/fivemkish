@@ -11,7 +11,7 @@ import {
   Star,
   Trash2,
   Wrench,
-} from "lucide-react";
+} from "@/components/icons";
 
 import { useToast } from "@/components/ui/Toast";
 import { ToolIcon, TOOL_ICON_KEYS } from "@/components/tools/ToolIcon";

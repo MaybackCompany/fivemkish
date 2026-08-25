@@ -182,9 +182,9 @@ if (process.argv.includes("--json")) {
   console.log(JSON.stringify(map, null, 2));
 } else {
   const TARGETS = [
-    "/", "/pricing", "/for/server-owners", "/for/developers", "/services",
-    "/about", "/compare", "/custom-fivem-scripts", "/hire-fivem-developer",
-    "/contact", "/quiz", "/audit",
+    "/", "/mistakes", "/for/server-owners", "/for/developers",
+    "/plans/membership", "/plans/vip", "/plans/enterprise",
+    "/blog", "/authors/kishi", "/quiz", "/audit",
   ];
   console.log("path                      files  namespaces");
   console.log("------------------------  -----  ----------");

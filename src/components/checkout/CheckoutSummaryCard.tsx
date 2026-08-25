@@ -1,6 +1,5 @@
-import Image from "next/image";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
-import { SHIP_IT_GUARANTEE } from "@/components/landing-v2/data";
 import { FEATURE_ICONS } from "./cov3-icons";
 import type { OrderBumpProduct } from "./checkout-addons";
 import { localizedAddonMinor } from "@/lib/pricing-matrix";
@@ -55,6 +54,7 @@ export interface CheckoutSummaryCardProps {
   promoCode: string | null;
   discountCents: number;
   renewalNote: string;
+  purchaseTerms: string;
   currency: string;
   /** True when Stripe pinned the charge currency away from the display pick. */
   currencyLocked?: boolean;
@@ -81,6 +81,7 @@ export function CheckoutSummaryCard({
   promoCode,
   discountCents,
   renewalNote,
+  purchaseTerms,
   currency,
   currencyLocked = false,
   approxLine = null,
@@ -103,17 +104,11 @@ export function CheckoutSummaryCard({
       <div className="cv-summary-head">
         <div className="min-w-0">
           <div className="cv-eyebrow">Your order</div>
-          <div className="cv-summary-tier">{tierName} Membership</div>
+          <div className="cv-summary-tier">{tierName}</div>
           <p className="cv-summary-desc">{tierDescription}</p>
         </div>
         <span className="cv-mark" aria-hidden="true">
-          <Image
-            src="/logos/logoazul.webp"
-            alt=""
-            width={40}
-            height={40}
-            className="h-full w-full object-contain"
-          />
+          <FiveMCoachLogo variant="mark" className="h-full w-full" decorative />
         </span>
       </div>
 
@@ -203,10 +198,7 @@ export function CheckoutSummaryCard({
             strokeLinejoin="round"
           />
         </svg>
-        <span>
-          <strong>{SHIP_IT_GUARANTEE.name}</strong>
-          {SHIP_IT_GUARANTEE.hands_on}
-        </span>
+        <span>{purchaseTerms}</span>
       </div>
     </div>
   );

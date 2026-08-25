@@ -16,6 +16,10 @@ declare module "next-auth" {
     role: string;
     permissionLevel: number;
     isLifetime: boolean;
+    /** Server-hydrated role snapshot; never trusted for Director/admin access. */
+    serverDiscordRoleIds?: string[];
+    /** Server-hydrated onboarding persona used by member route loaders. */
+    selectedPath?: string | null;
   }
 }
 

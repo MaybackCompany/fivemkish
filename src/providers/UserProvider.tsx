@@ -21,6 +21,8 @@ interface UserData {
   isAdmin: boolean;
   isLifetime: boolean;
   selectedPath: string | null;
+  billingStatus?: string | null;
+  billingTierName?: string | null;
   // Canonical entitlement contract — /api/me returns these at the root and
   // setUser(data) stores them verbatim.
   planLabel?: string | null;

@@ -6,6 +6,7 @@ import type {
   ModuleKey,
   ModuleState,
 } from "./types";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 /**
  * The dashboard's read-only view of the live entitlement contract.
@@ -63,7 +64,7 @@ export function entitlementViewFromActivity(
   }
 
   return {
-    planLabel: activity.planLabel,
+    planLabel: publicOfferLabelForLegacyPlanLabel(activity.planLabel),
     tier: activity.tier,
     cadence: activity.cadence,
     isAdmin: activity.isAdmin,
@@ -84,8 +85,8 @@ export function upsellVariant(view: EntitlementView): "discount" | "upgrade" {
 
 /** The next tier up the ladder, for the 'upgrade' upsell copy. null at the top. */
 const NEXT_TIER_LABEL: Partial<Record<EntitlementTier, string>> = {
-  basic: "Builder",
-  builder: "Elite",
+  basic: "Membership",
+  builder: "VIP",
   elite: "Enterprise",
 };
 

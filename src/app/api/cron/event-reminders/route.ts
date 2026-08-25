@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { EmailSender } from "@/lib/email/sender";
+import { expandEventOccurrences } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
 
@@ -26,9 +27,15 @@ export async function GET(req: NextRequest) {
     const upcomingEvents = await db.event.findMany({
       where: {
         published: true,
-        startTime: { gte: windowStart, lte: windowEnd },
+        sendReminder: true,
+        OR: [
+          { exceptions: { some: { startTime: { gte: windowStart, lt: windowEnd } } } },
+          { isRecurring: true, startTime: { lt: windowEnd } },
+          { isRecurring: false, startTime: { gte: windowStart, lt: windowEnd } },
+        ],
       },
       include: {
+        exceptions: true,
         rsvps: {
           where: { reminderEmail: true, status: "going" },
           include: {
@@ -42,54 +49,72 @@ export async function GET(req: NextRequest) {
 
     let sent = 0;
     let skipped = 0;
+    let occurrencesChecked = 0;
 
     for (const event of upcomingEvents) {
-      const eventDateStr = new Intl.DateTimeFormat("en-US", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: event.timezone ?? "UTC",
-      }).format(event.startTime);
+      const occurrences = expandEventOccurrences(
+        event,
+        event.exceptions,
+        windowStart,
+        windowEnd,
+      );
+      occurrencesChecked += occurrences.length;
 
-      const eventUrl = `${SITE_URL}/calendar`;
-      const emailLogTemplate = `event_reminder_${event.id}`;
+      for (const occurrence of occurrences) {
+        const eventDateStr = new Intl.DateTimeFormat("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: event.timezone ?? "UTC",
+        }).format(occurrence.startTime);
 
-      for (const rsvp of event.rsvps) {
-        const user = rsvp.user;
-        if (!user.email || user.emailOptOut) {
-          skipped++;
-          continue;
-        }
+        const eventUrl = `${SITE_URL}/calendar`;
+        // EmailLog has no occurrence column, so the immutable original DTSTART
+        // is part of the unique template key. A moved exception still dedupes
+        // as the same logical occurrence.
+        const emailLogTemplate = `event_reminder_${event.id}_${occurrence.originalStartTime.toISOString()}`;
 
-        // Deduplicate — only send once per user per event
-        const alreadySent = await db.emailLog.findUnique({
-          where: { userId_template: { userId: user.id, template: emailLogTemplate } },
-        });
+        for (const rsvp of event.rsvps) {
+          const user = rsvp.user;
+          if (!user.email || user.emailOptOut) {
+            skipped++;
+            continue;
+          }
 
-        if (alreadySent) {
-          skipped++;
-          continue;
-        }
-
-        try {
-          await EmailSender.send(
-            "email.sendEventReminderEmail",
-            { userId: user.id, email: user.email },
-            {
-              displayName: user.displayName ?? "there",
-              eventTitle: event.title,
-              eventDate: eventDateStr,
-              eventUrl,
-            },
-          );
-
-          await db.emailLog.create({
-            data: { userId: user.id, template: emailLogTemplate },
+          const alreadySent = await db.emailLog.findUnique({
+            where: { userId_template: { userId: user.id, template: emailLogTemplate } },
           });
 
-          sent++;
-        } catch (err) {
-          console.error(`[event-reminders] Failed to send reminder for event ${event.id} to user ${user.id}:`, err);
-          skipped++;
+          if (alreadySent) {
+            skipped++;
+            continue;
+          }
+
+          try {
+            const result = await EmailSender.send(
+              "email.sendEventReminderEmail",
+              { userId: user.id, email: user.email },
+              {
+                displayName: user.displayName ?? "there",
+                eventTitle: occurrence.title,
+                eventDate: eventDateStr,
+                eventUrl,
+              },
+            );
+
+            if (!result.success) {
+              skipped++;
+              continue;
+            }
+
+            await db.emailLog.create({
+              data: { userId: user.id, template: emailLogTemplate },
+            });
+
+            sent++;
+          } catch (err) {
+            console.error(`[event-reminders] Failed to send reminder for event ${event.id} to user ${user.id}:`, err);
+            skipped++;
+          }
         }
       }
     }
@@ -97,6 +122,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       eventsChecked: upcomingEvents.length,
+      occurrencesChecked,
       remindersSent: sent,
       skipped,
     });

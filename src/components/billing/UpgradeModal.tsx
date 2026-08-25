@@ -3,6 +3,10 @@
 import { useCallback, useRef, useState } from "react";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
 import type { TierData } from "./PlanCard";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 
 interface UpgradeModalProps {
   tiers: TierData[];
@@ -117,6 +121,9 @@ export function UpgradeModal({
         {/* Tier options */}
         <div className="space-y-2">
           {availableTiers.map((tier) => {
+            const tierName =
+              publicOfferNameForLegacyTier(tier.slug) ??
+              publicOfferLabelForLegacyPlanLabel(tier.name);
             const price =
               selectedInterval === "yearly" && tier.yearlyPrice != null
                 ? tier.yearlyPrice
@@ -148,7 +155,7 @@ export function UpgradeModal({
                     className="h-4 w-4 accent-accent"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-foreground">{tier.name}</p>
+                    <p className="text-sm font-semibold text-foreground">{tierName}</p>
                     {tier.description && (
                       <p className="text-xs text-muted-foreground">{tier.description}</p>
                     )}

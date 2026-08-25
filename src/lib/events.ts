@@ -145,7 +145,7 @@ export function formatDuration(minutes: number): string {
 // Recurrence helpers (no external library)
 // ---------------------------------------------------------------------------
 
-/** Day-of-week abbreviations used in RRULE BYDAY */
+/** Day-of-week abbreviations used in RRULE BYDAY. */
 const RRULE_DAYS: Record<string, number> = {
   SU: 0,
   MO: 1,
@@ -155,6 +155,358 @@ const RRULE_DAYS: Record<string, number> = {
   FR: 5,
   SA: 6,
 };
+
+const RRULE_DAY_NAMES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const;
+const MAX_RECURRENCE_COUNT = 365;
+const MAX_GENERATED_OCCURRENCES = 50_000;
+
+export interface ParsedEventRecurrence {
+  frequency: "DAILY" | "WEEKLY" | "MONTHLY";
+  interval: number;
+  count: number | null;
+  byDays: number[];
+  monthlyOrdinalDay: { ordinal: number; weekday: number } | null;
+  byMonthDay: number | null;
+}
+
+export type EventRecurrenceValidation =
+  | { ok: true; normalizedRrule: string | null; rule: ParsedEventRecurrence | null }
+  | { ok: false; error: string };
+
+export interface EventRecurrenceExceptionData {
+  originalDate: Date;
+  isCancelled: boolean;
+  title?: string | null;
+  description?: string | null;
+  startTime?: Date | null;
+  endTime?: Date | null;
+  duration?: number | null;
+  locationUrl?: string | null;
+  locationAddress?: string | null;
+}
+
+export interface ExpandableEventData {
+  id: string;
+  title: string;
+  description?: string | null;
+  startTime: Date;
+  endTime?: Date | null;
+  duration: number;
+  isRecurring: boolean;
+  rrule?: string | null;
+  locationUrl?: string | null;
+  locationAddress?: string | null;
+}
+
+export interface EventOccurrenceData {
+  occurrenceId: string;
+  originalStartTime: Date;
+  title: string;
+  description: string | null;
+  startTime: Date;
+  endTime: Date;
+  duration: number;
+  locationUrl: string | null;
+  locationAddress: string | null;
+}
+
+function positiveInteger(value: string | undefined): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Validate the deliberately small RRULE subset the application can expand.
+ * Unsupported rules are rejected at admin write boundaries instead of being
+ * persisted and interpreted approximately later.
+ */
+export function validateEventRecurrence(
+  isRecurring: boolean,
+  rawRrule: unknown,
+): EventRecurrenceValidation {
+  if (!isRecurring) {
+    return { ok: true, normalizedRrule: null, rule: null };
+  }
+  if (typeof rawRrule !== "string" || rawRrule.trim() === "") {
+    return { ok: false, error: "A recurrence rule is required" };
+  }
+
+  const source = rawRrule.trim().replace(/^RRULE:/i, "").toUpperCase();
+  const parts = new Map<string, string>();
+  for (const segment of source.split(";")) {
+    const separator = segment.indexOf("=");
+    if (separator <= 0 || separator === segment.length - 1) {
+      return { ok: false, error: "Invalid recurrence rule" };
+    }
+    const key = segment.slice(0, separator);
+    const value = segment.slice(separator + 1);
+    if (parts.has(key)) {
+      return { ok: false, error: `Duplicate recurrence field: ${key}` };
+    }
+    if (!["FREQ", "INTERVAL", "COUNT", "BYDAY", "BYMONTHDAY"].includes(key)) {
+      return { ok: false, error: `Unsupported recurrence field: ${key}` };
+    }
+    parts.set(key, value);
+  }
+
+  const frequency = parts.get("FREQ");
+  if (frequency !== "DAILY" && frequency !== "WEEKLY" && frequency !== "MONTHLY") {
+    return { ok: false, error: "Recurrence frequency must be daily, weekly, or monthly" };
+  }
+
+  const interval = parts.has("INTERVAL") ? positiveInteger(parts.get("INTERVAL")) : 1;
+  if (!interval || interval > MAX_RECURRENCE_COUNT) {
+    return { ok: false, error: `Recurrence interval must be between 1 and ${MAX_RECURRENCE_COUNT}` };
+  }
+
+  const count = parts.has("COUNT") ? positiveInteger(parts.get("COUNT")) : null;
+  if (parts.has("COUNT") && (!count || count > MAX_RECURRENCE_COUNT)) {
+    return { ok: false, error: `Recurrence count must be between 1 and ${MAX_RECURRENCE_COUNT}` };
+  }
+
+  const byDayTokens = parts.get("BYDAY")?.split(",") ?? [];
+  const byMonthDayRaw = parts.get("BYMONTHDAY");
+  let byDays: number[] = [];
+  let monthlyOrdinalDay: ParsedEventRecurrence["monthlyOrdinalDay"] = null;
+  let byMonthDay: number | null = null;
+
+  if (frequency === "DAILY" && (byDayTokens.length > 0 || byMonthDayRaw)) {
+    return { ok: false, error: "Daily recurrence does not support BYDAY or BYMONTHDAY" };
+  }
+
+  if (frequency === "WEEKLY") {
+    if (byMonthDayRaw) {
+      return { ok: false, error: "Weekly recurrence does not support BYMONTHDAY" };
+    }
+    for (const token of byDayTokens) {
+      if (!(token in RRULE_DAYS)) {
+        return { ok: false, error: `Invalid weekly BYDAY value: ${token}` };
+      }
+      byDays.push(RRULE_DAYS[token]);
+    }
+    byDays = [...new Set(byDays)].sort((a, b) => a - b);
+  }
+
+  if (frequency === "MONTHLY") {
+    if (byMonthDayRaw && byDayTokens.length > 0) {
+      return { ok: false, error: "Monthly recurrence cannot combine BYDAY and BYMONTHDAY" };
+    }
+    if (byMonthDayRaw) {
+      const parsed = /^\d+$/.test(byMonthDayRaw) ? Number(byMonthDayRaw) : NaN;
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 31) {
+        return { ok: false, error: "Monthly BYMONTHDAY must be between 1 and 31" };
+      }
+      byMonthDay = parsed;
+    }
+    if (byDayTokens.length > 0) {
+      if (byDayTokens.length !== 1) {
+        return { ok: false, error: "Monthly recurrence supports one ordinal BYDAY value" };
+      }
+      const match = /^(-?[1-4])?(SU|MO|TU|WE|TH|FR|SA)$/.exec(byDayTokens[0]);
+      if (!match?.[1]) {
+        return { ok: false, error: "Monthly BYDAY must include an ordinal, such as 4SA" };
+      }
+      monthlyOrdinalDay = {
+        ordinal: Number(match[1]),
+        weekday: RRULE_DAYS[match[2]],
+      };
+    }
+  }
+
+  const normalized: string[] = [`FREQ=${frequency}`];
+  if (interval !== 1) normalized.push(`INTERVAL=${interval}`);
+  if (frequency === "WEEKLY" && byDays.length > 0) {
+    normalized.push(`BYDAY=${byDays.map((day) => RRULE_DAY_NAMES[day]).join(",")}`);
+  }
+  if (frequency === "MONTHLY" && monthlyOrdinalDay) {
+    normalized.push(
+      `BYDAY=${monthlyOrdinalDay.ordinal}${RRULE_DAY_NAMES[monthlyOrdinalDay.weekday]}`,
+    );
+  }
+  if (frequency === "MONTHLY" && byMonthDay) normalized.push(`BYMONTHDAY=${byMonthDay}`);
+  if (count) normalized.push(`COUNT=${count}`);
+
+  return {
+    ok: true,
+    normalizedRrule: normalized.join(";"),
+    rule: { frequency, interval, count, byDays, monthlyOrdinalDay, byMonthDay },
+  };
+}
+
+function atEventUtcTime(date: Date, eventStart: Date): Date {
+  return new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      eventStart.getUTCHours(),
+      eventStart.getUTCMinutes(),
+      eventStart.getUTCSeconds(),
+      eventStart.getUTCMilliseconds(),
+    ),
+  );
+}
+
+function utcMonthOccurrence(
+  year: number,
+  month: number,
+  eventStart: Date,
+  rule: ParsedEventRecurrence,
+): Date | null {
+  let day = rule.byMonthDay ?? eventStart.getUTCDate();
+  if (rule.monthlyOrdinalDay) {
+    const { ordinal, weekday } = rule.monthlyOrdinalDay;
+    if (ordinal > 0) {
+      const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
+      day = 1 + ((weekday - firstWeekday + 7) % 7) + (ordinal - 1) * 7;
+    } else {
+      const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const lastWeekday = new Date(Date.UTC(year, month, lastDay)).getUTCDay();
+      day = lastDay - ((lastWeekday - weekday + 7) % 7);
+    }
+  }
+
+  const candidate = new Date(
+    Date.UTC(
+      year,
+      month,
+      day,
+      eventStart.getUTCHours(),
+      eventStart.getUTCMinutes(),
+      eventStart.getUTCSeconds(),
+      eventStart.getUTCMilliseconds(),
+    ),
+  );
+  return candidate.getUTCMonth() === ((month % 12) + 12) % 12 ? candidate : null;
+}
+
+function recurrenceStarts(
+  startTime: Date,
+  rule: ParsedEventRecurrence,
+  through: Date,
+): Date[] {
+  const starts = [new Date(startTime)];
+  if (rule.count === 1 || startTime >= through) return starts;
+
+  const canAdd = (candidate: Date) => {
+    if (candidate <= startTime || candidate >= through) return false;
+    if (rule.count && starts.length >= rule.count) return false;
+    starts.push(candidate);
+    return starts.length < MAX_GENERATED_OCCURRENCES;
+  };
+
+  if (rule.frequency === "DAILY") {
+    const cursor = new Date(startTime);
+    while (starts.length < MAX_GENERATED_OCCURRENCES) {
+      cursor.setUTCDate(cursor.getUTCDate() + rule.interval);
+      if (cursor >= through || (rule.count && starts.length >= rule.count)) break;
+      canAdd(new Date(cursor));
+    }
+    return starts;
+  }
+
+  if (rule.frequency === "WEEKLY") {
+    const targetDays = rule.byDays.length > 0 ? rule.byDays : [startTime.getUTCDay()];
+    const startDay = new Date(Date.UTC(
+      startTime.getUTCFullYear(),
+      startTime.getUTCMonth(),
+      startTime.getUTCDate(),
+    ));
+    const weekAnchor = new Date(startDay);
+    weekAnchor.setUTCDate(weekAnchor.getUTCDate() - ((weekAnchor.getUTCDay() + 6) % 7));
+    const cursor = new Date(startDay);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+
+    while (cursor < through && starts.length < MAX_GENERATED_OCCURRENCES) {
+      const daysSinceAnchor = Math.floor((cursor.getTime() - weekAnchor.getTime()) / 86_400_000);
+      const weekIndex = Math.floor(daysSinceAnchor / 7);
+      if (weekIndex % rule.interval === 0 && targetDays.includes(cursor.getUTCDay())) {
+        canAdd(atEventUtcTime(cursor, startTime));
+      }
+      if (rule.count && starts.length >= rule.count) break;
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return starts;
+  }
+
+  let monthOffset = 0;
+  let iterations = 0;
+  while (
+    starts.length < MAX_GENERATED_OCCURRENCES &&
+    iterations < MAX_GENERATED_OCCURRENCES
+  ) {
+    const monthIndex = startTime.getUTCMonth() + monthOffset;
+    const year = startTime.getUTCFullYear() + Math.floor(monthIndex / 12);
+    const month = ((monthIndex % 12) + 12) % 12;
+    const candidate = utcMonthOccurrence(year, month, startTime, rule);
+    if (candidate && candidate >= through) break;
+    if (candidate) canAdd(candidate);
+    if (rule.count && starts.length >= rule.count) break;
+    monthOffset += rule.interval;
+    iterations += 1;
+  }
+  return starts;
+}
+
+/**
+ * Expand an event into concrete occurrences in [rangeStart, rangeEnd).
+ * Invalid legacy RRULEs fail closed: only the known DTSTART can be returned.
+ */
+export function expandEventOccurrences(
+  event: ExpandableEventData,
+  exceptions: EventRecurrenceExceptionData[],
+  rangeStart: Date,
+  rangeEnd: Date,
+  maxOccurrences?: number,
+): EventOccurrenceData[] {
+  if (!(rangeStart < rangeEnd)) return [];
+
+  const validation = validateEventRecurrence(event.isRecurring, event.rrule);
+  let starts = [new Date(event.startTime)];
+  if (validation.ok && validation.rule) {
+    const lastException = exceptions.reduce(
+      (latest, exception) => Math.max(latest, exception.originalDate.getTime() + 1),
+      rangeEnd.getTime(),
+    );
+    starts = recurrenceStarts(event.startTime, validation.rule, new Date(lastException));
+  }
+
+  const exceptionByOriginal = new Map(
+    exceptions.map((exception) => [exception.originalDate.getTime(), exception]),
+  );
+
+  const occurrences = starts
+    .flatMap((originalStartTime): EventOccurrenceData[] => {
+      const exception = exceptionByOriginal.get(originalStartTime.getTime());
+      if (exception?.isCancelled) return [];
+
+      const startTime = new Date(exception?.startTime ?? originalStartTime);
+      if (startTime < rangeStart || startTime >= rangeEnd) return [];
+
+      const duration = exception?.duration ?? event.duration;
+      const endTime = exception?.endTime
+        ? new Date(exception.endTime)
+        : new Date(startTime.getTime() + duration * 60_000);
+
+      return [{
+        occurrenceId: `${event.id}:${originalStartTime.toISOString()}`,
+        originalStartTime: new Date(originalStartTime),
+        title: exception?.title ?? event.title,
+        description: exception?.description ?? event.description ?? null,
+        startTime,
+        endTime,
+        duration,
+        locationUrl: exception?.locationUrl ?? event.locationUrl ?? null,
+        locationAddress: exception?.locationAddress ?? event.locationAddress ?? null,
+      }];
+    })
+    .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+
+  return maxOccurrences === undefined
+    ? occurrences
+    : occurrences.slice(0, Math.max(0, maxOccurrences));
+}
 
 /**
  * Get the next occurrence of a recurring event.
@@ -168,75 +520,21 @@ const RRULE_DAYS: Record<string, number> = {
  */
 export function getNextOccurrence(startTime: Date, rrule: string | null): Date | null {
   if (!rrule) return null;
-
   const now = new Date();
-
-  // If the original start is still in the future, it IS the next occurrence
-  if (startTime > now) return startTime;
-
-  // Parse rule parts
-  const parts = new Map<string, string>();
-  for (const segment of rrule.replace(/^RRULE:/i, "").split(";")) {
-    const [key, value] = segment.split("=");
-    if (key && value) parts.set(key.toUpperCase(), value.toUpperCase());
-  }
-
-  const freq = parts.get("FREQ");
-  const interval = parseInt(parts.get("INTERVAL") || "1", 10);
-
-  if (freq === "DAILY") {
-    const candidate = new Date(startTime);
-    while (candidate <= now) {
-      candidate.setUTCDate(candidate.getUTCDate() + interval);
-    }
-    return candidate;
-  }
-
-  if (freq === "WEEKLY") {
-    const byDay = parts.get("BYDAY")?.split(",") ?? [];
-    const targetDays =
-      byDay.length > 0
-        ? byDay.map((d) => RRULE_DAYS[d]).filter((d) => d !== undefined)
-        : [startTime.getUTCDay()];
-
-    // Walk forward from now until we hit a matching day
-    const candidate = new Date(now);
-    candidate.setUTCHours(
-      startTime.getUTCHours(),
-      startTime.getUTCMinutes(),
-      startTime.getUTCSeconds(),
-      0,
-    );
-
-    // Check up to 8 days (guarantees we find the next matching day)
-    for (let i = 0; i < 8; i++) {
-      if (targetDays.includes(candidate.getUTCDay()) && candidate > now) {
-        return candidate;
-      }
-      candidate.setUTCDate(candidate.getUTCDate() + 1);
-    }
-    return null;
-  }
-
-  if (freq === "MONTHLY") {
-    const byMonthDay = parseInt(parts.get("BYMONTHDAY") || String(startTime.getUTCDate()), 10);
-    const candidate = new Date(now);
-    candidate.setUTCDate(byMonthDay);
-    candidate.setUTCHours(
-      startTime.getUTCHours(),
-      startTime.getUTCMinutes(),
-      startTime.getUTCSeconds(),
-      0,
-    );
-
-    if (candidate <= now) {
-      candidate.setUTCMonth(candidate.getUTCMonth() + interval);
-    }
-    return candidate;
-  }
-
-  // Unsupported FREQ — return null rather than guessing
-  return null;
+  const occurrences = expandEventOccurrences(
+    {
+      id: "next",
+      title: "",
+      startTime,
+      duration: 0,
+      isRecurring: true,
+      rrule,
+    },
+    [],
+    new Date(now.getTime() + 1),
+    new Date(now.getTime() + 32 * 366 * 86_400_000),
+  );
+  return occurrences[0]?.startTime ?? null;
 }
 
 // ---------------------------------------------------------------------------

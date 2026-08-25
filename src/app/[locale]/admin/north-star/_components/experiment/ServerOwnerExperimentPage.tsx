@@ -5,7 +5,7 @@ import {
   FileCheck2,
   SearchCheck,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 
 import { SERVER_OWNER_EXPERIMENT } from "@/lib/north-star-preview/server-owner-experiment";
 import {

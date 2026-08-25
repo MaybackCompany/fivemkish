@@ -8,7 +8,7 @@ import {
   DollarSign,
   Megaphone,
   Circle,
-} from "lucide-react";
+} from "@/components/icons";
 
 /**
  * Maps category emoji strings (from the database) to Lucide icon components.

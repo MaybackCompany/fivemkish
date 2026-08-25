@@ -4,9 +4,26 @@ import { getSession } from "@/lib/permissions";
 import {
   getStripeInstance,
   syncSubscriptionStatus,
-  grantSubscriptionAccess,
+  finalizePaidPendingTierChange,
 } from "@/lib/stripe";
 import { EmailSender } from "@/lib/email/sender";
+import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
+import {
+  assertCanonicalPublicRecurringPrice,
+  CanonicalPublicPriceError,
+  configuredPriceAmountForCurrency,
+} from "@/lib/canonical-subscription-price";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+
+function publicTierName(tier: { name: string; slug: string }): string {
+  return (
+    publicOfferNameForLegacyTier(tier.slug) ??
+    publicOfferLabelForLegacyPlanLabel(tier.name)
+  );
+}
 
 // POST /api/billing/tier-upgrade
 //
@@ -27,6 +44,16 @@ export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const rate = await checkAuthRateLimit(
+    "billing_write",
+    authRateLimitKey(request, `user:${session.user.id}`),
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many billing attempts. Please wait before trying again." },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+    );
   }
 
   try {
@@ -91,13 +118,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const newPriceAmount =
-      interval === "yearly"
-        ? targetTier.yearlyPrice
-        : interval === "quarterly"
-          ? targetTier.quarterlyPrice
-          : targetTier.price;
-
     const stripe = getStripeInstance();
     const stripeSub = await stripe.subscriptions.retrieve(
       currentSub.stripeSubscriptionId,
@@ -111,28 +131,64 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await stripe.subscriptions.update(currentSub.stripeSubscriptionId, {
-      items: [{ id: itemId, price: newPriceId }],
-      proration_behavior: "always_invoice",
-      metadata: {
-        ...stripeSub.metadata,
-        userId: session.user.id,
-        tierId: targetTier.id,
-        interval,
-        upgradeSource: "dashboard_tier_cta",
+    const priceValidation = await assertCanonicalPublicRecurringPrice(stripe, {
+      priceId: newPriceId,
+      tierSlug: targetTier.slug,
+      cadence: interval,
+      subscriptionCurrency: stripeSub.currency,
+    });
+    const newPriceAmount = priceValidation.validated
+      ? priceValidation.amountMinor
+      : await configuredPriceAmountForCurrency(
+          stripe,
+          newPriceId,
+          stripeSub.currency,
+        );
+    if (newPriceAmount == null) {
+      throw new Error("The configured upgrade price has no amount for the subscription currency.");
+    }
+
+    const updatedStripeSub = await stripe.subscriptions.update(
+      currentSub.stripeSubscriptionId,
+      {
+        items: [{ id: itemId, price: newPriceId }],
+        proration_behavior: "always_invoice",
+        payment_behavior: "pending_if_incomplete",
+        metadata: {
+          ...stripeSub.metadata,
+          userId: session.user.id,
+          // Do not replace the canonical tierId until Stripe has paid and
+          // committed the pending update. Webhook/synchronous finalization checks
+          // this intent against the exact live price before changing access.
+          pendingTierId: targetTier.id,
+          pendingTierPriceId: newPriceId,
+          pendingTierInterval: interval,
+          upgradeSource: "dashboard_tier_cta",
+        },
       },
-    });
+    );
 
-    await db.subscription.update({
-      where: { id: currentSub.id },
-      data: { tierId: targetTier.id },
-    });
-
-    await grantSubscriptionAccess(session.user.id, targetTier.id);
     await syncSubscriptionStatus(currentSub.stripeSubscriptionId);
+    const finalized = await finalizePaidPendingTierChange(updatedStripeSub);
 
-    const fromTierName = currentSub.tier.name;
-    const toTierName = targetTier.name;
+    if (!finalized.finalized) {
+      return NextResponse.json(
+        {
+          success: false,
+          status: "pending_payment",
+          error:
+            "Stripe has not confirmed the upgrade charge yet. Your current access is unchanged.",
+          fromTier: publicTierName(currentSub.tier),
+          toTier: publicTierName(targetTier),
+          message:
+            "Your upgrade is pending payment. Your current access stays unchanged until Stripe confirms the charge.",
+        },
+        { status: 402 },
+      );
+    }
+
+    const fromTierName = publicTierName(currentSub.tier);
+    const toTierName = publicTierName(targetTier);
 
     void (async () => {
       const user = await db.user.findUnique({
@@ -154,7 +210,8 @@ export async function POST(request: NextRequest) {
           displayName: user.displayName,
           fromTierName,
           toTierName,
-          newPriceCents: newPriceAmount ?? 0,
+          newPriceCents: newPriceAmount,
+          currency: stripeSub.currency,
           intervalLabel: INTERVAL_LABEL[interval] ?? interval,
         },
       );
@@ -171,10 +228,16 @@ export async function POST(request: NextRequest) {
       success: true,
       fromTier: fromTierName,
       toTier: toTierName,
-      message: `You're on ${toTierName}. The upgrade charge is on your next invoice.`,
+      message: `You're now on ${toTierName}. Stripe confirmed the upgrade charge.`,
     });
   } catch (error) {
     console.error("POST /api/billing/tier-upgrade error:", error);
+    if (error instanceof CanonicalPublicPriceError) {
+      return NextResponse.json(
+        { error: "This plan is temporarily unavailable.", detail: "price_configuration_mismatch" },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Failed to upgrade tier" },
       { status: 500 },

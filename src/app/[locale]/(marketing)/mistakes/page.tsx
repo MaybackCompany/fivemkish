@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { LOCALE_META } from "@/i18n/config";
+import { ORG_ID, WEBSITE_ID } from "@/lib/brand";
+import { buildWebPage } from "@/lib/jsonld";
 import {
-  breadcrumbJsonLd, DEFAULT_OG_IMAGE, defaultOgImages, faqJsonLd,
-  localeUrl, normalizeLocale, pageAlternates,
+  breadcrumbJsonLd, DEFAULT_OG_IMAGE, defaultOgImages,
+  localeUrl, normalizeLocale, pageAlternates, publicPageRobots,
 } from "@/lib/seo-meta";
-import { MISTAKES } from "./mistakes-data";
 import { MistakesClient } from "./MistakesClient";
 
 interface Props {
   params: Promise<{ locale: string }>;
 }
 
-const TITLE = "FiveM Server Mistakes: The 7 Killing Your Player Count";
+const TITLE = "FiveM Server Diagnostic: Seven Patterns to Review";
 const DESCRIPTION =
-  "A free 2-minute diagnostic for FiveM server owners: find which of the 7 deadly mistakes are killing your server, and get the exact fix for each one.";
+  "A short planning diagnostic for FiveM server owners: review seven operational patterns and receive a suggested next-step summary.";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale: rawLocale } = await params;
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${TITLE} | FiveM Coach`,
     description: DESCRIPTION,
     alternates: pageAlternates(locale, "/mistakes"),
+    robots: publicPageRobots(locale, "/mistakes"),
     openGraph: {
       title: TITLE,
       description: DESCRIPTION,
@@ -40,18 +42,24 @@ export default async function MistakesPage({ params }: Props) {
 
   const breadcrumb = breadcrumbJsonLd(locale, [
     { name: "Home", path: "" },
-    { name: "7 Deadly Server Mistakes", path: "/mistakes" },
+    { name: "Server Diagnostic", path: "/mistakes" },
   ]);
 
-  // FAQPage JSON-LD from the 7 self-check questions (factual, no guarantees).
-  const faq = faqJsonLd(
-    MISTAKES.map((m) => ({ q: m.selfCheck, a: m.fix })),
-  );
+  const canonicalUrl = localeUrl("en", "/mistakes");
+  const webPage = buildWebPage({
+    id: `${canonicalUrl}#webpage`,
+    url: canonicalUrl,
+    name: TITLE,
+    isPartOfId: WEBSITE_ID,
+    aboutId: ORG_ID,
+    inLanguage: "en",
+    speakableSelectors: ["#mistakes-title", "#checklist-title", "#report-title"],
+  });
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPage) }} />
       <main id="main-content">
         <MistakesClient />
       </main>

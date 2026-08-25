@@ -2,7 +2,7 @@
 /* ===== After You Join, animated, GTAV-route-inspired stepper ===== */
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ScanSearch, Route, Hammer, Rocket as RocketGlyph, type LucideProps } from "lucide-react";
+import { ScanSearch, Route, Hammer, Rocket as RocketGlyph, type LucideProps } from "@/components/icons";
 import { Icon } from "./icons";
 import { SectionIntro } from "./SectionIntro";
 import RocketIcon from "@/components/ui/rocket-icon";
@@ -33,6 +33,11 @@ export function OnboardingSteps() {
   // One-shot IO: triggers the step-reveal sequence once section enters view.
   useEffect(() => {
     if (!sectionRef.current) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setActive(STEPS.length - 1);
+      return;
+    }
+    let timer: number | undefined;
     const io = new IntersectionObserver((entries) => {
       entries.forEach(e => {
         if (e.isIntersecting) {
@@ -40,7 +45,7 @@ export function OnboardingSteps() {
           const tick = () => {
             setActive(i);
             i += 1;
-            if (i <= STEPS.length) setTimeout(tick, 520);
+            if (i <= STEPS.length) timer = window.setTimeout(tick, 520);
           };
           tick();
           io.disconnect();
@@ -48,7 +53,10 @@ export function OnboardingSteps() {
       });
     }, { threshold: 0.25 });
     io.observe(sectionRef.current);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, []);
 
   // Persistent IO: pause stp__pulse and v-diag__beam while off-screen.
@@ -58,6 +66,7 @@ export function OnboardingSteps() {
       sectionRef.current?.classList.add("in-view");
       return;
     }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
@@ -315,6 +324,35 @@ export function OnboardingSteps() {
         .stp-card.is-active .stp-card__outcome-dot {
           background: var(--success); box-shadow: 0 0 6px var(--success);
         }
+
+        @media (prefers-reduced-motion: reduce) {
+          #process .stp__pulse,
+          #process .stp-card.is-current .stp-card__ring::after,
+          #process .v-diag__beam,
+          #process .v-build__pulse::after,
+          #process .v-launch__star,
+          #process .v-launch__trail,
+          #process .v-launch__rocket {
+            animation: none !important;
+          }
+          #process .stp-card,
+          #process .stp-card__waypoint,
+          #process .stp-card__step,
+          #process .stp-card__ring,
+          #process .stp-card__outcome-dot,
+          #process .v-diag__row,
+          #process .v-road__wp,
+          #process .v-build__b {
+            animation: none !important;
+            transition: none !important;
+          }
+          #process .v-diag__row,
+          #process .v-road__wp,
+          #process .v-build__b {
+            opacity: 1 !important;
+            transform: none !important;
+          }
+        }
       `}</style>
     </section>
   );
@@ -409,20 +447,13 @@ function VRoadmap() {
         {/* main roads */}
         <line x1="0" y1="80" x2="240" y2="80" stroke="var(--border-strong)" strokeWidth="1.2"/>
         <line x1="120" y1="0" x2="120" y2="130" stroke="var(--border-strong)" strokeWidth="1.2"/>
-        {/* drawing route */}
+        {/* The route is static product evidence, not a simulated live journey. */}
         <path
           d="M18 108 L60 108 L60 60 L130 60 L130 22 L222 22"
           stroke="var(--orange)" strokeWidth="2.4" fill="none"
           strokeLinecap="round" strokeLinejoin="round"
-          strokeDasharray="220"
-          strokeDashoffset="220"
-        >
-          <animate attributeName="stroke-dashoffset" from="220" to="0" dur="1.8s" begin="0.2s" fill="freeze"/>
-        </path>
-        {/* flowing arrow head */}
-        <circle r="3" fill="var(--orange-hi)">
-          <animateMotion dur="2.2s" begin="0.4s" repeatCount="indefinite" path="M18 108 L60 108 L60 60 L130 60 L130 22 L222 22"/>
-        </circle>
+        />
+        <circle cx="222" cy="22" r="3" fill="var(--orange-hi)" />
         {/* waypoints */}
         {[
           { x: 18, y: 108, l: "A" },

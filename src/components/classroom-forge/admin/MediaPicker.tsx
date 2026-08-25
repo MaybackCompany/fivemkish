@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, Upload } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";

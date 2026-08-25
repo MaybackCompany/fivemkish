@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { UserPath } from "@/lib/user-path";
 import type { PublicTool } from "@/lib/tools-config";
 import type { DiscordClaimState } from "@/components/dashboard/DiscordRoleClaimCard";
@@ -31,32 +30,6 @@ export interface MilestonesResponse {
   selectedPath: PathValue | null;
   milestones: Milestone[];
   currentStep: number;
-}
-
-export interface EventItem {
-  id: string;
-  title: string;
-  startTime: string;
-}
-
-
-export interface ActivationTask {
-  id: string;
-  dayNumber: number;
-  title: string;
-  description: string;
-  actionUrl: string | null;
-  iconEmoji: string;
-  completed: boolean;
-}
-
-export interface ActivationResponse {
-  tasks: ActivationTask[];
-  completedCount: number;
-  totalTasks: number;
-  activationActive: boolean;
-  daysRemaining: number;
-  allComplete: boolean;
 }
 
 export interface ActivitySummary {
@@ -94,60 +67,40 @@ export interface PurchasedProduct {
   type: string;
   coverImage: string | null;
   createdAt: string;
+  status: string;
+  deliveryChannel: string;
+  ticket: { id: string; status: string } | null;
+}
+
+export interface DashboardNextAction {
+  title: string;
+  description: string;
+  href: string;
 }
 
 // Canonical referral model lives in src/lib/affiliates.ts — shared by the
 // dashboard ReferralWidget, account ReferralsSection, and affiliate dashboard.
 export type { ReferralData } from "@/lib/affiliates";
 
-export interface PathMeta {
-  label: string;
-  icon: ReactNode;
-}
-
-export interface RoadmapStep {
-  phase: number;
-  phaseTitle: string;
-  title: string;
-  description: string;
-  estimatedDays: number;
-  linkedCourseSlug: string | null;
-  linkedProductSlug: string | null;
-  status: string;
-}
-
-export interface RoadmapData {
-  id: string;
-  title: string;
-  summary: string;
-  path: string | null;
-  steps: RoadmapStep[];
-  warnings: string[];
-  generatedAt: string;
-  lastRegenAt: string | null;
-}
-
 /**
- * Server-fetched first paint for the dashboard. Built in page.tsx (server
- * component) from the same route handlers the client used to call over HTTP,
- * then passed to DashboardClient so no loading spinner appears on initial
- * load. Null fields mean "that loader failed or the viewer is logged out" —
- * identical to the client-fetch failure semantics.
+ * Server-fetched first paint for the dashboard. Built by the direct server
+ * loader, then passed to DashboardClient with no dashboard API round trips.
  */
 export interface DashboardInitialData {
+  viewer: {
+    name: string | null;
+    username: string | null;
+    image: string | null;
+  };
   milestones: MilestonesResponse | null;
-  activation: ActivationResponse | null;
   activity: ActivitySummary | null;
-  events: EventItem[];
   referrals: ReferralDataModel | null;
-  roadmap: RoadmapData | null;
-  ninetyDayGoal: string | null;
   discordClaim: DiscordClaimState | null;
   purchases: PurchasedProduct[];
   continueLearning: ContinueLearning | null;
-  savedLessons: SavedLessonItem[];
   /** Single next event for the hero card; null when none upcoming. */
   nextEvent: NextEvent | null;
+  nextAction: DashboardNextAction | null;
   /**
    * Curated tools for BOTH personas' resolved audiences
    * (pathToToolAudience(persona)), keyed by persona so the client can swap
@@ -191,11 +144,4 @@ export interface NextEvent {
   goingCount: number;
   /** True when the viewer has a "going" RSVP for this event. */
   viewerGoing: boolean;
-}
-
-export interface SavedLessonItem {
-  lessonId: string;
-  lessonTitle: string;
-  courseSlug: string;
-  courseTitle: string;
 }

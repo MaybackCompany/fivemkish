@@ -1,9 +1,7 @@
 /* ============================================================
-   FiveM Coach CRM — admin design system (Whop-grade reskin).
-   Implements the "FiveM Coach CRM.dc.html" handoff from
-   claude.ai/design. Scoped to `.crmx` so it ONLY touches the
-   admin section — the member workspace keeps its own .cos look
-   and the Blog OS keeps its own shell (both untouched).
+   FiveMCoach admin design system. Scoped to `.crmx` so it only
+   touches the admin section; member and marketing surfaces retain
+   their own shells.
 
    How it works: every admin surface (the new shell + the existing
    .cos-* panels + every Tailwind utility) reads its color from the
@@ -13,28 +11,28 @@
    reskins the whole admin in both light + dark, without editing
    any panel. The design palette also lives under `--c-*` names for
    the net-new chrome (sidebar, KPIs, status pills, charts).
-   Fonts: Geist (--font-sans) + Geist Mono (--font-mono).
+   Fonts: V3 display/body aliases plus Geist Mono for dense data.
    ============================================================ */
 
 /* ---------- 1. Tokens — DARK (default) ---------- */
 .crmx {
-  /* design palette */
-  --c-bg:        #000000;
-  --c-bg-deep:   #000000;
-  --c-surface:   oklch(0.172 0.005 264);
-  --c-surface-2: oklch(0.208 0.006 264);
-  --c-surface-3: oklch(0.258 0.007 264);
-  --c-border:    oklch(0.255 0.006 264);
-  --c-border-2:  oklch(0.34 0.008 264);
-  --c-text:      oklch(0.975 0.003 264);
-  --c-text-2:    oklch(0.79 0.006 264);
-  --c-muted:     oklch(0.63 0.008 264);
-  --c-faint:     oklch(0.49 0.009 264);
-  --c-accent:    oklch(0.62 0.16 252);
-  --c-accent-hi: oklch(0.7 0.15 252);
-  --c-accent-2:  oklch(0.76 0.13 212);
-  --c-accent-soft: oklch(0.62 0.16 252 / 0.16);
-  --c-accent-line: oklch(0.62 0.16 252 / 0.42);
+  /* V3 soot, stone, and cyan semantics */
+  --c-bg:        var(--color-soot, #1C1917);
+  --c-bg-deep:   var(--color-ink-black, #0C0A09);
+  --c-surface:   #292524;
+  --c-surface-2: #3A3633;
+  --c-surface-3: #44403C;
+  --c-border:    #44403C;
+  --c-border-2:  #57534E;
+  --c-text:      var(--color-stone-canvas, #FFFFFF);
+  --c-text-2:    var(--color-stone-muted, #D6D3D1);
+  --c-muted:     var(--color-ash-gray, #A8A29E);
+  --c-faint:     var(--color-ash-gray, #A8A29E);
+  --c-accent:    var(--color-cyan-signal, #3BA6F1);
+  --c-accent-hi: var(--color-cyan-edge, #3398E1);
+  --c-accent-2:  var(--color-cyan-edge, #3398E1);
+  --c-accent-soft: rgb(59 166 241 / 0.16);
+  --c-accent-line: rgb(59 166 241 / 0.46);
   --c-ok:        oklch(0.74 0.15 153);
   --c-ok-soft:   oklch(0.74 0.15 153 / 0.15);
   --c-warn:      oklch(0.82 0.13 85);
@@ -51,7 +49,7 @@
 /* Canonical token remap — keyed on [data-theme] (always present on the shell)
    so it has specificity (0,2,0): it beats both tokens.css `.dark` / `[data-theme]`
    AND app-surface.css `[data-surface="app"]` (which zeroes accent tints). This is
-   what makes every .cos-* panel + Tailwind utility adopt the blue-accent design. */
+   what makes every .cos-* panel + Tailwind utility adopt the cyan-accent design. */
 .crmx[data-theme="dark"],
 .crmx[data-theme="light"] {
   --bg-deep: var(--c-bg-deep);
@@ -97,22 +95,22 @@
 
 /* ---------- 1b. Tokens — LIGHT ---------- */
 .crmx[data-theme="light"] {
-  --c-bg:        #F8F6EE;
-  --c-bg-deep:   #F3F0E8;
-  --c-surface:   oklch(1 0 0);
-  --c-surface-2: oklch(0.972 0.003 264);
-  --c-surface-3: oklch(0.94 0.004 264);
-  --c-border:    oklch(0.9 0.004 264);
-  --c-border-2:  oklch(0.83 0.006 264);
-  --c-text:      oklch(0.23 0.01 264);
-  --c-text-2:    oklch(0.41 0.01 264);
-  --c-muted:     oklch(0.53 0.01 264);
-  --c-faint:     oklch(0.65 0.008 264);
-  --c-accent:    oklch(0.55 0.16 252);
-  --c-accent-hi: oklch(0.48 0.16 256);
-  --c-accent-2:  oklch(0.6 0.13 215);
-  --c-accent-soft: oklch(0.55 0.16 252 / 0.1);
-  --c-accent-line: oklch(0.55 0.16 252 / 0.32);
+  --c-bg:        var(--color-stone-canvas, #FFFFFF);
+  --c-bg-deep:   #F5F5F4;
+  --c-surface:   var(--color-pure-white, #FFFFFF);
+  --c-surface-2: #F5F5F4;
+  --c-surface-3: var(--color-stone-border, #E8E6E5);
+  --c-border:    var(--color-stone-border, #E8E6E5);
+  --c-border-2:  var(--color-stone-muted, #D6D3D1);
+  --c-text:      var(--color-ink-black, #0C0A09);
+  --c-text-2:    var(--color-warm-gray, #78716C);
+  --c-muted:     var(--color-warm-gray, #78716C);
+  --c-faint:     #6B6561;
+  --c-accent:    var(--color-cyan-signal, #3BA6F1);
+  --c-accent-hi: var(--color-cyan-edge, #3398E1);
+  --c-accent-2:  var(--color-cyan-edge, #3398E1);
+  --c-accent-soft: rgb(59 166 241 / 0.11);
+  --c-accent-line: rgb(51 152 225 / 0.38);
   --c-ok:        oklch(0.56 0.14 153);
   --c-ok-soft:   oklch(0.56 0.14 153 / 0.12);
   --c-warn:      oklch(0.64 0.13 75);
@@ -134,14 +132,18 @@
 .crmx {
   color: var(--c-text);
   background: var(--c-bg);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-inter, var(--font-sans)), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .crmx ::selection { background: var(--c-accent-soft); }
 .crmx .font-display,
-.crmx h1, .crmx h2, .crmx h3 { font-family: var(--font-sans), system-ui, sans-serif; }
+.crmx h1, .crmx h2, .crmx h3 { font-family: var(--font-roobert, var(--font-sans)), system-ui, sans-serif; }
 .crmx .mono,
 .crmx .cos .mono { font-family: var(--font-mono, ui-monospace, monospace); }
+.crmx :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
 
 /* ---------- 3. Shell ---------- */
 .crmx-shell {
@@ -164,12 +166,12 @@
 }
 .crmx-brand-mark {
   width: 28px; height: 28px; border-radius: 8px; flex: none;
-  background: linear-gradient(140deg, var(--c-accent), var(--c-accent-2));
-  display: grid; place-items: center; color: #fff;
-  font-family: var(--font-mono, monospace); font-weight: 700; font-size: 14px;
-  box-shadow: 0 4px 14px -5px var(--c-accent-line);
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  display: grid; place-items: center;
 }
-.crmx-brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.015em; }
+.crmx-brand-mark img,
+.crmx-ws-mark img { width: 28px; height: 28px; object-fit: contain; }
+.crmx-brand-name { font-weight: 600; font-size: 14px; letter-spacing: -0.015em; }
 .crmx-icon-btn {
   width: 28px; height: 28px; border-radius: 7px; flex: none;
   background: transparent; border: 1px solid var(--c-border); color: var(--c-muted);
@@ -177,6 +179,7 @@
   transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
 }
 .crmx-icon-btn:hover { color: var(--c-text); border-color: var(--c-border-2); }
+.crmx-side-close { display: none; }
 
 /* workspace switcher */
 .crmx-ws {
@@ -189,9 +192,8 @@
 .crmx-ws:hover { border-color: var(--c-border-2); }
 .crmx-ws-mark {
   width: 30px; height: 30px; border-radius: 8px; flex: none;
-  background: linear-gradient(135deg, var(--c-accent-2), var(--c-accent));
-  display: grid; place-items: center; color: #fff;
-  font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 700;
+  background: var(--c-bg-deep); border: 1px solid var(--c-border);
+  display: grid; place-items: center; overflow: hidden;
 }
 .crmx-ws-body { flex: 1; min-width: 0; line-height: 1.25; }
 .crmx-ws-title { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -266,7 +268,7 @@
   background: var(--c-bg); display: flex; align-items: center; gap: 14px; padding: 0 22px;
 }
 .crmx-top-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.crmx-top-title h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; margin: 0; }
+.crmx-top-title h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; margin: 0; }
 .crmx-top-crumb { font-size: 13px; color: var(--c-muted); white-space: nowrap; }
 .crmx-top-chev { color: var(--c-faint); display: grid; place-items: center; }
 .crmx-search {
@@ -296,15 +298,23 @@
 @media (max-width: 960px) {
   .crmx-shell { grid-template-columns: 1fr; }
   .crmx-side {
-    position: fixed; top: 0; left: 0; z-index: 60; width: 252px; height: 100vh;
+    position: fixed; top: 0; left: 0; z-index: 60; width: min(304px, calc(100vw - 48px)); height: 100dvh;
     transition: transform 0.22s ease;
   }
   .crmx-side[data-open="0"] { transform: translateX(-100%); }
   .crmx-side[data-open="1"] { transform: none; box-shadow: 0 0 0 100vmax oklch(0 0 0 / 0.55); }
   .crmx-burger {
-    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; flex: none;
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; flex: none;
     background: var(--c-surface); border: 1px solid var(--c-border); color: var(--c-text-2); cursor: pointer;
   }
+  .crmx-brand { padding-top: max(12px, env(safe-area-inset-top)); }
+  .crmx-icon-btn { width: 44px; height: 44px; }
+  .crmx-side-close {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; flex: none;
+    background: var(--c-surface); border: 1px solid var(--c-border); color: var(--c-text-2); cursor: pointer;
+  }
+  .crmx-nav-item, .crmx-side-link { min-height: 44px; }
+  .crmx-user { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .crmx-search { width: auto; flex: 1; }
   .crmx-content-inner { padding: 18px 16px 56px; }
 }
@@ -312,7 +322,13 @@
 /* entrance */
 @keyframes crmx-fade-in { from { transform: translateY(6px); opacity: 0.5; } to { transform: none; opacity: 1; } }
 .crmx-fade { animation: crmx-fade-in 0.3s ease; }
-@media (prefers-reduced-motion: reduce) { .crmx * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .crmx *, .crmx *::before, .crmx *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 /* ---------- 4. Reskin existing .cos-* components inside the admin ---------- */
 .crmx .cos-panel { border-radius: 14px; box-shadow: var(--c-shadow); }

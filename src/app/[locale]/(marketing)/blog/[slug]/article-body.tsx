@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { isLaunchApprovedArticleHref } from "@/lib/content-launch-policy";
 
 // Server-side processing for the static registry post bodies (posts.tsx JSX).
 // Walks the rendered element tree once, injects slug ids into h2/h3 headings
@@ -41,7 +42,10 @@ function slugifyHeading(text: string): string {
     .slice(0, 60);
 }
 
-export function processArticleBody(body: ReactNode): ProcessedBody {
+export function processArticleBody(
+  body: ReactNode,
+  approvedDynamicSlugs?: ReadonlySet<string>,
+): ProcessedBody {
   const headings: TocEntry[] = [];
   const used = new Set<string>();
 
@@ -61,7 +65,18 @@ export function processArticleBody(body: ReactNode): ProcessedBody {
     if (Array.isArray(node)) return Children.map(node, walk);
     if (!isValidElement(node)) return node;
 
-    const el = node as ReactElement<{ children?: ReactNode; id?: string }>;
+    const el = node as ReactElement<{
+      children?: ReactNode;
+      href?: string;
+      id?: string;
+    }>;
+
+    if (
+      el.props.href &&
+      !isLaunchApprovedArticleHref(el.props.href, approvedDynamicSlugs)
+    ) {
+      return Children.map(el.props.children, walk);
+    }
 
     if (el.type === "h2" || el.type === "h3") {
       const text = textOf(el.props.children);

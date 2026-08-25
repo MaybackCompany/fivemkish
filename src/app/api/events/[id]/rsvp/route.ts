@@ -81,6 +81,11 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const ent = await resolveEntitlementForSession(session);
+  if (ent.modules.events !== "unlocked") {
+    return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
+  }
+
   const { id } = await params;
 
   try {

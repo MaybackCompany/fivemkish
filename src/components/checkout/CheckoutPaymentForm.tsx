@@ -12,7 +12,7 @@ import type {
   StripeElementLocale,
 } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { Lock, Loader2 } from "lucide-react";
+import { Lock, Loader2 } from "@/components/icons";
 import {
   useCallback,
   useEffect,
@@ -23,6 +23,11 @@ import {
 } from "react";
 import { getQuasarStripeAppearance } from "@/lib/stripe-appearance";
 import { trackEvent } from "@/lib/analytics";
+import { withIntentReturnParams } from "./intent-return-url";
+import {
+  intentConfirmationProblem,
+  intentWasCanceled,
+} from "./payment-confirmation";
 
 // ---------------------------------------------------------------------------
 // Stripe.js loader (singleton across the app)
@@ -40,26 +45,6 @@ function getStripePromise(): Promise<StripeJs | null> {
     stripePromise = loadStripe(key);
   }
   return stripePromise;
-}
-
-/**
- * After an inline confirm (card succeeds WITHOUT a 3DS redirect) Stripe does not
- * append the intent id to return_url — we navigate manually. The success page
- * reconciles via ?payment_intent / ?setup_intent, so append it here; without it
- * the page sees no intent and shows "No session found" despite a real charge.
- */
-function withIntentParam(
-  url: string,
-  result: {
-    paymentIntent?: { id?: string | null } | null;
-    setupIntent?: { id?: string | null } | null;
-  },
-): string {
-  const pi = result.paymentIntent?.id;
-  const si = result.setupIntent?.id;
-  const pair = pi ? `payment_intent=${pi}` : si ? `setup_intent=${si}` : "";
-  if (!pair) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}${pair}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -96,6 +81,8 @@ export interface CheckoutPaymentFormProps {
   altPay?: { label: string; onSelect: () => void } | null;
   /** Quiet method strip (Card, Apple Pay, Google Pay, Link) for recurring. */
   showMethodStrip?: boolean;
+  /** Prevent confirmation while server-side pricing or promo validation is pending. */
+  blocked?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -157,6 +144,7 @@ function InnerForm({
   formId,
   onUiStateChange,
   altPay = null,
+  blocked = false,
 }: CheckoutPaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -165,6 +153,7 @@ function InnerForm({
   const [expressReady, setExpressReady] = useState(false);
   const [paymentReady, setPaymentReady] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [intentCanceled, setIntentCanceled] = useState(false);
   const expressRowRef = useRef<HTMLDivElement | null>(null);
 
   // Reset loading states on unmount / client secret swap
@@ -177,7 +166,7 @@ function InnerForm({
   const handleConfirm = useCallback(
     async (e?: FormEvent) => {
       if (e) e.preventDefault();
-      if (!stripe || !elements || submitting) return;
+      if (!stripe || !elements || submitting || blocked || intentCanceled) return;
 
       setSubmitting(true);
       setErrorMessage(null);
@@ -216,18 +205,26 @@ function InnerForm({
         return;
       }
 
+      const confirmationProblem = intentConfirmationProblem(result);
+      if (confirmationProblem) {
+        if (intentWasCanceled(result)) setIntentCanceled(true);
+        setErrorMessage(confirmationProblem);
+        setSubmitting(false);
+        return;
+      }
+
       // Inline success (no 3DS redirect): append the intent id ourselves so the
       // success page can reconcile — Stripe only appends it on a real redirect.
       if (onSuccess) onSuccess();
-      window.location.href = withIntentParam(returnUrl, result);
+      window.location.href = withIntentReturnParams(returnUrl, result);
     },
-    [stripe, elements, submitting, intentType, returnUrl, onSuccess],
+    [stripe, elements, submitting, blocked, intentCanceled, intentType, returnUrl, onSuccess],
   );
 
   const handleExpressConfirm = useCallback(async () => {
     // ExpressCheckoutElement triggers its own confirm via onConfirm.
     // It handles the confirm call internally when we call confirm(options) below.
-    if (!stripe || !elements) return;
+    if (!stripe || !elements || submitting || blocked || intentCanceled) return;
 
     setSubmitting(true);
     setErrorMessage(null);
@@ -264,11 +261,24 @@ function InnerForm({
       return;
     }
 
-    if (onSuccess) onSuccess();
-    window.location.href = withIntentParam(returnUrl, result);
-  }, [stripe, elements, intentType, returnUrl, onSuccess]);
+    const confirmationProblem = intentConfirmationProblem(result);
+    if (confirmationProblem) {
+      if (intentWasCanceled(result)) setIntentCanceled(true);
+      setErrorMessage(confirmationProblem);
+      setSubmitting(false);
+      return;
+    }
 
-  const isReady = paymentReady && Boolean(stripe) && Boolean(elements);
+    if (onSuccess) onSuccess();
+    window.location.href = withIntentReturnParams(returnUrl, result);
+  }, [stripe, elements, submitting, blocked, intentCanceled, intentType, returnUrl, onSuccess]);
+
+  const isReady =
+    paymentReady &&
+    Boolean(stripe) &&
+    Boolean(elements) &&
+    !blocked &&
+    !intentCanceled;
 
   // Mirror ready/submitting up so an external CTA (mobile bar) stays in sync.
   useEffect(() => {
@@ -299,8 +309,9 @@ function InnerForm({
       <div
         ref={expressRowRef}
         tabIndex={-1}
+        aria-disabled={blocked}
         className={`rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-opacity duration-200 ${
-          expressReady ? "opacity-100" : "opacity-0 pointer-events-none"
+          expressReady && !blocked ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <ExpressCheckoutElement
@@ -338,7 +349,10 @@ function InnerForm({
       </div>
 
       {/* ---------- Payment Element (card + alternatives) ---------- */}
-      <div className="relative min-h-[280px]">
+      <div
+        aria-disabled={blocked}
+        className={`relative min-h-[280px] ${blocked ? "pointer-events-none opacity-60" : ""}`}
+      >
         {!paymentReady && (
           <div className="absolute inset-0 flex items-center justify-center">
             <Loader2
@@ -365,8 +379,19 @@ function InnerForm({
         >
           <p>{errorMessage}</p>
           <p className="mt-1 text-xs text-destructive/80">
-            Your details are saved. You can retry, or pay a different way.
+            {intentCanceled
+              ? "This secure payment session ended. Refresh it before trying again."
+              : "Your details are saved. You can retry, or pay a different way."}
           </p>
+          {intentCanceled && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-[12px] font-semibold text-foreground transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Refresh secure payment
+            </button>
+          )}
           {(altPay || expressReady) && (
             <button
               type="button"
@@ -385,7 +410,12 @@ function InnerForm({
         disabled={!isReady || submitting}
         className="co-cta w-full px-6 py-3.5 text-[15px]"
       >
-        {submitting ? (
+        {blocked ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" strokeWidth={2} />
+            <span>Validating promo…</span>
+          </>
+        ) : submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
             <span>Processing…</span>
@@ -398,11 +428,15 @@ function InnerForm({
         )}
       </button>
 
-      {submitCaption && (
+      {blocked ? (
+        <p className="text-center text-xs text-muted-foreground" role="status">
+          We verify the code and eligible plan before payment.
+        </p>
+      ) : submitCaption ? (
         <p className="text-center text-xs text-muted-foreground">
           {submitCaption}
         </p>
-      )}
+      ) : null}
 
     </form>
   );

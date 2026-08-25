@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
-import { CheckCircle2, ChevronDown, ChevronUp, Circle, Loader2, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Circle, Loader2, Plus, Trash2, TriangleAlert } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -255,7 +255,7 @@ export function QuizBuilder({ lessonId, lessonTitle, open, onOpenChange, onSaved
   return (
     <>
       <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) requestClose(); }}>
-        <DialogContent data-theme="dark" className="dark !grid max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-h-[90dvh]">
+        <DialogContent className="!grid max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-h-[90dvh]">
           <DialogHeader className="shrink-0 border-b border-border px-5 py-4 pr-14 sm:px-6 sm:py-5">
             <DialogTitle>Quiz builder</DialogTitle>
             <DialogDescription>

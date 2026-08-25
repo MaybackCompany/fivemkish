@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale } from "next-intl";
-import { useSession } from "next-auth/react";
 import {
   ArrowUpCircle,
   BarChart3,
@@ -22,11 +21,10 @@ import {
   MonitorPlay,
   Package,
   Shield,
-  Store,
   User,
   Wrench,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,7 +59,7 @@ function isMenuItemActive(href: string, activePath: string, hash: string): boole
 }
 
 function getInitials(name?: string | null, email?: string | null): string {
-  const label = name?.trim() || email?.trim() || "Quasar";
+  const label = name?.trim() || email?.trim() || "FiveMCoach";
   const parts = label.split(/\s+/).filter(Boolean);
 
   if (parts.length >= 2) {
@@ -100,7 +98,7 @@ const SYSTEM_LINKS: AccountMenuLink[] = [
   },
   {
     label: "Library",
-    description: "Written lessons and the QU paths",
+    description: "Written lessons and FiveMCoach paths",
     href: "/lessons",
     icon: Library,
     moduleKey: "library",
@@ -120,10 +118,10 @@ const SYSTEM_LINKS: AccountMenuLink[] = [
     moduleKey: "events",
   },
   {
-    label: "Store",
-    description: "Products and services",
+    label: "Services",
+    description: "Scoped projects and direct support",
     href: "/services",
-    icon: Store,
+    icon: Wrench,
     moduleKey: "store",
   },
 ];
@@ -269,7 +267,6 @@ export function UserAccountNav({
 }: UserAccountNavProps) {
   const locale = useLocale();
   const pathname = usePathname();
-  const { data: session } = useSession();
   const { user: contextUser } = useUser();
   const [signingOut, setSigningOut] = useState(false);
   const [currentHash, setCurrentHash] = useState("");
@@ -288,17 +285,13 @@ export function UserAccountNav({
     return () => window.removeEventListener("hashchange", syncHash);
   }, [pathname]);
 
-  const sessionUser = session?.user;
   const account = contextUser?.user;
   const name =
-    sessionUser?.name ??
     account?.name ??
     account?.username ??
-    "Quasar member";
-  const email = sessionUser?.email ?? account?.email ?? null;
+    "FiveMCoach member";
+  const email = account?.email ?? null;
   const avatarUrl =
-    sessionUser?.avatarUrl ??
-    sessionUser?.image ??
     account?.avatarUrl ??
     account?.image ??
     null;
@@ -310,8 +303,6 @@ export function UserAccountNav({
   // isAdmin on the entitlement contract. Preserve the legacy role string as a
   // last-resort fallback only.
   const role = (
-    sessionUser?.role ??
-    session?.role ??
     contextUser?.role ??
     ""
   ).toString();

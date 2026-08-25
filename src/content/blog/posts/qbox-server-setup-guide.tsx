@@ -292,7 +292,7 @@ ensure ox_inventory`}</code>
         you whether the two dozen scripts you plan to run on top of it were
         actually built or verified against Qbox&apos;s bridge layer rather than
         against raw QBCore. That gap is where{" "}
-        <Link href="/custom-fivem-scripts">scoped build and compatibility work</Link>{" "}
+        <Link href="/plans/enterprise">scoped build and compatibility work</Link>{" "}
         earns its keep, particularly for owners migrating an active community
         rather than starting from zero.
       </p>

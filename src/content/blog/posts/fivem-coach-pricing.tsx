@@ -6,7 +6,7 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
   heroImage: "/images/blog/fivem-coach-pricing.webp",
   title: "FiveM Coach Pricing: What's Included in Each Plan",
   description:
-    "A transparent breakdown of FiveM Coach pricing: what Builder, Elite, and Enterprise cost, what each includes, and how it compares to hiring a freelancer.",
+    "A transparent breakdown of FiveMCoach pricing: what Membership, VIP, and Enterprise include and where each plan fits.",
   excerpt:
     "Nobody tells new FiveM operators what professional support should cost, so they default to the two riskiest options: a Discord freelancer or a YouTube rabbit hole. This is an honest breakdown of what each FiveM Coach plan costs, what it includes, and where it fits.",
   publishedAt: "2026-07-13",
@@ -23,25 +23,25 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
     "fivem coaching price",
   ],
   aiAnswerTarget:
-    "FiveM Coach has three plans. Builder is a self-serve membership at EUR 37.99 per month or EUR 299 per year. Elite is done-with-you at EUR 99.99 per month or EUR 499.99 per year. Enterprise is a one-time done-for-you build priced at EUR 590, EUR 1,490, or EUR 2,990 depending on scope, and it includes three months of Elite with no auto-renew.",
+    "FiveMCoach Membership is EUR 49 monthly or EUR 399 annually. VIP is EUR 199 monthly or EUR 1,669 annually. Enterprise implementation is qualified and scoped before pricing.",
   ctaType: "membership",
   relatedLinks: [
-    { label: "See live plans and pricing", href: "/pricing" },
+    { label: "See live plans and pricing", href: "/plans/membership" },
     { label: "Compare the membership tiers", href: "/blog/fivem-coach-memberships" },
     { label: "How much does a FiveM server cost?", href: "/blog/how-much-does-a-fivem-server-cost" },
   ],
   faq: [
     {
       q: "How much does FiveM Coach cost?",
-      a: "Builder is EUR 37.99 per month or EUR 299 per year. Elite is EUR 99.99 per month or EUR 499.99 per year. Enterprise is a one-time build at EUR 590, EUR 1,490, or EUR 2,990 depending on scope. Confirm current numbers on the pricing page.",
+      a: "Membership is EUR 49 per month or EUR 399 per year. VIP is EUR 199 per month or EUR 1,669 per year. Enterprise is qualified and scoped before pricing. Confirm current terms on the plans page.",
     },
     {
       q: "Is Enterprise a monthly subscription?",
-      a: "No. Enterprise is a one-time project fee. It includes a dedicated project channel, 30 days of post-launch support, and three months of Elite with no auto-renew. Optional ongoing upkeep is available through the Server maintenance plan.",
+      a: "Enterprise is a separately scoped implementation engagement rather than a Membership or VIP subscription. The agreed proposal defines its price, delivery, and support boundaries.",
     },
     {
       q: "Are there refunds?",
-      a: "FiveM Coach runs a Ship It Guarantee: Elite backs your build with a written roadmap, reviews, and direct answers at set response times, and on Enterprise the team builds until the agreed server is delivered, at no extra cost. It is a delivery commitment rather than a cash-refund model, and you can cancel a membership in one click.",
+      a: "Refund and cancellation terms are published on the Refund Policy and each checkout surface. Review those terms before purchase; FiveMCoach does not replace them with an informal guarantee in marketing copy.",
     },
   ],
   body: () => (
@@ -55,11 +55,9 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
       </p>
       <p>
         <strong>Short answer:</strong> FiveM Coach pricing is built to fix that with
-        transparent tiers. Builder is a self-serve membership at EUR 37.99 per month
-        (or EUR 299 per year). Elite is done-with-you at EUR 99.99 per month (or EUR
-        499.99 per year). Enterprise is a one-time done-for-you build at EUR 590, EUR
-        1,490, or EUR 2,990 depending on scope. This breaks down what each plan covers
-        and how it compares to hiring out.
+        transparent tiers. Membership is EUR 49 per month or EUR 399 per year.
+        VIP is EUR 199 per month or EUR 1,669 per year. Enterprise implementation
+        is qualified and scoped before pricing. This breaks down what each plan covers.
       </p>
 
       <h2>Why most owners bleed money before finding the right support</h2>
@@ -89,9 +87,9 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
 
       <h2>The three FiveM Coach plans</h2>
 
-      <h3>Builder: the self-serve system, EUR 37.99/mo or EUR 299/yr</h3>
+      <h3>Membership: the DIY system, EUR 49/mo or EUR 399/yr</h3>
       <p>
-        Builder gives you the private operator community, step-by-step build system
+        Membership gives you the private operator community, step-by-step build system
         playbooks, script templates, and monthly live sessions. It is designed for
         solo builders who want structure and proven methods without guesswork. Instead
         of piecing together random tutorials, you follow a system already tested across
@@ -99,27 +97,18 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
         DIY builds in the first two months.
       </p>
 
-      <h3>Elite: done-with-you, EUR 99.99/mo or EUR 499.99/yr</h3>
+      <h3>VIP: private guidance, EUR 199/mo or EUR 1,669/yr</h3>
       <p>
-        Elite adds a custom server roadmap delivered within 48 hours of kickoff, an
-        honest server diagnosis, hands-on build support from senior operators, and
-        target response times under 24 hours from developers and growth specialists
-        Monday through Friday. If you have an existing server that is broken, laggy, or
-        bleeding players, this is where the diagnosis and conflict resolution start. If
-        you are building from scratch, the roadmap removes the guesswork and gives you
-        a clear build order from day one.
+        VIP adds private guidance, recurring reviews, onboarding, and a roadmap for
+        the project you are building. It does not include private implementation;
+        qualified implementation belongs to Enterprise.
       </p>
 
-      <h3>Enterprise: done-for-you, a one-time build from EUR 590</h3>
+      <h3>Enterprise: qualified, scoped implementation</h3>
       <p>
-        Enterprise is a one-time project, not a subscription. Scope comes in three
-        tiers: a Server Base build at EUR 590, a Branded launch at EUR 1,490, and a
-        fully Custom build at EUR 2,990. The senior team handles setup, framework
-        configuration, script integration, branding, and the full go-live process.
-        Every Enterprise build includes a dedicated project channel, 30 days of
-        post-launch support, and three months of Elite with no auto-renew. After that,
-        ongoing upkeep is optional through the Server maintenance plan rather than a forced
-        retainer.
+        Enterprise starts with qualification and a written scope. The proposal defines
+        the implementation work, boundaries, delivery process, communication, price,
+        and post-delivery support before the team begins.
       </p>
       <PullQuote>
         The pricing reflects what the system actually produces, not how many hours
@@ -149,7 +138,7 @@ export const FIVEM_COACH_PRICING_POST: BlogPost = {
         ambition. Compare the tiers in detail in our{" "}
         <Link href="/blog/fivem-coach-memberships">membership guide</Link>, then
         confirm current numbers on the{" "}
-        <Link href="/pricing">live pricing page</Link> before you commit.
+        <Link href="/plans">live plans page</Link> before you commit.
       </p>
     </>
   ),

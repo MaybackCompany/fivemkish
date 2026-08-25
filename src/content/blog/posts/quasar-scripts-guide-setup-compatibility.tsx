@@ -28,7 +28,7 @@ export const QUASAR_SCRIPTS_GUIDE_SETUP_COMPATIBILITY_POST: BlogPost = {
   relatedLinks: [
     { label: "Ox lib explained for FiveM servers", href: "/blog/ox-lib-explained-fivem" },
     { label: "QBCore vs QBox vs ESX: which framework fits", href: "/blog/qbcore-vs-qbox-vs-esx-framework-fit" },
-    { label: "Best FiveM scripts for ESX, QBCore, and standalone", href: "/best-fivem-scripts" },
+    { label: "Best FiveM scripts for ESX, QBCore, and standalone", href: "/blog/best-fivem-scripts-esx-qbcore-standalone" },
   ],
   faq: [
     {
@@ -255,7 +255,7 @@ export const QUASAR_SCRIPTS_GUIDE_SETUP_COMPATIBILITY_POST: BlogPost = {
         test before inviting players. Keep your load order clean and your
         resource folders flat. If you want a clear integration plan built for
         your server instead of trial and error, our{" "}
-        <Link href="/custom-fivem-scripts">custom script builds</Link>{" "}
+        <Link href="/plans/enterprise">custom script builds</Link>{" "}
         page covers scoped installs and compatibility passes, and{" "}
         <Link href="/services">FiveM Coach services</Link>{" "}
         starts with a diagnosis before any install work begins.

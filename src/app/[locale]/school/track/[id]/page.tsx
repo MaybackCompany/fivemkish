@@ -3,10 +3,9 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Lock } from "@/components/icons";
 import { PATHS, isFreeLesson, tierCounts, type Module, type LessonTier } from "@/lib/curriculum";
 import { FreshBadge } from "@/components/fqs/fresh-badge";
-import { SiteFooter } from "@/components/fqs/site-footer";
 import { ModuleAiCopy } from "@/components/fqs/ai-copy";
 import { normalizeLocale, pageAlternates } from "@/lib/seo-meta";
 import { schoolViewerAccess } from "../../gate";
@@ -190,7 +189,6 @@ export default async function TrackPage({
             </section>
           ))}
         </div>
-        <SiteFooter />
       </main>
     </>
   );

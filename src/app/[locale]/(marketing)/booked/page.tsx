@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, MessageCircle, LayoutDashboard, ArrowRight } from "lucide-react";
+import { CheckCircle2, MessageCircle, LayoutDashboard, ArrowRight } from "@/components/icons";
 import { normalizeLocale } from "@/lib/seo-meta";
 import { localizedPath } from "@/lib/member-navigation";
 import { DISCORD_INVITE_URL } from "@/lib/brand";
+import { OperationalPageShell } from "../_operational/OperationalPageShell";
+import styles from "../_operational/operational-pages.module.css";
+import { firstForwardedParam } from "./booked-params";
 
 // Post-booking confirmation. Cal.com redirects the booker's browser here after
 // they book on kishi/fivemaudit (Advanced -> On booking -> redirect to custom
@@ -32,76 +35,67 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** One forwarded query value -> a clean, length-capped display string. */
-function firstParam(v: string | string[] | undefined): string | null {
-  const s = Array.isArray(v) ? v[0] : v;
-  const trimmed = s?.trim();
-  return trimmed ? trimmed.slice(0, 60) : null;
-}
-
 export default async function BookedPage({ params, searchParams }: Props) {
   const { locale: rawLocale } = await params;
   const locale = normalizeLocale(rawLocale);
   const sp = await searchParams;
 
   // Cal's parameter names vary by setup; accept the common ones, ignore the rest.
-  const name = firstParam(sp.name ?? sp.attendeeName ?? sp.invitee);
-  const eventType = firstParam(sp.eventType ?? sp.event ?? sp.title ?? sp.type);
+  const name = firstForwardedParam(sp.name ?? sp.attendeeName ?? sp.invitee);
+  const eventType = firstForwardedParam(sp.eventType ?? sp.event ?? sp.title ?? sp.type);
 
   return (
-    <main id="main-content" className="flex min-h-[70vh] items-center justify-center px-4 py-16">
-      <section className="w-full max-w-lg rounded-[var(--r-card,1rem)] border border-border bg-card p-8 text-center shadow-sm sm:p-10">
-        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--success-tint)] ring-1 ring-[var(--success)]/30">
-          <CheckCircle2 className="h-7 w-7 text-[var(--success)]" aria-hidden="true" />
-        </div>
-
-        <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-4xl">
-          {name ? `You're booked, ${name}.` : "You're booked."}
-        </h1>
-
-        <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-          {eventType
-            ? `Your ${eventType} is on the calendar. `
-            : "You're on the calendar. "}
-          Check your email for the invite and the meeting link.
-        </p>
-
-        <div className="mt-8 space-y-3 text-left">
-          <div className="flex gap-3 rounded-[var(--r-ctl)] border border-border bg-muted/40 p-4">
-            <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              <span className="font-semibold text-foreground">Join the Discord</span> so the team can
-              reach you and answer questions between calls.
-            </p>
+    <OperationalPageShell>
+      <main id="main-content" className={`${styles.page} ${styles.confirmationPage}`}>
+        <section className={styles.confirmationCard} aria-labelledby="booked-title">
+          <div className={styles.confirmationIcon} aria-hidden="true">
+            <CheckCircle2 />
           </div>
-          <div className="flex gap-3 rounded-[var(--r-ctl)] border border-border bg-muted/40 p-4">
-            <ArrowRight className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              <span className="font-semibold text-foreground">Come ready.</span> Have your server
-              details and what you're stuck on to hand so we move fast on the call.
-            </p>
-          </div>
-        </div>
+          <p className={styles.eyebrow}>Booking confirmed</p>
+          <h1 id="booked-title" className={styles.title}>
+            {name ? (
+              <>You&apos;re <span className={styles.highlight}>booked</span>, {name}.</>
+            ) : (
+              <>You&apos;re <span className={styles.highlight}>booked</span>.</>
+            )}
+          </h1>
+          <p className={styles.lede}>
+            {eventType ? `Your ${eventType} is on the calendar. ` : "You're on the calendar. "}
+            Check your email for the invite and the meeting link.
+          </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <a
-            href={DISCORD_INVITE}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--r-ctl)] bg-accent px-6 text-sm font-semibold text-accent-foreground transition-[transform,background-color] duration-150 hover:-translate-y-px hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            Join the Discord
-          </a>
-          <Link
-            href={localizedPath(locale, "/dashboard")}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--r-ctl)] border border-border px-6 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-            See your dashboard
-          </Link>
-        </div>
-      </section>
-    </main>
+          <div className={styles.steps} aria-label="Before your call">
+            <div className={styles.step}>
+              <span className={styles.stepIcon} aria-hidden="true"><MessageCircle /></span>
+              <p>
+                <strong>Join the Discord</strong> so the team can reach you and answer questions between calls.
+              </p>
+            </div>
+            <div className={styles.step}>
+              <span className={styles.stepIcon} aria-hidden="true"><ArrowRight /></span>
+              <p>
+                <strong>Come ready.</strong> Have your server details and what you&apos;re stuck on to hand so we move fast on the call.
+              </p>
+            </div>
+          </div>
+
+          <div className={styles.actions}>
+            <a
+              href={DISCORD_INVITE}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.primaryButton}
+            >
+              <MessageCircle aria-hidden="true" />
+              Join the Discord
+            </a>
+            <Link href={localizedPath(locale, "/dashboard")} className={styles.secondaryButton}>
+              <LayoutDashboard aria-hidden="true" />
+              See your dashboard
+            </Link>
+          </div>
+        </section>
+      </main>
+    </OperationalPageShell>
   );
 }

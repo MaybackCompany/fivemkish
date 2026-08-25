@@ -14,7 +14,7 @@ import {
   Tag,
   Ticket,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 
 import {
   getOverviewStats,

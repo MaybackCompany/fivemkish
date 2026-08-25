@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Send } from "lucide-react";
+import { Send } from "@/components/icons";
 import { PageHeader } from "../_ui/ui";
 import { CrmField, CrmInput, CrmSelect, CrmTextarea } from "../_ui/CrmModal";
 
@@ -148,8 +148,8 @@ export function MessagingClient({ adminEmail }: MessagingClientProps) {
                 }
               >
                 <option value="any">Any tier</option>
-                <option value="pro">Builder</option>
-                <option value="elite">Elite</option>
+                <option value="pro">Membership</option>
+                <option value="elite">VIP</option>
               </CrmSelect>
             </CrmField>
             <CrmField label="Path" htmlFor="seg-path">

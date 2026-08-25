@@ -20,12 +20,25 @@ const ALLOWED_ATTR = [
   "target", "rel", "title",
 ];
 
-export function sanitizeHtml(html: string): string {
+export function sanitizeHtml(
+  html: string,
+  isHrefAllowed?: (href: string) => boolean,
+): string {
   if (!html) return "";
 
-  return DOMPurify.sanitize(html, {
+  const sanitized = DOMPurify.sanitize(html, {
     ALLOWED_TAGS,
     ALLOWED_ATTR,
     ALLOW_DATA_ATTR: false,
   });
+  if (!isHrefAllowed) return sanitized;
+
+  return sanitized.replace(
+    /<a\b([^>]*)>([\s\S]*?)<\/a>/gi,
+    (anchor, attributes: string, children: string) => {
+      const match = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(attributes);
+      const href = match?.[1] ?? match?.[2];
+      return href && !isHrefAllowed(href) ? children : anchor;
+    },
+  );
 }

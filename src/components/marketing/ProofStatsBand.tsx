@@ -1,4 +1,4 @@
-import { Users, Package, Server, Award, type LucideIcon } from "lucide-react";
+import { Users, Package, Award, type LucideIcon } from "@/components/icons";
 
 // Portable proof band — mirrors the landing ProofStrip's numbers but uses the
 // GLOBAL design tokens (bg-card / border-border / text-accent), so it renders
@@ -14,7 +14,6 @@ interface Stat {
 const STATS: Stat[] = [
   { value: "30,000+", label: "Community members", icon: Users },
   { value: "60,000+", label: "Scripts sold", icon: Package },
-  { value: "2,000+", label: "Servers launched", icon: Server },
   { value: "6x", label: "Tebex Legends Awards", icon: Award },
 ];
 
@@ -30,7 +29,7 @@ export function ProofStatsBand({ lead }: ProofStatsBandProps) {
           {lead}
         </p>
       ) : null}
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {STATS.map((s) => {
           const Ico = s.icon;
           return (

@@ -1,9 +1,9 @@
 // Shared product presentation for the store surface. Labels, icons, and
 // delivery copy are derived from type/deliveryChannel so cards and the
-// detail page can never drift apart. No invented claims: delivery windows
-// come from the service descriptions (ticket pipeline, 3-5 days).
+// detail page can never drift apart. No invented claims: a product-specific
+// deadline is rendered only when the server enforces that same contract.
 import { createElement, type ReactElement } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/components/icons";
 import {
   BookOpen,
   Rocket,
@@ -16,7 +16,8 @@ import {
   Store as StoreIcon,
   TrendingUp,
   Lightbulb,
-} from "lucide-react";
+} from "@/components/icons";
+import { XRAY_SLA_DAYS, XRAY_SLUG } from "@/lib/xray-slots";
 
 // Powerup categories (Product.powerUpCategory). Each gets a distinct icon +
 // a curated OKLCH hue so the catalog reads as a shelf of upgrades rather
@@ -98,7 +99,10 @@ export function deliveryChip(type: string): string | null {
 }
 
 /** Trust-strip delivery line, keyed by how the product actually ships. */
-export function deliveryLine(deliveryChannel: string, type: string): string {
+export function deliveryLine(deliveryChannel: string, type: string, slug?: string): string {
+  if (slug === XRAY_SLUG) {
+    return `Delivered within ${XRAY_SLA_DAYS} days via your dashboard ticket`;
+  }
   if (deliveryChannel === "ticket") return "Delivered in 3-5 days via your dashboard ticket";
   if (deliveryChannel === "discord") {
     return "Delivered through a private Discord channel";
@@ -172,7 +176,7 @@ export function fitCopy(type: string, pathLabel: string | null): FitCopy {
         ],
         not: [
           "You have not launched a server yet",
-          "You want to learn to do this yourself, a Builder membership fits better",
+          "You want to learn to do this yourself, FiveMCoach Membership fits better",
         ],
       };
     case "consultation":

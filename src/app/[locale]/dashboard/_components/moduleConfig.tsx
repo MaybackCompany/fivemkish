@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   Store,
   Wrench,
-} from "lucide-react";
+} from "@/components/icons";
 import type { ModuleKey } from "./types";
 
 /**

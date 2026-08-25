@@ -5,9 +5,14 @@
 // first paint, before the client /api/products fetch lands).
 
 import { db } from "@/lib/db";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 import type { ShelfProduct } from "./ProductShelfCard";
 
 export async function fetchStoreProducts(): Promise<ShelfProduct[]> {
+  // `db` is intentionally a throwing proxy when DATABASE_URL is absent. The
+  // public catalog can render its existing empty/recovery state without a DB,
+  // so bail out before evaluating the proxy in local and preview environments.
+  if (!process.env.DATABASE_URL) return [];
   const rows = await db.product
     .findMany({
       where: { isActive: true, membershipRequired: false, type: { not: "service" } },
@@ -25,16 +30,8 @@ export async function fetchStoreProducts(): Promise<ShelfProduct[]> {
       },
     })
     .catch(() => []);
-  return rows.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    description: p.description,
-    price: p.price,
-    type: p.type,
-    powerUpCategory: p.powerUpCategory,
-    outcomePromise: p.outcomePromise ?? "",
-    isLeadProduct: p.isLeadProduct,
-    purchased: false,
-  }));
+  return rows
+    .map((p) => publicProductPresentation({ ...p, outcomePromise: p.outcomePromise ?? "" }))
+    .filter((p): p is NonNullable<typeof p> => p !== null)
+    .map((p) => ({ ...p, purchased: false }));
 }

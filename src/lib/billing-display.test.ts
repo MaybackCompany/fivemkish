@@ -27,15 +27,15 @@ describe("yearlySavings", () => {
     }
   });
 
-  it("known anchors: Builder EUR saves 156 EUR (34%), Elite EUR saves 58%", () => {
+  it("known anchors: Membership EUR saves 189 EUR, VIP EUR saves 719 EUR", () => {
     const builder = yearlySavings("pro", "EUR")!;
-    // 37.99*12 = 455.88 - 299.00 = 156.88 -> floored 156
-    expect(builder.amountMinor).toBe(15600);
-    expect(builder.pct).toBe(34);
+    // 49*12 = 588 - 399 = 189.
+    expect(builder.amountMinor).toBe(18_900);
+    expect(builder.pct).toBe(32);
     const elite = yearlySavings("elite", "EUR")!;
-    // 2026-07-10 reprice: 99.99*12 = 1199.88 - 499.99 = 699.89 -> 58%
-    expect(elite.pct).toBe(58);
-    expect(elite.amountMinor).toBe(69900);
+    // 199*12 = 2,388 - 1,669 = 719.
+    expect(elite.pct).toBe(30);
+    expect(elite.amountMinor).toBe(71_900);
   });
 
   it("formats without trailing zero cents", () => {
@@ -62,9 +62,9 @@ describe("lifetimeBreakEvenMonths", () => {
     }
   });
 
-  it("known anchors: Builder EUR 10 months, Elite EUR 7 months", () => {
-    // 349.99 / 37.99 = 9.21 -> 10; 599.99 / 99.99 = 6.0005 -> 7
-    expect(lifetimeBreakEvenMonths("pro", "EUR")).toBe(10);
-    expect(lifetimeBreakEvenMonths("elite", "EUR")).toBe(7);
+  it("known anchors: Membership EUR 8 months, VIP EUR 4 months", () => {
+    // 349.99 / 49 = 7.14 -> 8; 599.99 / 199 = 3.02 -> 4.
+    expect(lifetimeBreakEvenMonths("pro", "EUR")).toBe(8);
+    expect(lifetimeBreakEvenMonths("elite", "EUR")).toBe(4);
   });
 });

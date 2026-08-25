@@ -46,6 +46,13 @@ export async function isAdmin(
   { allowDbFallback }: IsAdminOptions,
 ): Promise<boolean> {
   if (!session) return false;
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.ENABLE_DEV_AUTH_BYPASS === "true" &&
+    session.user?.id === "dev-admin"
+  ) {
+    return true;
+  }
   // Break-glass owner: always admin (Discord-independent recovery), checked
   // before the role gate so it works even as a plain member.
   if (isBreakGlassAdminEmail(session.user?.email)) return true;

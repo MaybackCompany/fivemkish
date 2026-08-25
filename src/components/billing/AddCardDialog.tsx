@@ -9,7 +9,7 @@ import {
 } from "@stripe/react-stripe-js";
 import type { Stripe as StripeJs } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons";
 import {
   Dialog,
   DialogContent,

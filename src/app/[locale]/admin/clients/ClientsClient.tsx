@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import { Users } from "@/components/icons";
 import { HealthBadge } from "@/components/admin/HealthBadge";
 import { PageHeader, Pager } from "../_ui/ui";
 import { CrmList, type CrmRow } from "../_ui/CrmList";
@@ -48,8 +48,8 @@ const PATH_LABELS: Record<string, string> = {
 
 const TIER_TABS = [
   { key: "", label: "All" },
-  { key: "pro", label: "Builder" },
-  { key: "elite", label: "Elite" },
+  { key: "pro", label: "Membership" },
+  { key: "elite", label: "VIP" },
   { key: "enterprise", label: "Enterprise" },
   { key: "archive", label: "Archive" },
 ];

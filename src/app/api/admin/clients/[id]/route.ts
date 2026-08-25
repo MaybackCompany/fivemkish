@@ -102,30 +102,17 @@ export async function PATCH(
     }
 
     if (action === "set_access") {
-      const permissionLevel = Number(body.permissionLevel);
-      const data: { permissionLevel?: number; isLifetime?: boolean } = {};
-      if (Number.isInteger(permissionLevel) && permissionLevel >= 0 && permissionLevel <= 5) {
-        data.permissionLevel = permissionLevel;
-      }
-      if (typeof body.isLifetime === "boolean") {
-        data.isLifetime = body.isLifetime;
-      }
-      if (Object.keys(data).length === 0) {
-        return NextResponse.json({ error: "No valid access fields provided" }, { status: 400 });
-      }
-      const user = await db.user.update({
-        where: { id },
-        data,
-        select: { id: true, permissionLevel: true, isLifetime: true },
-      });
-      await recordAuthEvent({
-        type: "admin.access_changed",
-        userId: id,
-        actorUserId: session.user.id,
-        request: req,
-        metadata: data,
-      });
-      return NextResponse.json(user);
+      // Direct User permission mutations are not a durable entitlement source:
+      // the next subscription, refund, or team-access recomputation derives the
+      // level from paid/comped records and would silently erase this value. Keep
+      // access changes on the audited Membership Grants flow instead.
+      return NextResponse.json(
+        {
+          error:
+            "Direct access overrides are disabled. Use Admin > Access to grant or revoke a membership.",
+        },
+        { status: 409 },
+      );
     }
 
     if (action === "send_reset") {

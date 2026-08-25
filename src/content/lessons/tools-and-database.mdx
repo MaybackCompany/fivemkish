@@ -193,14 +193,14 @@ You          -> HeidiSQL -> MariaDB (127.0.0.1:3306) -> fivem database
 A FiveM script -> oxmysql  -> MariaDB (127.0.0.1:3306) -> fivem database
 ```
 
-When you reach the hands-on lesson [HeidiSQL hands-on](/lessons/heidisql-hands-on), you will use that same window to import a framework's tables and browse player rows. Everything you build there is the human path into the engine your scripts hit through oxmysql.
+When you reach the hands-on lesson [HeidiSQL hands-on](/school/lessons/heidisql-hands-on), you will use that same window to import a framework's tables and browse player rows. Everything you build there is the human path into the engine your scripts hit through oxmysql.
 
 <Checkpoint question="HeidiSQL is closed, but your script still cannot read the database. Where is the problem most likely to be, and where is it definitely not?">
  Not in HeidiSQL. HeidiSQL is only a window for humans. Closing it changes nothing for scripts, because scripts go through oxmysql, not HeidiSQL. The problem is in the path your script actually uses. Either the MariaDB service is stopped (run `Get-Service MariaDB*` and confirm Running), or the `mysql_connection_string` in `server.cfg` has the wrong user, password, host, or database name. Both HeidiSQL and oxmysql hit the same engine at `127.0.0.1:3306`. So if HeidiSQL can connect with a given user and password, point `mysql_connection_string` at exactly those values.
 </Checkpoint>
 
 <Callout title="Go deeper">
- For a hands-on tour of HeidiSQL itself, navigating the tree, running a table, and importing a script's SQL, see [HeidiSQL hands-on](/lessons/heidisql-hands-on).
+ For a hands-on tour of HeidiSQL itself, navigating the tree, running a table, and importing a script's SQL, see [HeidiSQL hands-on](/school/lessons/heidisql-hands-on).
 </Callout>
 
 ## If something went wrong

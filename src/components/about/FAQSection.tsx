@@ -17,8 +17,8 @@ import {
   Settings,
   ShieldCheck,
   type LucideIcon,
-} from "lucide-react";
-import { Check, CalendarDays } from "lucide-react";
+} from "@/components/icons";
+import { Check, CalendarDays } from "@/components/icons";
 import { FAQ_ITEMS, type FaqCategory } from "@/data/faq";
 
 /** How many questions show before the reader asks for the rest (PR4). */

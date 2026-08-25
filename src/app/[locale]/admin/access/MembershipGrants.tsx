@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Crown, Clock3, Copy, Check } from "lucide-react";
+import { Crown, Clock3, Copy, Check } from "@/components/icons";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CrmField, CrmInput, CrmSelect, Toggle } from "../_ui/CrmModal";
@@ -186,7 +186,7 @@ export function MembershipGrants() {
         <div>
           <h2 className="crmx-card-title">Membership &amp; trials</h2>
           <p className="crmx-card-sub">
-            Comp full Builder, Elite, or Enterprise access, or send a card-required trial that locks in when the customer adds a card.
+            Comp full Membership, VIP, or Enterprise access, or send a card-required trial that locks in when the customer adds a card.
           </p>
         </div>
       </div>

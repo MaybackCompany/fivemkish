@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { NOINDEX_ROBOTS } from "@/lib/seo-meta";
-import { viewerGateOrSignIn } from "@/components/access/gate";
 import { ClassroomForgeShell } from "@/components/classroom-forge/ClassroomForgeShell";
 import { CourseLibrary } from "@/components/classroom-forge/CourseLibrary";
 import { ClassroomManageClient } from "@/components/classroom-forge/admin/ClassroomManageClient";
@@ -28,8 +28,13 @@ export default async function ClassroomPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  await viewerGateOrSignIn(locale, `${localePathPrefix(locale)}/classroom`);
   const session = await getSession();
+  if (!session?.user?.id) {
+    const callbackPath = `${localePathPrefix(locale)}/classroom`;
+    redirect(
+      `${localePathPrefix(locale)}/sign-in?callbackUrl=${encodeURIComponent(callbackPath)}`,
+    );
+  }
 
   // Kishi gets the authoring dashboard at the canonical classroom route. The
   // separate /manage route remains only as a backwards-compatible entry point.

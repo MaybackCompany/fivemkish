@@ -63,9 +63,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const verifiedAt = new Date();
   await db.user.update({
     where: { id: user.id },
-    data: { passwordHash: await hashPassword(password) },
+    data: {
+      passwordHash: await hashPassword(password),
+      // The consumed reset token proves control of this inbox. Guest shells
+      // intentionally stay unverified at intent time and become verified only
+      // here, after a paid webhook has sent their single-use setup link.
+      emailVerified: verifiedAt,
+      emailVerifiedAt: verifiedAt,
+    },
   });
   await db.session.deleteMany({ where: { userId: user.id } });
   await recordAuthEvent({

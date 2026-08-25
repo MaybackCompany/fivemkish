@@ -1,17 +1,10 @@
 // Reprice ONE product to an owner-approved EUR target, inverse-solving the USD
 // base so pppPrice(usd,"EUR") == target exactly (same method as the seeds).
 // Usage: tsx --env-file=.env.production scripts/reprice-one.ts <slug> <eurMinor>
-import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 import { pppPrice } from "../src/lib/pricing-matrix";
 
-const url = new URL(process.env.DATABASE_URL!);
-const adapter = new PrismaMariaDb({
-  host: url.hostname, port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username), password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""), connectionLimit: 5,
-});
-const db = new PrismaClient({ adapter });
+const db = createPrismaClient();
 
 function deriveUsdBase(eurTargetMinor: number): number {
   const hi = Math.ceil(eurTargetMinor * 1.5);

@@ -3,7 +3,7 @@
   meta={[
     { label: "You'll learn", value: "TriggerServerEvent -> TriggerClientEvent -> RegisterNetEvent -> the source variable -> one client vs all clients" },
     { label: "Time", value: "~28 minutes" },
-    { label: "Prereqs", value: <><a href="/lessons/trigger-event">TriggerEvent</a> and <a href="/lessons/trust-and-authority">trust and authority</a>.</> },
+    { label: "Prereqs", value: <><a href="/school/lessons/trigger-event">TriggerEvent</a> and <a href="/school/lessons/trust-and-authority">trust and authority</a>.</> },
     { label: "Outcome", value: "A working ping-pong feature: client asks, server answers the one player who asked, and broadcasts a notice to everyone, with validation and authority intact." },
   ]}
 >
@@ -201,7 +201,7 @@ if type(message) ~= 'string' or #message > 40 then return end
 
 The client sent this value, and the client cannot be trusted. A normal player sends a short string. A modified client can call `TriggerServerEvent('...:ping', ...)` directly with anything: a number, a table, a huge string built to bloat your logs or break the code that concatenates it. The handler runs with your server's authority, so whatever it does with the payload, it does for real.
 
-So before using the value, the server states what it requires and bails out otherwise. `type(message) ~= 'string'` rejects anything that is not text. `#message > 40` rejects text longer than a sane ping. If either is true, `return` ends the handler immediately: no print, no reply, no harm. This is the trust-and-authority idea from [Trust and authority](/lessons/trust-and-authority) made concrete. The boundary between client and server is where you validate, because it is the last point you control. Every server net event handler should open by checking its inputs are the shape and size you expected.
+So before using the value, the server states what it requires and bails out otherwise. `type(message) ~= 'string'` rejects anything that is not text. `#message > 40` rejects text longer than a sane ping. If either is true, `return` ends the handler immediately: no print, no reply, no harm. This is the trust-and-authority idea from [Trust and authority](/school/lessons/trust-and-authority) made concrete. The boundary between client and server is where you validate, because it is the last point you control. Every server net event handler should open by checking its inputs are the shape and size you expected.
 
 ### When you reach for this pattern
 

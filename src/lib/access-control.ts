@@ -127,6 +127,7 @@ export async function entitlementsFor(
 /** Result of the self-healing membership gate. */
 export interface MemberGateResult {
   isMember: boolean;
+  isAdmin: boolean;
   effectiveLevel: number;
   /** True when a live Discord pull ran on this request (sync-lag self-heal). */
   synced: boolean;
@@ -156,22 +157,22 @@ export async function memberGateWithSync(
   if (ent.isMember) {
     // Already a member. The session callback keeps the Discord cache fresh in
     // the background (TTL), so upgrades/revocations reflect without a re-login.
-    return { isMember: true, effectiveLevel: ent.effectiveLevel, synced: false };
+    return { isMember: true, isAdmin: ent.isAdmin, effectiveLevel: ent.effectiveLevel, synced: false };
   }
   const userId = session?.user?.id;
   const discordId = session?.discordId;
   // No Discord to pull from → nothing to self-heal; keep the existing verdict.
   if (!userId || !discordId) {
-    return { isMember: false, effectiveLevel: ent.effectiveLevel, synced: false };
+    return { isMember: false, isAdmin: ent.isAdmin, effectiveLevel: ent.effectiveLevel, synced: false };
   }
   const now = Date.now();
   if (isPullOnCooldown(userId, now)) {
-    return { isMember: false, effectiveLevel: ent.effectiveLevel, synced: false };
+    return { isMember: false, isAdmin: ent.isAdmin, effectiveLevel: ent.effectiveLevel, synced: false };
   }
   const pulled = await pullDiscordRoles(userId, discordId, now);
   if (!pulled.synced) {
     // Discord unreachable — keep the payment-floor verdict, never lock out anew.
-    return { isMember: false, effectiveLevel: ent.effectiveLevel, synced: false };
+    return { isMember: false, isAdmin: ent.isAdmin, effectiveLevel: ent.effectiveLevel, synced: false };
   }
   // Recompute from fresh roles. We reach here only when the session was NOT a
   // member, so session.permissionLevel reflects the payment floor (an already-
@@ -184,7 +185,7 @@ export async function memberGateWithSync(
   );
   const isMember =
     ent.isAdmin || ent.isLifetime || freshLevel >= MEMBERSHIP_MIN_LEVEL;
-  return { isMember, effectiveLevel: freshLevel, synced: true };
+  return { isMember, isAdmin: ent.isAdmin, effectiveLevel: freshLevel, synced: true };
 }
 
 /** Course IDs the user currently holds an active (non-revoked, unexpired) grant for. */
@@ -378,15 +379,14 @@ const ACCESS_MATRIX: Record<EntitlementTier, ModuleAccess> = {
     store: "unlocked",
     admin: "hidden",
   },
-  // Elite. Included 1:1 calls (booking) are NOT part of Elite by
-  // default: only LIFETIME Elite gets them (applied as an override in
-  // resolveEntitlement). Monthly/yearly Elite buys a session via the store.
+  // Elite / public VIP includes two private mentorship calls per month. The
+  // module opens here; the booking endpoint enforces the recurring quota.
   elite: {
     library: "unlocked",
     tools: "unlocked",
     videos: "unlocked",
     events: "unlocked",
-    booking: "locked",
+    booking: "unlocked",
     community: "unlocked",
     store: "unlocked",
     admin: "hidden",
@@ -410,6 +410,8 @@ const TIER_DISPLAY: Record<EntitlementTier, string> = {
   none: "Free",
   oneToOne: "1:1 Coaching",
   basic: "Basic",
+  // Keep persisted/API-era entitlement labels stable. Public surfaces map
+  // these through publicOfferLabelForLegacyPlanLabel at presentation edges.
   builder: "Builder",
   elite: "Elite",
   enterprise: "Enterprise",
@@ -539,18 +541,6 @@ export function resolveEntitlement(input: ResolveEntitlementInput): ResolvedEnti
       }
     : { ...base };
 
-  // Included 1:1 calls (booking): Enterprise has them via the matrix; LIFETIME
-  // Elite earns them here ("we execute for them"). Non-lifetime Elite, Builder
-  // and Basic do NOT get included calls — they buy a single session in the
-  // store. oneToOne buyers keep booking from the matrix (they purchased calls).
-  if (
-    !input.isAdmin &&
-    tier === "elite" &&
-    (cadence === "lifetime" || input.isLifetime)
-  ) {
-    modules.booking = "unlocked";
-  }
-
   const planLabel = buildPlanLabel(tier, cadence);
   const isMember = input.isAdmin || TIER_RANK[tier] >= TIER_RANK.basic;
 
@@ -579,24 +569,26 @@ export async function resolveEntitlementForSession(
     });
   }
 
-  let discordRoleIds: string[] = [];
-  try {
-    const user = await db.user.findUnique({
-      where: { id: session.user.id },
-      select: { discordRolesJson: true },
-    });
-    const parsed: unknown = JSON.parse(user?.discordRolesJson ?? "[]");
-    if (Array.isArray(parsed)) {
-      discordRoleIds = parsed.filter((r): r is string => typeof r === "string");
+  let discordRoleIds = session.serverDiscordRoleIds;
+  if (!discordRoleIds) {
+    try {
+      const user = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { discordRolesJson: true },
+      });
+      const parsed: unknown = JSON.parse(user?.discordRolesJson ?? "[]");
+      discordRoleIds = Array.isArray(parsed)
+        ? parsed.filter((role): role is string => typeof role === "string")
+        : [];
+    } catch {
+      discordRoleIds = [];
     }
-  } catch {
-    discordRoleIds = [];
   }
 
   return resolveEntitlement({
     permissionLevel: session.permissionLevel ?? 0,
     isLifetime: Boolean(session.isLifetime),
-    discordRoleIds,
+    discordRoleIds: discordRoleIds ?? [],
     isAdmin,
     cadenceOverride: cadenceOverride ?? null,
   });

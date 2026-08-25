@@ -21,7 +21,7 @@ import {
   Video,
   Wrench,
   XCircle,
-} from "lucide-react";
+} from "@/components/icons";
 
 /* ---------------------------------------------------------------------------
    Pricing section structure and iconography.

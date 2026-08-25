@@ -17,6 +17,7 @@ interface LeadMagnetFormProps {
 export function LeadMagnetForm({ articleSlug, magnet, button }: LeadMagnetFormProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
 
   const submit = async (e: React.FormEvent) => {
@@ -33,6 +34,7 @@ export function LeadMagnetForm({ articleSlug, magnet, button }: LeadMagnetFormPr
           source: "lead_magnet",
           leadMagnet: magnet,
           articleSlug,
+          marketingConsent,
         }),
       });
       setState(res.ok ? "done" : "error");
@@ -77,8 +79,13 @@ export function LeadMagnetForm({ articleSlug, magnet, button }: LeadMagnetFormPr
         {state === "busy" ? "…" : button}
       </button>
       <label className="consent">
-        <input type="checkbox" defaultChecked aria-label="Agree to receive the download and occasional emails" />
-        <span>I agree to receive the download and occasional coaching emails. Unsubscribe anytime.</span>
+        <input
+          type="checkbox"
+          checked={marketingConsent}
+          onChange={(event) => setMarketingConsent(event.target.checked)}
+          aria-label="Receive occasional coaching emails"
+        />
+        <span>Also send occasional FiveMCoach guidance. Optional; unsubscribe anytime.</span>
       </label>
       {state === "error" && (
         <>

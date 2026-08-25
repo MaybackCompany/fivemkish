@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { Navbar } from "@/components/Navbar";
+import { MemberShell } from "@/components/account/MemberShell";
 import { localizedPath } from "@/lib/member-navigation";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -228,20 +229,18 @@ export default function CancelPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="mx-auto max-w-xl px-6 py-12">
+      <MemberShell>
+        <main id="main-content" className="mx-auto max-w-xl px-6 py-12">
           <LoadingState size="page" />
         </main>
-      </div>
+      </MemberShell>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="mx-auto max-w-xl px-6 py-12 text-center">
+      <MemberShell>
+        <main id="main-content" className="mx-auto max-w-xl px-6 py-12 text-center">
           <p className="text-sm text-destructive mb-4">
             {error ?? "Something went wrong."}
           </p>
@@ -252,7 +251,7 @@ export default function CancelPage() {
             Back to Account
           </button>
         </main>
-      </div>
+      </MemberShell>
     );
   }
 
@@ -591,7 +590,7 @@ export default function CancelPage() {
             {archiveTier && currentTier.slug !== "archive" && (
               <div className="mt-3 rounded-xl border border-border p-5">
                 <p className="text-sm font-medium text-foreground">
-                  Or switch to {archiveTier.name} ({formatPrice(archiveTier.price)}/mo)
+                  Or switch to {publicOfferLabelForLegacyPlanLabel(archiveTier.name)} ({formatPrice(archiveTier.price)}/mo)
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Keep access to purchased content and the resource library.
@@ -607,7 +606,7 @@ export default function CancelPage() {
                 >
                   {submitting
                     ? "Processing..."
-                    : `Downgrade to ${archiveTier.name}`}
+                    : `Downgrade to ${publicOfferLabelForLegacyPlanLabel(archiveTier.name)}`}
                 </button>
               </div>
             )}
@@ -729,23 +728,22 @@ export default function CancelPage() {
                 Get the support you need
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Our Elite plan includes a kickoff call with your roadmap written
-                within 48h, and Elite Live Sessions every month.
+                VIP includes private onboarding, a personal roadmap, two
+                mentorship calls per month, and recurring project reviews.
               </p>
 
               {eliteTier && (
                 <div className="mt-4 rounded-lg border border-border bg-card p-5">
                   <div className="flex items-baseline justify-between">
                     <p className="text-sm font-bold text-foreground">
-                      Elite
+                      VIP
                     </p>
                     <p className="text-sm font-semibold text-foreground">
                       {formatPrice(eliteTier.price)}/mo
                     </p>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Elite Live Sessions every month, and answers from the team
-                    under 24h Mon-Fri.
+                    Two private mentorship calls per month and priority guidance.
                   </p>
                 </div>
               )}
@@ -760,7 +758,7 @@ export default function CancelPage() {
                   href={localizedPath(locale, "/#pricing")}
                   className="block w-full rounded-lg bg-accent px-4 py-2.5 text-center text-sm font-semibold text-accent-foreground hover:bg-accent-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  Upgrade to Elite
+                  Upgrade to VIP
                 </a>
                 <button
                   onClick={() => setStep(3)}
@@ -774,14 +772,14 @@ export default function CancelPage() {
           );
         }
 
-        // Already on Elite
+        // Already on the legacy Elite entitlement (publicly VIP).
         return (
           <>
             <h2 className="font-display text-lg font-bold text-foreground">
               We'd like to help
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              As an Elite member, you can reach the team directly. Reply to your
+              As a VIP member, you can reach the team directly. Reply to your
               welcome email and we&apos;ll pick it up before you go.
             </p>
 
@@ -842,7 +840,7 @@ export default function CancelPage() {
         <div className="mt-6 rounded-lg border border-border bg-card p-5 space-y-4">
           <div className="flex items-baseline justify-between">
             <p className="text-sm font-semibold text-foreground">
-              {currentTier.name}
+              {publicOfferLabelForLegacyPlanLabel(currentTier.name)}
             </p>
             <p className="text-xs text-muted-foreground">
               Access ends {endDate}
@@ -874,7 +872,7 @@ export default function CancelPage() {
         {/* Last-resort pause offer */}
         <div className="mt-6 rounded-lg border border-accent/20 bg-accent/5 p-4 text-center">
           <p className="text-sm font-medium text-foreground">Before you go, take a 30-day break instead</p>
-          <p className="mt-1 text-xs text-muted-foreground">Pause your {currentTier.name} membership for 30 days. No charge during the pause, and all your progress is preserved.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Pause your {publicOfferLabelForLegacyPlanLabel(currentTier.name)} membership for 30 days. No charge during the pause, and all your progress is preserved.</p>
           <button
             onClick={async () => {
               try {
@@ -989,14 +987,13 @@ export default function CancelPage() {
   // ---------------------------------------------------------------------------
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="mx-auto max-w-xl px-6 py-8 sm:py-12">
+    <MemberShell>
+      <main id="main-content" className="mx-auto max-w-xl px-6 py-8 sm:py-12">
         {step === 1 && renderStep1()}
         {step === 2 && renderStep2()}
         {step === 3 && renderStep3()}
         {step === 4 && renderStep4()}
       </main>
-    </div>
+    </MemberShell>
   );
 }

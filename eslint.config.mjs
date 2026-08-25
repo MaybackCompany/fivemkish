@@ -35,6 +35,8 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-build*/**",
+    ".next-pr*/**",
+    ".next-qa/**",
     ".next-verify*/**",
     "out/**",
     "build/**",

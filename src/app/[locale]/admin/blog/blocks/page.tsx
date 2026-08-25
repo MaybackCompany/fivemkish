@@ -118,7 +118,7 @@ const BLOCKS: BlockDef[] = [
   {
     name: "FAQ (schema)",
     where: "Editor · FAQ items",
-    why: "Renders the accordion and emits FAQPage JSON-LD for rich results.",
+    why: "Renders a visible, accessible accordion for common reader questions.",
     preview: (
       <div style={{ fontSize: 12.5 }}>
         <p style={{ margin: 0, fontWeight: 600 }}>How many scripts is too many?</p>

@@ -3,6 +3,8 @@
 // Pure functions — used by the admin API (server enforcement) and the admin
 // editor UI (live checklist), so both always agree.
 
+import { enterpriseApplicationHref } from "@/lib/checkout-destinations";
+
 export interface BlogArticleInput {
   slug: string;
   title: string;
@@ -92,8 +94,8 @@ export function runQaChecks(a: BlogArticleInput): QaCheck[] {
     { id: "checklist", label: "Includes a useful checklist (3+ items)", level: "hard", pass: hasChecklist(a.checklistMd), hint: "Markdown list in the checklist section" },
     { id: "table", label: "Includes a table / structured comparison", level: "hard", pass: hasMarkdownTable(a.tableMd) || hasMarkdownTable(a.bodyMd), hint: "Markdown table in the table section or body" },
     { id: "mistakes", label: "Has a Common Mistakes section", level: "hard", pass: a.commonMistakesMd.trim().length >= 120, hint: "Real mistakes you see owners make" },
-    { id: "opinion", label: "Original Quasar opinion present", level: "hard", pass: a.quasarOpinionMd.trim().length >= 120, hint: "A stance, not a summary" },
-    { id: "pillar", label: "Linked to a parent pillar page", level: "hard", pass: a.pillarPath.trim().startsWith("/"), hint: "e.g. /learn/fivem-server-optimization" },
+    { id: "opinion", label: "Original FiveMCoach perspective present", level: "hard", pass: a.quasarOpinionMd.trim().length >= 120, hint: "A stance, not a summary" },
+    { id: "pillar", label: "Linked to a canonical parent page", level: "hard", pass: a.pillarPath.trim().startsWith("/"), hint: "e.g. /blog or /for/server-owners" },
     { id: "related", label: "At least 2 related posts", level: "hard", pass: related.length >= 2, hint: "Pick from existing slugs" },
     { id: "cta", label: "Has a commercial / lead-magnet CTA", level: "hard", pass: a.primaryCta.trim().length > 0, hint: "Audit, plan, checklist..." },
     { id: "author", label: "Author set", level: "hard", pass: a.authorName.trim().length > 0, hint: "Real person" },
@@ -112,11 +114,14 @@ export function canPublish(checks: QaCheck[]): boolean {
 
 /** CTA registry — key -> label + href. Single source for admin picker + render. */
 export const BLOG_CTAS: Record<string, { label: string; href: string }> = {
-  "server-plan": { label: "Get My Server Plan", href: "/#get-plan" },
+  "server-plan": { label: "Get My Server Plan", href: "/#pricing" },
   "server-audit": { label: "Book a Server Audit", href: "/checkup" },
-  "launch-checklist": { label: "Get the Launch Checklist", href: "/launch-checklist" },
+  "launch-checklist": { label: "Get the Launch Checklist", href: "/blog/7-day-fivem-server-launch-playbook" },
   "stack-review": { label: "Get My Stack Reviewed", href: "/checkup" },
-  "pro-cohort": { label: "Join Elite", href: "/#pricing" },
-  "build-with-quasar": { label: "Build With Quasar", href: "/checkout?tier=enterprise" },
+  "pro-cohort": { label: "Join VIP", href: "/plans/vip" },
+  "build-with-quasar": {
+    label: "Check Enterprise fit",
+    href: enterpriseApplicationHref("server_owner", "blog"),
+  },
   membership: { label: "See plans", href: "/#pricing" },
 };

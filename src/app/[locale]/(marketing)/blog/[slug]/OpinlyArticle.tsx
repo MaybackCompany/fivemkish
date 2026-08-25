@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { OpinlyFullPost } from "@/lib/opinly";
 import { opinlyImageUrl, opinlyReadingTime } from "@/lib/opinly";
-import { ogCoverSocial } from "@/lib/blog-og";
+import { blogEditorialImage } from "@/lib/blog-images";
 import { blogFontVars } from "@/lib/blog-fonts";
 import { categoryHue } from "../category-hue";
 import { NewsletterForm } from "../NewsletterForm";
 import { CodeCopy, ReadProgress, ShareRow, TocRail } from "./ArticleChrome";
 import { renderOpinlyContent } from "./opinly-content";
 import { localePathPrefix } from "@/i18n/config";
+import { LibreArticleShell } from "@/components/blog/LibreArticleShell";
 
 // Opinly-sourced article in the Blog OS design language — mirrors the registry
 // post template (page.tsx) and DbArticle: centered aurora hero, wide cover,
@@ -30,100 +31,59 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 export function OpinlyArticle({
   post,
   locale,
   url,
   related,
+  approvedDynamicSlugs,
 }: {
   post: OpinlyFullPost;
   locale: string;
   url: string;
   related: OpinlyRelatedItem[];
+  approvedDynamicSlugs?: ReadonlySet<string>;
 }) {
-  const { node: bodyNode, headings } = renderOpinlyContent(post.content);
+  const { node: bodyNode, headings } = renderOpinlyContent(
+    post.content,
+    approvedDynamicSlugs,
+  );
   const category = post.category?.name ?? "Guide";
   const authorName = post.author?.name ?? "FiveM Coach";
   const readingTime = opinlyReadingTime(post.content);
-  const cover =
-    opinlyImageUrl(post.titleFile?.fileKey) ||
-    ogCoverSocial({
-      title: post.metaTitle || post.title,
-      category,
-      author: authorName,
-      readingTime: readingTime ?? 4,
-    });
+  const cover = blogEditorialImage({
+    image: opinlyImageUrl(post.titleFile?.fileKey),
+    slug: post.slug,
+    category,
+  });
   const showUpdated =
     post.modifiedAt && post.modifiedAt.slice(0, 10) !== post.firstPublishedAt.slice(0, 10);
   const faqs = (post.faqs ?? []).filter((f) => f.question && f.answer);
 
   return (
-    <div className={`blog-os min-h-screen ${blogFontVars}`}>
+    <div className={`blog-os libre-article-page min-h-screen ${blogFontVars}`}>
       <ReadProgress />
 
-      <main id="main-content" className="pb-24">
-        <header className="art-hero aurora">
-          <div style={{ marginBottom: 20 }}>
-            <Link href={`${localePathPrefix(locale)}/blog`} className="bos-btn sm">
-              All guides
-            </Link>
-          </div>
-          <div className="kicker">
-            <span className="bos-badge">{category}</span>
-            <span>Guide{readingTime ? ` · ${readingTime} min read` : ""}</span>
-          </div>
-          <h1>{post.title}</h1>
-          <p className="dek">{post.description}</p>
-          <div className="byline">
-            <span className="author-chip">
-              <span className="av" aria-hidden="true">
-                {initials(authorName)}
-              </span>
-              {post.author ? (
-                <Link href={`${localePathPrefix(locale)}/blog/authors/${post.author.slug}`} className="nm hover:underline">
-                  {authorName}
-                </Link>
-              ) : (
-                <span className="nm">{authorName}</span>
-              )}
-            </span>
-            <span>·</span>
-            <time dateTime={post.firstPublishedAt}>
-              Published {formatDate(post.firstPublishedAt)}
-            </time>
-            {showUpdated && (
-              <>
-                <span>·</span>
-                <time dateTime={post.modifiedAt}>Updated {formatDate(post.modifiedAt)}</time>
-              </>
-            )}
-          </div>
-        </header>
-
-        <div className="art-cover">
-          {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN / OG URLs, explicit dims */}
-          <img
-            src={cover}
-            alt={post.titleFile?.altText || post.title}
-            width={1200}
-            height={525}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-
-        <div className="art-grid">
-          <TocRail headings={headings} shareUrl={url} shareTitle={post.title} />
-
-          <article>
+      <LibreArticleShell
+        locale={locale}
+        title={post.title}
+        description={post.description}
+        category={category}
+        readingTime={readingTime}
+        publishedAt={post.firstPublishedAt}
+        updatedAt={showUpdated ? post.modifiedAt : null}
+        authors={[
+          {
+            name: authorName,
+            ...(post.author
+              ? { href: `${localePathPrefix(locale)}/blog/authors/${post.author.slug}` }
+              : {}),
+          },
+        ]}
+        cover={cover}
+        coverAlt={post.titleFile?.altText || post.title}
+        rail={<TocRail headings={headings} shareUrl={url} shareTitle={post.title} />}
+      >
             {headings.length > 0 && (
               <details className="toc-inline">
                 <summary>On this page</summary>
@@ -177,13 +137,9 @@ export function OpinlyArticle({
                 {post.author?.bio && <div className="bio">{post.author.bio}</div>}
               </div>
             </div>
-          </article>
-
-          <div className="art-spacer" />
-        </div>
 
         {related.length > 0 && (
-          <section className="pub-wrap" style={{ marginTop: 56 }} aria-label="Related guides">
+          <section className="libre-article-two__related" aria-label="Related guides">
             <h2 className="related-head">Read this next</h2>
             <div className="related-grid cols3">
               {related.map((p) => (
@@ -204,17 +160,17 @@ export function OpinlyArticle({
           </section>
         )}
 
-        <section style={{ maxWidth: 712, margin: "44px auto 0", padding: "0 24px" }}>
+        <section className="libre-article-two__newsletter">
           <div className="newsletter-band beam" style={{ padding: "36px 24px" }}>
-            <span className="bos-badge">The Server Owner&apos;s Brief</span>
-            <h2 style={{ fontSize: 23 }}>Want the next playbook in your inbox?</h2>
+            <span className="bos-badge">The FiveM Builder Brief</span>
+            <h2 style={{ fontSize: 23 }}>Want one useful FiveM decision in your inbox?</h2>
             <p className="pitch">
-              One fix-order guide and one practical server tactic. No fluff, no spam.
+              One practical problem, one clearer decision, and one actionable next step. No filler.
             </p>
             <NewsletterForm articleSlug={post.slug} />
           </div>
         </section>
-      </main>
+      </LibreArticleShell>
     </div>
   );
 }

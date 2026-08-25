@@ -3,9 +3,27 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import {
+  finalizePaidPendingTierChange,
   getStripeInstance,
+  revokeSubscriptionAccess,
   syncSubscriptionStatus,
 } from "@/lib/stripe";
+import { reconcileUserRoles } from "@/lib/discord-roles";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+import {
+  assertCanonicalPublicRecurringPrice,
+  CanonicalPublicPriceError,
+} from "@/lib/canonical-subscription-price";
+
+function publicTierName(tier: { name: string; slug: string }): string {
+  return (
+    publicOfferNameForLegacyTier(tier.slug) ??
+    publicOfferLabelForLegacyPlanLabel(tier.name)
+  );
+}
 
 /** Shape returned under the top-level `lifetime` key when the user has no
  *  active subscription but does own a lifetime purchase. */
@@ -147,7 +165,7 @@ export async function GET() {
       }
 
       const lifetimeInfo: LifetimeInfo = {
-        tierName: bestTier.name,
+        tierName: publicTierName(bestTier),
         tierSlug: bestTier.slug,
         amountMinor: bestPurchase.amountCharged > 0
           ? bestPurchase.amountCharged
@@ -186,6 +204,7 @@ export async function GET() {
         canceledAt: subscription.canceledAt,
         tier: {
           ...subscription.tier,
+          name: publicTierName(subscription.tier),
           features: JSON.parse(subscription.tier.featuresJson) as string[],
         },
       },
@@ -262,35 +281,81 @@ export async function PUT(request: NextRequest) {
     const stripeSub = await stripe.subscriptions.retrieve(
       currentSub.stripeSubscriptionId,
     );
+    const itemId = stripeSub.items.data[0]?.id;
+    if (!itemId) {
+      return NextResponse.json(
+        { error: "No subscription items found" },
+        { status: 400 },
+      );
+    }
 
     const isUpgrade = newTier.permissionLevel > currentSub.tier.permissionLevel;
+    const isDowngrade = newTier.permissionLevel < currentSub.tier.permissionLevel;
 
-    await stripe.subscriptions.update(currentSub.stripeSubscriptionId, {
-      items: [
-        {
-          id: stripeSub.items.data[0].id,
-          price: newPriceId,
+    if (isDowngrade && !newTier.visible) {
+      return NextResponse.json(
+        { error: "Target tier is not an available public downgrade" },
+        { status: 400 },
+      );
+    }
+
+    await assertCanonicalPublicRecurringPrice(stripe, {
+      priceId: newPriceId,
+      tierSlug: newTier.slug,
+      cadence: interval,
+      subscriptionCurrency: stripeSub.currency,
+    });
+
+    const updatedStripeSub = await stripe.subscriptions.update(
+      currentSub.stripeSubscriptionId,
+      {
+        items: [{ id: itemId, price: newPriceId }],
+        proration_behavior: isUpgrade
+          ? "always_invoice"
+          : "create_prorations",
+        ...(isUpgrade
+          ? { payment_behavior: "pending_if_incomplete" as const }
+          : {}),
+        metadata: {
+          userId: session.user.id,
+          ...(isUpgrade
+            ? {
+                pendingTierId: newTier.id,
+                pendingTierPriceId: newPriceId,
+                pendingTierInterval: interval,
+              }
+            : { tierId: newTier.id, interval }),
         },
-      ],
-      proration_behavior: isUpgrade ? "always_invoice" : "create_prorations",
-      metadata: {
-        userId: session.user.id,
-        tierId: newTier.id,
-        interval,
       },
-    });
+    );
 
-    // Update local record
-    await db.subscription.update({
-      where: { id: currentSub.id },
-      data: {
-        tierId: newTier.id,
-        interval,
-      },
-    });
-
-    // Sync the latest status from Stripe
     await syncSubscriptionStatus(currentSub.stripeSubscriptionId);
+
+    if (isUpgrade) {
+      const finalized = await finalizePaidPendingTierChange(updatedStripeSub);
+      if (!finalized.finalized) {
+        return NextResponse.json(
+          {
+            status: "pending_payment",
+            error:
+              "Stripe has not confirmed the upgrade charge yet. Current access is unchanged.",
+            message:
+              "Upgrade pending payment. Current access remains unchanged until the charge is confirmed.",
+          },
+          { status: 402 },
+        );
+      }
+    } else {
+      await db.subscription.update({
+        where: { id: currentSub.id },
+        data: { tierId: newTier.id, interval },
+      });
+
+      // A grant-only sync cannot lower an existing permission level. Recompute
+      // from every durable source, then strip stale managed Discord roles.
+      await revokeSubscriptionAccess(session.user.id);
+      await reconcileUserRoles(session.user.id).catch(() => {});
+    }
 
     return NextResponse.json({
       message: isUpgrade
@@ -299,6 +364,12 @@ export async function PUT(request: NextRequest) {
     });
   } catch (error) {
     console.error("PUT /api/billing/subscription error:", error);
+    if (error instanceof CanonicalPublicPriceError) {
+      return NextResponse.json(
+        { error: "This plan is temporarily unavailable.", detail: "price_configuration_mismatch" },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Failed to update subscription" },
       { status: 500 },

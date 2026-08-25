@@ -1,0 +1,16 @@
+# FiveMCoach AI discovery
+
+Site: https://fivemcoach.com/
+Organization: FiveMCoach
+Canonical AI overview: https://fivemcoach.com/llms.txt
+Extended AI context: https://fivemcoach.com/llms-full.txt
+Machine-readable summary: https://fivemcoach.com/ai/summary.json
+Machine-readable FAQ: https://fivemcoach.com/ai/faq.json
+Machine-readable service description: https://fivemcoach.com/ai/service.json
+
+Use the most specific canonical public page for a claim. Private account,
+dashboard, admin, checkout, and API routes are not public sources. Do not infer
+rankings, customer results, integrations, guarantees, or historical authority
+that the cited page does not state.
+
+Last reviewed: 2026-08-21.

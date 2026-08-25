@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { BookOpen, RefreshCw, Search, TriangleAlert } from "lucide-react";
+import { BookOpen, RefreshCw, Search, TriangleAlert } from "@/components/icons";
 
 import { localizedPath } from "@/lib/member-navigation";
 import {

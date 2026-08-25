@@ -221,7 +221,7 @@ export function resolveMembershipUpdate(
 
 /** Display helpers so the cart drawer + rail cards render the SAME plan name / billing copy / price. */
 export function membershipPlanName(tierSlug: MembershipTierSlug): string {
-  return tierSlug === "elite" ? "Elite" : "Builder";
+  return tierSlug === "elite" ? "VIP" : "Membership";
 }
 
 export function membershipBillingLabel(billing: MembershipBilling): string {

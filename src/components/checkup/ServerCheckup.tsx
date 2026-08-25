@@ -1,509 +1,332 @@
 "use client";
-/* ===== Server Checkup, gamified diagnostic funnel =====
-   6 questions -> email+Discord gate -> result (compatibility score, top
-   risks, money-waste flag, recommended plan + checkout, cal.com for
-   Elite/Enterprise). Lead is captured via the existing /api/leads pipeline. */
-import { useEffect, useMemo, useState } from "react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Loader2, CalendarClock } from "lucide-react";
-import { CalInlineEmbed } from "@/components/CalEmbed";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "@/components/icons";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { trackEvent } from "@/lib/analytics";
+import {
+  CHECKUP_QUESTIONS,
+  parseCheckupAnswers,
+  resolveCheckupResult,
+  type CheckupAnswers,
+  type CheckupQuestionId,
+  type CheckupRoute,
+} from "@/lib/checkup-result";
+import { localizedPath } from "@/lib/member-navigation";
+import { PUBLIC_PLAN_PAGES } from "@/lib/offer-pages";
+import styles from "@/app/[locale]/(marketing)/Diagnostics.module.css";
 
+type AnswersDraft = Partial<CheckupAnswers>;
+type Stage = "quiz" | "result";
 
-type Tier = "pro" | "elite" | "enterprise";
-
-interface PlanInfo {
-  tier: Tier;
-  name: string;
-  pitch: string;
-}
-
-const PLANS: Record<Tier, PlanInfo> = {
-  pro: {
-    tier: "pro",
-    name: "Builder",
-    pitch: "Get your roadmap and learn the right order to build, install, and fix.",
-  },
-  elite: {
-    tier: "elite",
-    name: "Elite",
-    pitch: "Personalized roadmap, stack reviews, and a real operator in your corner.",
-  },
-  enterprise: {
-    tier: "enterprise",
-    name: "Enterprise",
-    pitch: "Senior operators rebuild your architecture and execution alongside your team.",
-  },
-};
-
-interface Choice {
-  value: string;
-  label: string;
-  /** points toward each tier */
-  w?: Partial<Record<Tier, number>>;
-  /** points subtracted from the compatibility score */
-  deduct?: number;
-  /** risk id surfaced when chosen */
-  risk?: string;
-}
-
-interface Question {
-  id: string;
-  question: string;
-  helper: string;
-  choices: Choice[];
-}
-
-const QUESTIONS: Question[] = [
-  {
-    id: "role",
-    question: "What are you building?",
-    helper: "So we tailor the plan to you.",
-    choices: [
-      { value: "owner", label: "A FiveM server", w: { elite: 1 } },
-      { value: "developer", label: "Scripts / dev skills", w: { pro: 1 } },
-      { value: "seller", label: "A Tebex store", w: { elite: 1 } },
-    ],
-  },
-  {
-    id: "stage",
-    question: "Where are you right now?",
-    helper: "Be honest, it changes the plan.",
-    choices: [
-      { value: "idea", label: "Just an idea", w: { pro: 2 }, deduct: 10 },
-      { value: "building", label: "Building it now", w: { pro: 1, elite: 1 }, deduct: 15 },
-      { value: "broken", label: "Live, but breaking", w: { elite: 2 }, deduct: 30, risk: "conflicts" },
-      { value: "scale", label: "Live, want to scale", w: { elite: 1, enterprise: 1 }, deduct: 5 },
-    ],
-  },
-  {
-    id: "framework",
-    question: "Which framework?",
-    helper: "The base everything runs on.",
-    choices: [
-      { value: "esx", label: "ESX" },
-      { value: "qbcore", label: "QBCore" },
-      { value: "qbox", label: "Qbox" },
-      { value: "unsure", label: "Not sure yet", w: { pro: 1 }, deduct: 15, risk: "framework" },
-    ],
-  },
-  {
-    id: "blocker",
-    question: "Biggest blocker right now?",
-    helper: "Your top pain.",
-    choices: [
-      { value: "crashes", label: "Crashes & conflicts", w: { elite: 1 }, deduct: 25, risk: "conflicts" },
-      { value: "direction", label: "Don't know what to build", w: { pro: 1 }, deduct: 10, risk: "direction" },
-      { value: "money", label: "Monetization / Tebex", w: { elite: 1 }, deduct: 10, risk: "money" },
-      { value: "perf", label: "Performance / lag", w: { elite: 1, enterprise: 1 }, deduct: 18, risk: "perf" },
-      { value: "growth", label: "Growth & players", w: { enterprise: 1 }, deduct: 8, risk: "growth" },
-    ],
-  },
-  {
-    id: "scripts",
-    question: "How many paid scripts are running?",
-    helper: "Rough number is fine.",
-    choices: [
-      { value: "none", label: "None yet", w: { pro: 1 } },
-      { value: "few", label: "1 to 10" },
-      { value: "many", label: "10 to 30", w: { elite: 1 }, deduct: 6 },
-      { value: "lots", label: "30+", w: { enterprise: 1 }, deduct: 12, risk: "bloat" },
-    ],
-  },
-  {
-    id: "goal",
-    question: "Your goal in the next 90 days?",
-    helper: "Where we point the roadmap.",
-    choices: [
-      { value: "launch", label: "Launch my server", w: { elite: 1 } },
-      { value: "fix", label: "Fix & stabilize", w: { elite: 1 } },
-      { value: "earn", label: "Start earning on Tebex", w: { elite: 1 } },
-      { value: "grow", label: "Grow my player base", w: { enterprise: 1 } },
-      { value: "learn", label: "Learn to build myself", w: { pro: 1 } },
-    ],
-  },
-];
-
-const RISK_LABELS: Record<string, string> = {
-  conflicts: "Script conflicts are likely crashing or stalling your server.",
-  framework: "No framework decision locked in, so scripts will keep fighting.",
-  direction: "No clear roadmap, so you risk building in the wrong order.",
-  money: "No Tebex monetization plan, so the work is not paying you back yet.",
-  perf: "Performance and optimization issues that scare players away.",
-  growth: "Player growth has stalled with no differentiation plan.",
-  bloat: "Script bloat: paying for scripts that overlap or sit unused.",
-};
-
-const RISK_PRIORITY = ["conflicts", "perf", "framework", "bloat", "money", "direction", "growth"];
-
-// Distinct filler risks so a clean stack never shows the same line twice.
-const FALLBACK_RISKS = [
-  "No single next step prioritized, so momentum leaks every week.",
-  "Stack decisions get made ad hoc instead of planned, which compounds later.",
-  "No review loop, so small mistakes ship straight to your players.",
-];
-
-type Answers = Record<string, string>;
-
-interface Result {
-  score: number;
-  tier: Tier;
-  risks: string[];
-  moneyWaste: boolean;
-}
-
-function computeResult(answers: Answers): Result {
-  const points: Record<Tier, number> = { pro: 0, elite: 0, enterprise: 0 };
-  const riskIds: string[] = [];
-  let deduction = 0;
-
-  for (const q of QUESTIONS) {
-    const choice = q.choices.find((c) => c.value === answers[q.id]);
-    if (!choice) continue;
-    if (choice.w) {
-      (Object.keys(choice.w) as Tier[]).forEach((t) => {
-        points[t] += choice.w![t] ?? 0;
-      });
-    }
-    if (choice.deduct) deduction += choice.deduct;
-    if (choice.risk) riskIds.push(choice.risk);
-  }
-
-  const score = Math.max(22, Math.min(95, 100 - deduction));
-
-  // tie-break order favors the flagship Elite, then Builder, then Enterprise
-  const order: Tier[] = ["elite", "pro", "enterprise"];
-  let tier: Tier = "elite";
-  let best = -Infinity;
-  for (const t of order) {
-    if (points[t] > best) {
-      best = points[t];
-      tier = t;
-    }
-  }
-  // strong scale signal overrides toward Enterprise
-  if (points.enterprise >= 2 && points.enterprise >= points.elite) tier = "enterprise";
-
-  const risks = [...new Set(riskIds)]
-    .sort((a, b) => RISK_PRIORITY.indexOf(a) - RISK_PRIORITY.indexOf(b))
-    .slice(0, 3)
-    .map((id) => RISK_LABELS[id]);
-  for (const filler of FALLBACK_RISKS) {
-    if (risks.length >= 3) break;
-    if (!risks.includes(filler)) risks.push(filler);
-  }
-
-  const heavyStack = answers.scripts === "many" || answers.scripts === "lots";
-  const moneyWaste = heavyStack && (answers.blocker === "crashes" || answers.framework === "unsure");
-
-  return { score, tier, risks, moneyWaste };
-}
+const ROUTE_TO_PLAN = {
+  membership: PUBLIC_PLAN_PAGES.membership,
+  vip: PUBLIC_PLAN_PAGES.vip,
+  enterprise: PUBLIC_PLAN_PAGES.enterprise,
+} as const;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type Stage = "quiz" | "result";
-
-export function ServerCheckup({ checkoutBase }: { checkoutBase: string }) {
+export function ServerCheckup() {
+  const t = useTranslations("checkup");
+  const locale = useLocale();
   const [stage, setStage] = useState<Stage>("quiz");
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<AnswersDraft>({});
+  const questionRef = useRef<HTMLHeadingElement>(null);
 
-  // Instrument the dominant funnel (was a black box) so drop-off is measurable.
   useEffect(() => {
     trackEvent("quiz_started");
   }, []);
 
-  const result = useMemo(() => (stage === "result" ? computeResult(answers) : null), [stage, answers]);
+  useEffect(() => {
+    if (step > 0 || stage === "result") questionRef.current?.focus();
+  }, [stage, step]);
 
-  const q = QUESTIONS[step];
-  const progress = stage === "result" ? 100 : Math.round((step / QUESTIONS.length) * 100);
+  const question = CHECKUP_QUESTIONS[step];
+  const progress = stage === "result"
+    ? 100
+    : Math.round(((step + 1) / CHECKUP_QUESTIONS.length) * 100);
+  const completeAnswers = useMemo(() => parseCheckupAnswers(answers), [answers]);
+  const result = completeAnswers ? resolveCheckupResult(completeAnswers) : null;
 
   function pick(value: string) {
-    const next = { ...answers, [q.id]: value };
+    const next = { ...answers, [question.id]: value } as AnswersDraft;
     setAnswers(next);
-    trackEvent("quiz_step", { step: step + 1, question: q.id, value });
-    if (step < QUESTIONS.length - 1) {
-      setStep((s) => s + 1);
-    } else {
-      // Ungated: show the result immediately. Email/Discord becomes a soft,
-      // optional ask ON the result screen (value first, capture second). The old
-      // required email + Discord wall was killing quiz completion.
-      const r = computeResult(next);
-      trackEvent("quiz_completed", { tier: r.tier, score: r.score });
-      setStage("result");
+    trackEvent("quiz_step", { step: step + 1, question: question.id, value });
+    if (step < CHECKUP_QUESTIONS.length - 1) {
+      setStep((current) => current + 1);
+      return;
     }
+
+    const completed = parseCheckupAnswers(next);
+    if (!completed) return;
+    const resolved = resolveCheckupResult(completed);
+    trackEvent("quiz_completed", {
+      route: resolved.route,
+      audience_path: resolved.audiencePath,
+    });
+    setStage("result");
   }
 
-  function back() {
-    if (step > 0) setStep((s) => s - 1);
+  function editAnswers() {
+    setStage("quiz");
+    setStep(0);
+  }
+
+  function startAgain() {
+    setAnswers({});
+    setStep(0);
+    setStage("quiz");
+    trackEvent("quiz_restarted");
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-      {/* progress */}
-      <div className="mb-6 flex items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out motion-reduce:transition-none"
-            style={{ width: `${progress}%` }}
-          />
+    <div className={styles.diagnosticFrame}>
+      <div className={styles.progressBlock}>
+        <div className={styles.progressMeta}>
+          <span>{stage === "quiz"
+            ? t("progress.step", { current: step + 1, total: CHECKUP_QUESTIONS.length })
+            : t("progress.complete")}</span>
+          <span>{progress}%</span>
         </div>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">{progress}%</span>
+        <div
+          className={styles.progressTrack}
+          role="progressbar"
+          aria-label={t("progress.label")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <div className={styles.progressBar} style={{ width: `${progress}%` }} />
+        </div>
       </div>
 
-      {stage === "quiz" && (
-        <div>
-          <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-            Step {step + 1} of {QUESTIONS.length}
-          </span>
-          <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{q.question}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{q.helper}</p>
+      {stage === "quiz" ? (
+        <div className={styles.stepPanel} key={question.id}>
+          <p className={styles.stepLabel}>{t("questionLabel", { current: step + 1 })}</p>
+          <h2 ref={questionRef} tabIndex={-1} className={styles.stepTitle}>
+            {t(`questions.${question.id}.title`)}
+          </h2>
+          <p className={styles.stepHelper}>{t(`questions.${question.id}.helper`)}</p>
 
-          <div className="mt-6 grid gap-2.5">
-            {q.choices.map((c) => {
-              const on = answers[q.id] === c.value;
+          <div className={styles.choiceGrid}>
+            {question.choices.map((choice) => {
+              const selected = answers[question.id] === choice;
               return (
                 <button
-                  key={c.value}
+                  key={choice}
                   type="button"
-                  onClick={() => pick(c.value)}
-                  className={
-                    "group flex items-center justify-between rounded-xl border px-4 py-3.5 text-left text-[15px] font-medium transition-colors " +
-                    (on
-                      ? "border-accent bg-accent/10 text-foreground"
-                      : "border-border bg-background text-foreground hover:border-accent/60 hover:bg-accent/5")
-                  }
+                  onClick={() => pick(choice)}
+                  aria-pressed={selected}
+                  className={`${styles.choice} ${selected ? styles.choiceSelected : ""}`}
                 >
-                  {c.label}
-                  <ArrowRight className="size-4 -translate-x-1 text-muted-foreground opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100" />
+                  <span className={styles.choiceText}>
+                    {t(`questions.${question.id}.choices.${choice}`)}
+                  </span>
+                  <ArrowRight className={styles.choiceArrow} aria-hidden="true" />
                 </button>
               );
             })}
           </div>
 
-          {step > 0 && (
+          {step > 0 ? (
             <button
               type="button"
-              onClick={back}
-              className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => setStep((current) => current - 1)}
+              className={`${styles.backButton} ${styles.quizBack}`}
             >
-              <ArrowLeft className="size-4" /> Back
+              <ArrowLeft aria-hidden="true" /> {t("back")}
             </button>
-          )}
+          ) : null}
         </div>
-      )}
-
-      {stage === "result" && result && (
-        <ResultView result={result} answers={answers} checkoutBase={checkoutBase} />
-      )}
+      ) : result && completeAnswers ? (
+        <ResultView
+          answers={completeAnswers}
+          result={result}
+          locale={locale}
+          onEdit={editAnswers}
+          onRestart={startAgain}
+          headingRef={questionRef}
+        />
+      ) : null}
     </div>
   );
 }
 
 function ResultView({
-  result,
   answers,
-  checkoutBase,
+  result,
+  locale,
+  onEdit,
+  onRestart,
+  headingRef,
 }: {
-  result: Result;
-  answers: Answers;
-  checkoutBase: string;
+  answers: CheckupAnswers;
+  result: ReturnType<typeof resolveCheckupResult>;
+  locale: string;
+  onEdit: () => void;
+  onRestart: () => void;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  const plan = PLANS[result.tier];
-  const highTouch = result.tier === "elite" || result.tier === "enterprise";
-  // Carry the buyer's actual role into checkout instead of hardcoding server_owner.
-  const path = answers.role === "developer" ? "developer" : "server_owner";
-  const [showCalendar, setShowCalendar] = useState(false);
-
-  // Soft, optional lead capture — never blocks the result or checkout.
+  const t = useTranslations("checkup");
   const [email, setEmail] = useState("");
-  const [discord, setDiscord] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [capture, setCapture] = useState<"idle" | "saving" | "done">("idle");
+  const [captureError, setCaptureError] = useState("");
   const emailValid = EMAIL_RE.test(email.trim());
+  const plan = result.route === "compare" ? null : ROUTE_TO_PLAN[result.route];
+  const routeName = plan?.publicName ?? t("results.routes.compare.name");
+  const routeDescription = t(`results.routes.${result.route}.description`);
+  const destination = localizedPath(locale, result.destination);
 
   useEffect(() => {
-    trackEvent("quiz_result_view", { tier: result.tier, score: result.score });
-  }, [result.tier, result.score]);
+    trackEvent("quiz_result_view", {
+      route: result.route,
+      audience_path: result.audiencePath,
+    });
+  }, [result.audiencePath, result.route]);
 
-  const circumference = 2 * Math.PI * 34;
-  const dash = (result.score / 100) * circumference;
-
-  // If the buyer opted to give an email here, carry it into checkout (which
-  // prefills from ?email=) so the highest-intent hand-off never asks twice.
-  //
-  // T1.10: source=checkup tags the surface that produced the click. Checkout
-  // reads it into begin_checkout, so Checkup-driven purchases stop being
-  // indistinguishable from someone who opened /checkout cold. Without it the
-  // Checkup's contribution can be argued about but not measured.
-  const checkoutHref =
-    `${checkoutBase}?tier=${result.tier}&billing=monthly&path=${path}&step=1&source=checkup` +
-    (emailValid ? `&email=${encodeURIComponent(email.trim())}` : "");
-
-  async function captureLead(e: React.FormEvent) {
-    e.preventDefault();
+  async function captureLead(event: React.FormEvent) {
+    event.preventDefault();
     if (!emailValid || capture !== "idle") return;
     setCapture("saving");
-    trackEvent("quiz_lead_submit", { tier: result.tier });
+    setCaptureError("");
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim(),
-          discordUsername: discord.trim() || undefined,
           source: "quiz",
           leadMagnet: "server-checkup",
-          quizTier: result.tier,
-          quizScore: result.score,
+          locale,
+          checkupAnswers: answers,
+          marketingConsent,
         }),
       });
-    } catch {
-      // best-effort; capture never blocks anything
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error ?? t("email.error"));
+      }
+      trackEvent("quiz_lead_submit", {
+        route: result.route,
+        audience_path: result.audiencePath,
+        marketing_consent: marketingConsent,
+      });
+      setCapture("done");
+    } catch (error) {
+      setCapture("idle");
+      setCaptureError(error instanceof Error ? error.message : t("email.error"));
     }
-    setCapture("done");
   }
 
   return (
-    <div>
-      <div className="flex items-center gap-5">
-        <div className="relative size-20 shrink-0">
-          <svg viewBox="0 0 80 80" className="size-20 -rotate-90">
-            <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border)" strokeWidth="7" />
-            <circle
-              cx="40"
-              cy="40"
-              r="34"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeDasharray={`${dash} ${circumference}`}
-            />
-          </svg>
-          <span className="absolute inset-0 grid place-items-center font-display text-xl font-bold tabular-nums">
-            {result.score}
-          </span>
-        </div>
-        <div>
-          <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-            Compatibility score
-          </span>
-          <h2 className="font-display text-2xl font-semibold tracking-tight">
-            Here&apos;s what your stack needs.
-          </h2>
-        </div>
-      </div>
+    <div className={styles.stepPanel} aria-live="polite">
+      <p className={styles.resultLabel}>{t("results.label")}</p>
+      <h2 ref={headingRef} tabIndex={-1} className={styles.resultRouteTitle}>{routeName}</h2>
+      <p className={styles.resultCopy}>{routeDescription}</p>
 
-      <h3 className="mt-7 text-sm font-semibold">Your top 3 risks</h3>
-      <ul className="mt-3 grid gap-2.5">
-        {result.risks.map((r, i) => (
-          <li key={i} className="flex gap-3 rounded-xl border border-border bg-background p-3.5 text-sm">
-            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-destructive/15 font-mono text-[11px] font-bold text-destructive">
-              {i + 1}
-            </span>
-            <span className="text-muted-foreground">{r}</span>
+      <h3 className={styles.riskHeading}>{t("results.why")}</h3>
+      <ul className={styles.reasonList}>
+        {result.reasonKeys.map((reason, index) => (
+          <li key={reason} className={styles.reasonItem}>
+            <span className={styles.reasonNumber} aria-hidden="true">{index + 1}</span>
+            <span>{t(`results.reasons.${reason}`)}</span>
           </li>
         ))}
       </ul>
 
-      {result.moneyWaste && (
-        <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-foreground">
-          <strong>Money-waste flag:</strong> with this many scripts and these conflicts, you are likely
-          paying for resources that fight each other. We fix that first.
-        </p>
-      )}
-
-      {/* recommended plan */}
-      <div className="mt-7 rounded-2xl border border-accent/40 bg-accent/[0.06] p-5">
-        <span className="font-mono text-xs uppercase tracking-wide text-accent">Your next best step</span>
-        <div className="mt-1 flex items-center gap-2">
-          <Check className="size-5 text-accent" />
-          <span className="font-display text-lg font-semibold">Start with {plan.name}</span>
-        </div>
-        <p className="mt-1.5 text-sm text-muted-foreground">{plan.pitch}</p>
-
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className={styles.recommendation}>
+        <h3>{t("results.next")}</h3>
+        <ul className={styles.boundaryList}>
+          <li>{t(`results.routes.${result.route}.boundaryOne`)}</li>
+          <li>{t(`results.routes.${result.route}.boundaryTwo`)}</li>
+        </ul>
+        <div className={styles.actionRow}>
           <Link
-            href={checkoutHref}
-            onClick={() => trackEvent("quiz_checkout_click", { tier: result.tier })}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5"
+            href={destination}
+            data-checkup-primary="true"
+            onClick={() => trackEvent("quiz_plan_click", {
+              route: result.route,
+              audience_path: result.audiencePath,
+            })}
+            className={styles.primaryAction}
           >
-            Start with {plan.name} <CtaIndicator />
+            {t(`results.routes.${result.route}.cta`)} <CtaIndicator />
           </Link>
-
-          {highTouch && (
-            <button
-              type="button"
-              onClick={() => setShowCalendar((v) => !v)}
-              aria-expanded={showCalendar}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-5 py-3 text-sm font-semibold text-foreground transition-transform hover:-translate-y-0.5"
-            >
-              <CalendarClock className="size-4" />
-              {showCalendar ? "Hide the calendar" : "Got questions? Book a quick call"}
-            </button>
-          )}
+          {result.showSampleAudit ? (
+            <Link href={localizedPath(locale, "/sample-audit")} className={styles.secondaryAction}>
+              {t("results.sampleAudit")}
+            </Link>
+          ) : null}
         </div>
-        {highTouch && !showCalendar && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Not sure it fits? Book a 15-minute call and we&apos;ll point you the right way.
-          </p>
-        )}
-        {highTouch && showCalendar && (
-          <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card p-2">
-            <CalInlineEmbed />
-          </div>
-        )}
+        <p className={styles.calendarHint}>{t("results.boundary")}</p>
       </div>
 
-      {/* Soft, optional: email the full report + roadmap. Never blocks the
-          result or checkout; recovers some lead value the old wall used to force. */}
-      <div className="mt-5 rounded-xl border border-border bg-background p-4">
+      <div className={styles.resultControls}>
+        <button type="button" className={styles.backButton} onClick={onEdit}>
+          <ArrowLeft aria-hidden="true" /> {t("results.edit")}
+        </button>
+        <button type="button" className={styles.backButton} onClick={onRestart}>
+          {t("results.restart")}
+        </button>
+      </div>
+
+      <div className={styles.leadCapture}>
         {capture === "done" ? (
-          <p className="flex items-center gap-2 text-sm text-foreground">
-            <Check className="size-4 text-accent" /> Sent. Check your inbox for the full report and your roadmap.
-          </p>
+          <p className={styles.captureSuccess}><Check aria-hidden="true" /> {t("email.success")}</p>
         ) : (
-          <form onSubmit={captureLead} noValidate className="grid gap-3">
-            <div>
-              <p className="text-sm font-medium text-foreground">Want the full report and your build roadmap emailed?</p>
-              <p className="text-xs text-muted-foreground">Optional. Your result is already above.</p>
+          <form onSubmit={captureLead} noValidate>
+            <div className={styles.leadCaptureIntro}>
+              <p>{t("email.title")}</p>
+              <p>{t("email.body")}</p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                aria-label="Email (optional)"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@email.com"
-                className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              />
-              <input
-                type="text"
-                autoComplete="off"
-                aria-label="Discord username (optional)"
-                value={discord}
-                onChange={(e) => setDiscord(e.target.value)}
-                placeholder="Discord (optional)"
-                className="rounded-xl border border-border bg-card px-4 py-2.5 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-accent sm:w-44"
-              />
+            <div className={styles.captureFieldsSingle}>
+              <label>
+                <span className={styles.fieldLabel}>{t("email.label")}</span>
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder={t("email.placeholder")}
+                  className={styles.input}
+                />
+              </label>
               <button
                 type="submit"
                 disabled={!emailValid || capture === "saving"}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-transform hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+                className={`${styles.primaryAction} ${styles.captureButton}`}
               >
-                {capture === "saving" ? <Loader2 className="size-4 animate-spin" /> : null}
-                Email it
+                {capture === "saving"
+                  ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  : null}
+                {t("email.cta")}
               </button>
             </div>
-            <p className="text-xs text-muted-foreground">No spam. Unsubscribe anytime.</p>
+            <label className={styles.consentRow}>
+              <input
+                type="checkbox"
+                checked={marketingConsent}
+                onChange={(event) => setMarketingConsent(event.target.checked)}
+              />
+              <span>{t("email.marketingOptIn")}</span>
+            </label>
+            {captureError
+              ? <p role="alert" className="mt-2 text-xs text-destructive">{captureError}</p>
+              : null}
+            <p className={styles.privacyCopy}>{t("email.privacy")}</p>
           </form>
         )}
       </div>
     </div>
   );
 }
+
+export type { CheckupAnswers, CheckupQuestionId, CheckupRoute };
 
 export default ServerCheckup;

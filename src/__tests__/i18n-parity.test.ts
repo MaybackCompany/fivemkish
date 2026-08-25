@@ -94,17 +94,13 @@ describe("i18n catalog parity", () => {
         "pricingPaths", "proofStrip", "quasarSystem", "stickyBuyBar",
         "teamPartner", "testimonials", "vsl",
       ],
-      "/pricing": ["landingNav", "nav", "pricingPaths"],
-      "/for/server-owners": ["forServerOwners", "landingNav", "nav"],
-      "/for/developers": ["forDevelopers", "landingNav", "nav"],
-      // Body copy for these two lives in a colocated copy.ts, not the catalog,
-      // so only the shared chrome is checked here.
-      "/custom-fivem-scripts": ["landingNav", "nav"],
-      "/hire-fivem-developer": ["landingNav", "nav"],
     };
 
     const missing: string[] = [];
-    for (const [path, locales] of Object.entries(LOCALIZED_PATHS)) {
+    const localizedEntries = Object.entries(LOCALIZED_PATHS) as Array<
+      [string, readonly Locale[]]
+    >;
+    for (const [path, locales] of localizedEntries) {
       const namespaces = NAMESPACES_BY_PATH[path];
       if (!namespaces) {
         missing.push(`${path}: no namespace list — refresh via scripts/i18n-route-namespaces.mjs`);

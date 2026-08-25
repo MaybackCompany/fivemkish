@@ -1,6 +1,5 @@
 import "dotenv/config";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 import { COURSE_CONTENT } from "../prisma/content/courses.js";
 
 // Applies the authored course catalog to an existing database. For each course
@@ -9,16 +8,7 @@ import { COURSE_CONTENT } from "../prisma/content/courses.js";
 // draft course is renamed into a new audience track. Idempotent — safe to
 // re-run after editing content in prisma/content/.
 
-const url = new URL(process.env.DATABASE_URL!);
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""),
-  connectionLimit: 10,
-});
-const prisma = new PrismaClient({ adapter });
+const prisma = createPrismaClient();
 
 const withModules = {
   modules: { orderBy: { position: "asc" as const }, include: { lessons: true } },

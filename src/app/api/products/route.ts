@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // GET /api/products — public product listing with optional purchase status.
 // Only returns products where membershipRequired=false. Member-only services
@@ -31,20 +32,23 @@ export async function GET() {
       // Session resolution failed — treat as anonymous
     }
 
-    const result = products.map((product) => ({
-      id: product.id,
-      title: product.title,
-      slug: product.slug,
-      description: product.description,
-      price: product.price,
-      type: product.type,
-      coverImage: product.coverImage,
-      pathTag: product.pathTag,
-      powerUpCategory: product.powerUpCategory,
-      outcomePromise: product.outcomePromise,
-      isLeadProduct: product.isLeadProduct,
-      purchased: purchasedProductIds.has(product.id),
-    }));
+    const result = products
+      .map(publicProductPresentation)
+      .filter((product): product is NonNullable<typeof product> => product !== null)
+      .map((product) => ({
+        id: product.id,
+        title: product.title,
+        slug: product.slug,
+        description: product.description,
+        price: product.price,
+        type: product.type,
+        coverImage: product.coverImage,
+        pathTag: product.pathTag,
+        powerUpCategory: product.powerUpCategory,
+        outcomePromise: product.outcomePromise,
+        isLeadProduct: product.isLeadProduct,
+        purchased: purchasedProductIds.has(product.id),
+      }));
 
     return NextResponse.json(result);
   } catch (error) {

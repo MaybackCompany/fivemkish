@@ -15,19 +15,11 @@
  *       (add DRY_RUN=1 to preview without creating anything)
  */
 import Stripe from "stripe";
-import { PrismaClient } from "../src/generated/prisma/client";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 
 const DRY_RUN = process.env.DRY_RUN === "1" || process.env.DRY_RUN === "true";
 
-const u = new URL(process.env.DATABASE_URL!);
-const db = new PrismaClient({
-  adapter: new PrismaMariaDb({
-    host: u.hostname, port: u.port ? Number(u.port) : 3306,
-    user: decodeURIComponent(u.username), password: decodeURIComponent(u.password),
-    database: u.pathname.replace(/^\//, ""), connectionLimit: 5,
-  }),
-});
+const db = createPrismaClient();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 const AED_PER_USD = 3.67; // Stripe account settlement peg

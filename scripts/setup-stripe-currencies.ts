@@ -19,26 +19,11 @@
 
 import "dotenv/config";
 import Stripe from "stripe";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { createPrismaClient } from "./lib/prisma.js";
 import { PRICING } from "../src/lib/pricing-matrix";
 import { TIER1_CURRENCIES, type Tier1Currency } from "../src/i18n/config";
 
-const dbUrlRaw = process.env.DATABASE_URL;
-if (!dbUrlRaw) {
-  console.error("ERROR: DATABASE_URL not found in .env");
-  process.exit(1);
-}
-const dbUrl = new URL(dbUrlRaw);
-const adapter = new PrismaMariaDb({
-  host: dbUrl.hostname,
-  port: dbUrl.port ? Number(dbUrl.port) : 3306,
-  user: decodeURIComponent(dbUrl.username),
-  password: decodeURIComponent(dbUrl.password),
-  database: dbUrl.pathname.replace(/^\//, ""),
-  connectionLimit: 5,
-});
-const prisma = new PrismaClient({ adapter });
+const prisma = createPrismaClient();
 
 const stripeKey = process.env.STRIPE_SECRET_KEY;
 if (!stripeKey) {

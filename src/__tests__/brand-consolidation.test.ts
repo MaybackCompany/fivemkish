@@ -82,14 +82,12 @@ describe("brand consolidation", () => {
     // Deliberate historical references, kept on purpose. Each is a statement
     // ABOUT the former name, not a use OF it.
     const HISTORICAL = new Set([
-      "./app/[locale]/(marketing)/company-information/page.tsx", // "Formerly known as", FAQ
-      "./lib/brand.ts", // SAME_AS legacy domains + the invite rationale
+      "./lib/brand.ts", // historical invite rationale
       "./lib/legacy-redirects.ts", // legacy path tables
       "./proxy.ts", // legacy-host 301 handler
       "./lib/markdown.ts", // legacy host allowed in link rewriting
       "./lib/tool-registry.ts", // comment explaining a repointed URL
       "./data/testimonials.ts", // provenance comment on real quotes
-      "./app/[locale]/(marketing)/learn-fivem/page.tsx", // comment: old site 301s here
       "./app/[locale]/classroom/[slug]/course-viewer/RichBlocks.tsx", // design lineage comment
       // R.quasarAcademy is the LITERAL name of a live Discord role in guild
       // 1314332305233281165 (the base "any member" role). The comment describes

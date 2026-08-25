@@ -70,8 +70,8 @@ const pairs = Object.entries(parseLocalizedPaths()).flatMap(([route, locales]) =
 );
 
 if (pairs.length === 0) {
-  console.error("GATE-A render: FAILED — zero registered pairs. Nothing is being checked.");
-  process.exit(1);
+  console.log("GATE-A render: English-first mode; zero localized routes are published.");
+  process.exit(0);
 }
 
 const problems = [];

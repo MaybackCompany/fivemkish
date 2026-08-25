@@ -8,6 +8,19 @@ import { createHmac, timingSafeEqual } from "crypto";
 const SECRET = process.env.AUTH_SECRET ?? "";
 const TTL_MS = 10 * 60 * 1000; // a link round-trip is seconds; 10 min is slack.
 
+/**
+ * Only keep same-origin relative paths in OAuth state. A value beginning with
+ * `//` is protocol-relative and would become an external redirect when passed
+ * to `new URL`, while backslashes/control characters are interpreted
+ * inconsistently across URL parsers.
+ */
+export function safeLinkReturnPath(value: unknown): string {
+  if (typeof value !== "string") return "/account";
+  if (!value.startsWith("/") || value.startsWith("//")) return "/account";
+  if (value.includes("\\") || /[\u0000-\u001F\u007F]/u.test(value)) return "/account";
+  return value;
+}
+
 export interface LinkState {
   /** User id that initiated the link — the ONLY account Discord may attach to. */
   u: string;
@@ -22,7 +35,7 @@ function hmac(body: string): string {
 }
 
 export function signLinkState(userId: string, nextPath: string): string {
-  const n = nextPath.startsWith("/") ? nextPath : "/account";
+  const n = safeLinkReturnPath(nextPath);
   const body = Buffer.from(JSON.stringify({ u: userId, e: Date.now() + TTL_MS, n })).toString("base64url");
   return `${body}.${hmac(body)}`;
 }
@@ -43,7 +56,7 @@ export function verifyLinkState(token: string | null | undefined): LinkState | n
   }
   if (typeof parsed.u !== "string" || typeof parsed.e !== "number") return null;
   if (parsed.e < Date.now()) return null;
-  if (typeof parsed.n !== "string" || !parsed.n.startsWith("/")) parsed.n = "/account";
+  parsed.n = safeLinkReturnPath(parsed.n);
   return parsed;
 }
 

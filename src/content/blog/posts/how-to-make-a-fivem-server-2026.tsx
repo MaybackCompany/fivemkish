@@ -29,7 +29,7 @@ export const HOW_TO_MAKE_A_FIVEM_SERVER_2026_POST: BlogPost = {
     "Building a FiveM server in 2026 means working through a fixed sequence: confirm hardware and hosting, generate a free license key on the Cfx.re Portal, install FXServer, link txAdmin, choose ESX or QBCore, open the required ports, then add a starting script stack one resource at a time.",
   ctaType: "membership",
   relatedLinks: [
-    { label: "How to start a FiveM server: the full guide", href: "/learn/how-to-start-a-fivem-server" },
+    { label: "How to start a FiveM server: the full guide", href: "/blog/how-to-make-a-fivem-server-2026" },
     { label: "QBCore vs QBox vs ESX: which framework fits", href: "/blog/qbcore-vs-qbox-vs-esx-framework-fit" },
     { label: "FiveM server hardware requirements by player count", href: "/blog/fivem-server-hardware-requirements-by-player-count" },
     { label: "FiveM server.cfg performance checklist", href: "/blog/fivem-server-cfg-performance-checklist" },
@@ -276,7 +276,7 @@ export const HOW_TO_MAKE_A_FIVEM_SERVER_2026_POST: BlogPost = {
         FXServer installation, txAdmin setup, framework selection, port
         configuration, and a starting script stack. If you want to skip the
         trial-and-error phase and build with a structured roadmap instead,{" "}
-        <Link href="/learn-fivem">Learn FiveM: how to run and build a server</Link>
+        <Link href="/for/developers">Learn FiveM: how to run and build a server</Link>
         {" "}maps out exactly what your server needs and in what order. Take what
         you have learned here, follow the sequence, and get your server online.
       </p>

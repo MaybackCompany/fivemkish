@@ -27,7 +27,7 @@ export const HOW_TO_INSTALL_QBCORE_SERVER_POST: BlogPost = {
   relatedLinks: [
     { label: "QBCore vs Qbox vs ESX: which framework fits", href: "/blog/qbcore-vs-qbox-vs-esx-framework-fit" },
     { label: "How to set up txAdmin for your FiveM server", href: "/blog/txadmin-setup-guide-fivem" },
-    { label: "Learn FiveM: how to run and build a server", href: "/learn-fivem" },
+    { label: "Learn FiveM: how to run and build a server", href: "/for/developers" },
   ],
   faq: [
     {
@@ -304,7 +304,7 @@ export const HOW_TO_INSTALL_QBCORE_SERVER_POST: BlogPost = {
           framework fit guide
         </Link>{" "}
         covers how QBCore compares to Qbox and ESX for a 2026 build, and a{" "}
-        <Link href="/custom-fivem-scripts">scoped build engagement</Link>{" "}
+        <Link href="/plans/enterprise">scoped build engagement</Link>{" "}
         can cover configuration and compatibility testing beyond the
         install itself.
       </p>

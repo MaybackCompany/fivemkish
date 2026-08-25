@@ -1,17 +1,16 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { PrismaClient } from "../src/generated/prisma/client.js";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { COURSE_CONTENT } from "./content/courses.js";
+import { seedToolRegistry } from "../src/lib/tools-registry.js";
+import { seedAddonProducts } from "../scripts/seed-addon-products.js";
+import { seedScriptBuilds } from "../scripts/seed-script-builds.js";
+import { PRICING } from "../src/lib/pricing-matrix.js";
+import { PUBLIC_PLAN_PAGES } from "../src/lib/offer-pages.js";
 
-const url = new URL(process.env.DATABASE_URL!);
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.replace(/^\//, ""),
-  connectionLimit: 10,
-});
+config({ path: [".env.local", ".env"], quiet: true });
+
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
@@ -62,44 +61,30 @@ async function main() {
       position: -1,
     },
     {
-      name: "Builder",
+      name: "Membership",
       slug: "pro",
-      description: "Self-serve lessons, checklists, resources, and community structure for building your FiveM server in the right order.",
-      price: 3499,
-      yearlyPrice: 29900,
+      description: PUBLIC_PLAN_PAGES.membership.cardDescription,
+      price: PRICING.pro.monthly.USD,
+      yearlyPrice: PRICING.pro.yearly.USD,
       quarterlyPrice: null,
-      lifetimePrice: 40399,
+      lifetimePrice: null,
       permissionLevel: 2,
-      featuresJson: JSON.stringify([
-        "FiveM Starter Kit: full written curriculum plus our exact tool and config stack",
-        "Your role bonus at checkout: Server Launch Kit or Script Builder Kit",
-        "Community, checklists, cohorts, and live events",
-        "Tebex monetization and launch templates",
-        "Server stage roadmap and weekly build order",
-        "Quasar ecosystem benefits",
-      ]),
+      featuresJson: JSON.stringify(PUBLIC_PLAN_PAGES.membership.features),
       trialDays: 0,
       isHighlighted: false,
       visible: true,
       position: 0,
     },
     {
-      name: "Elite",
+      name: "VIP",
       slug: "elite",
-      description: "Private guidance, Lua access, priority Quasar support, partner perks, and roadmap reviews for serious builders.",
-      price: 8999,
-      yearlyPrice: 89900,
+      description: PUBLIC_PLAN_PAGES.vip.cardDescription,
+      price: PRICING.elite.monthly.USD,
+      yearlyPrice: PRICING.elite.yearly.USD,
       quarterlyPrice: null,
-      lifetimePrice: 69199,
+      lifetimePrice: null,
       permissionLevel: 3,
-      featuresJson: JSON.stringify([
-        "FiveM Starter Kit: full written curriculum plus our exact tool and config stack",
-        "Everything in Builder",
-        "Monthly 1-on-1 calls with Kishi and weekly project reviews",
-        "Lua and script architecture access",
-        "Quasar developer priority access",
-        "Free production VPS month plus Modora Discord bot",
-      ]),
+      featuresJson: JSON.stringify(PUBLIC_PLAN_PAGES.vip.features),
       trialDays: 0,
       isHighlighted: true,
       visible: true,
@@ -108,20 +93,13 @@ async function main() {
     {
       name: "Enterprise",
       slug: "enterprise",
-      description: "Scoped Quasar execution for owners who need implementation, configuration, installation, planning, or custom work.",
+      description: PUBLIC_PLAN_PAGES.enterprise.cardDescription,
       price: 84900,
       yearlyPrice: 149900,
       quarterlyPrice: null,
-      lifetimePrice: 219900,
+      lifetimePrice: null,
       permissionLevel: 5,
-      featuresJson: JSON.stringify([
-        "Everything in Elite, plus done-with-you execution from the Quasar dev team",
-        "A bundle of 1-on-1 calls with Kishi on strategy and direction",
-        "Kickoff, milestone reviews, and execution roadmap",
-        "Server installs and configuration within scope",
-        "Custom script work within hour cap",
-        "Discord, Tebex, and launch setup support, with full handoff",
-      ]),
+      featuresJson: JSON.stringify(PUBLIC_PLAN_PAGES.enterprise.features),
       trialDays: 0,
       isHighlighted: false,
       visible: false,
@@ -139,7 +117,7 @@ async function main() {
       create: tier,
     });
   }
-  console.log("Seeded 4 subscription tiers (Archive, Builder, Elite, Enterprise)");
+  console.log("Seeded 4 subscription tiers (Archive, Membership, VIP, Enterprise)");
 
   // ─── Products (one-time purchases) ─────────────────────
   const products = [
@@ -161,6 +139,7 @@ async function main() {
       price: 19700,
       type: "bundle",
       deliveryType: "instant",
+      isActive: false,
     },
     {
       title: "Quasar Certified Developer",
@@ -400,12 +379,12 @@ async function main() {
   const QU = (process.env.NEXT_PUBLIC_QU_LESSONS_URL ?? "https://quasaruniversity.com").replace(/\/$/, "");
   const activationTasks = [
     // Server Owner — proof arc: stack chosen → server runs → you join it → config safe → deps clean → feature works → testers in
-    { path: "server_owner", dayNumber: 1, title: "Pick the stack you can actually finish", description: "Choose Qbox, QBCore, or ESX with the framework guide and commit to one stack.", actionUrl: "/resources/framework-setup-guide", iconEmoji: "🔧" },
+    { path: "server_owner", dayNumber: 1, title: "Pick the stack you can actually finish", description: "Choose Qbox, QBCore, or ESX with the framework guide and commit to one stack.", actionUrl: "/school/resources/framework-setup-guide", iconEmoji: "🔧" },
     { path: "server_owner", dayNumber: 2, title: "Start FXServer and txAdmin locally", description: "Install artifacts, launch txAdmin, and create your Cfx.re Portal key.", actionUrl: `${QU}/lessons/artifacts-txadmin`, iconEmoji: "🖥️" },
     { path: "server_owner", dayNumber: 3, title: "Join your own server", description: "Connect from the FiveM client and verify the txAdmin in-game menu.", actionUrl: `${QU}/lessons/connect-restart`, iconEmoji: "🔌" },
     { path: "server_owner", dayNumber: 4, title: "Make server.cfg safe and readable", description: "Set name, license key, OneSync, and resource order deliberately.", actionUrl: `${QU}/lessons/server-cfg`, iconEmoji: "⚙️" },
     { path: "server_owner", dayNumber: 5, title: "Install the dependency spine", description: "Add MariaDB, oxmysql, ox_lib, and your framework in the correct order.", actionUrl: `${QU}/server/stack-dependencies`, iconEmoji: "🗄️" },
-    { path: "server_owner", dayNumber: 6, title: "Add one essential gameplay script", description: "Install one essential resource and validate it with a tester, not a guess.", actionUrl: "/resources/essential-scripts-pack", iconEmoji: "📦" },
+    { path: "server_owner", dayNumber: 6, title: "Add one essential gameplay script", description: "Install one essential resource and validate it with a tester, not a guess.", actionUrl: "/school/resources/essential-scripts-pack", iconEmoji: "📦" },
     { path: "server_owner", dayNumber: 7, title: "Run a tiny launch QA", description: "Invite three testers, capture issues, and decide whether to fix or launch.", actionUrl: `${QU}/server/qa-launch`, iconEmoji: "🚀" },
 
     // Developer — proof arc: line prints → editor ready → resource starts → native fires → entity spawns → row saves → someone reviews it
@@ -504,8 +483,8 @@ async function main() {
   for (const product of lowTicketProducts) {
     await prisma.product.upsert({
       where: { slug: product.slug },
-      update: product,
-      create: product,
+      update: { ...product, isActive: false },
+      create: { ...product, isActive: false },
     });
   }
   console.log("Seeded 6 low-ticket products");
@@ -549,8 +528,8 @@ async function main() {
   for (const product of strategyProducts) {
     await prisma.product.upsert({
       where: { slug: product.slug },
-      update: product,
-      create: product,
+      update: { ...product, isActive: false },
+      create: { ...product, isActive: false },
     });
   }
   console.log("Seeded 3 strategy/consultation products");
@@ -622,11 +601,20 @@ async function main() {
   for (const product of auditProducts) {
     await prisma.product.upsert({
       where: { slug: product.slug },
-      update: product,
-      create: product,
+      update: { ...product, isActive: false },
+      create: { ...product, isActive: false },
     });
   }
   console.log("Seeded 6 audit/service products");
+
+  await seedAddonProducts(prisma);
+  await seedScriptBuilds(prisma);
+  console.log("Seeded the qualification-first service and coaching catalog");
+
+  const tools = await seedToolRegistry(prisma);
+  console.log(
+    `Seeded tools: created ${tools.created}, updated ${tools.updated}, hidden ${tools.hidden}`,
+  );
 }
 
 main()

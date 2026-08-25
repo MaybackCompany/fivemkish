@@ -15,10 +15,12 @@
  * "Start Server X-Ray" CTA pointing at /#audit, an anchor id that exists
  * nowhere, on every post that did not match an earlier branch.
  *
- * Three assertions:
- *   1. redirect destinations in next.config.ts resolve to a real route
+ * Five assertions:
+ *   1. any redirect destinations still declared in next.config.ts resolve
  *   2. internal <Link href> / href="" targets resolve to a real route
  *   3. #anchors resolve to an id rendered somewhere in src/
+ *   4. navigation-like object fields used by emails, seeds, and CTAs resolve
+ *   5. every destination in the legacy redirect registry resolves
  *
  * Dependency-free regex-over-source, same approach as check-localized-routes.mjs:
  * this has to run in prebuild without importing the TS app graph.
@@ -142,6 +144,7 @@ const PROXY_PATHS = proxyHandledPaths();
 const failures = [];
 let checkedRedirects = 0;
 let checkedLinks = 0;
+let checkedObjectTargets = 0;
 let checkedAnchors = 0;
 
 const LOCALE_PREFIX = /^\/(?:en|es|fr|de|pt-BR)(?=\/|$)/;
@@ -172,17 +175,20 @@ function checkTarget(raw, where, kind) {
   }
 }
 
-/* 1. redirect destinations in next.config.ts */
+/* 1. Optional redirect destinations in next.config.ts. The canonical legacy
+ * redirect registry now owns launch redirects, so no redirects hook is valid. */
 {
   const src = read("next.config.ts");
-  const block = src.match(/async redirects\(\)[\s\S]*?\n {2}\},/);
-  if (!block) {
-    console.error("check-route-links: could not parse redirects() from next.config.ts");
-    process.exit(1);
-  }
-  for (const m of block[0].matchAll(/destination:\s*["'](\/[^"']*)["']/g)) {
-    checkedRedirects += 1;
-    checkTarget(m[1], "next.config.ts redirects()", "destination");
+  if (/\basync\s+redirects\s*\(\)/.test(src)) {
+    const block = src.match(/async redirects\(\)[\s\S]*?\n {2}\},/);
+    if (!block) {
+      console.error("check-route-links: could not parse redirects() from next.config.ts");
+      process.exit(1);
+    }
+    for (const m of block[0].matchAll(/destination:\s*["'](\/[^"']*)["']/g)) {
+      checkedRedirects += 1;
+      checkTarget(m[1], "next.config.ts redirects()", "destination");
+    }
   }
 }
 
@@ -199,6 +205,33 @@ for (const file of SOURCE_FILES) {
     if (/\$\{/.test(raw)) continue; // interpolated: not statically checkable
     checkedLinks += 1;
     checkTarget(raw, `${file}`, "href");
+  }
+}
+
+/* 4. navigation-like object fields outside JSX, including email/seed CTAs. */
+const CONTRACT_FILES = [
+  ...SOURCE_FILES,
+  ...walk("scripts").filter((f) => /\.(?:[cm]?js|tsx?)$/.test(f)),
+  ...walk("prisma").filter((f) => /\.(?:[cm]?js|tsx?)$/.test(f)),
+];
+for (const file of CONTRACT_FILES) {
+  const src = read(file);
+  for (const m of src.matchAll(
+    /\b(?:actionUrl|ctaHref|ctaUrl|returnUrl|successUrl|cancelUrl)\s*:\s*["'`](\/[^"'`{}\s]*)["'`]/g,
+  )) {
+    const raw = m[1];
+    if (raw.startsWith("//") || /\$\{/.test(raw)) continue;
+    checkedObjectTargets += 1;
+    checkTarget(raw, file, "object target");
+  }
+}
+
+/* 5. destinations in the exact and prefix legacy redirect registries. */
+{
+  const src = read("src/lib/legacy-redirects.ts");
+  for (const m of src.matchAll(/(?:target\s*:|["'][^"']+["']\s*:)\s*["'`](\/[^"'`{}\s]*)["'`]/g)) {
+    checkedRedirects += 1;
+    checkTarget(m[1], "src/lib/legacy-redirects.ts", "legacy destination");
   }
 }
 
@@ -219,5 +252,6 @@ if (failures.length) {
 console.log(
   `check-route-links: ${PATTERNS.length} route(s), ` +
     `${checkedRedirects} redirect destination(s), ${checkedLinks} href(s), ` +
+    `${checkedObjectTargets} object target(s), ` +
     `${checkedAnchors} anchor(s) OK`,
 );

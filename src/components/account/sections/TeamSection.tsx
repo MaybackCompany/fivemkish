@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users2, UserPlus, X, Mail, ArrowRight } from "lucide-react";
+import { Users2, UserPlus, X, Mail, ArrowRight } from "@/components/icons";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { SeatUpsellModal, useSeatUpsell, type SeatUpsellInfo } from "./SeatUpsellModal";
 

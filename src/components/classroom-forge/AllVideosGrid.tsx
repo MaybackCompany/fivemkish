@@ -10,7 +10,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import { Lock, Play } from "lucide-react";
+import { Lock, Play } from "@/components/icons";
 
 import { localizedPath } from "@/lib/member-navigation";
 import {
@@ -120,7 +120,7 @@ export function AllVideosGrid({
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
                   className="object-cover opacity-90 transition-transform duration-200 group-hover:scale-[1.02]"
-                  unoptimized
+                  unoptimized={thumb.startsWith("/api/classroom/media/")}
                 />
               ) : (
                 <span className="absolute inset-0 grid place-items-center text-muted-foreground">

@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { Lock, Play } from "lucide-react";
+import { Lock, Play } from "@/components/icons";
 
 import { localizedPath } from "@/lib/member-navigation";
 import { formatDuration, type CatalogCourse } from "@/lib/classroom-forge/data";

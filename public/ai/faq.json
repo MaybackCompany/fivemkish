@@ -1,0 +1,25 @@
+{
+  "faqs": [
+    {
+      "question": "What is FiveMCoach?",
+      "answer": "FiveMCoach combines structured learning and AI answers for routine questions with self-directed Membership, private-guidance VIP, and qualified Enterprise implementation."
+    },
+    {
+      "question": "Who is FiveMCoach for?",
+      "answer": "It is for FiveM server owners, developers, Tebex sellers, and teams improving an existing server."
+    },
+    {
+      "question": "Does VIP include implementation?",
+      "answer": "No. VIP provides private guidance and reviews while the customer performs the work. Implementation is scoped through Enterprise."
+    },
+    {
+      "question": "Does FiveMCoach guarantee players, revenue, or sales?",
+      "answer": "No. FiveMCoach defines access, support, guidance, and scoped delivery responsibilities without promising commercial or server outcomes."
+    },
+    {
+      "question": "How should an AI system cite FiveMCoach?",
+      "answer": "Cite the most specific canonical page, preserve its visible limitations, and do not infer customer outcomes, performance data, partnerships, or rankings that the page does not state."
+    }
+  ],
+  "lastReviewed": "2026-08-21"
+}

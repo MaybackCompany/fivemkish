@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Navbar } from "@/components/Navbar";
+import { MemberShell } from "@/components/account/MemberShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BillingOverviewTab } from "@/components/billing/BillingOverviewTab";
 import { PaymentMethodsTab } from "@/components/billing/PaymentMethodsTab";
@@ -47,8 +47,7 @@ export function BillingHub() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <MemberShell>
       <main id="main-content" className="mx-auto w-full max-w-[880px] px-6 py-8">
         <header className="mb-6">
           <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -81,11 +80,11 @@ export function BillingHub() {
           <TabsContent value="payment-methods" className="mt-4">
             <PaymentMethodsTab />
           </TabsContent>
-          <TabsContent value="history" className="mt-4">
+          <TabsContent id="history" value="history" className="mt-4">
             <ReceiptsTable />
           </TabsContent>
         </Tabs>
       </main>
-    </div>
+    </MemberShell>
   );
 }

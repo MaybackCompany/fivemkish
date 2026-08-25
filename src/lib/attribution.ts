@@ -1,7 +1,7 @@
 /**
  * T1.11 — outbound link attribution.
  *
- * The problem this exists to solve: Tebex, Discord and YouTube were linked
+ * The problem this exists to solve: external channels were linked
  * with bare hrefs, so a visitor arriving from any of them was indistinguishable
  * from direct traffic. Channel performance could be argued about but never
  * measured, and the 60-90 day test's headline number (H1: >=10 sales, by
@@ -20,7 +20,7 @@
 import { DISCORD_INVITE_URL } from "@/lib/brand";
 
 /** Outbound targets reachable as /go/<key>. */
-export type GoTarget = "tebex" | "discord" | "youtube";
+export type GoTarget = "tebex" | "discord" | "instagram" | "youtube";
 
 /**
  * Destination per target. Env-overridable so a channel can be repointed without
@@ -31,6 +31,7 @@ export type GoTarget = "tebex" | "discord" | "youtube";
 export const GO_DESTINATIONS: Readonly<Record<GoTarget, string>> = {
   tebex: process.env.GO_URL_TEBEX ?? "https://www.quasar-store.com",
   discord: process.env.GO_URL_DISCORD ?? DISCORD_INVITE_URL,
+  instagram: process.env.GO_URL_INSTAGRAM ?? "https://www.instagram.com/imnotquasar/",
   youtube: process.env.GO_URL_YOUTUBE ?? "https://www.youtube.com/@quasarstore",
 };
 

@@ -1,7 +1,9 @@
 import Stripe from "stripe";
 import { db } from "@/lib/db";
-import { syncTeamAccess } from "@/lib/team";
+import { recomputeTeammateAccess, syncTeamAccess } from "@/lib/team";
 import { logActivity } from "@/lib/activity-log";
+import { reconcileUserRoles } from "@/lib/discord-roles";
+import { resolveOwnedPaymentAccess } from "@/lib/payment-access";
 
 // ---------------------------------------------------------------------------
 // Stripe singleton (server-side only)
@@ -442,6 +444,120 @@ export async function syncSubscriptionStatus(
   }
 }
 
+export interface PendingTierChangeResult {
+  finalized: boolean;
+  userId?: string;
+  tierId?: string;
+  direction?: "upgrade" | "downgrade" | "same";
+}
+
+/**
+ * Apply a tier change only after Stripe has committed the pending update.
+ *
+ * `payment_behavior=pending_if_incomplete` keeps the paid price off the live
+ * subscription while its proration invoice is unpaid. The route records the
+ * intended tier in Stripe metadata, but this function refuses to trust that
+ * metadata unless all of the following are true:
+ *  - Stripe has no remaining pending update,
+ *  - the subscription is active/trialing,
+ *  - the live item now contains the exact target price,
+ *  - the local subscription and target tier belong to the recorded user.
+ *
+ * That makes both the synchronous API response and webhook retries fail closed:
+ * an incomplete/failed payment never raises local access. Recomputing from all
+ * durable sources also makes a legitimate downgrade take effect without
+ * erasing lifetime, product, or active team-seat access.
+ */
+export async function finalizePaidPendingTierChange(
+  stripeSub: Stripe.Subscription,
+): Promise<PendingTierChangeResult> {
+  const metadata = stripeSub.metadata ?? {};
+  const targetTierId = metadata.pendingTierId;
+  const targetPriceId = metadata.pendingTierPriceId;
+  const targetInterval = metadata.pendingTierInterval;
+  const expectedUserId = metadata.userId;
+
+  if (!targetTierId || !targetPriceId || !expectedUserId) {
+    return { finalized: false };
+  }
+  if (stripeSub.pending_update) return { finalized: false };
+  if (!["active", "trialing"].includes(stripeSub.status)) {
+    return { finalized: false };
+  }
+  if (!stripeSub.items.data.some((item) => item.price.id === targetPriceId)) {
+    return { finalized: false };
+  }
+
+  const [localSub, targetTier] = await Promise.all([
+    db.subscription.findUnique({
+      where: { stripeSubscriptionId: stripeSub.id },
+      include: { tier: { select: { permissionLevel: true } } },
+    }),
+    db.subscriptionTier.findUnique({
+      where: { id: targetTierId },
+      select: { id: true, isActive: true, permissionLevel: true },
+    }),
+  ]);
+
+  if (
+    !localSub ||
+    localSub.userId !== expectedUserId ||
+    !targetTier?.isActive
+  ) {
+    return { finalized: false };
+  }
+
+  const direction =
+    targetTier.permissionLevel > localSub.tier.permissionLevel
+      ? "upgrade"
+      : targetTier.permissionLevel < localSub.tier.permissionLevel
+        ? "downgrade"
+        : "same";
+  const interval = ["monthly", "quarterly", "yearly"].includes(
+    targetInterval,
+  )
+    ? targetInterval
+    : localSub.interval;
+
+  if (localSub.tierId !== targetTier.id || localSub.interval !== interval) {
+    await db.subscription.update({
+      where: { id: localSub.id },
+      data: { tierId: targetTier.id, interval },
+    });
+  }
+
+  // Always reconcile, even on a webhook retry where the local row already
+  // changed. A process may have stopped after the DB write but before access
+  // and Discord were recomputed; retries must heal that partial finalization.
+  await recomputeTeammateAccess(localSub.userId);
+  await syncTeamAccess(localSub.userId).catch(() => {});
+  await reconcileUserRoles(localSub.userId).catch(() => {});
+
+  // Metadata cleanup is best-effort and idempotent. Local entitlement already
+  // reflects a verified live Stripe price, so a transient cleanup failure must
+  // not turn a paid change into an API/webhook failure.
+  void getStripeInstance()
+    .subscriptions.update(stripeSub.id, {
+      metadata: {
+        tierId: targetTier.id,
+        interval,
+        pendingTierId: "",
+        pendingTierPriceId: "",
+        pendingTierInterval: "",
+      },
+    })
+    .catch((error) =>
+      console.error("[stripe] pending tier metadata cleanup failed:", error),
+    );
+
+  return {
+    finalized: true,
+    userId: localSub.userId,
+    tierId: targetTier.id,
+    direction,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Access management
 // ---------------------------------------------------------------------------
@@ -484,44 +600,13 @@ export async function grantSubscriptionAccess(
 }
 
 /**
- * Revoke subscription access by resetting permissionLevel to 0.
- * Only resets if the user has no other active subscriptions and is NOT a lifetime member.
+ * Recompute access after a subscription stops. Other subscriptions, completed
+ * product grants, lifetime purchases, and active team seats remain intact.
  */
 export async function revokeSubscriptionAccess(
   userId: string,
 ): Promise<void> {
-  // Lifetime members keep access regardless of subscription status
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { isLifetime: true },
-  });
-
-  if (user?.isLifetime) return;
-
-  // Check for any remaining active subscriptions
-  const activeSubscriptions = await db.subscription.findMany({
-    where: {
-      userId,
-      status: { in: ["active", "trialing"] },
-    },
-    include: { tier: { select: { permissionLevel: true } } },
-  });
-
-  if (activeSubscriptions.length > 0) {
-    // Set to the highest remaining permission level
-    const maxLevel = Math.max(
-      ...activeSubscriptions.map((s) => s.tier.permissionLevel),
-    );
-    await db.user.update({
-      where: { id: userId },
-      data: { permissionLevel: maxLevel },
-    });
-  } else {
-    await db.user.update({
-      where: { id: userId },
-      data: { permissionLevel: 0 },
-    });
-  }
+  await recomputeTeammateAccess(userId);
   await logActivity({ userId, type: "access_revoke", title: "Subscription access revoked" });
   // Owner downgraded/canceled -> teammates lose inherited access.
   await syncTeamAccess(userId).catch(() => {});
@@ -532,8 +617,8 @@ export async function revokeSubscriptionAccess(
 // ---------------------------------------------------------------------------
 
 /**
- * Grant lifetime access to a user. Sets isLifetime=true, updates permissionLevel,
- * and cancels any existing subscriptions.
+ * Grant lifetime access to a user without lowering another valid access source,
+ * then cancel existing recurring subscriptions.
  */
 export async function grantLifetimeAccess(
   userId: string,
@@ -549,12 +634,18 @@ export async function grantLifetimeAccess(
     return;
   }
 
-  // Set lifetime flag and permission level
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { permissionLevel: true },
+  });
+  if (!user) return;
+
+  // A lifetime purchase must not erase access from another, higher source.
   await db.user.update({
     where: { id: userId },
     data: {
       isLifetime: true,
-      permissionLevel: tier.permissionLevel,
+      permissionLevel: Math.max(user.permissionLevel, tier.permissionLevel),
     },
   });
   await logActivity({ userId, type: "plan_change", title: `Lifetime access granted (level ${tier.permissionLevel})`, meta: { tierId, level: tier.permissionLevel } });
@@ -583,8 +674,42 @@ export async function grantLifetimeAccess(
       data: { status: "canceled", canceledAt: new Date() },
     });
   }
+  await recomputeTeammateAccess(userId).catch(() => {});
   // Lifetime owner -> re-derive teammates on their seats.
   await syncTeamAccess(userId).catch(() => {});
+}
+
+/**
+ * A one-time lifetime purchase may replace and cancel recurring access, so it
+ * must never be cheaper than the buyer's current durable paid entitlement.
+ * Team-inherited access is intentionally excluded; active subscriptions,
+ * completed lifetime/product purchases, and legacy lifetime floors are not.
+ */
+export async function validateLifetimeTierFloor(
+  userId: string,
+  targetTierId: string,
+): Promise<{
+  allowed: boolean;
+  targetPermissionLevel: number | null;
+  ownedPermissionLevel: number;
+}> {
+  const [targetTier, owned] = await Promise.all([
+    db.subscriptionTier.findUnique({
+      where: { id: targetTierId },
+      select: { isActive: true, permissionLevel: true },
+    }),
+    resolveOwnedPaymentAccess(userId),
+  ]);
+  const targetPermissionLevel = targetTier?.isActive
+    ? targetTier.permissionLevel
+    : null;
+  return {
+    allowed:
+      targetPermissionLevel != null &&
+      targetPermissionLevel >= owned.permissionLevel,
+    targetPermissionLevel,
+    ownedPermissionLevel: owned.permissionLevel,
+  };
 }
 
 /**

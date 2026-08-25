@@ -77,8 +77,8 @@ const BOOKING_STATUS: Readonly<Record<string, string>> = {
  * Write the booking, keyed on Cal's uid.
  *
  * Upsert rather than create: Cal retries until it gets a 2xx and reuses the uid
- * on reschedule, so a create would duplicate rows per delivery attempt. Returns
- * nothing and throws nothing the caller must handle — the caller logs.
+ * on reschedule, so a create would duplicate rows per delivery attempt. Errors
+ * propagate so the handler can return 5xx and ask Cal to retry this durable save.
  */
 async function persistBooking(
   uid: string,
@@ -163,9 +163,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     try {
       await persistBooking(p.uid, status, p);
     } catch (err) {
-      // Never 500 back to Cal: a retry would re-fire the owner DM below, and
-      // the signature is already verified so this is our bug, not a bad caller.
+      // The uid-backed upsert is idempotent, so a retry is safe. Do not notify
+      // before the durable row exists, otherwise a transient DB outage would
+      // still be acknowledged and the booking would be lost permanently.
       console.error("[cal-webhook] persist failed:", err);
+      return new Response("persistence failed", { status: 500 });
     }
   } else {
     console.warn("[cal-webhook] booking payload has no uid; not persisted");

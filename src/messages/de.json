@@ -1,167 +1,984 @@
 {
+  "cookieConsent": {
+    "label": "Cookie-Einstellungen",
+    "body": "Notwendige Cookies halten die Website funktionsfähig. Wenn du Analysen erlaubst, messen Google Analytics, Google Tag Manager, PostHog und Opinly die Nutzung; außerdem speichern wir Verweis- und Zielseitenzuordnung.",
+    "privacy": "Datenschutzerklärung",
+    "reject": "Nur notwendige",
+    "accept": "Analyse erlauben"
+  },
   "nav": {
-    "features": "Features",
-    "pricing": "Pricing",
+    "features": "Funktionen",
+    "pricing": "Preise",
     "faq": "FAQ",
-    "login": "Log in",
-    "getStarted": "See the plans"
+    "login": "Anmelden",
+    "getStarted": "Tarife ansehen"
+  },
+  "hero": {
+    "audience": "Für FiveM-Serverbetreiber und Entwickler",
+    "provenance": "Entwickelt vom Team hinter Quasar Store.",
+    "h1lead": "Baue, repariere und veröffentliche dein FiveM-Projekt",
+    "h1accent": "mit einem klaren nächsten Schritt.",
+    "sub": "FiveMCoach bietet Serverbetreibern und Entwicklern strukturierte Arbeitsabläufe, praktische Ressourcen, Community und Expertenunterstützung in einer Mitgliedschaft.",
+    "enemy": "Lerne das System kennen. Erhalte den nächsten Schritt. Hole nur dann einen Menschen hinzu, wenn du ihn brauchst.",
+    "worksAcross": "Funktioniert mit",
+    "cta": "Mitgliedschaften ansehen",
+    "microPrefix": "Brauchst du regelmäßige persönliche Begleitung?",
+    "bookCall": "Für VIP bewerben",
+    "reviewsCount": "aus {count} Mitgliederbewertungen",
+    "ratingAria": "Mit {rating} von 5 Sternen aus {count} Mitgliederbewertungen bewertet"
+  },
+  "workflowExplorer": {
+    "eyebrow": "Dein Projekt, klare nächste Schritte",
+    "title": "Von „Ich weiß nicht, was ich tun soll“ zu einem startbereiten Projekt.",
+    "body": "Wähle deinen Weg. Folge einem praktischen Plan. Hole dir Hilfe, wenn etwas blockiert. Arbeite weiter, bis dein Server oder Produkt online ist.",
+    "audienceAria": "Rolle auswählen",
+    "stageAria": "Phase des Arbeitsablaufs auswählen",
+    "cta": "Mitgliedschaften ansehen",
+    "productPreview": {
+      "brandName": "FiveM Coach",
+      "memberDashboard": "Mitglieder-Dashboard",
+      "roadmap": "Fahrplan",
+      "classroom": "Kursbereich",
+      "guides": "Leitfäden",
+      "support": "Support",
+      "lessonPreview": "Lektionsvorschau",
+      "guidePreview": "Leitfadenvorschau",
+      "setupChecklist": "Einrichtungscheckliste",
+      "courseProgress": "Kursfortschritt",
+      "complete": "Abgeschlossen",
+      "current": "Aktuell",
+      "planned": "Geplant",
+      "ready": "Bereit",
+      "linkedResource": "Verknüpfte Ressource",
+      "savedLesson": "Gespeicherte Lektion",
+      "supportTicket": "Supportticket",
+      "filesAttached": "Dateien angehängt",
+      "contextReady": "Kontext bereit",
+      "expertReply": "Antwort des Experten",
+      "troubleshootReply": "Die Antwort behält das ursprüngliche Protokoll bei, erklärt die wahrscheinliche Reihenfolge der Abhängigkeiten und verweist auf eine sichere Prüfung vor jeder Änderung.",
+      "debugReply": "Die Antwort hält die fehlerhafte Zeile und den Reproduktionskontext zusammen und verweist dann auf die nächste Debugging-Prüfung.",
+      "safeNextStep": "Den verknüpften Leitfaden zur Fehlerbehebung öffnen",
+      "gameplay": "Gameplay",
+      "staff": "Team",
+      "playerOnboarding": "Spieler-Onboarding",
+      "backups": "Backups",
+      "launchChecklist": "Startcheckliste",
+      "nextEvent": "Nächste Veranstaltung",
+      "launchSession": "Sitzung zur Startbereitschaft",
+      "roadmapProgress": "Fortschritt im Fahrplan",
+      "weeklyRhythm": "Wöchentlicher Betriebsrhythmus",
+      "continueLearning": "Weiterlernen",
+      "recommendedLesson": "Aus deinem Fahrplan empfohlen",
+      "memberSession": "Kommende Mitgliedersitzung",
+      "askTheTeam": "Das Supportteam fragen",
+      "garageCourse": "Lernpfad für eine Garagen-Ressource",
+      "toolsAndGuides": "Tools und Leitfäden",
+      "resourceGuide": "Leitfaden zur Ressourcenentwicklung",
+      "integrationLibrary": "Integrationsbibliothek",
+      "frameworkGuides": "Framework-Leitfäden",
+      "databaseGuides": "Datenbankleitfäden",
+      "nuiGuides": "NUI-Leitfäden",
+      "releaseChecklist": "Veröffentlichungscheckliste",
+      "documentation": "Dokumentation",
+      "versioning": "Versionierung",
+      "installTest": "Installationstest",
+      "purchases": "Käufe und Ressourcen",
+      "tebexRoadmap": "Tebex-Lernfahrplan",
+      "packaging": "Verpackung",
+      "pricing": "Preisgestaltung",
+      "listing": "Produkteintrag",
+      "supportPolicy": "Supportrichtlinie",
+      "liveSession": "Live-Sitzung",
+      "tebexSession": "Sitzung zu Tebex-Produkten und Support"
+    },
+    "tour": {
+      "commandCenter": "Projekt-Kommandozentrale",
+      "step": "Tour-Schritt {current} von {total}",
+      "previous": "Zurück",
+      "next": "Nächster Schritt",
+      "workspaceAria": "Vorschau des FiveMCoach-Projektablaufs",
+      "inProgress": "In Arbeit",
+      "community": "Community",
+      "expert": "Experte"
+    },
+    "audiences": {"owner":"Serverbetreiber","developer":"Entwickler"},
+    "preview": {
+      "path": "Pfad",
+      "currentObjective": "Aktuelles Ziel",
+      "resources": "Ressourcen",
+      "help": "Verfügbare Hilfe",
+      "nextStep": "Nächster Schritt",
+      "outcome": "Nach diesem Schritt hast du",
+      "resourceValue": "Lektionen, Checklisten und Projektvorlagen",
+      "helpValue": "Leitfäden, Community und Experten-Support"
+    },
+    "stages": {
+      "owner": {
+        "plan": {
+          "label": "Ausrichtung",
+          "title": "Beginne mit einem Serverplan, den du wirklich umsetzen kannst.",
+          "body": "Zeige uns, was du bauen willst, welche Erfahrung und Ressourcen du hast. Wir helfen dir, das richtige Fundament und den ersten Schritt festzulegen.",
+          "resource": "Personalisierte Server-Roadmap und Stack-Plan",
+          "outcome": "Ein definiertes Serverkonzept und die ersten Meilensteine"
+        },
+        "setup": {
+          "label": "Einrichten",
+          "title": "Richte alles in der richtigen Reihenfolge ein",
+          "body": "Konfiguriere Hosting, txAdmin, Datenbank, Berechtigungen und Dateistruktur in der richtigen Reihenfolge.",
+          "resource": "Checkliste für Hosting, txAdmin und Datenbank",
+          "outcome": "Eine funktionierende Projektumgebung als Grundlage"
+        },
+        "configure": {
+          "label": "Aufbau",
+          "title": "Baue in der richtigen Reihenfolge mit passenden Ressourcen.",
+          "body": "Folge Lektionen, Leitfäden und Checklisten aus deiner Roadmap, statt zwischen unverbundenen Tutorials zu springen.",
+          "resource": "Lektionen, Leitfäden und Checklisten für dein Projekt",
+          "outcome": "Du weißt, was du jetzt baust und was danach kommt"
+        },
+        "troubleshoot": {
+          "label": "Weiterkommen",
+          "title": "Bring das echte Problem mit. Geh mit einer klaren nächsten Aktion.",
+          "body": "Teile den relevanten Kontext, Fehler oder deine Unsicherheit. Nutze Community und Support deines Plans, um das Problem zu erkennen und weiterzumachen.",
+          "resource": "Support-Ticket, Diagnose und passender Leitfaden",
+          "outcome": "Eine Diagnose, die richtige Ressource und die nächste Aktion"
+        },
+        "launch": {
+          "label": "Launch",
+          "title": "Mach aus dem Projekt eine Roleplay-Stadt, die Spieler betreten können.",
+          "body": "Schließe die Launch-Prüfungen ab, bereite dein Team vor und öffne den Server mit den wesentlichen Systemen.",
+          "resource": "Launch-Checkliste und fortlaufender Betriebsplan",
+          "outcome": "Deine Roleplay-Stadt ist online und hat einen Plan für die nächsten Schritte"
+        },
+        "operate": {
+          "label": "Betreiben",
+          "title": "Führe den Server mit einem wöchentlichen Rhythmus",
+          "body": "Steuere Updates, Support, Performance und Spielerbindung mit einem wöchentlichen Betriebsrhythmus.",
+          "resource": "Wöchentliches Dashboard für Betrieb und Spielerbindung",
+          "outcome": "Einen wiederholbaren Rhythmus für Updates, Support und Wachstum"
+        }
+      },
+      "developer": {
+        "learn": {
+          "label": "Ausrichtung",
+          "title": "Wähle ein Produkt, das Menschen verstehen und kaufen können.",
+          "body": "Definiere Käufer, Problem, Paket und Supportbedingungen, bevor die Entwicklung beginnt.",
+          "resource": "Tebex-Produktpositionierung und Angebots-Roadmap",
+          "outcome": "Ein definiertes Produkt, ein Käufer und ein Angebot vor Entwicklungsbeginn"
+        },
+        "build": {
+          "label": "Aufbau",
+          "title": "Baue Ressource und Angebot gemeinsam auf.",
+          "body": "Entwickle die Ressource und bereite gleichzeitig Demo, Dokumentation, Preis und Supportprozess vor.",
+          "resource": "Technischer Lernpfad und Checkliste für den Produktlaunch",
+          "outcome": "Eine funktionierende Ressource, vorbereitet für Verkauf und Support"
+        },
+        "debug": {
+          "label": "Weiterkommen",
+          "title": "Löse technische und kommerzielle Blockaden, bevor Kunden sie erleben.",
+          "body": "Bring fehlerhaften Code, ein unklares Angebot oder Fragen zur Shop-Seite in die Community und zum Supportteam, um die nächste Verbesserung festzulegen.",
+          "resource": "Entwicklungsreview, Diagnose und passender Leitfaden",
+          "outcome": "Die Blockade ist verstanden und das Produkt hat eine klare nächste Verbesserung"
+        },
+        "integrate": {
+          "label": "Integrieren",
+          "title": "Verbinde Systeme zuverlässig",
+          "body": "Verbinde APIs, Exports, Datenbanken, NUI und Framework-Bridges zuverlässig.",
+          "resource": "Anleitungen für Framework-, API- und Datenbankintegration",
+          "outcome": "Eine zuverlässige Integration für den echten Einsatz"
+        },
+        "ship": {
+          "label": "Veröffentlichen",
+          "title": "Liefere eine installierbare Version",
+          "body": "Teste, dokumentiere, verpacke und versioniere eine Veröffentlichung, die Kunden installieren können.",
+          "resource": "Release-QA, Dokumentation und Versionscheckliste",
+          "outcome": "Eine installierbare Version mit klarer Dokumentation"
+        },
+        "monetize": {
+          "label": "Launch",
+          "title": "Veröffentliche ein Tebex-Produkt, das bereit für Kunden ist.",
+          "body": "Vervollständige Demo, Dokumentation, Preis und Supportbedingungen und veröffentliche dann eine klare Produktseite.",
+          "resource": "Tebex-Launchsystem und Checkliste für Supportbedingungen",
+          "outcome": "Dein Produkt ist online, klar positioniert und verkaufsbereit"
+        }
+      }
+    }
+  },
+  "commandCenter": {
+    "chrome": {
+      "ariaLabel": "Ein FiveM-Projekt mit Unterstützung des Quasar-Teams",
+      "brandName": "FiveM Coach",
+      "live": "Mitgliederprojekt",
+      "serverName": "Mit einem klaren nächsten Schritt bauen",
+      "opsAriaLabel": "Quasar-Experten helfen dem Mitglied bei Bedarf"
+    },
+    "screen": {
+      "imgAlt": "FiveMCoach-Projektsystem mit Pfad, aktuellem Ziel, passenden Ressourcen, Hilfe und nächstem Schritt",
+      "cta": "Mitgliedschaften ansehen"
+    },
+    "system": {
+      "pathLabel": "Pfad",
+      "pathValue": "Serverbetreiber",
+      "objectiveLabel": "Aktuelles Ziel",
+      "objectiveValue": "Einen stabilen Start vorbereiten",
+      "resourcesLabel": "Passende Ressourcen",
+      "resourcesValue": "Einrichtungscheckliste und Startleitfaden",
+      "helpLabel": "Verfügbare Hilfe",
+      "helpValue": "Anleitungen, Community und Experten",
+      "nextLabel": "Nächster Schritt",
+      "nextValue": "Skripte und Abhängigkeiten prüfen"
+    }
+  },
+  "helpLevel": {
+    "badgeRecommended": "Beste Wahl für ambitionierte Membership",
+    "badgePremium": "Abgegrenzte Umsetzung",
+    "cta": "Tarife vergleichen",
+    "productPreview": {
+      "eyebrow": "Wähle deinen Unterstützungsumfang",
+      "headline": "Starte im Selbststudium, ergänze Expertenrat oder vereinbare direkte Umsetzung",
+      "sub": "Membership umfasst Lernsystem und Community. VIP ergänzt Beratung und Reviews durch Operatoren. Enterprise ist Projektarbeit mit separat vereinbartem Umfang und Preis.",
+      "brandName": "FiveM Coach",
+      "monthly": {
+        "title": "Arbeite mit dem vollständigen Selbststudium-System",
+        "promise": "Nutze beide Lernpfade, das Mitglieder-Toolkit sowie Hilfe über Community und reguläre Supportkanäle.",
+        "statement": "Ich möchte System und Ressourcen und behalte die Verantwortung für den Aufbau.",
+        "benefit1": "Beide Lernpfade",
+        "benefit2": "Tools und Schritt-für-Schritt-Leitfäden",
+        "benefit3": "Community und regulärer Support",
+        "surfaceTitle": "Membership-Mitglieder-Dashboard",
+        "continueLabel": "Weiterlernen",
+        "courseTitle": "Grundlagen für FiveM-Server",
+        "resumeLabel": "Fortsetzen",
+        "progressLabel": "Kursfortschritt",
+        "toolsTitle": "Tools",
+        "toolsMeta": "Praktisches FiveM-Toolkit",
+        "guidesTitle": "Leitfäden",
+        "guidesMeta": "Schrittweise Anleitungen",
+        "communityTitle": "Community",
+        "communityMeta": "Austausch unter Mitgliedern",
+        "supportTitle": "Support",
+        "supportMeta": "Das Team fragen"
+      },
+      "annual": {
+        "title": "Ergänze deinen Fahrplan um Beratung durch Operatoren",
+        "promise": "Behalte das Lernsystem und ergänze Diagnose, praktischen Fahrplan, Projekt-Reviews und Antworten des Operator-Teams.",
+        "statement": "Ich möchte, dass erfahrene Operatoren meine Richtung prüfen und Blockaden lösen.",
+        "benefit1": "Diagnose und Projektfahrplan",
+        "benefit2": "Projekt-Reviews und private Beratung",
+        "benefit3": "Antworten innerhalb des veröffentlichten Zeitfensters",
+        "surfaceTitle": "VIP-Projektfahrplan",
+        "roadmapLabel": "Dein Entwicklungsfahrplan",
+        "progressLabel": "Fortschritt im Fahrplan",
+        "step1": "Grundlagen",
+        "step2": "Kernsysteme",
+        "step3": "Startvorbereitung",
+        "completeLabel": "Abgeschlossen",
+        "nextLabel": "Als Nächstes",
+        "plannedLabel": "Geplant",
+        "continueTitle": "Weiterlernen",
+        "continueMeta": "Aus deinem Fahrplan empfohlen",
+        "calendarTitle": "Kalender und Veranstaltungen",
+        "calendarMeta": "Kommende Mitgliedersitzungen ansehen"
+      },
+      "vip": {
+        "title": "Vereinbare direkte Arbeit mit dem Quasar-Team",
+        "promise": "Wähle ein definiertes Umsetzungspaket oder vereinbare einen individuellen Umfang mit Lieferumfang, Zeitplan und Preis.",
+        "statement": "Ich möchte, dass das Team ein klar definiertes Ergebnis umsetzt.",
+        "benefit1": "Abgegrenzte Umsetzungspakete",
+        "benefit2": "Direkter Projektkontext",
+        "benefit3": "Definierte Ergebnisse vor Arbeitsbeginn",
+        "surfaceTitle": "Enterprise-Projektumfang",
+        "operatorName": "Kishi",
+        "operatorRole": "Gründer, Strategie und Architektur",
+        "ticketLabel": "Projektkontext",
+        "ticketTitle": "Umfang und Anforderungen",
+        "ticketMeta": "Dateien und Anforderungen bleiben bei der Anfrage",
+        "ticketStatus": "Bereit zur Abstimmung",
+        "bookingLabel": "Projektpaket",
+        "bookingTitle": "Wähle ein abgegrenztes Ergebnis",
+        "bookingMeta": "Prüfe den Lieferumfang vor dem Checkout",
+        "boundaryTitle": "Enthalten ist nur der vereinbarte Umfang",
+        "boundaryBody": "Arbeiten außerhalb des gewählten Pakets werden separat angeboten."
+      }
+    },
+    "paths": {
+      "diy": {
+        "tier": "Membership"
+      },
+      "withus": {
+        "tier": "VIP"
+      },
+      "foryou": {
+        "tier": "Enterprise"
+      }
+    }
   },
   "pricing": {
-    "sectionTitle": "Choose the level of support you need",
-    "sectionSubtitle": "Builder ist dafür da, es selbst aufzubauen. Elite ist dafür da, mit Anleitung zu bauen. Enterprise ist für praktische Umsetzung.",
+    "sectionTitle": "Wähle die Unterstützung, die du brauchst",
+    "sectionSubtitle": "Membership ist dafür da, es selbst aufzubauen. VIP ist dafür da, mit Anleitung zu bauen. Enterprise ist für praktische Umsetzung.",
     "billing": {
-      "monthly": "Monthly",
-      "quarterly": "Quarterly",
-      "yearly": "Yearly",
-      "lifetime": "Lifetime"
+      "monthly": "Monatlich",
+      "quarterly": "Vierteljährlich",
+      "yearly": "Jährlich",
+      "lifetime": "Lebenslang"
     },
-    "save": "save {amount}",
-    "perMonth": "/mo",
-    "perQuarter": "/qtr",
-    "perYear": "/yr",
-    "oneTime": "one-time",
+    "save": "Spare {amount}",
+    "perMonth": "/Monat",
+    "perQuarter": "/Quartal",
+    "perYear": "/Jahr",
+    "oneTime": "einmalig",
     "tiers": {
       "pro": {
-        "name": "Builder",
+        "name": "Membership",
         "sub": "Baue es selbst auf.",
-        "cta": "Mit Builder starten",
-        "ctaSub": "Start monthly. Upgrade anytime.",
-        "inc": "What's included:"
+        "cta": "Mit Membership starten",
+        "ctaSub": "Monatlich starten. Jederzeit upgraden.",
+        "inc": "Enthalten:"
       },
       "elite": {
-        "name": "Elite",
-        "sub": "Build with guidance.",
-        "cta": "Go Elite",
-        "ctaSub": "Start monthly. Switch to yearly anytime.",
-        "inc": "Alles in Builder, plus:"
+        "name": "VIP",
+        "sub": "Mit Anleitung aufbauen.",
+        "cta": "VIP wählen",
+        "ctaSub": "Monatlich starten. Jederzeit auf jährlich wechseln.",
+        "inc": "Alles in Membership, plus:"
       },
       "enterprise": {
         "name": "Enterprise",
-        "sub": "We execute with you.",
-        "cta": "Get my Enterprise plan",
-        "ctaSub": "Hands-on implementation with defined scope.",
-        "inc": "Everything in Elite, plus:"
+        "sub": "Wir setzen mit dir um.",
+        "cta": "Enterprise wählen",
+        "ctaSub": "Praktische Umsetzung mit definiertem Umfang.",
+        "inc": "Alles aus VIP, plus:"
       }
     },
-    "mostPopular": "Most popular",
+    "mostPopular": "Am beliebtesten",
     "footnote": "That's {perMonth}/mo — less than one hour of a FiveM freelance dev."
   },
   "comparison": {
-    "eyebrow": "Still wondering if free content is enough?",
-    "heading": "YouTube gives fragments. Quasar gives a build order.",
+    "eyebrow": "Du fragst dich noch, ob kostenlose Inhalte ausreichen?",
+    "heading": "YouTube liefert Einzelteile. Quasar liefert die richtige Reihenfolge.",
     "columns": {
-      "topic": "What matters",
+      "topic": "Was zählt",
       "youtube": "YouTube",
       "quasar": "Quasar"
     },
     "topics": {
-      "timeToLive": "Build order",
-      "support": "Support when stuck",
-      "freshness": "Content freshness",
-      "feedback": "Feedback on your work",
-      "structure": "Path structure",
-      "cost": "Real cost"
+      "timeToLive": "Reihenfolge beim Aufbau",
+      "support": "Hilfe bei Blockaden",
+      "freshness": "Aktualität der Inhalte",
+      "feedback": "Feedback zu deiner Arbeit",
+      "structure": "Struktur des Lernpfads",
+      "cost": "Tatsächliche Kosten"
     },
     "youtubeItems": {
       "timeToLive": {
-        "label": "Random sequence",
-        "desc": "tutorials that may not match your stack"
+        "label": "Zufällige Reihenfolge",
+        "desc": "Tutorials, die möglicherweise nicht zu deinem Stack passen"
       },
       "support": {
-        "label": "Comment section",
-        "desc": "little context when your setup breaks"
+        "label": "Kommentarbereich",
+        "desc": "wenig Kontext, wenn dein Setup nicht funktioniert"
       },
       "freshness": {
-        "label": "Random",
-        "desc": "content updates, often outdated"
+        "label": "Zufällig",
+        "desc": "unregelmäßig aktualisierte und oft veraltete Inhalte"
       },
       "feedback": {
-        "label": "None",
-        "desc": "feedback on your real project"
+        "label": "Keines",
+        "desc": "kein Feedback zu deinem echten Projekt"
       },
       "structure": {
-        "label": "Piece it together",
-        "desc": "yourself, no diagnostic"
+        "label": "Selbst zusammensetzen",
+        "desc": "selbst und ohne Diagnose"
       },
       "cost": {
-        "label": "$0 upfront",
-        "desc": "but expensive when it causes bad purchases"
+        "label": "0 $ im Voraus",
+        "desc": "aber teuer, wenn dadurch Fehlkäufe entstehen"
       }
     },
     "quasarItems": {
       "timeToLive": {
-        "label": "Diagnostic first",
-        "desc": "roadmap before scripts and tutorials"
+        "label": "Zuerst die Diagnose",
+        "desc": "Fahrplan vor Skripten und Tutorials"
       },
       "support": {
-        "label": "Plan-based support",
-        "desc": "community, reviews, or private guidance"
+        "label": "Tarifabhängige Unterstützung",
+        "desc": "Community, Reviews oder persönliche Beratung"
       },
       "freshness": {
-        "label": "Current frameworks",
-        "desc": "ESX, QBCore, QBox (updated)"
+        "label": "Aktuelle Frameworks",
+        "desc": "ESX, QBCore, QBox (aktualisiert)"
       },
       "feedback": {
-        "label": "Project reviews",
-        "desc": "setup, code, or Tebex feedback by plan"
+        "label": "Projekt-Reviews",
+        "desc": "Feedback zu Setup, Code oder Tebex, je nach Tarif"
       },
       "structure": {
-        "label": "Roadmap milestones",
-        "desc": "diagnose, build, review, launch"
+        "label": "Meilensteine im Fahrplan",
+        "desc": "diagnostizieren, aufbauen, prüfen, veröffentlichen"
       },
       "cost": {
-        "label": "Clear plan boundaries",
-        "desc": "Builder-, Elite- oder Enterprise-Support"
+        "label": "Klare Tarifgrenzen",
+        "desc": "Membership-, VIP- oder Enterprise-Support"
       }
     },
-    "punchline": "The team behind Quasar Store helps you decide what to build, what to avoid, and which support level fits the project.",
-    "cta": "See the plans",
-    "youtubeBrand": "YouTube tutorials",
-    "youtubeTagline": "Fragments without diagnosis",
+    "punchline": "Das Team hinter Quasar Store hilft dir zu entscheiden, was du bauen, was du vermeiden und welche Unterstützung du wählen solltest.",
+    "cta": "Tarife ansehen",
+    "youtubeBrand": "YouTube-Tutorials",
+    "youtubeTagline": "Einzelteile ohne Diagnose",
     "quasarBrand": "FiveM Coach by Quasar",
-    "quasarTagline": "Roadmap before execution",
-    "shortcutBadge": "Roadmap first"
+    "quasarTagline": "Fahrplan vor Umsetzung",
+    "shortcutBadge": "Zuerst der Fahrplan"
   },
   "faq": {
-    "sectionTitle": "Common questions",
-    "sectionSubtitle": "Everything you want to know before you start.",
+    "sectionTitle": "Häufige Fragen",
+    "sectionSubtitle": "Alles, was du vor dem Start wissen möchtest.",
     "items": {
-      "q1": "What is FiveM Coach by Quasar?",
-      "q2": "Ist FiveM Coach by Quasar nur eine Kursbibliothek?",
-      "q3": "Do you install scripts for me?",
-      "q4": "What if I do not know whether I use ESX, QBCore, or QBox?",
-      "q5": "Can you help me get more players?",
-      "q6": "Can I make money with FiveM?",
-      "q7": "Is Tebex required?",
-      "q8": "What plan should I choose?",
+      "q1": "Ist FiveM Coach nur eine Kursbibliothek?",
+      "q2": "Ist das für Serverbesitzer oder Entwickler?",
+      "q3": "Wie bekomme ich Hilfe, wenn ich feststecke?",
+      "q4": "Was passiert, wenn Self-Service-Ressourcen nicht ausreichen?",
+      "q5": "Was ist der Unterschied zwischen Membership, VIP und Enterprise?",
+      "q6": "Was ist der Unterschied zwischen VIP-Anleitung und Enterprise-Umsetzung?",
+      "q7": "Gibt es Live-Kurse und Events?",
+      "q8": "Garantiert ihr Einnahmen, Spieler oder Projektergebnisse?",
       "q9": "Do I get Quasar Store discounts?",
-      "q10": "Do you guarantee income or players?",
+      "q10": "Garantiert ihr Einnahmen oder Spielerzahlen?",
       "q11": "How is FiveM Coach by Quasar different from free YouTube tutorials?",
-      "q12": "What if it doesn't work for me?"
+      "q12": "Was ist, wenn es für mich nicht funktioniert?"
     },
     "answers": {
-      "q1": "FiveM Coach by Quasar ist der Coaching- und Umsetzungsbereich von Quasar Store, dem führenden FiveM-Script-Marktplatz mit über 60.000 verkauften Scripts und 6 Tebex Legends Awards.\n\nEr ist für drei Gruppen da: Serverbesitzer, die einen funktionierenden Roleplay-Server wollen, Lua-Entwickler, die Ressourcen veröffentlichen wollen, und Unternehmer, die einen Tebex-Store aufbauen. Du bekommst eine Diagnose deines aktuellen Stacks, einen Build-Plan in der richtigen Reihenfolge und ein Team, das mit dir arbeitet, abgeleitet daraus, wie das Quasar-Store-Team tatsächlich arbeitet.",
-      "q2": "Nein. Build-Pfade sind ein Teil von Builder. Der Rest von FiveM Coach dreht sich um Setup-Checks, Build-Pläne, technische Reviews und direkte Anleitung.\n\nBuilder gibt dir Self-Serve-Build-Pfade und Community-Zugang. Elite ergänzt private Build-Plan-Reviews und einen Guidance-Kanal. Enterprise ist praktische Umsetzung, bei der das Team mit dir baut. Inhalte allein reparieren keinen kaputten Server; die Arbeit mit jemandem, der es schon gemacht hat, tut das.",
-      "q3": "Installation ist in Enterprise enthalten. Builder ist Self-Serve. Elite ist geführtes Review und Feedback, während du installierst.\n\nBuilder führt dich durch die sichere Installation von Scripts (Abhängigkeiten, server.cfg-Reihenfolge, Framework-Kompatibilität). Elite prüft deine Installation, bevor du sie live stellst. Enterprise ist der Bereich, in dem das Quasar-Team Scripts für dich installiert, konfiguriert und anpasst, innerhalb eines definierten monatlichen Umfangs.",
-      "q4": "That is exactly why the Project Diagnostic exists. We help identify your current stack, whether it is ESX, QBCore, QBox, standalone, or unclear, then recommend what to do next before you buy more scripts.",
-      "q5": "We can help with niche, community structure, launch planning, retention systems, Discord setup, and monetization strategy. We cannot guarantee player numbers.",
-      "q6": "You can learn how to package products, structure a Tebex store, and build monetization systems, but results depend on execution, product quality, audience, and compliance with FiveM/Cfx and Tebex rules.",
-      "q7": "For FiveM/Cfx monetization, official documentation identifies Tebex as the authorized monetization partner, and monetization is subject to platform rules and Tebex policies.",
-      "q8": "Die meisten ernsthaften Betreiber wählen Elite: eine Roadmap mit Projekt-Reviews und direktem Support. Wähle Builder für Self-Serve oder Enterprise, wenn das Quasar-Team jeden Monat klar abgegrenzte Arbeit umsetzen soll.\n\nWenn du nicht sicher bist, wo du auf dem Weg stehst, buche einen Strategie-Call. Das ist die Entscheidung mit dem größten Hebel, weil der falsche Plan Wochen kostet. Builder passt zu Selbststartern mit Zeit und kleinem Budget. Elite ist der Standard für ernsthafte Serverbetreiber. Enterprise ist für Betreiber, die gelieferte Ergebnisse brauchen, keine Mutmaßungen.",
-      "q9": "Ja. Mitglieder von Elite und Enterprise erhalten rabattierten Zugang zu Quasar-Store-Scripts und ein kuratiertes Launch-Pack im Wert von über 2.800 $ an FiveM-Ressourcen.\n\nDie genauen Rabattwerte und berechtigten Vorteile liegen in unseren zentralen Preisdaten, damit Checkout, Preise und FAQ nie auseinanderlaufen. Builder-Mitglieder erhalten Community-Preise für ausgewählte Bundles, wenn Aktionen offen sind.",
+      "q1": "Nein. Die Lektionen und Aufzeichnungen bilden die strukturierte Wissensschicht.\n\nDie Mitgliedschaft umfasst außerdem praktische Ressourcen, Tools, Community und einen Weg zu fachlicher Unterstützung, wenn Inhalte allein nicht erklären können, was für dein Projekt gilt.",
+      "q2": "Für beide. Jede Mitgliedschaft enthält einen Pfad für Serverbesitzer und einen für Entwickler.\n\nServerbesitzer konzentrieren sich auf Frameworks, Setup, Konflikte, Betrieb und Tebex. Entwickler konzentrieren sich auf Lua, Framework-APIs, Datenbanken, NUI, Debugging und veröffentlichbare Ressourcen.",
+      "q3": "Beginne mit dem Pfad, der Lektion, dem Guide, Tool oder der Checkliste, die zu deinem Problem passt. Wenn du weiter feststeckst, bringst du den Kontext in die Community oder den strukturierten Support.\n\nVIP ergänzt direkte Anleitung und Reviews. Umsetzung wird immer separat vereinbart.",
+      "q4": "Eröffne eine strukturierte Support-Anfrage mit dem relevanten Projektkontext. Wir diagnostizieren, erklären, leiten an und prüfen innerhalb der Plan-Grenzen, damit dein nächster Schritt klar ist.\n\nSchreiben, Installieren, Ändern, Migrieren oder Betreiben des Projekts wird separat angeboten.",
+      "q5": "Membership ist die Self-Service-Mitgliedschaft mit strukturiertem Lernen, praktischen Ressourcen, Community und Dev Help.\n\nVIP ergänzt eine Projekt-Roadmap, direkte Antworten, Reviews und monatliche Live-Events. Enterprise ist separat vereinbarte Umsetzung eines festgelegten Server- oder Script-Ergebnisses.",
+      "q6": "Mit VIP behältst du die Verantwortung für die Arbeit, während unser Team Prioritäten, Fortschritt und Blocker mit dir prüft.\n\nMit Enterprise setzt unser Team einen vereinbarten Umfang zu einem separaten Einmalpreis um. Kein Plan enthält unbegrenzte Entwicklung.",
+      "q7": "VIP enthält monatliche Live-Events zu Entwicklung, Serveraufbau, Marketing und relevanten Veränderungen im Ökosystem.\n\nLernpfade, Ressourcen, Community und Support bleiben zwischen den Sessions verfügbar, daher hängt dein Fortschritt nicht von Live-Teilnahme ab.",
+      "q8": "Nein. Wir garantieren weder Einnahmen, Spielerzahlen noch ein bestimmtes Launch-Ergebnis.\n\nWir verkaufen strukturiertes Lernen, klarere Entscheidungen, begrenzten Support und den im jeweiligen Plan beschriebenen Zugang. Ergebnisse hängen weiterhin von Projekt, Markt, Umsetzung, Zielgruppe und Konsequenz ab.",
+      "q9": "Ja. Mitglieder von VIP und Enterprise erhalten rabattierten Zugang zu Quasar-Store-Scripts und ein kuratiertes Launch-Pack im Wert von über 2.800 $ an FiveM-Ressourcen.\n\nDie genauen Rabattwerte und berechtigten Vorteile liegen in unseren zentralen Preisdaten, damit Checkout, Preise und FAQ nie auseinanderlaufen. Membership-Mitglieder erhalten Community-Preise für ausgewählte Bundles, wenn Aktionen offen sind.",
       "q10": "No. The guarantee is about access, roadmap clarity, and support delivery, not revenue, income, player counts, or a guaranteed launch result.",
-      "q11": "Deine erste Roadmap kommt innerhalb von 48 Stunden nach dem Onboarding-Intake bei Elite- und Enterprise-Plänen.\n\nBuilder gibt dir die strukturierten Pfade sofort, damit du ohne Warten auf ein Review starten kannst. Elite-Roadmaps enthalten Framework-Auswahl, Script-Shortlist und Launch-Checklist. Enterprise ergänzt einen Strategie-Call, in dem das Quasar-Team deine nächsten 30 Tage absteckt.",
-      "q12": "Then we keep showing up. The Ship It Guarantee is not a money-back promise. On Elite you get your roadmap, reviews, and direct answers at set response times while you build. On Enterprise our team builds until the agreed server is delivered, at no extra cost.\n\nBuilder is cancel anytime, no lock-in, so you are never stuck paying for something that is not moving you forward. Tell us where you are blocked and we point you at the next step."
+      "q11": "Deine erste Roadmap kommt innerhalb von 48 Stunden nach dem Onboarding-Intake bei VIP- und Enterprise-Plänen.\n\nMembership gibt dir die strukturierten Pfade sofort, damit du ohne Warten auf ein Review starten kannst. VIP-Roadmaps enthalten Framework-Auswahl, Script-Shortlist und Launch-Checklist. Enterprise ergänzt einen Strategie-Call, in dem das Quasar-Team deine nächsten 30 Tage absteckt.",
+      "q12": "Dann bleiben wir an deiner Seite. Die Ship It Garantie ist kein Geld-zurück-Versprechen. Mit VIP erhältst du deinen Fahrplan, Reviews und direkte Antworten innerhalb der festgelegten Reaktionszeiten. Mit Enterprise arbeitet unser Team ohne Zusatzkosten weiter, bis der vereinbarte Server geliefert ist.\n\nMembership kannst du jederzeit kündigen, ohne Bindung. So zahlst du nie dauerhaft für etwas, das dich nicht voranbringt. Sag uns, wo du feststeckst, und wir zeigen dir den nächsten Schritt."
     }
   },
   "guarantee": {
     "title": "Die Ship It Garantie",
     "body": "Schließe die erforderlichen Onboarding-Schritte ab und nimm an den vereinbarten Sessions teil. Wir arbeiten 1-zu-1 mit dir weiter, bis dein Server live ist, ohne Zusatzkosten. Jederzeit kündbar, keine Bindung.",
-    "cancel": "Cancel anytime in one click.",
+    "cancel": "Jederzeit mit einem Klick kündigen.",
     "xray": "Wir liefern deine X-Ray-Analyse innerhalb von {days} Tagen. Wenn wir das verfehlen, arbeiten wir ohne Zusatzkosten weiter, bis sie geliefert ist."
   },
+  "checkup": {
+    "meta": { "title": "Finde kostenlos deinen FiveM-Plan | FiveMCoach", "description": "Beantworte sechs Fragen und vergleiche den FiveMCoach-Weg, der zu deiner Arbeitsweise passt." },
+    "eyebrow": "Kostenloser Planfinder", "title": "Welcher FiveMCoach-Weg passt zu deinem Projekt?", "body": "Beantworte sechs Fragen dazu, was du baust, wo du feststeckst und wie viel Hilfe du möchtest. Erhalte eine klare Richtung, bevor du Preise vergleichst.", "trust": "Kostenlos. Kein Konto und keine E-Mail erforderlich. Nur auf deinen Antworten basiert.", "questionLabel": "Frage {current}", "back": "Zurück",
+    "progress": { "step": "Schritt {current} von {total}", "complete": "Fertig", "label": "Fortschritt des Planfinders" },
+    "questions": {
+      "role": { "title": "Was baust du?", "helper": "Wähle das Projekt, das deiner aktuellen Arbeit am nächsten kommt.", "choices": { "owner": "Einen FiveM-Server", "developer": "Skripte oder Entwicklungsfähigkeiten", "seller": "Ein Tebex-Produkt oder einen Shop" } },
+      "stage": { "title": "Wo steht das Projekt gerade?", "helper": "Die Phase ändert den Kontext, nicht den Preis.", "choices": { "idea": "Es ist noch eine Idee", "building": "Ich baue es gerade", "broken": "Es ist live, aber instabil", "scale": "Es ist live und ich verbessere es" } },
+      "framework": { "title": "Welches Framework verwendest du?", "helper": "So bleibt die Empfehlung für deinen Stack relevant.", "choices": { "esx": "ESX", "qbcore": "QBCore", "qbox": "Qbox", "unsure": "Ich weiß es noch nicht" } },
+      "blocker": { "title": "Was bremst den Fortschritt?", "helper": "Wähle das Thema, das du zuerst prüfen möchtest.", "choices": { "crashes": "Abstürze oder Ressourcenkonflikte", "direction": "Ich weiß nicht, was ich als Nächstes bauen soll", "money": "Monetarisierung oder Tebex", "perf": "Performance oder Lag", "growth": "Positionierung und Auffindbarkeit" } },
+      "support": { "title": "Wie soll FiveMCoach dir helfen?", "helper": "Diese Antwort bestimmt den angezeigten Weg.", "choices": { "self": "Ich möchte es selbst bauen", "guidance": "Ich möchte private Begleitung beim Bauen", "implementation": "Ich möchte einen vereinbarten Umfang umsetzen lassen", "compare": "Ich muss zuerst die Optionen vergleichen" } },
+      "goal": { "title": "Was möchtest du als Nächstes voranbringen?", "helper": "Wähle eine praktische Richtung, kein versprochenes Ergebnis.", "choices": { "launch": "Den Server auf den Start vorbereiten", "fix": "Den aktuellen Build stabilisieren", "earn": "Ein Tebex-Angebot vorbereiten", "grow": "Positionierung und Auffindbarkeit klären", "learn": "Lernen, es selbst zu bauen" } }
+    },
+    "results": {
+      "label": "Dein nächster Weg zum Vergleichen", "why": "Warum dieser Weg zu deinen Antworten passt", "next": "Was du vor dem Fortfahren prüfen solltest", "sampleAudit": "Beispiel-Audit ansehen", "boundary": "Diese Empfehlung basiert auf deinen Antworten. Sie ist kein technischer Scan, keine Performance-Diagnose und kein Ergebnisversprechen.", "edit": "Antworten bearbeiten", "restart": "Neu starten",
+      "routes": {
+        "membership": { "description": "Nutze das vollständige Selbstlern-System und strukturierten Support, wenn du Kontext brauchst.", "cta": "Membership-Preise ansehen", "boundaryOne": "Private Mentoring-Gespräche sind nicht enthalten.", "boundaryTwo": "Umsetzung wird separat vereinbart." },
+        "vip": { "description": "Behalte Membership und ergänze privates Onboarding, Roadmap, Reviews und zwei Mentoring-Gespräche pro Monat.", "cta": "VIP-Preise ansehen", "boundaryOne": "Nicht genutzte Gespräche werden nicht übertragen.", "boundaryTwo": "Praktische Umsetzung wird separat vereinbart." },
+        "enterprise": { "description": "Bewirb dich für einen qualifizierten Umsetzungsumfang, wenn das Team vereinbarte Projektarbeit übernehmen soll.", "cta": "Enterprise-Eignung prüfen", "boundaryOne": "Jedes Projekt wird vor dem Checkout qualifiziert und abgegrenzt.", "boundaryTwo": "Die Umsetzung beginnt erst nach deiner Freigabe." },
+        "compare": { "name": "Alle Pläne vergleichen", "description": "Vergleiche Membership, VIP und Enterprise, bevor du den gewünschten Unterstützungsgrad wählst.", "cta": "Pläne und Preise vergleichen", "boundaryOne": "Wähle zuerst die Arbeitsbeziehung und danach den Abrechnungszeitraum.", "boundaryTwo": "Enterprise erfordert einen qualifizierten Umfang." }
+      },
+      "reasons": {
+        "support": { "self": "Du möchtest die Arbeit selbst kontrollieren und einem strukturierten Weg folgen.", "guidance": "Du möchtest privaten Kontext, während du die Arbeit weiter selbst ausführst.", "implementation": "Du möchtest, dass das Team einen klar vereinbarten Umfang umsetzt.", "compare": "Du möchtest die Unterstützungsstufen verstehen, bevor du dich entscheidest." },
+        "stage": { "idea": "Das Projekt befindet sich noch in der Planung.", "building": "Du baust bereits und brauchst eine klarere nächste Entscheidung.", "broken": "Das Live-Projekt sollte vor weiteren Änderungen geprüft werden.", "scale": "Beim Live-Projekt muss die nächste Verbesserung priorisiert werden." },
+        "blocker": { "crashes": "Dein erstes Thema sind Abstürze oder Ressourcenkonflikte.", "direction": "Dein erstes Thema ist die Entscheidung, was du als Nächstes baust.", "money": "Dein erstes Thema ist der Tebex- oder Monetarisierungsplan.", "perf": "Dein erstes Thema ist ein gemessenes Performance-Problem.", "growth": "Dein erstes Thema ist Positionierung und Auffindbarkeit." }
+      }
+    },
+    "email": { "subject": "Dein Ergebnis des FiveMCoach-Planfinders", "heading": "Dein FiveMCoach-Weg", "title": "Diesen Weg per E-Mail erhalten?", "body": "Optional. Dein Ergebnis steht bereits oben.", "label": "E-Mail-Adresse", "placeholder": "du@email.com", "cta": "Meinen Weg senden", "marketingOptIn": "Sende mir außerdem praktische FiveM-Tipps und passende nächste Schritte. Optional.", "privacy": "Die angeforderte Zusammenfassung ist transaktional. Marketing-Folgenachrichten kommen nur, wenn du die Option oben auswählst.", "success": "Gesendet. Prüfe deinen Posteingang.", "error": "Die E-Mail konnte nicht gesendet werden. Versuche es erneut." }
+  },
+  "landingV3": {
+    "logoCloud": { "label": "Tools und Plattformen des FiveM-Ökosystems" },
+    "nav": {
+      "how": "So funktioniert es",
+      "get": "Was enthalten ist",
+      "results": "Ergebnisse",
+      "pricing": "Preise",
+      "cta": "Optionen ansehen"
+    },
+    "hero": {
+      "eyebrow": "Für FiveM-Serverbetreiber und Entwickler",
+      "title": "Lerne FiveM. Baue dein Projekt. Wisse, was als Nächstes zu tun ist.",
+      "body": "Folge einem strukturierten Lernpfad, kläre Routinefragen mit FiveMCoach AI und nutze private Begleitung, wenn die nächste Entscheidung von deinem Server, Script oder Store abhängt.",
+      "benefits": {
+        "next": "Wisse, was als Nächstes zu tun ist.",
+        "unstuck": "Komme weiter, ohne alles neu aufzubauen.",
+        "outcome": "Arbeite auf einen Serverstart oder ein veröffentlichbares Produkt hin."
+      },
+      "primary": "Meinen Plan finden",
+      "secondary": "Pläne und Preise ansehen",
+      "micro": "Kostenloser Planfinder. Sechs Fragen. Kein Konto erforderlich."
+    },
+    "immediateProof": {
+      "aria": "Betriebserfahrung von FiveMCoach",
+      "body": "Eine Mitgliedschaft enthält beide Lernpfade. Ergänze private Begleitung oder eine separat abgegrenzte Umsetzung nur, wenn du mehr Hilfe brauchst.",
+      "pathsValue": "2 Pfade", "pathsLabel": "Serverbetreiber und Entwickler",
+      "levelsValue": "3 Stufen", "levelsLabel": "Mitgliedschaft, VIP, Enterprise"
+    },
+    "problem": {
+      "eyebrow": "Wenn allgemeine Ratschläge nicht mehr helfen",
+      "title": "Verschiedene FiveM-Projekte brauchen unterschiedliche nächste Schritte.",
+    "body": "Dein Framework, deine Abhängigkeiten, die Projektphase und der bestehende Stand bestimmen, welche Lektion, Antwort oder Art von Hilfe relevant ist.",
+    "aria": "Vergleich zwischen alleinigem Bauen und Bauen mit FiveMCoach",
+    "optionsTitle": "Zwei Wege, um weiterzukommen",
+    "alone": "Ohne klaren Pfad",
+    "guided": "Mit FiveMCoach",
+      "without": "Ohne klaren Pfad",
+      "with": "Mit FiveMCoach",
+      "uncertaintyPath": "Unverbundene Ratschläge",
+      "confidencePath": "Ein zusammenhängender Hilfepfad",
+      "aloneQuote": "Herausfinden, was wirklich passt",
+      "guidedQuote": "Wissen, welchen Pfad und welche Ressource man nutzt",
+      "steps": {
+        "search": "Suchen",
+        "try": "Probieren",
+        "break": "Kaputtmachen",
+        "ask": "Herumfragen",
+        "rebuild": "Neu bauen",
+        "repeat": "Wiederholen",
+        "direction": "Pfad wählen",
+        "build": "Ressource nutzen",
+        "context": "Mit Kontext fragen",
+        "moving": "Weiterkommen",
+        "launch": "Veröffentlichen"
+      },
+      "details": {
+        "search": "Noch eine allgemeine Antwort",
+        "ask": "Noch eine Meinung",
+        "try": "Mehr Versuch und Irrtum",
+        "direction": "Serverbetreiber oder Entwickler",
+        "context": "KI für Routinefragen; Menschen für Projektentscheidungen",
+        "build": "Lektion, Anleitung oder Playbook"
+      },
+      "outcomes": {
+        "slow": "Langsamer",
+        "risky": "Unsicher",
+        "repeat": "Wiederholen",
+        "clarity": "Klarer",
+        "supported": "Begleitet",
+        "progress": "Vorwärts"
+      },
+      "aloneSummary": "Unverbundene Ratschläge erschweren es zu erkennen, ob eine Antwort wirklich zu deinem Build passt.",
+      "guidedSummary": "FiveMCoach verbindet Lernen, Routineantworten und menschliche Begleitung, ohne so zu tun, als bräuchte jedes Projekt dieselbe Lösung.",
+      "closing": "Du brauchst nicht noch mehr unverbundene Antworten. Du musst wissen, welche davon passt.",
+      "decision": "Finde zuerst die passende Unterstützungsstufe.",
+      "cta": "Meinen Plan finden"
+    },
+    "supportLevels": {
+      "title": "Wähle, wie viel Hilfe du möchtest.",
+      "body": "Beginne mit selbstständigem Lernen, ergänze <highlight>laufende private Begleitung</highlight> oder beauftrage eine klar abgegrenzte Umsetzung.",
+      "membership": { "title": "Selbstständig", "body": "Nutze die Mitgliedschaft für strukturiertes Lernen, praktische Ressourcen, Community und Standard-Support." },
+      "vip": { "title": "Begleitet", "body": "VIP ergänzt privates Onboarding, eine persönliche Roadmap, regelmäßige Calls und strukturierte Reviews. Die Umsetzung bleibt bei dir." },
+      "enterprise": { "title": "Für dich umgesetzt", "body": "Mit Enterprise setzt FiveMCoach einen vereinbarten Umfang mit definierten Ergebnissen, Zugängen, Zeitplan und Preis um." },
+      "scene": { "learningPath": "Lernpfad", "foundations": "FiveM-Grundlagen", "courseAccess": "Kurszugang", "lessons": "Lektionen", "community": "Community", "builders": "Builder", "connected": "Mit deinem <highlight>FiveM-Lernpfad</highlight> verbunden", "sessionTime": "Session", "sessionStarted": "VIP-Session gestartet", "membersJoined": "Coach und Mitglied sind beigetreten", "feedbackTime": "Review", "feedbackDelivered": "Feedback geliefert", "implementationScope": "Umsetzungsumfang", "scopeAccessDelivery": "Umfang / Zugang / Lieferung", "defined": "Definiert" }
+    },
+    "method": {
+      "eyebrow": "So funktioniert FiveMCoach", "title": "Beginne mit dem richtigen Pfad. Ergänze Hilfe, wenn die Arbeit sie braucht.",
+      "body": "Wähle Serverbetreiber oder Entwickler, nutze die passenden Lektionen und Ressourcen, stelle FiveMCoach AI Routinefragen und bringe projektspezifische Entscheidungen zu einem Menschen.",
+      "choose": { "title": "Wähle die nächste passende Ressource", "body": "Beginne mit dem, was du baust, der aktuellen Phase und dem Hindernis, das den Fortschritt bremst." },
+      "apply": { "title": "Bauen, prüfen und Hilfe holen", "body": "Wende die Lektion oder das Playbook an, prüfe das Ergebnis und wechsle bei Bedarf zu privater Begleitung oder abgegrenzter Umsetzung." },
+      "scene": { "coach": "FiveMCoach", "message": "Beginne mit <highlight>deinem Build, seiner Phase und dem aktuellen Hindernis.</highlight>", "nextActions": "Nächste Aktionen", "build": "Bauen", "buildBody": "Nutze die passende Lektion, Checkliste oder abgegrenzte Umsetzung.", "validate": "Prüfen", "validateBody": "Prüfe das Ergebnis und hole bei Bedarf menschliche Hilfe dazu." }
+    },
+    "journey": {
+      "eyebrow": "Eine Mitgliedschaft. Zwei Wege.",
+      "title": "Was auch immer du in FiveM baust, es gibt einen passenden Weg.",
+      "body": "Wähle Serverbetreiber oder Entwickler. FiveMCoach zeigt dir den Fokus, die passende Ressource und wo du Hilfe bekommst, wenn es nicht weitergeht.",
+      "tabs": {
+        "server": { "label": "Serverbetreiber", "title": "Baue oder verbessere deinen FiveM-Server.", "body": "Folge einem Pfad für Stack-Planung, Ressourcenkonfiguration, Tests und die Vorbereitung eines Launches oder die Verbesserung eines laufenden Servers.", "cta": "Serverbetreiber entdecken" },
+        "developer": { "label": "Entwickler", "title": "Lerne FiveM-Entwicklung und liefere bessere Arbeit.", "body": "Baue Fähigkeiten in Lua, Framework-APIs, NUI, Git, KI-unterstütztem Coding, Dokumentation und Tebex auf.", "cta": "Entwickler entdecken" },
+        "support": { "label": "So funktioniert die Hilfe", "title": "Zuerst Routineantworten. Menschlicher Kontext, wenn er zählt.", "body": "Nutze FiveMCoach AI für routinemäßige FiveM-Fragen und bringe projektspezifische Entscheidungen und Abwägungen zu einem Menschen.", "cta": "Meinen Plan finden" }
+      },
+      "aiPersona": { "copy": "Nutze KI für Routinefragen. Nutze menschlichen Kontext für Entscheidungen, die von deinem Projekt abhängen.", "name": "FiveMCoach AI", "role": "Assistent für FiveM-Fragen" }
+    },
+    "testimonials": {
+      "eyebrow": "Erfahrungen von Mitgliedern", "title": "Lernen, private Begleitung und technische Erklärungen in ihren eigenen Worten.", "body": "Diese Zusammenfassungen geben die unten veröffentlichten Erfahrungsberichte wieder.", "rating": "5 von 5 Sternen",
+      "summaries": { "reem": "ReemExtreme kam mit kaum Entwicklungserfahrung zu FiveMCoach und arbeitet heute Vollzeit als Entwicklerin.", "teelee": "TeeLee beschreibt eine geduldige private Begleitung, Schritt für Schritt und im eigenen Tempo.", "tom": "Tom sagt, dass er den Kurs dank einfacher Erklärungen mit mehr Wissen abgeschlossen hat." },
+      "cta": "Kundengeschichten ansehen"
+    },
+    "capabilities": {
+      "eyebrow": "Woran du arbeiten kannst",
+      "title": "Beginne mit dem Teil deines FiveM-Projekts, der Aufmerksamkeit braucht.",
+      "body": "Nutze den Pfad für Serverbetreiber oder Entwickler, um die passende Fähigkeit zu lernen, Routinefragen zu klären und zu entscheiden, wann private Begleitung oder Umsetzung nötig ist.",
+      "disclaimer": "Marken Dritter kennzeichnen häufig genutzte Werkzeuge. Sie bedeuten keine Empfehlung, Integration oder Partnerschaft.",
+      "aria": "FiveMCoach-Hilfestufe wählen",
+      "preview": "FiveMCoach AI verfügbar",
+      "previewShort": "Verfügbar",
+      "items": {
+        "paths": {
+          "label": "Wege und Ressourcen",
+          "title": "Wege und Ressourcen",
+          "body": "Beginne mit dem nächsten passenden Schritt, der Lektion, Checkliste oder Anleitung für deine aktuelle Aufgabe.",
+          "outcome": "Beginne mit dem nächsten relevanten Schritt."
+        },
+        "ai": {
+          "label": "Routinemäßige FiveM-Fragen",
+          "title": "FiveMCoach AI",
+          "body": "Nutze FiveMCoach AI für einen praktischen Ausgangspunkt und bringe projektspezifische Entscheidungen zu einem Menschen.",
+          "outcome": "Erhalte einen praktischen Ausgangspunkt für eine routinemäßige FiveM-Frage."
+        },
+        "community": {
+          "label": "Membership mit Kontext",
+          "title": "Community",
+          "body": "Vergleiche Ansätze mit Mitgliedern, die Frameworks, Ressourcen und Abwägungen verstehen.",
+          "outcome": "Vergleiche, was bei Buildern mit demselben Problem funktioniert hat."
+        },
+        "expert": {
+          "label": "Erfahrenes Urteil",
+          "title": "Experten-Support",
+          "body": "Hole erfahrenes Urteil dazu, wenn Tutorial, KI-Antwort oder Thread die Entscheidung nicht klären.",
+          "outcome": "Hole Erfahrung dazu, wenn die Antwort nicht offensichtlich ist."
+        },
+        "vip": {
+          "label": "Jemand nah am Projekt",
+          "title": "VIP-Mentor",
+          "body": "Halte eine erfahrene Person nah am Projekt, seinem Kontext und den wichtigen Entscheidungen.",
+          "outcome": "Halte jemanden nah am Projekt und seinen wichtigen Entscheidungen."
+        }
+      },
+      "scene": {
+        "roadmapLabel": "Dein Projektweg",
+        "roadmapTitle": "Der nächste relevante Schritt, die Ressource und der Meilenstein",
+        "contextReady": "Projektkontext bereit",
+        "questionLabel": "Deine Projektfrage",
+        "question": "Die Ressource startet, aber die Abhängigkeit schlägt nach dem Laden des Frameworks fehl. Was sollte ich zuerst prüfen?",
+        "answerLabel": "Empfohlene erste Prüfung",
+        "answer": "Prüfe den Namen der Abhängigkeit, die Ressourcenreihenfolge und die Framework-Bridge, bevor du funktionierenden Code änderst.",
+        "escalate": "Mit einer erfahrenen Person fortfahren",
+        "contextIncluded": "Frage und Diagnose bleiben verbunden",
+        "builders": "Serverbetreiber und Entwickler",
+        "realContext": "Menschen, die an echten FiveM-Projekten arbeiten",
+        "communityQuestion": "Welcher Ansatz passt zu dieser QBCore-Integration, ohne das bestehende Inventar zu ersetzen?",
+        "communityAnswer": "Vergleiche zuerst die Bridge und die Exports. Ein anderes Mitglied kann denselben Stack haben, während eine Fachperson den Sonderfall prüft.",
+        "projectContext": "Projektkontext",
+        "reviewTitle": "Architektur- und Nächster-Schritt-Review",
+        "reviewBody": "Das Team sieht Ziel, Stack, Belege und bisherige Versuche.",
+        "mentorContext": "Fortlaufender Mentorkontext",
+        "mentorTitle": "Jemand, der das Projekt versteht",
+        "mentorBody": "Wichtige Entscheidungen bleiben mit Roadmap, früheren Fragen und dem angestrebten Ergebnis verbunden."
+      },
+      "cards": {
+        "server": { "title": "Einen FiveM-Server bauen oder verbessern", "description": "Arbeite an Stack-Entscheidungen, Konfiguration, Ressourcen, Tests, Performance, Sicherheit und Launch-Planung.", "labels": { "one": "Roadmap", "two": "Orientierung", "three": "Umsetzung mit klarem Umfang" }, "scene": { "path": "Weg zum Server-Launch", "foundation": "Grundlage", "configuration": "Konfiguration", "resources": "Ressourcen", "testing": "Tests", "launch": "Launch", "stack": "Server-Stack" } },
+        "scripts": { "title": "Lua-Skripte und NUI entwickeln", "description": "Lerne die Muster, entwickle die Funktion und debugge Lua-Systeme oder React-basierte NUI.", "labels": { "one": "Lua-Muster", "two": "React-basierte NUI", "three": "Debugging-Hilfe" }, "scene": { "lesson": "Ressource verknüpft", "file": "client.lua", "diagnostic": "Abhängigkeit gelöst", "nui": "React-NUI" } },
+        "tebex": { "title": "Ein Tebex-Produkt vorbereiten", "description": "Verpacke das Produkt, mache das Listing verständlicher und veröffentliche klare Supportbedingungen.", "labels": { "one": "Positionierung", "two": "Store-Einrichtung", "three": "Abgegrenzte Lieferung" }, "scene": { "package": "Produktpaket", "listing": "Listing vorbereitet", "terms": "Supportbedingungen", "publish": "Bereit zur Veröffentlichung" } },
+        "community": { "title": "Deine Community organisieren", "description": "Richte klare Rollen, Ankündigungen, Events und Orte ein, an denen Spieler oder Käufer informiert bleiben.", "labels": { "one": "Rollen", "two": "Events", "three": "Veröffentlichung" }, "scene": { "hub": "Community-Zentrale", "roles": "Rollen", "announcements": "Ankündigungen", "events": "Events", "social": "Social-Updates" } },
+        "ai": { "title": "Routinemäßige FiveM-Fragen stellen", "description": "Nutze FiveMCoach AI für einen praktischen Ausgangspunkt und bringe projektspezifische Entscheidungen zu einem Menschen.", "labels": { "one": "FiveM-Frage", "two": "Praktischer Start", "three": "Menschlicher Kontext" }, "scene": { "question": "Frage zum FiveM-Projekt", "answer": "Praktischer Ausgangspunkt", "toolHint": "FiveMCoach AI", "context": "FiveM-Kontext", "nextStep": "Praktischer nächster Schritt" } },
+        "growth": { "title": "Das Projekt leichter verständlich machen", "description": "Schärfe das Angebot, veröffentliche nützliche Inhalte und zeige den richtigen Menschen, wofür das Projekt da ist.", "labels": { "one": "Positionierung", "two": "Veröffentlichung", "three": "Präsenz" }, "scene": { "unclear": "Unklare Positionierung", "clearer": "Klarere Präsenz", "positioning": "Positionierung", "publishing": "Veröffentlichung", "material": "Nützliche Inhalte", "presence": "Präsenz", "audience": "Passende Zielgruppe", "summary": "Positionierung mit Veröffentlichung verbunden" } }
+      }
+    },
+    "tour": {
+      "eyebrow": "So funktioniert es",
+      "title": "Sieh, wie FiveMCoach aus einem unklaren Projekt einen praktischen nächsten Schritt macht.",
+      "body": "Prüfe den Weg von der Pfadauswahl zu passenden Ressourcen, Unterstützung und einem klaren Eskalationspunkt.",
+      "play": "Es ist keine aktuelle FiveMCoach-Video-Tour veröffentlicht",
+      "frameTitle": "FiveMCoach-Pfadübersicht",
+      "posterLabel": "Aktuelle FiveMCoach-Pfadübersicht.",
+      "playLabel": "Video-Tour nicht veröffentlicht",
+      "chapters": {
+        "stuck": {
+          "title": "Warum Membership feststecken",
+          "body": "Sieh, wo Unsicherheit die Arbeit bremst."
+        },
+        "paths": {
+          "title": "Die zwei Projektwege",
+          "body": "Serverbetreiber und Entwickler nutzen dasselbe System unterschiedlich."
+        },
+        "support": {
+          "title": "Das FiveMCoach-Hilfesystem",
+          "body": "Wechsle je nach Problem von Ressourcen zu Menschen."
+        },
+        "membership": {
+          "title": "Mitgliedschaft oder VIP",
+          "body": "Wähle den nötigen Umfang menschlicher Begleitung."
+        },
+        "delivery": {
+          "title": "Teams und Done For You",
+          "body": "Bringe dein Team mit oder plane eine Umsetzung mit FiveMCoach."
+        }
+      },
+      "galleryEyebrow": "Das Ökosystem in Aktion",
+      "galleryTitle": "Echte FiveM-Arbeit im Video.",
+      "galleryBody": "Diese öffentlich verfügbaren Quasar-Store-Produktvorführungen dienen als Beispiele aus dem FiveM-Ökosystem. Verfügbarkeit und Support liegen bei Quasar Store.",
+      "playShowcase": "{title} abspielen",
+      "galleryAria": "Quasar-Store-Video auswählen"
+    },
+    "proof": {
+      "eyebrow": "Erfahrungen von Mitgliedern",
+      "title": "Sieh, was passiert, wenn du endlich jemanden fragen kannst.",
+      "body": "Echte Mitglieder beschreiben, was sich durch klarere Erklärungen, passende Anleitung oder Hilfe bei einem echten Hindernis verändert hat.",
+      "categories": {
+        "0": "Private Begleitung",
+        "1": "Technischer Support",
+        "2": "Entwickler-Lernen"
+      },
+      "decision": "Ich will mit Menschen bauen, die FiveM wirklich kennen.",
+      "cta": "Pläne ansehen",
+      "why": {
+        "eyebrow": "Warum FiveMCoach",
+        "title": "Lerne, was passt. Entscheide mit Kontext. Setze mit klaren Grenzen um.",
+        "body": "Nutze strukturierte Lektionen und FiveMCoach AI für Routinefragen. Ergänze private Begleitung für projektspezifische Entscheidungen. Wähle Enterprise, wenn FiveMCoach einen vereinbarten Umfang umsetzen soll.",
+        "items": {
+          "direction": {
+            "title": "Lernen",
+            "body": "Beginne mit dem passenden Pfad, der Lektion oder der Ressource."
+          },
+          "context": {
+            "title": "Entscheiden",
+            "body": "Nutze menschlichen Kontext für Entscheidungen, die von deinem Projekt abhängen."
+          },
+          "access": {
+            "title": "Umsetzen",
+            "body": "Nutze Enterprise nur für einen vereinbarten Umsetzungsumfang."
+          }
+        },
+        "vision": "Das Ziel ist einfach: Dir beim Lernen und Bauen zu helfen, ohne so zu tun, als hätte jedes Problem dieselbe Antwort."
+      },
+      "teamNote": "FiveMCoach verbindet Bildung, Projektkontext und praktisches Urteil von Menschen, die im selben Ökosystem bauen.",
+      "authorityEyebrow": "Auf echter FiveM-Erfahrung aufgebaut",
+      "authorityTitle": "Wir bauen seit Jahren in diesem Ökosystem.",
+      "authorityAria": "Nachweisrichtlinie von FiveMCoach",
+      "metrics": {
+        "scripts": "verkaufte Scripts",
+        "community": "Community-Mitglieder",
+        "awards": "Nachweisunterlagen"
+      },
+      "attribution": "Öffentliche FiveMCoach-Informationen geprüft am {date}."
+    },
+    "ecosystem": {
+      "eyebrow": "DAS FIVEM-ÖKOSYSTEM",
+      "title": "Für die Tools gebaut, die FiveM-Projekte bereits nutzen.",
+      "body": "FiveMCoach deckt gängige FiveM-Frameworks, Entwicklungstools, Infrastruktur, Sicherheit, Handel und Community-Abläufe ab.",
+      "visualAria": "Kategorien des FiveM-Ökosystems rund um das Projekt eines FiveMCoach-Mitglieds",
+      "categories": {
+        "fivem": "FiveM",
+        "development": "Entwicklung und KI",
+        "infrastructure": "Infrastruktur",
+        "security": "Sicherheit",
+        "commerce": "Handel"
+      },
+      "center": {
+        "eyebrow": "Dein Projekt",
+        "title": "FiveMCoach + dein Build",
+        "body": "Der Projektkontext bleibt im Mittelpunkt"
+      },
+      "disclaimer": "Marken Dritter kennzeichnen Tools und Plattformen, die im FiveM-Ökosystem häufig genutzt werden. Ihre Darstellung bedeutet keine Integration, Partnerschaft oder Empfehlung.",
+      "close": {
+        "title": "Behalte deinen bestehenden Stack im Blick.",
+        "body": "FiveMCoach organisiert Lernen und Begleitung rund um gängige FiveM-Frameworks, Tools und Abläufe.",
+        "argument": "Der Wert ist nicht noch ein Tool. Es ist ein klarerer Weg, rund um deine bestehenden Tools zu lernen, zu entscheiden und Hilfe zu wählen.",
+        "commitment": "Beginne mit dem Pfad, der zu deinem Projekt passt.",
+        "cta": "Meinen Plan finden",
+        "microcopy": "Ab 49 €/Monat · Server-Owner- und Developer-Pfade inklusive"
+      }
+    },
+    "pricing": {
+      "eyebrow": "Mitgliedschaft, private Begleitung oder Umsetzung",
+      "title": "Wähle, wie viel der Arbeit du selbst übernehmen möchtest.",
+      "body": "Nutze die Mitgliedschaft, um mit dem Kernsystem zu lernen und zu bauen. Ergänze private Begleitung und Reviews mit VIP. Wähle Enterprise, wenn FiveMCoach einen vereinbarten Umfang umsetzen soll.",
+      "noticeTitle": "Lokale Angebotsvorschau",
+      "noticeBody": "Verfügbarkeit, enthaltene Leistungen und Abrechnungsbedingungen stehen auf der jeweiligen Tarifseite.",
+      "periodAria": "Abrechnungszeitraum wählen",
+      "monthly": "Monatlich",
+      "annual": "Jährlich",
+      "bestValue": "Bester Wert",
+      "perMonth": "/ Monat",
+      "perYear": "/ Jahr",
+      "annualSaving": "Entspricht {monthly}/Monat. Spare {saving}.",
+      "previewBadge": "Launch-Vorschau",
+      "teamsControl": {
+        "label": "Baust du mit einem Team?",
+        "seatsAria": "Anzahl der Teamplätze auswählen",
+        "seats": "{seats} Plätze",
+        "decrease": "Einen Platz entfernen",
+        "increase": "Einen Platz hinzufügen",
+        "cta": "Vertrieb für {seats} Plätze kontaktieren"
+      },
+      "comparison": {
+        "caption": "Vergleiche, was jede Option enthält",
+        "learn": "Lernen",
+        "decide": "Entscheiden",
+        "implement": "Umsetzen",
+        "feature": "Das bekommst du",
+        "custom": "Individuell",
+        "included": "Enthalten",
+        "unavailable": "Nicht enthalten",
+        "scrollAria": "Scrollbarer Planvergleich"
+      },
+      "labels": {
+        "eyebrows": {
+          "monthly": "Flexibel starten",
+          "annual": "Für das Jahr bauen",
+          "vip": "Persönliche Begleitung"
+        },
+        "badges": {
+          "bestValue": "Bester Wert",
+          "personalGuidance": "Persönliche Begleitung"
+        }
+      },
+      "positioning": {
+        "monthly": "Erhalte das vollständige Kernsystem ohne Jahresbindung.",
+        "annual": "Nutze dasselbe vollständige System ein Jahr lang zum niedrigeren effektiven Monatspreis.",
+        "vip": "Baue mit jemandem an deiner Seite."
+      },
+      "supporting": {
+        "monthly": "Für alle, die jetzt loslegen und flexibel bleiben wollen.",
+        "annual": "Jährlich enthält dieselben Funktionen zum niedrigeren effektiven Monatspreis.",
+        "vip": "Laufende private Begleitung, Reviews und Verbindlichkeit für ein echtes FiveM-Projekt."
+      },
+      "decisions": {
+        "monthly": "Ich möchte das Kernsystem mit monatlicher Flexibilität.",
+        "annual": "Ich möchte das Kernsystem für ein Jahr zum niedrigeren effektiven Monatspreis.",
+        "vip": "Ich möchte laufende private Begleitung, während ich baue.",
+        "enterprise": "Ich möchte, dass FiveMCoach einen vereinbarten Umfang umsetzt."
+      },
+      "ctas": {
+        "monthly": "Monatlich starten",
+        "annual": "Jährlich beitreten",
+        "vip": "VIP beitreten"
+      },
+      "plans": {
+        "membership": {
+          "name": "FiveMCoach",
+          "benefits": {
+            "paths": "Wege für Serverbetreiber und Entwickler",
+            "learning": "Zentrales Lernsystem",
+            "playbooks": "Praktische Ressourcen und Playbooks",
+            "community": "Community",
+            "support": "Standard-Support"
+          }
+        },
+        "vip": {
+          "name": "FiveMCoach VIP",
+          "benefits": {
+            "everything": "Alles aus dem gewählten Mitgliedschaftszeitraum",
+            "onboarding": "Privates Onboarding",
+            "roadmap": "Vollständige persönliche Roadmap",
+            "calls": "Zwei private Mentoring-Calls pro Monat",
+            "reviews": "Strukturierte Projekt- und Code-Reviews",
+            "priority": "Prioritäts-Support",
+            "context": "Mentor kennt den Kontext",
+            "accountability": "Verbindliche Begleitung"
+          },
+          "boundaries": {
+            "noRollover": "Calls werden monatlich zugeteilt. Nicht genutzte Calls werden nicht übertragen.",
+            "implementation": "Umsetzung ist ausgeschlossen und wird separat angeboten."
+          }
+        },
+        "teams": {
+          "eyebrow": "Für Teams",
+          "name": "Teams",
+          "positioning": "Bringe mehrere Membership in ein gemeinsames FiveMCoach-System.",
+          "description": "Koordiniere Zugang, Abrechnung und Support-Kontext, ohne das Projekt auf einzelne Mitgliedschaften aufzuteilen.",
+          "benefits": {
+            "seats": "Mehrere Plätze",
+            "invitations": "Einladungen für Plätze",
+            "support": "Gemeinsamer Support-Kontext",
+            "billing": "Gebündelte Abrechnung"
+          },
+          "cta": "Vertrieb kontaktieren"
+        },
+        "enterprise": {
+          "eyebrow": "Done For You",
+          "name": "Enterprise",
+          "positioning": "Soll unser Team direkt im Projekt arbeiten und die Umsetzung übernehmen?",
+          "description": "FiveMCoach führt klar abgegrenzte Entwicklung und Umsetzung direkt im Projekt durch.",
+          "benefits": {
+            "scripts": "Individuelle Scripts",
+            "server": "Server-Arbeiten",
+            "integrations": "Integrationen und Migrationen",
+            "tebex": "Tebex-Arbeiten und vereinbarte Ergebnisse",
+            "tebexWebsite": "Erstellung von Tebex-Shop und Website",
+            "fivemServer": "Einrichtung und Entwicklung eines FiveM-Servers",
+            "installDebug": "Installation und Fehlerbehebung von Scripts",
+            "scriptCreation": "Entwicklung individueller Scripts",
+            "discordCreation": "Einrichtung und Erstellung von Discord"
+          },
+          "boundaries": {
+            "scope": "Jedes Projekt erhält einen definierten Umfang, Ergebnisse, Zeitplan und klare Umsetzungsgrenzen."
+          },
+          "cta": "Enterprise-Eignung prüfen"
+        }
+      }
+    },
+    "trust": {
+      "aria": "Klare Informationen vor dem Kauf",
+      "items": {
+        "operator": { "title": "Betreiber", "body": "FiveMCoach bietet Bildung, Begleitung und abgegrenzte Umsetzung unter KGA TECH FZ LLC an." },
+        "billing": { "title": "Abrechnung", "body": "Preise, Abrechnungszeiträume, Kündigungsbedingungen und Erstattungsgrenzen werden vor der Zahlung angezeigt." },
+        "support": { "title": "Support", "body": "Die Mitgliedschaft enthält Standard-Support. VIP ergänzt laufende private Begleitung und Reviews. Keine Option enthält unbegrenzte Entwicklung." },
+        "implementation": { "title": "Umsetzung", "body": "Enterprise-Arbeit beginnt erst nach Qualifizierung und einem schriftlich vereinbarten Umfang." },
+        "ai": { "title": "FiveMCoach AI", "body": "FiveMCoach AI beantwortet Routinefragen. Projektspezifische Entscheidungen und Abwägungen benötigen weiterhin menschlichen Kontext und Review." },
+        "outcomes": { "title": "Ergebnisse", "body": "Wir versprechen keine Spieler, Umsätze, Rankings, Verkäufe oder sofortigen Ergebnisse." }
+      }
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Was jede Option enthält und was nicht.",
+      "body": "Vergleiche Mitgliedschaft, VIP, Teams und Enterprise, bevor du dich entscheidest.",
+      "contact": "Noch eine Frage? Kontaktiere uns",
+      "groups": {
+        "membership": "Mitgliedschaft und Abrechnung",
+        "support": "Support und Umsetzung"
+      },
+      "items": {
+        "course": {
+          "question": "Ist FiveMCoach nur eine Kursbibliothek?",
+          "answer": "Nein. Lektionen sind eine Ebene. FiveMCoach verbindet außerdem Wege, praktische Ressourcen, Projektkontext, Community, KI-Hilfe und Expertenbegleitung."
+        },
+        "audience": {
+          "question": "Ist es für Serverbetreiber oder Entwickler?",
+          "answer": "Für beide. Mitgliedschaft und VIP enthalten die Wege Serverbetreiber und Entwickler. Ein Tebex-Produkt kann ein Ergebnis des Entwicklerwegs sein, ist aber nicht das einzige."
+        },
+        "afterJoin": {
+          "question": "Was passiert direkt nach dem Beitritt?",
+          "answer": "Du wählst deinen Weg, bestimmst die aktuelle Phase und beginnst mit der passenden Roadmap, Ressource und nächsten Aktion."
+        },
+        "billing": {
+          "question": "Was ist der Unterschied zwischen Monatlich und Jährlich?",
+          "answer": "Monatlich kostet 49 € pro Monat. Jährlich kostet 399 €, enthält dieselben Membership-Funktionen und spart 189 € gegenüber zwölf Monatszahlungen. Private Gespräche und Umsetzung sind in Membership nicht enthalten."
+        },
+        "vip": {
+          "question": "Was ist der Unterschied zwischen Mitgliedschaft und VIP?",
+          "answer": "Die Mitgliedschaft gibt dir das System. VIP ergänzt privates Onboarding, eine vollständige Roadmap, zwei private Calls pro Monat, Prioritäts-Support und strukturierte Reviews. Calls werden nicht übertragen und Umsetzung bleibt separat."
+        },
+        "support": {
+          "question": "Welche Expertenhilfe ist enthalten?",
+          "answer": "Standard-Support hilft dir bei der Nutzung des Systems und bei Hindernissen. VIP ergänzt wiederkehrende private Begleitung und strukturierte Projekt- oder Code-Reviews. Keine Stufe enthält unbegrenzte Entwicklung."
+        },
+        "ai": {
+          "question": "Wobei hilft FiveMCoach AI und welche Grenzen gibt es?",
+          "answer": "FiveMCoach AI ist für routinemäßige FiveM-Fragen verfügbar und liefert einen praktischen Ausgangspunkt. Projektspezifische Entscheidungen, Abwägungen und Umsetzungen benötigen weiterhin menschlichen Kontext und Prüfung."
+        },
+        "implementation": {
+          "question": "Kann FiveMCoach direkt in meinem Projekt arbeiten?",
+          "answer": "Ja, über einen separat abgegrenzten Enterprise-Auftrag. Teams können auch gemeinsam mit mehreren Plätzen und geteiltem Support-Kontext beitreten. Jede Umsetzung hat definierte Ergebnisse, Zugänge, Zeitplan und Preis."
+        }
+      }
+    },
+    "final": {
+      "eyebrow": "Du weißt nicht, wo du anfangen sollst?",
+      "title": "Finde den FiveMCoach-Pfad, der zu deinem Projekt passt.",
+      "body": "Beantworte sechs Fragen dazu, was du baust und wie viel Hilfe du möchtest. Du erhältst einen empfohlenen Weg, der nur auf deinen Antworten basiert.",
+      "decision": "Wähle deinen Weg, bevor du einen Plan auswählst.",
+      "primary": "Meinen Plan finden",
+      "secondary": "Pläne und Preise ansehen",
+      "micro": "Kostenlos. Kein Konto und keine E-Mail erforderlich."
+    }
+  },
   "landingNav": {
+    "membership": "Mitgliedschaft",
+    "learningPaths": "Lernpfade",
+    "support": "Unterstützung",
+    "results": "Ergebnisse unserer Mitglieder",
+    "workWithUs": "Mit uns arbeiten",
     "howItWorks": "So funktioniert es",
+    "whatYouGet": "Was enthalten ist",
     "learn": "Lernen",
     "tools": "Tools",
     "pricing": "Preise",
@@ -179,7 +996,7 @@
     "startHereDesc": "Finde deinen Weg mit einer Frage",
     "about": "Ueber uns",
     "aboutDesc": "Das Team hinter Quasar Store",
-    "scriptStore": "Script Store",
+    "scriptStore": "Skript-Shop",
     "scriptStoreDesc": "FiveM Skripte vom Quasar Store Team",
     "compatibility": "Kompatibilitaet",
     "compatibilityDesc": "ESX, QBCore, QBox im Vergleich",
@@ -199,5 +1016,44 @@
     "perfMini": {
       "configImproved": "Konfiguration verbessert"
     }
+  },
+  "siteFooter": {
+    "authority": "Auf der Erfahrung von Quasar Store aufgebaut",
+    "description": "Klare Wege, praktische Ressourcen und erfahrene Hilfe für FiveM-Serverbetreiber und Entwickler.",
+    "quasarNote": "Quasar Store unterstützt FiveMCoach mit jahrelanger Erfahrung im Ökosystem.",
+    "columns": {
+      "offers": "Angebote",
+      "learn": "Lernen",
+      "company": "Unternehmen",
+      "legal": "Rechtliches"
+    },
+    "offers": {
+      "membership": "Mitgliedschaft",
+      "vip": "VIP",
+      "teams": "Teams",
+      "enterprise": "Enterprise: Umsetzung durch uns",
+      "pricing": "Preise",
+      "memberArea": "Mitgliederbereich",
+      "services": "Services und Umsetzung"
+    },
+    "links": {
+      "serverOwners": "Für Serverbetreiber",
+      "developers": "Für Entwickler",
+      "school": "Lektionen",
+      "resources": "Ressourcen",
+      "blog": "Blog",
+      "about": "Über uns",
+      "contact": "Kontakt",
+      "partners": "Partner",
+      "affiliates": "Affiliates",
+      "terms": "Nutzungsbedingungen",
+      "privacy": "Datenschutz",
+      "refund": "Rückerstattung",
+      "eula": "EULA",
+      "sitemap": "Sitemap"
+    },
+    "copyright": "FiveMCoach",
+    "secure": "Sicherer Stripe-Checkout",
+    "disclaimer": "Nicht mit Rockstar Games oder Cfx.re verbunden"
   }
 }

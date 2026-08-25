@@ -9,6 +9,7 @@ import {
 } from "@/lib/seo-meta";
 import { LandingPage } from "./LandingPage";
 import { pageMeta } from "@/lib/page-meta-i18n";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Render mode: every path registered in LOCALIZED_PATHS must be dynamic.
 // Under `force-static` the root layout's getLocale() resolves BEFORE
@@ -53,12 +54,13 @@ export async function generateMetadata({
     title: meta.title,
     description: meta.description,
     ...shared,
+    robots: shared.robots,
     openGraph: {
       title: meta.title,
       description: meta.ogDescription,
       url: String(canonicalUrl),
       type: "website",
-      siteName: "FiveM Coach",
+      siteName: BRAND_NAME,
       locale: LOCALE_META[locale].intlLocale.replace("-", "_"),
       alternateLocale: homeLiveLocales
         .filter((l) => l !== locale)
@@ -68,7 +70,7 @@ export async function generateMetadata({
           url: DEFAULT_OG_IMAGE,
           width: 1200,
           height: 630,
-          alt: "Server X-Ray for FiveM servers, read by hand. FiveM Coach.",
+          alt: `${BRAND_NAME} membership for server owners and developers.`,
         },
       ],
     },

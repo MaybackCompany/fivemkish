@@ -136,6 +136,12 @@ describe("goDestination", () => {
     expect(dest.searchParams.get("utm_campaign")).toBe("go_youtube");
   });
 
+  it("supports the Instagram channel with its own campaign", () => {
+    const dest = new URL(goDestination("instagram"));
+    expect(dest.hostname).toBe("www.instagram.com");
+    expect(dest.searchParams.get("utm_campaign")).toBe("go_instagram");
+  });
+
   it("leaves Discord invites untagged, because query params break them", () => {
     expect(goDestination("discord")).not.toContain("utm_");
     expect(goDestination("discord")).toContain("discord.gg/");

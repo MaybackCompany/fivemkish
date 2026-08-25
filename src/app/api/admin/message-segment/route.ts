@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
     <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;color:#101317;line-height:1.6;font-size:14px">
       ${inner}
       <p style="margin:24px 0 0;font-size:12px;color:#9aa1ab">
-        FiveM Coach by Quasar ·
+        FiveMCoach ·
         <a href="${unsubUrl}" style="color:#9aa1ab">Unsubscribe</a>
       </p>
     </div>`;

@@ -83,6 +83,10 @@ export const SERVICE_OPERATORS: Record<string, ServiceOperator["id"][]> = {
   // monetization, which is kishi's stated role. Owner to confirm.
   "growth-plan": ["kishi"],
 
+  // Coaching
+  "coaching-session-60": ["kishi"],
+  "coaching-quarterly": ["kishi"],
+
   // Monthly support
   "dev-retainer": ["red", "team"], // monthly equivalent of dev-time-*
   "server-maintenance": ["team"], // upkeep, fixes and health checks

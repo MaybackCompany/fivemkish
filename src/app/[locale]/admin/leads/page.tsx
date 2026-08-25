@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
-import { Inbox, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Inbox, ChevronLeft, ChevronRight, Search } from "@/components/icons";
 
 import { db } from "@/lib/db";
 import CrmTabs from "../pipeline/CrmTabs";

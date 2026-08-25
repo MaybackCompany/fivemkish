@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ShoppingCart, Clock } from "lucide-react";
+import { Check, ShoppingCart, Clock } from "@/components/icons";
 import { CtaIndicator } from "@/components/landing-v2/icons";
 import { useTranslations } from "next-intl";
 import { getGuarantee, GUARANTEE_PARAMS } from "@/lib/service-guarantees";

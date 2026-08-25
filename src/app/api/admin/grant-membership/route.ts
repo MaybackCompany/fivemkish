@@ -9,6 +9,7 @@ import {
 } from "@/lib/stripe";
 import { logActivity } from "@/lib/activity-log";
 import { sendEmail } from "@/lib/email";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export async function GET() {
       id: r.id,
       userId: r.user.id,
       userName: r.user.displayName || r.user.email,
-      tier: r.tier.name,
+      tier: publicOfferLabelForLegacyPlanLabel(r.tier.name),
       kind: r.compedBy ? "comp" : "trial",
       status: r.status,
       endsAt: r.currentPeriodEnd?.toISOString() ?? null,
@@ -96,6 +97,7 @@ export async function POST(req: NextRequest) {
     },
   });
   if (!tier) return NextResponse.json({ error: "Tier not found." }, { status: 400 });
+  const tierName = publicOfferLabelForLegacyPlanLabel(tier.name);
 
   // ── COMP: free full-membership grant (no Stripe) ────────────────────────
   if (mode === "comp") {
@@ -122,10 +124,10 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       actorUserId: session.user.id,
       type: "plan_change",
-      title: `Comped ${tier.name} membership by admin${durationDays ? ` (${durationDays} days)` : " (no expiry)"}`,
-      meta: { tier: tier.name, durationDays },
+      title: `Comped ${tierName} membership by admin${durationDays ? ` (${durationDays} days)` : " (no expiry)"}`,
+      meta: { tier: tierName, durationDays },
     });
-    return NextResponse.json({ ok: true, mode: "comp", subscriptionId: sub.id, tier: tier.name }, { status: 201 });
+    return NextResponse.json({ ok: true, mode: "comp", subscriptionId: sub.id, tier: tierName }, { status: 201 });
   }
 
   // ── TRIAL: card-required Stripe Checkout link ───────────────────────────
@@ -135,7 +137,7 @@ export async function POST(req: NextRequest) {
   const billing: Billing = BILLINGS.includes(body?.billing as Billing) ? (body?.billing as Billing) : "monthly";
   const priceId = stripePriceForBilling(tier, billing);
   if (!priceId) {
-    return NextResponse.json({ error: `No ${billing} Stripe price configured for ${tier.name}.` }, { status: 400 });
+    return NextResponse.json({ error: `No ${billing} Stripe price configured for ${tierName}.` }, { status: 400 });
   }
   const rawTrial = Number(body?.durationDays);
   const trialDays = Number.isFinite(rawTrial) && rawTrial > 0 ? Math.min(90, Math.floor(rawTrial)) : 7;
@@ -172,10 +174,10 @@ export async function POST(req: NextRequest) {
   if (body?.sendEmail === true) {
     await sendEmail(
       user.email,
-      `Your ${tier.name} trial on FiveM Coach by Quasar`,
-      `<p>You have been invited to a ${trialDays}-day ${tier.name} trial.</p>
+      `Your ${tierName} trial on FiveMCoach`,
+      `<p>You have been invited to a ${trialDays}-day ${tierName} trial.</p>
        <p>Add your card to start. You will not be charged until the trial ends, and you can cancel anytime before then.</p>
-       <p><a href="${checkoutUrl}">Start your ${tier.name} trial</a></p>`,
+       <p><a href="${checkoutUrl}">Start your ${tierName} trial</a></p>`,
     ).catch(() => {});
   }
 
@@ -183,11 +185,11 @@ export async function POST(req: NextRequest) {
     userId: user.id,
     actorUserId: session.user.id,
     type: "plan_change",
-    title: `${trialDays}-day ${tier.name} trial link created by admin`,
-    meta: { tier: tier.name, trialDays, billing, emailed: body?.sendEmail === true },
+    title: `${trialDays}-day ${tierName} trial link created by admin`,
+    meta: { tier: tierName, trialDays, billing, emailed: body?.sendEmail === true },
   });
 
-  return NextResponse.json({ ok: true, mode: "trial", checkoutUrl, trialDays, tier: tier.name }, { status: 201 });
+  return NextResponse.json({ ok: true, mode: "trial", checkoutUrl, trialDays, tier: tierName }, { status: 201 });
 }
 
 // DELETE — revoke a comped membership (?userId= or ?id= the subscription).
@@ -214,7 +216,7 @@ export async function DELETE(req: NextRequest) {
     userId: targetUserId,
     actorUserId: session.user.id,
     type: "access_revoke",
-    title: `Comped ${comps[0].tier.name} membership revoked by admin`,
+    title: `Comped ${publicOfferLabelForLegacyPlanLabel(comps[0].tier.name)} membership revoked by admin`,
   });
 
   return NextResponse.json({ ok: true });

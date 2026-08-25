@@ -35,7 +35,7 @@ export function SubscriptionBanner({
     action = {
       label: "Upgrade now",
       onClick: () => {
-        window.location.href = "/pricing";
+        window.location.href = "/plans/membership";
       },
     };
   } else if (status === "past_due") {

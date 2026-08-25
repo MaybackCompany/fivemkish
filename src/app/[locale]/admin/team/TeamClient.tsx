@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ShieldOff, Users } from "lucide-react";
+import { ShieldOff, Users } from "@/components/icons";
 import { PageHeader, FootCount } from "../_ui/ui";
 import { CrmList, type CrmRow } from "../_ui/CrmList";
 import { CrmModal, CrmField, CrmInput } from "../_ui/CrmModal";

@@ -377,7 +377,7 @@ start ox_inventory`}</code>
         </Link>{" "}
         is for. If you would rather have the migration itself handled and
         verified, a{" "}
-        <Link href="/custom-fivem-scripts">scoped compatibility build</Link>{" "}
+        <Link href="/plans/enterprise">scoped compatibility build</Link>{" "}
         is the faster route than debugging exports one resource at a time.
       </p>
 

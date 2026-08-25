@@ -1,10 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useLocale } from "next-intl";
-import { trackEvent } from "@/lib/analytics";
+import { trackMarketingEvent } from "@/lib/analytics";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 import { opinlyTrack } from "@/lib/opinly-pixel";
 import {
   Loader2,
@@ -13,13 +17,15 @@ import {
   ArrowRight,
   Sparkles,
   CalendarDays,
-} from "lucide-react";
-import LeadUpsellOffer from "@/components/checkout/LeadUpsellOffer";
+  Clock3,
+  RefreshCw,
+} from "@/components/icons";
 import { SuccessCrossSell } from "@/components/checkout/SuccessCrossSell";
 import { localizedPath } from "@/lib/member-navigation";
 import { CalBookButton } from "@/components/CalEmbed";
 import { DiscordRolesPanel } from "@/components/checkout/DiscordRolesPanel";
 import { clearMembership, clearCartProducts } from "@/lib/cart-store";
+import { CheckoutStatusShell } from "@/components/checkout/CheckoutStatusShell";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,7 +43,7 @@ interface SuccessProduct {
 }
 
 interface SuccessState {
-  status: "loading" | "success" | "error";
+  status: "loading" | "pending" | "success" | "error";
   purchaseType: "subscription" | "product" | "cart" | null;
   tierName: string | null;
   tierSlug: string | null;
@@ -45,32 +51,7 @@ interface SuccessState {
   product: SuccessProduct | null;
   purchaseCreatedAt: string | null;
   purchaseId: string | null;
-  upsellAccepted: boolean;
   errorMessage: string | null;
-}
-
-// ---------------------------------------------------------------------------
-// Shared shell — landing aurora background + frosted panel
-// ---------------------------------------------------------------------------
-
-/** Landing-style aurora background (forces .dark so the glow always renders). */
-function Shell({ children }: { children: ReactNode }) {
-  return (
-    <div className="dark brand-aurora-bg flex min-h-screen items-center justify-center px-4 py-10 sm:py-16">
-      {children}
-    </div>
-  );
-}
-
-/** The frosted confirmation card the content sits inside. */
-function Panel({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative z-[1] w-full max-w-xl">
-      <div className="rounded-[24px] border border-border/70 bg-[color-mix(in_oklab,var(--surface)_82%,transparent)] p-6 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.7)] backdrop-blur-xl sm:p-9">
-        {children}
-      </div>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -87,7 +68,6 @@ function SuccessContent() {
   // reconcile endpoint can prove we completed this checkout before guest login.
   const paymentIntentClientSecret = searchParams.get("payment_intent_client_secret");
   const setupIntentClientSecret = searchParams.get("setup_intent_client_secret");
-  const upsellParam = searchParams.get("upsell");
   const freeGrant = searchParams.get("free") === "1";
   const freeTier = searchParams.get("tier");
   // Set by DiscordRolesPanel's connect button as the OAuth return marker, so we
@@ -107,9 +87,9 @@ function SuccessContent() {
     product: null,
     purchaseCreatedAt: null,
     purchaseId: null,
-    upsellAccepted: upsellParam === "accepted",
     errorMessage: null,
   });
+  const [accessReady, setAccessReady] = useState(false);
 
   useEffect(() => {
     // Free-grant flow: the grant happens server-side in /api/billing/intent,
@@ -129,8 +109,9 @@ function SuccessContent() {
               status: "success",
               purchaseType: "subscription",
               tierName:
-                d.tierName ??
-                (freeTier ? freeTier.charAt(0).toUpperCase() + freeTier.slice(1) : null),
+                (d.tierName
+                  ? publicOfferLabelForLegacyPlanLabel(d.tierName)
+                  : publicOfferNameForLegacyTier(freeTier)),
               tierSlug: freeTier,
               billing: "lifetime",
               purchaseCreatedAt: new Date().toISOString(),
@@ -179,12 +160,15 @@ function SuccessContent() {
       setState((prev) => ({
         ...prev,
         status: "error",
-        errorMessage: "No session found. Check your email for confirmation.",
+        errorMessage: "No payment reference was found. If you were charged, contact support with your billing email.",
       }));
       return;
     }
 
+    let cancelled = false;
+
     async function verify(url: string) {
+      let sawPendingPayment = false;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const res = await fetch(url, {
@@ -195,13 +179,17 @@ function SuccessContent() {
           const data = await res.json();
 
           if (data.status === "complete") {
+            if (cancelled) return;
             // P0-3: buy-path funnel terminal event.
-            trackEvent("purchase", {
+            trackMarketingEvent("purchase", {
+              offer: data.tierSlug ? publicOfferNameForLegacyTier(data.tierSlug) ?? undefined : undefined,
               purchase_type: data.purchaseType ?? null,
               tier: data.tierSlug ?? null,
               billing: data.billing ?? null,
               product: data.product?.slug ?? null,
               purchase_id: data.purchaseId ?? null,
+              source: "checkout-success",
+              current_path: window.location.pathname,
             });
             // Opinly revenue. externalEventId is the Stripe PaymentIntent id,
             // the same key the webhook sends server-side — matching ids collapse
@@ -219,7 +207,9 @@ function SuccessContent() {
               ...prev,
               status: "success",
               purchaseType: data.purchaseType,
-              tierName: data.tierName ?? null,
+              tierName: data.tierName
+                ? publicOfferLabelForLegacyPlanLabel(data.tierName)
+                : null,
               tierSlug: data.tierSlug ?? null,
               billing: data.billing ?? null,
               product: data.product ?? null,
@@ -227,6 +217,13 @@ function SuccessContent() {
               purchaseId: data.purchaseId ?? null,
             }));
             return;
+          }
+          if (
+            data.status === "pending" ||
+            data.status === "processing" ||
+            data.status === "requires_capture"
+          ) {
+            sawPendingPayment = true;
           }
         } catch {
           // Will retry if attempts remain
@@ -241,16 +238,29 @@ function SuccessContent() {
         }
       }
 
+      if (cancelled) return;
       setState((prev) => ({
         ...prev,
-        status: "error",
-        errorMessage:
-          "Your payment is being processed. If you were charged, your account will be activated within a few minutes. Check your email for confirmation.",
+        status: sawPendingPayment ? "pending" : "error",
+        errorMessage: sawPendingPayment
+          ? "Stripe is still processing this payment. We have not marked the purchase complete or activated access yet."
+          : "We could not verify the payment. If you were charged, contact support with your billing email.",
       }));
     }
 
-    verify(verifyUrl);
-  }, [sessionId, paymentIntent, setupIntent, freeGrant, freeTier]);
+    void verify(verifyUrl);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    sessionId,
+    paymentIntent,
+    setupIntent,
+    paymentIntentClientSecret,
+    setupIntentClientSecret,
+    freeGrant,
+    freeTier,
+  ]);
 
   // Basket lines never survive their own purchase (docs/DECISIONS.md
   // "Marketplace" basket-scope lock): a subscription/tier success clears the
@@ -264,16 +274,66 @@ function SuccessContent() {
     else if (state.purchaseType === "cart") clearCartProducts();
   }, [state.status, state.purchaseType]);
 
+  useEffect(() => {
+    if (state.status !== "success" || state.purchaseType !== "subscription") {
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((viewer: { isMember?: boolean } | null) => {
+        if (!cancelled) setAccessReady(viewer?.isMember === true);
+      })
+      .catch(() => {
+        if (!cancelled) setAccessReady(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.status, state.purchaseType]);
+
   // ─── Loading ───
 
   if (state.status === "loading") {
     return (
-      <Shell>
+      <CheckoutStatusShell width="sm">
         <div className="relative z-[1] text-center">
           <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-accent" />
-          <p className="text-sm text-muted-foreground">Loading your account...</p>
+          <p className="text-sm text-muted-foreground">Verifying your payment...</p>
         </div>
-      </Shell>
+      </CheckoutStatusShell>
+    );
+  }
+
+  if (state.status === "pending") {
+    return (
+      <CheckoutStatusShell surface>
+          <div className="text-center">
+            <Clock3 className="mx-auto mb-4 h-11 w-11 text-accent" aria-hidden="true" />
+            <h1 className="mb-2 font-display text-xl font-semibold text-foreground">
+              Payment pending
+            </h1>
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              {state.errorMessage}
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--r-ctl)] bg-accent px-6 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Check again
+              </button>
+              <a
+                href={localizedPath(locale, "/checkout")}
+                className="inline-flex h-11 items-center justify-center rounded-[var(--r-ctl)] border border-border px-6 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Return to checkout
+              </a>
+            </div>
+          </div>
+      </CheckoutStatusShell>
     );
   }
 
@@ -281,8 +341,7 @@ function SuccessContent() {
 
   if (state.status === "error") {
     return (
-      <Shell>
-        <Panel>
+      <CheckoutStatusShell surface>
           <div className="text-center">
             <AlertCircle className="mx-auto mb-4 h-11 w-11 text-destructive/70" />
             <h1 className="mb-2 font-display text-xl font-bold text-foreground">
@@ -304,8 +363,7 @@ function SuccessContent() {
               </a>
             </div>
           </div>
-        </Panel>
-      </Shell>
+      </CheckoutStatusShell>
     );
   }
 
@@ -339,53 +397,37 @@ function SuccessContent() {
     const isTicket = state.product?.deliveryChannel === "ticket" && state.purchaseId;
 
     return (
-      <Shell>
-        <Panel>
+      <CheckoutStatusShell surface>
           <div className="text-center">
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--success-tint)] ring-1 ring-[var(--success)]/30">
               <CheckCircle2 className="h-7 w-7 text-[var(--success)]" />
             </div>
             <h1 className="mb-2 font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl">
-              You&apos;re in!
+              Payment confirmed
             </h1>
             <p className="text-[15px] text-muted-foreground">
-              <span className="font-semibold text-foreground">{productTitle}</span> is ready for you.
+              We received your payment for{" "}
+              <span className="font-semibold text-foreground">{productTitle}</span>.
+              Your account shows the current fulfillment status.
             </p>
 
             <a
               href={
                 isTicket
                   ? localizedPath(locale, `/services/tickets?p=${state.purchaseId}`)
-                  : localizedPath(locale, "/dashboard")
+                  : localizedPath(locale, "/account/purchases")
               }
               className="mt-6 inline-flex h-11 items-center gap-2 rounded-[var(--r-ctl)] bg-accent px-6 text-sm font-semibold text-accent-foreground transition-[transform,background-color] duration-150 hover:-translate-y-px hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              {isTicket ? "Open your ticket" : "Access your purchase"}
+              {isTicket ? "Open your ticket" : "View purchase status"}
               <ArrowRight className="h-4 w-4" />
             </a>
-            {isTicket && (
-              <p className="mt-3 text-xs text-muted-foreground">
-                Your ticket is open. Add your server details there and we reply within 12 business hours.
-              </p>
-            )}
           </div>
 
           <div className="mt-7 space-y-5">
             <DiscordRolesPanel tierName={state.tierName} autoClaim={justLinkedDiscord} />
 
             {enterpriseKickoff}
-
-            {state.product?.isLeadProduct &&
-              state.product.pathTag &&
-              state.purchaseCreatedAt && (
-                <LeadUpsellOffer
-                  sourceProductId={state.product.id}
-                  pathTag={state.product.pathTag}
-                  purchaseCreatedAt={state.purchaseCreatedAt}
-                  outcomePromise={state.product.outcomePromise ?? ""}
-                  ticketInstructions={state.product.ticketInstructions ?? ""}
-                />
-              )}
 
             <div className="rounded-2xl border border-border/70 bg-[var(--surface-2)]/60 p-5 text-left">
               <div className="mb-1.5 flex items-center gap-2">
@@ -395,7 +437,8 @@ function SuccessContent() {
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Members get every guide, live class, mentorship, and the community.{" "}
+                Membership and VIP are separate plans. Review the current access,
+                support, and billing details before choosing one.{" "}
                 <a
                   href={localizedPath(locale, "/#pricing")}
                   className="font-medium text-accent underline underline-offset-2 transition-colors hover:text-accent-hover"
@@ -405,8 +448,7 @@ function SuccessContent() {
               </p>
             </div>
           </div>
-        </Panel>
-      </Shell>
+      </CheckoutStatusShell>
     );
   }
 
@@ -414,18 +456,17 @@ function SuccessContent() {
 
   if (state.purchaseType === "cart") {
     return (
-      <Shell>
-        <Panel>
+      <CheckoutStatusShell surface>
           <div className="text-center">
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--success-tint)] ring-1 ring-[var(--success)]/30">
               <CheckCircle2 className="h-7 w-7 text-[var(--success)]" />
             </div>
             <h1 className="mb-2 font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl">
-              Order complete!
+              Payment confirmed
             </h1>
             <p className="text-[15px] text-muted-foreground">
-              Your purchase is confirmed. Any services in your order now have a
-              ticket open, and digital items are ready in your account.
+              We received your order. Open Purchases to see each item&apos;s current
+              fulfillment status.
             </p>
 
             <a
@@ -448,7 +489,8 @@ function SuccessContent() {
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Members get every guide, live class, mentorship, and the community.{" "}
+                Membership and VIP are separate plans. Review the current access,
+                support, and billing details before choosing one.{" "}
                 <a
                   href={localizedPath(locale, "/#pricing")}
                   className="font-medium text-accent underline underline-offset-2 transition-colors hover:text-accent-hover"
@@ -458,55 +500,65 @@ function SuccessContent() {
               </p>
             </div>
           </div>
-        </Panel>
-      </Shell>
+      </CheckoutStatusShell>
     );
   }
 
   // ─── Success: Subscription ───
 
-  const tierDisplay = state.tierName ?? "your plan";
-  const includes =
+  if (state.purchaseType === "subscription" && !accessReady) {
+    return (
+      <CheckoutStatusShell surface>
+        <div className="text-center">
+          <Clock3 className="mx-auto mb-4 h-11 w-11 text-accent" aria-hidden="true" />
+          <h1 className="mb-2 font-display text-xl font-semibold text-foreground">
+            Payment confirmed. Access is still provisioning.
+          </h1>
+          <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+            Stripe confirmed your payment, but member access is not ready yet.
+            Nothing else is required from you.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--r-ctl)] bg-accent px-6 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Check access again
+          </button>
+        </div>
+      </CheckoutStatusShell>
+    );
+  }
+
+  const tierDisplay =
     state.tierSlug === "elite"
-      ? [
-          "All courses + future releases",
-          "1-on-1 mentorship with Kishi",
-          "VPS hosting included",
-          "Priority support",
-          "Weekly live sessions",
-          "Script review & feedback",
-        ]
+      ? "VIP"
       : state.tierSlug === "pro"
-        ? [
-            "Full course library",
-            "Community access",
-            "Weekly live sessions",
-            "Done-for-you templates",
-          ]
-        : [
-            "Course library",
-            "Community access",
-            "Downloadable resources",
-            "Live sessions",
-          ];
+        ? "Membership"
+        : state.tierName
+          ? publicOfferLabelForLegacyPlanLabel(state.tierName)
+          : "your plan";
+  const nextSteps = [
+    "Review your current plan in Account",
+    "Open School when access appears",
+    "Connect Discord to sync eligible roles",
+  ];
 
   return (
-    <Shell>
-      <Panel>
+    <CheckoutStatusShell surface>
         {/* Header */}
         <div className="text-center">
           <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--success-tint)] ring-1 ring-[var(--success)]/30">
             <CheckCircle2 className="h-7 w-7 text-[var(--success)]" />
           </div>
           <h1 className="mb-2 font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-[32px]">
-            Welcome to {state.tierName ?? "FiveM Coach"}!
+            Payment confirmed
           </h1>
           <p className="text-[15px] text-muted-foreground">
-            Your <span className="font-semibold text-foreground">{tierDisplay}</span> membership is now active.
+            Stripe confirmed your <span className="font-semibold text-foreground">{tierDisplay}</span> payment.
+            Your account is the source of truth while access finishes provisioning.
           </p>
-          {state.upsellAccepted && (
-            <p className="mt-2 text-sm font-medium text-[var(--success)]">Upgrade applied successfully.</p>
-          )}
         </div>
 
         {/* Required: connect Discord + auto-grant roles */}
@@ -523,23 +575,17 @@ function SuccessContent() {
             Start your journey
             <ArrowRight className="h-4 w-4" />
           </a>
-          <a
-            href={localizedPath(locale, "/dashboard")}
-            className="text-sm text-muted-foreground underline decoration-muted-foreground/30 underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            or go to dashboard
-          </a>
         </div>
 
         {enterpriseKickoff && <div className="mt-6">{enterpriseKickoff}</div>}
 
-        {/* Includes */}
+        {/* Operational next steps. Plan claims live on the plan/account source of truth. */}
         <div className="mt-7 rounded-2xl border border-border/70 bg-[var(--surface-2)]/60 p-5 text-left sm:p-6">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Your {tierDisplay} includes
+            Next steps
           </p>
           <div className="grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
-            {includes.map((item) => (
+            {nextSteps.map((item) => (
               <div key={item} className="flex items-center gap-2 text-sm text-foreground">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--success)]" aria-hidden="true" />
                 {item}
@@ -552,8 +598,7 @@ function SuccessContent() {
         <div className="mt-5">
           <SuccessCrossSell locale={locale} />
         </div>
-      </Panel>
-    </Shell>
+    </CheckoutStatusShell>
   );
 }
 
@@ -565,9 +610,9 @@ export default function SuccessPage() {
   return (
     <Suspense
       fallback={
-        <div className="dark brand-aurora-bg flex min-h-screen items-center justify-center">
+        <CheckoutStatusShell width="sm">
           <LoadingState size="panel" className="relative z-[1]" />
-        </div>
+        </CheckoutStatusShell>
       }
     >
       <SuccessContent />

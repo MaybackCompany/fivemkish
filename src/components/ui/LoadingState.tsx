@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type { ReactElement } from "react";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 import { BoundaryScreen } from "./BoundaryScreen";
 import { RingSpinner } from "@/components/vendor/kokonutui/RingSpinner";
 
@@ -58,13 +58,11 @@ export function LoadingState({
       >
         <RingSpinner />
         {logo > 0 ? (
-          <Image
-            src="/logos/logoazul.webp"
-            alt=""
-            width={708}
-            height={452}
+          <FiveMCoachLogo
+            variant="mark"
+            decorative
             className="object-contain"
-            style={{ width: logo, height: "auto" }}
+            style={{ width: logo, height: logo }}
           />
         ) : null}
       </span>

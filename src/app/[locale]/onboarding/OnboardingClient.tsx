@@ -1,23 +1,25 @@
 "use client";
 
 import { DISCORD_INVITE_URL } from "@/lib/brand";
-import { Suspense, useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import Image from "next/image";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 import {
-  Server, Code,
+  Server, Code, Store, Wrench,
   ArrowRight, ArrowLeft, CheckCircle2,
   Target, MessageSquare, Calendar, BookOpen,
-} from "lucide-react";
-import { normalizePath, type UserPath } from "@/lib/user-path";
+} from "@/components/icons";
+import type { AudiencePath } from "@/lib/audience-path";
 import { localizedPath } from "@/lib/member-navigation";
 import { PATHS as CURRICULUM_PATHS } from "@/lib/curriculum";
 import CheckedIcon from "@/components/ui/checked-icon";
 import { PlayOnMount } from "@/components/ui/icon-on-mount";
-import { CalBookButton } from "@/components/CalEmbed";
+import { CalBookButton, VipCallBookButton } from "@/components/CalEmbed";
+import type { VipCallQuota } from "@/lib/vip-call-quota";
+import { completeOnboarding } from "./onboarding-flow";
 
-type PathValue = UserPath;
+type PathValue = AudiencePath;
 
 // FiveM School track ids backing each onboarding path. Persisted DB values stay
 // the legacy "server_owner" / "developer" (downstream emails + logic depend on
@@ -25,6 +27,8 @@ type PathValue = UserPath;
 const SCHOOL_TRACK_ID: Record<PathValue, "server" | "scripts"> = {
   server_owner: "server",
   developer: "scripts",
+  tebex_seller: "scripts",
+  existing_server: "server",
 };
 
 /** Total lessons in a curriculum track. Track B ("scripts") absorbs Track C
@@ -49,14 +53,19 @@ interface PathOption {
   lessonCount: number;
 }
 
-function buildPathOption(value: PathValue, icon: React.ReactNode): PathOption {
+function buildPathOption(
+  value: PathValue,
+  icon: React.ReactNode,
+  title?: string,
+  description?: string,
+): PathOption {
   const trackId = SCHOOL_TRACK_ID[value];
   const track = CURRICULUM_PATHS.find((p) => p.id === trackId)!;
   return {
     value,
     icon,
-    title: track.title,
-    description: track.desc,
+    title: title ?? track.title,
+    description: description ?? track.desc,
     startIf: track.startIf,
     finishWith: track.firstProof,
     lessonCount: trackLessonCount(trackId),
@@ -64,8 +73,10 @@ function buildPathOption(value: PathValue, icon: React.ReactNode): PathOption {
 }
 
 const PATHS: PathOption[] = [
-  buildPathOption("server_owner", <Server className="h-10 w-10" />),
-  buildPathOption("developer", <Code className="h-10 w-10" />),
+  buildPathOption("server_owner", <Server className="h-10 w-10" />, "Start a FiveM server", "Plan the stack, configure the foundation, and move toward a launch you can operate."),
+  buildPathOption("developer", <Code className="h-10 w-10" />, "Build FiveM resources", "Learn the patterns, debug the work, and package resources more professionally."),
+  buildPathOption("tebex_seller", <Store className="h-10 w-10" />, "Improve a Tebex product", "Work on product quality, documentation, store presentation, support, and delivery."),
+  buildPathOption("existing_server", <Wrench className="h-10 w-10" />, "Improve an existing server", "Prioritize stability, performance, retention, economy, and technical debt."),
 ];
 
 const GOAL_PLACEHOLDERS: Record<PathValue, string> = {
@@ -73,6 +84,10 @@ const GOAL_PLACEHOLDERS: Record<PathValue, string> = {
     "e.g. Launch a roleplay server with 30 active players and a working economy",
   developer:
     "e.g. Ship and sell my first paid script on Tebex with 20 customers",
+  tebex_seller:
+    "e.g. Repackage my main resource with clearer compatibility, documentation, and support",
+  existing_server:
+    "e.g. Identify and fix the highest-impact stability problem in the current server",
 };
 
 interface FirstAction {
@@ -82,8 +97,8 @@ interface FirstAction {
   cta: string;
   /** Internal navigation target. Omitted when `kind === "cal"`. */
   href?: string;
-  /** "link" routes inside the app; "cal" opens the cal.com scheduler popup. */
-  kind: "link" | "cal";
+  /** "cal" is Enterprise; "vip-cal" verifies recurring VIP quota first. */
+  kind: "link" | "cal" | "vip-cal";
 }
 
 /** The track destination inside FiveM School for each path. */
@@ -110,37 +125,55 @@ function trackFirstAction(value: PathValue): FirstAction {
 const BOOK_CALL_ACTION: FirstAction = {
   icon: <Calendar className="h-6 w-6" />,
   title: "Book your strategy call",
-  body: "30 minutes with the team behind 60,000 scripts and 6 Tebex Legends Awards. We map your launch plan and stop you from wasting money on the wrong scripts.",
+  body: "Use the call to review your current project, define the intended outcome, and identify the highest-priority next step before implementation begins.",
   cta: "Book my strategy call",
   kind: "cal",
+};
+
+const VIP_CALL_ACTION: FirstAction = {
+  icon: <Calendar className="h-6 w-6" />,
+  title: "Request your private mentorship call",
+  body: "Request one of your two monthly VIP calls. We will contact you to arrange the time and focus.",
+  cta: "Request my private call",
+  kind: "vip-cal",
 };
 
 interface OnboardingClientProps {
   /** Enterprise members get the optional "book a strategy call" step. */
   isEnterprise: boolean;
+  /** Server-resolved recurring VIP quota; the booking API verifies it again. */
+  vipCallQuota: VipCallQuota;
+  initialPath: PathValue | null;
+  initialPathPersisted: boolean;
 }
 
-export default function OnboardingPage({ isEnterprise }: OnboardingClientProps) {
-  return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="h-6 w-6 motion-safe:animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
-      </div>
-    }>
-      <OnboardingContent isEnterprise={isEnterprise} />
-    </Suspense>
-  );
+export default function OnboardingPage({
+  isEnterprise,
+  vipCallQuota,
+  initialPath,
+  initialPathPersisted,
+}: OnboardingClientProps) {
+  return <OnboardingContent
+    isEnterprise={isEnterprise}
+    vipCallQuota={vipCallQuota}
+    initialPath={initialPath}
+    initialPathPersisted={initialPathPersisted}
+  />;
 }
 
 const TOTAL_STEPS = 5;
 
-function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
+function OnboardingContent({
+  isEnterprise,
+  vipCallQuota,
+  initialPath,
+  initialPathPersisted,
+}: OnboardingClientProps) {
   const router = useRouter();
   const locale = useLocale();
-  const searchParams = useSearchParams();
 
   const [step, setStep] = useState(1);
-  const [selectedPath, setSelectedPath] = useState<PathValue | null>(null);
+  const [selectedPath, setSelectedPath] = useState<PathValue | null>(initialPath);
   const [goal, setGoal] = useState("");
   // Must match MAX_GOAL_LEN in /api/user/goal — which matches the DB column
   // (VARCHAR(191)). A longer client limit made every specific answer 500 on
@@ -162,19 +195,12 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
   // An abandoned member is not trapped either: the dashboard redirects back
   // here until they finish or skip, and both are one click.
 
-  useEffect(() => {
-    const pathParam = searchParams.get("path");
-    if (pathParam === "server_owner" || pathParam === "developer") {
-      setSelectedPath(pathParam);
-    } else if (pathParam === "entrepreneur") {
-      setSelectedPath(normalizePath(pathParam));
-    }
-  }, [searchParams]);
-
   // Track what was last persisted (not just "saved once") so going Back and
   // changing an answer actually saves the new value instead of silently
   // discarding the edit.
-  const [savedPathValue, setSavedPathValue] = useState<PathValue | null>(null);
+  const [savedPathValue, setSavedPathValue] = useState<PathValue | null>(
+    initialPathPersisted ? initialPath : null,
+  );
   const [savedGoalValue, setSavedGoalValue] = useState<string | null | undefined>(undefined);
 
   async function savePath() {
@@ -224,7 +250,7 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
         setClaimError(data?.error || "Could not assign your role");
       } else if (data.failed?.length > 0 && data.assigned?.length === 0) {
         setClaimResult("error");
-        setClaimError("Discord did not accept the role assignment. Open a ticket and we will fix it within minutes.");
+        setClaimError("Discord did not accept the role assignment. Open a ticket so the FiveMCoach team can review it.");
       } else if (data.failed?.length > 0) {
         setClaimResult("partial");
       } else {
@@ -249,26 +275,36 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
 
   const [finishing, setFinishing] = useState(false);
 
-  // True end of the wizard. Persist the completion flag BEFORE navigating so the
-  // dashboard gate + onboarding-page gate both see a finished member. A failed
-  // POST must never trap the user on this screen — we navigate regardless (the
-  // dashboard's "needs onboarding" check is the safety net for an unset flag).
+  // Persist completion before navigating. Failed writes stay on this screen so
+  // the member can retry instead of bouncing between dashboard and onboarding.
   async function goToDashboard() {
     if (finishing) return;
+    setError(null);
     setFinishing(true);
     try {
-      await fetch("/api/user/onboarding-complete", { method: "POST" });
-    } catch {
-      // Non-blocking: proceed to the dashboard even if the flag did not persist.
+      await completeOnboarding();
+      router.push(localizedPath(locale, "/dashboard"));
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not finish onboarding. Please try again.",
+      );
+      setFinishing(false);
     }
-    router.push(localizedPath(locale, "/dashboard"));
   }
 
-  // First action routes the member into their FiveM School track. Enterprise
-  // members are offered the strategy call as the headline step, with the track
-  // as the secondary link; Builder/Elite go straight to the track.
+  // Enterprise receives the scoped strategy call. VIP receives its recurring
+  // private-call action while quota remains. Everyone can still start a track.
   const trackAction = selectedPath ? trackFirstAction(selectedPath) : null;
-  const action = selectedPath ? (isEnterprise ? BOOK_CALL_ACTION : trackAction) : null;
+  const hasVipCall = vipCallQuota.eligible && vipCallQuota.remaining > 0;
+  const action = selectedPath
+    ? isEnterprise
+      ? BOOK_CALL_ACTION
+      : hasVipCall
+        ? VIP_CALL_ACTION
+        : trackAction
+    : null;
   const goalPlaceholder = selectedPath ? GOAL_PLACEHOLDERS[selectedPath] : "What outcome would make the next 90 days a clear win?";
 
   return (
@@ -293,22 +329,15 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
         {/* ── Step 1: Welcome ── */}
         {step === 1 && (
           <div className="flex flex-col items-center text-center">
-            <Image
-              src="/logos/logoazul.webp"
-              alt="FiveM Coach by Quasar logo"
-              width={708}
-              height={452}
-              className="h-16 w-auto mb-8"
-              priority
-            />
+            <FiveMCoachLogo variant="horizontal" className="mb-8 h-16 w-auto" priority />
             <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight mb-3">
-              Welcome to FiveM Coach by Quasar
+              Welcome to FiveMCoach
             </h1>
             <p className="text-muted-foreground max-w-md mb-2 leading-relaxed">
-              You are joining a community of FiveM builders who are turning their passion into real income.
+              You are joining a practical system for learning, deciding, and building in FiveM.
             </p>
             <p className="text-xs text-muted-foreground/80 max-w-md mb-10">
-              Built by the team behind 60,000+ scripts sold and 6 consecutive Tebex Legends Awards.
+              Start with the path that matches your current work. You can change it later.
             </p>
             <button
               type="button"
@@ -495,9 +524,16 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
               );
               const cardClass =
                 "group block w-full text-left rounded-xl border-2 border-accent bg-accent/5 p-6 mb-6 transition-colors hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-              // Enterprise book-call opens the cal.com scheduler popup; every
-              // other path links into the member's FiveM School track. Either
-              // way, opening the card unlocks Continue.
+              if (action.kind === "vip-cal") {
+                return (
+                  <VipCallBookButton
+                    className={cardClass}
+                    onClick={() => setActionVisited(true)}
+                  >
+                    {cardInner}
+                  </VipCallBookButton>
+                );
+              }
               return action.kind === "cal" ? (
                 <CalBookButton
                   className={cardClass}
@@ -518,9 +554,8 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
               );
             })()}
 
-            {/* Enterprise sees the strategy call as the headline step; the track
-                stays one click away so they are never blocked from starting. */}
-            {isEnterprise && trackAction && (
+            {/* Call-eligible plans retain the learning track as a second path. */}
+            {action.kind !== "link" && trackAction && (
               <a
                 href={localizedPath(locale, trackAction.href ?? "/dashboard")}
                 target="_blank"
@@ -540,9 +575,11 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
 
             {!actionVisited && (
               <p className="text-xs text-center text-muted-foreground mb-3" id="step4-continue-hint">
-                {isEnterprise
+                {action.kind === "cal"
                   ? "Open your strategy call or start your track to continue."
-                  : "Open your track to continue."}
+                  : action.kind === "vip-cal"
+                     ? "Submit your private call request or start your track to continue."
+                    : "Open your track to continue."}
               </p>
             )}
             <div className="flex items-center justify-between">
@@ -628,7 +665,7 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
               {claimResult === "partial" && (
                 <div className="text-center">
                   <p className="text-sm text-warning-foreground bg-warning/15 border border-warning/30 rounded-lg p-3 mb-4">
-                    Base role assigned. Tier role did not stick. Open a ticket on Discord and we will fix it within minutes.
+                    Base role assigned. Tier role did not stick. Open a ticket on Discord so the FiveMCoach team can review it.
                   </p>
                   <a
                     href={DISCORD_INVITE_URL}
@@ -660,6 +697,12 @@ function OnboardingContent({ isEnterprise }: OnboardingClientProps) {
             <p className="text-xs text-center text-muted-foreground mb-6">
               You can always claim or re-sync your role from your dashboard.
             </p>
+
+            {error && (
+              <p className="mb-4 text-center text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            )}
 
             <div className="flex items-center justify-between">
               <button

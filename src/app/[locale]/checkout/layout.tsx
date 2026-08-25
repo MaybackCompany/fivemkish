@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function CheckoutLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <div className="fcm-checkout-scope min-h-dvh bg-background text-foreground">{children}</div>;
 }

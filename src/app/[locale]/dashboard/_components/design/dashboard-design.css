@@ -1,6 +1,6 @@
 /* ============================================================
    Dashboard design reskin — layout + interaction styles, scoped
-   to `.dc-dashboard` (the dashboard body inside <DcSurface>).
+   to `.dashboard-v3` and `.dc-dashboard` inside the shared MemberShell.
 
    Owned by src/app/[locale]/dashboard/** — does NOT touch the
    shared dc-surface token layer. Recreates the design export's
@@ -10,10 +10,77 @@
    ============================================================ */
 
 /* ---------- Page shell ---------- */
+.dashboard-v3 {
+  --bg: var(--fcm-canvas);
+  --bg-deep: var(--fcm-canvas-deep);
+  --surface: var(--fcm-surface);
+  --surface-2: var(--fcm-surface-muted);
+  --surface-3: var(--fcm-surface-raised);
+  --border: var(--fcm-border);
+  --border-2: var(--fcm-border-strong);
+  --text: var(--fcm-ink);
+  --text-2: var(--fcm-soot);
+  --muted: var(--fcm-muted);
+  --faint: var(--fcm-subtle);
+  --accent: var(--fcm-accent);
+  --accent-2: var(--fcm-accent-edge);
+  --accent-soft: color-mix(in srgb, var(--fcm-accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--fcm-accent) 40%, transparent);
+  --ok: var(--fcm-success);
+  --ok-soft: color-mix(in srgb, var(--fcm-success) 12%, transparent);
+  --warn: var(--fcm-warning);
+  --crit: var(--fcm-danger);
+  --shadow: var(--fcm-shadow-card);
+  min-height: 100vh;
+  padding-bottom: 4rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--fcm-font-body);
+}
+
 .dc-dashboard {
   max-width: 1320px;
   margin: 0 auto;
   padding: 18px 22px;
+}
+
+.dc-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 22px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--fcm-radius-feature);
+  background: linear-gradient(120deg, var(--accent-soft), var(--surface) 68%);
+  box-shadow: var(--shadow);
+}
+
+.dc-section-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dc-action h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--fcm-font-heading);
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.dc-action p {
+  max-width: 62ch;
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
 /* Loading spinner (scoped; matches the app's reduced-motion guard). */
@@ -221,6 +288,7 @@
 @media (max-width: 620px) {
   .dc-course { grid-template-columns: 1fr; }
   .dc-course-art { min-height: 116px; }
+  .dc-action { align-items: flex-start; flex-direction: column; }
 }
 
 @media (prefers-reduced-motion: reduce) {

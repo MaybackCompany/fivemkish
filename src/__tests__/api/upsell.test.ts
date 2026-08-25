@@ -6,11 +6,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextRequest } from "next/server";
 
+const { mockFinalizePaidPendingTierChange, mockValidateLifetimeTierFloor } = vi.hoisted(() => ({
+  mockFinalizePaidPendingTierChange: vi.fn(),
+  mockValidateLifetimeTierFloor: vi.fn(),
+}));
+
 // ---------------------------------------------------------------------------
 // Mock dependencies
 // ---------------------------------------------------------------------------
 
 const mockDb = {
+  $transaction: vi.fn(),
   subscriptionTier: {
     findUnique: vi.fn(),
     findFirst: vi.fn(),
@@ -22,7 +28,9 @@ const mockDb = {
     updateMany: vi.fn(),
   },
   purchase: {
+    findFirst: vi.fn(),
     create: vi.fn(),
+    updateMany: vi.fn(),
   },
   user: {
     findUnique: vi.fn(),
@@ -52,7 +60,17 @@ const mockStripe = {
   },
   paymentIntents: {
     create: vi.fn(),
+    confirm: vi.fn(),
     retrieve: vi.fn(),
+  },
+  prices: {
+    retrieve: vi.fn(),
+  },
+  charges: {
+    retrieve: vi.fn(),
+  },
+  invoicePayments: {
+    list: vi.fn(),
   },
   setupIntents: {
     retrieve: vi.fn(),
@@ -68,7 +86,8 @@ vi.mock("@/lib/stripe", () => ({
   // upgrade path. Default to "no pin" / no-op so handlers reach their charge
   // logic under test.
   getCustomerPinnedCurrency: vi.fn().mockResolvedValue(null),
-  grantSubscriptionAccess: vi.fn(),
+  finalizePaidPendingTierChange: mockFinalizePaidPendingTierChange,
+  validateLifetimeTierFloor: mockValidateLifetimeTierFloor,
   syncSubscriptionStatus: vi.fn(),
 }));
 
@@ -124,10 +143,78 @@ function mockAuthSession(userId = "user-1") {
 describe("POST /api/billing/upsell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFinalizePaidPendingTierChange.mockResolvedValue({ finalized: true });
+    mockValidateLifetimeTierFloor.mockResolvedValue({
+      allowed: true,
+      targetPermissionLevel: 20,
+      ownedPermissionLevel: 20,
+    });
+    mockDb.$transaction.mockImplementation(
+      async (callback: (tx: { $queryRaw: () => Promise<Array<{ locked: number }>> }) => Promise<unknown>) =>
+        callback({ $queryRaw: vi.fn().mockResolvedValue([{ locked: 1 }]) }),
+    );
     mockDb.subscription.create.mockResolvedValue({});
+    mockDb.subscription.findFirst.mockResolvedValue(null);
     mockDb.subscription.update.mockResolvedValue({});
     mockDb.subscription.updateMany.mockResolvedValue({});
     mockDb.subscriptionTier.findUnique.mockResolvedValue(mockProTier);
+    mockDb.subscriptionTier.findFirst.mockResolvedValue(mockProTier);
+    mockDb.purchase.findFirst.mockResolvedValue(null);
+    mockDb.purchase.create.mockResolvedValue({
+      id: "purchase-upsell-1",
+      status: "pending",
+      stripePaymentIntentId: null,
+    });
+    mockDb.purchase.updateMany.mockResolvedValue({ count: 1 });
+    mockDb.user.findUnique.mockResolvedValue({ isLifetime: false });
+    mockStripe.prices.retrieve.mockImplementation((priceId: string) => {
+      const amountByPriceId: Record<string, number> = {
+        price_monthly_pro: 4_900,
+        price_yearly_pro: 39_900,
+        price_monthly_elite: 19_900,
+        price_yearly_elite: 166_900,
+      };
+      return Promise.resolve({
+        currency: "eur",
+        unit_amount: amountByPriceId[priceId] ?? null,
+        currency_options: {},
+      });
+    });
+    mockStripe.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_1",
+      currency: "eur",
+      latest_invoice: "in_1",
+      items: { data: [{ id: "si_1" }] },
+      metadata: {},
+    });
+    mockStripe.invoicePayments.list.mockResolvedValue({
+      data: [
+        {
+          status: "paid",
+          amount_paid: 9999,
+          payment: {
+            type: "payment_intent",
+            payment_intent: {
+              id: "pi_source",
+              status: "succeeded",
+              customer: "cus_1",
+              currency: "usd",
+              amount_received: 9999,
+              latest_charge: {
+                id: "ch_source",
+                status: "succeeded",
+                paid: true,
+                refunded: false,
+                disputed: false,
+                amount: 9999,
+                amount_refunded: 0,
+                currency: "usd",
+              },
+            },
+          },
+        },
+      ],
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -194,7 +281,10 @@ describe("POST /api/billing/upsell", () => {
 
     mockStripe.subscriptions.retrieve.mockResolvedValue({
       id: "sub_monthly",
-      items: { data: [{ id: "si_1" }] },
+      currency: "eur",
+      items: {
+        data: [{ id: "si_1", price: { id: "price_monthly_pro" } }],
+      },
       metadata: {},
     });
     mockStripe.subscriptions.update.mockResolvedValue({});
@@ -211,15 +301,59 @@ describe("POST /api/billing/upsell", () => {
       "sub_monthly",
       expect.objectContaining({
         items: [{ id: "si_1", price: "price_yearly_pro" }],
-        proration_behavior: "create_prorations",
+        proration_behavior: "always_invoice",
+        payment_behavior: "pending_if_incomplete",
+        metadata: expect.objectContaining({
+          pendingTierId: "tier-pro",
+          pendingTierPriceId: "price_yearly_pro",
+          pendingTierInterval: "yearly",
+        }),
       }),
+      { idempotencyKey: "upsell_yearly_sub_monthly_pro" },
     );
 
-    expect(mockDb.subscription.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { interval: "yearly" },
-      }),
+    expect(mockFinalizePaidPendingTierChange).toHaveBeenCalledWith(
+      expect.anything(),
     );
+    expect(mockDb.subscription.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("keeps monthly access when the yearly proration is still unpaid", async () => {
+    const { getSession } = await import("@/lib/permissions");
+    vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
+    mockFinalizePaidPendingTierChange.mockResolvedValueOnce({ finalized: false });
+    mockStripe.checkout.sessions.retrieve.mockResolvedValue({
+      id: "cs_pending_yearly",
+      customer: "cus_1",
+      subscription: "sub_pending_yearly",
+      metadata: { userId: "user-1", tierSlug: "pro", billing: "monthly" },
+    });
+    mockStripe.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_pending_yearly",
+      currency: "eur",
+      items: {
+        data: [{ id: "si_1", price: { id: "price_monthly_pro" } }],
+      },
+      metadata: { tierId: "tier-pro", interval: "monthly" },
+    });
+    mockStripe.subscriptions.update.mockResolvedValue({
+      id: "sub_pending_yearly",
+      status: "active",
+      pending_update: { expires_at: 1_900_000_000 },
+      items: { data: [{ price: { id: "price_monthly_pro" } }] },
+    });
+
+    const { POST } = await import("@/app/api/billing/upsell/route");
+    const res = await POST(
+      makeRequest({ action: "switch_yearly", sessionId: "cs_pending_yearly" }),
+    );
+
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      success: false,
+      status: "pending_payment",
+    });
+    expect(mockDb.subscription.updateMany).not.toHaveBeenCalled();
   });
 
   it("returns 400 for switch_yearly when no subscription on session", async () => {
@@ -250,9 +384,17 @@ describe("POST /api/billing/upsell", () => {
     });
 
     // Tier without yearly price
-    mockDb.subscriptionTier.findUnique.mockResolvedValue({
+    mockDb.subscriptionTier.findFirst.mockResolvedValue({
       ...mockProTier,
       stripeYearlyPriceId: null,
+    });
+    mockStripe.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_1",
+      currency: "eur",
+      items: {
+        data: [{ id: "si_1", price: { id: "price_monthly_pro" } }],
+      },
+      metadata: {},
     });
 
     const { POST } = await import("@/app/api/billing/upsell/route");
@@ -264,104 +406,22 @@ describe("POST /api/billing/upsell", () => {
   // go_lifetime
   // -------------------------------------------------------------------------
 
-  it("charges lifetime fee and cancels subscription on go_lifetime", async () => {
-    const { getSession } = await import("@/lib/permissions");
-    vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
-    const { grantLifetimeAccess } = await import("@/lib/stripe");
-
-    mockStripe.checkout.sessions.retrieve.mockResolvedValue({
-      id: "cs_123",
-      customer: "cus_1",
-      subscription: "sub_monthly",
-      metadata: { userId: "user-1", tierSlug: "pro" },
-    });
-
-    mockStripe.paymentMethods.list.mockResolvedValue({
-      data: [{ id: "pm_card_1" }],
-    });
-
-    mockStripe.paymentIntents.create.mockResolvedValue({
-      id: "pi_lifetime",
-      status: "succeeded",
-    });
-
-    mockStripe.subscriptions.cancel.mockResolvedValue({});
-
-    const { POST } = await import("@/app/api/billing/upsell/route");
-    const res = await POST(makeRequest({ action: "go_lifetime", sessionId: "cs_123" }));
-
-    expect(res.status).toBe(200);
-    const json = await res.json();
-    expect(json.action).toBe("go_lifetime");
-
-    expect(mockStripe.paymentIntents.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        amount: 24999,
-        customer: "cus_1",
-        payment_method: "pm_card_1",
-        off_session: true,
-        confirm: true,
-      }),
-      expect.objectContaining({
-        idempotencyKey: expect.stringContaining("upsell_user-1_go_lifetime_"),
-      }),
-    );
-
-    expect(mockStripe.subscriptions.cancel).toHaveBeenCalledWith("sub_monthly");
-    expect(grantLifetimeAccess).toHaveBeenCalledWith("user-1", "tier-pro");
-
-    // Local subscription should be canceled + new lifetime sub created
-    expect(mockDb.subscription.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: "canceled" }),
-      }),
-    );
-    expect(mockDb.subscription.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ interval: "lifetime", status: "active" }),
-      }),
-    );
-  });
-
-  it("returns 400 for go_lifetime when no payment method on file", async () => {
+  it("retires crafted go_lifetime requests before any Stripe or purchase mutation", async () => {
     const { getSession } = await import("@/lib/permissions");
     vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
 
-    mockStripe.checkout.sessions.retrieve.mockResolvedValue({
-      id: "cs_123",
-      customer: "cus_1",
-      subscription: "sub_1",
-      metadata: { userId: "user-1", tierSlug: "pro" },
-    });
-
-    mockStripe.paymentMethods.list.mockResolvedValue({ data: [] });
-
     const { POST } = await import("@/app/api/billing/upsell/route");
-    const res = await POST(makeRequest({ action: "go_lifetime", sessionId: "cs_123" }));
-    expect(res.status).toBe(400);
+    const res = await POST(
+      makeRequest({ action: "go_lifetime", sessionId: "cs_retired" }),
+    );
+
+    expect(res.status).toBe(410);
+    expect(await res.json()).toMatchObject({ detail: "public_billing_cadence_retired" });
+    expect(mockStripe.checkout.sessions.retrieve).not.toHaveBeenCalled();
+    expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled();
+    expect(mockDb.purchase.create).not.toHaveBeenCalled();
   });
 
-  it("returns 402 for go_lifetime when payment fails", async () => {
-    const { getSession } = await import("@/lib/permissions");
-    vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
-
-    mockStripe.checkout.sessions.retrieve.mockResolvedValue({
-      id: "cs_123",
-      customer: "cus_1",
-      subscription: "sub_1",
-      metadata: { userId: "user-1", tierSlug: "pro" },
-    });
-
-    mockStripe.paymentMethods.list.mockResolvedValue({ data: [{ id: "pm_1" }] });
-    mockStripe.paymentIntents.create.mockResolvedValue({
-      id: "pi_fail",
-      status: "requires_action",
-    });
-
-    const { POST } = await import("@/app/api/billing/upsell/route");
-    const res = await POST(makeRequest({ action: "go_lifetime", sessionId: "cs_123" }));
-    expect(res.status).toBe(402);
-  });
 
   // -------------------------------------------------------------------------
   // upgrade_tier
@@ -382,7 +442,17 @@ describe("POST /api/billing/upsell", () => {
 
     mockStripe.subscriptions.retrieve.mockResolvedValue({
       id: "sub_pro",
-      items: { data: [{ id: "si_1" }] },
+      currency: "eur",
+      items: {
+        data: [{
+          id: "si_1",
+          price: {
+            id: "price_monthly_pro",
+            recurring: { interval: "month", interval_count: 1 },
+          },
+        }],
+      },
+      metadata: {},
     });
 
     mockStripe.subscriptions.update.mockResolvedValue({});
@@ -402,17 +472,77 @@ describe("POST /api/billing/upsell", () => {
       "sub_pro",
       expect.objectContaining({
         items: [{ id: "si_1", price: "price_monthly_elite" }],
+        proration_behavior: "always_invoice",
+        payment_behavior: "pending_if_incomplete",
+        metadata: expect.objectContaining({
+          pendingTierId: "tier-elite",
+          pendingTierPriceId: "price_monthly_elite",
+          pendingTierInterval: "monthly",
+        }),
+      }),
+      { idempotencyKey: "upsell_upgrade_sub_pro_elite" },
+    );
+
+    expect(mockDb.subscription.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not mirror a session-based tier upgrade while its proration is unpaid", async () => {
+    const { getSession } = await import("@/lib/permissions");
+    vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
+    mockFinalizePaidPendingTierChange.mockResolvedValueOnce({ finalized: false });
+    mockStripe.checkout.sessions.retrieve.mockResolvedValue({
+      id: "cs_pending_tier",
+      customer: "cus_1",
+      subscription: "sub_pending_tier",
+      metadata: { userId: "user-1", tierSlug: "pro", billing: "monthly" },
+    });
+    mockDb.subscriptionTier.findUnique.mockResolvedValue(mockEliteTier);
+    mockStripe.subscriptions.retrieve.mockResolvedValue({
+      id: "sub_pending_tier",
+      currency: "eur",
+      metadata: { tierId: "tier-pro" },
+      items: {
+        data: [{
+          id: "si_1",
+          price: {
+            id: "price_monthly_pro",
+            recurring: { interval: "month", interval_count: 1 },
+          },
+        }],
+      },
+    });
+    mockStripe.subscriptions.update.mockResolvedValue({
+      id: "sub_pending_tier",
+      status: "active",
+      pending_update: { expires_at: 1_900_000_000 },
+      items: { data: [{ price: { id: "price_monthly_pro" } }] },
+    });
+
+    const { POST } = await import("@/app/api/billing/upsell/route");
+    const res = await POST(
+      makeRequest({
+        action: "upgrade_tier",
+        sessionId: "cs_pending_tier",
+        targetTierSlug: "elite",
       }),
     );
 
-    expect(mockDb.subscription.updateMany).toHaveBeenCalledWith(
+    expect(res.status).toBe(402);
+    expect(mockDb.subscription.updateMany).not.toHaveBeenCalled();
+    expect(mockStripe.subscriptions.update).toHaveBeenCalledWith(
+      "sub_pending_tier",
       expect.objectContaining({
-        data: { tierId: "tier-elite" },
+        payment_behavior: "pending_if_incomplete",
+        metadata: expect.objectContaining({
+          pendingTierId: "tier-elite",
+          pendingTierPriceId: "price_monthly_elite",
+        }),
       }),
+      expect.anything(),
     );
   });
 
-  it("uses yearly price for upgrade_tier when original billing was yearly", async () => {
+  it("uses the live yearly cadence instead of stale Checkout Session metadata", async () => {
     const { getSession } = await import("@/lib/permissions");
     vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
 
@@ -420,14 +550,24 @@ describe("POST /api/billing/upsell", () => {
       id: "cs_yearly",
       customer: "cus_1",
       subscription: "sub_yearly",
-      metadata: { userId: "user-1", tierSlug: "pro", billing: "yearly" },
+      metadata: { userId: "user-1", tierSlug: "pro", billing: "monthly" },
     });
 
     mockDb.subscriptionTier.findUnique.mockResolvedValue(mockEliteTier);
 
     mockStripe.subscriptions.retrieve.mockResolvedValue({
       id: "sub_yearly",
-      items: { data: [{ id: "si_1" }] },
+      currency: "eur",
+      items: {
+        data: [{
+          id: "si_1",
+          price: {
+            id: "price_yearly_pro",
+            recurring: { interval: "year", interval_count: 1 },
+          },
+        }],
+      },
+      metadata: {},
     });
 
     const { POST } = await import("@/app/api/billing/upsell/route");
@@ -441,7 +581,9 @@ describe("POST /api/billing/upsell", () => {
       "sub_yearly",
       expect.objectContaining({
         items: [{ id: "si_1", price: "price_yearly_elite" }],
+        payment_behavior: "pending_if_incomplete",
       }),
+      { idempotencyKey: "upsell_upgrade_sub_yearly_elite" },
     );
   });
 
@@ -478,6 +620,7 @@ describe("POST /api/billing/upsell", () => {
     // (Real Stripe never returns a sub in both lists.)
     const builderSub = {
       id: "sub_pro",
+      currency: "eur",
       metadata: {},
       items: {
         data: [
@@ -527,14 +670,47 @@ describe("POST /api/billing/upsell", () => {
       expect.objectContaining({
         items: [{ id: "si_1", price: "price_monthly_elite" }],
         proration_behavior: "always_invoice",
+        payment_behavior: "pending_if_incomplete",
+        metadata: expect.objectContaining({
+          pendingTierId: "tier-elite",
+          pendingTierPriceId: "price_monthly_elite",
+          pendingTierInterval: "monthly",
+        }),
       }),
       expect.objectContaining({
         idempotencyKey: "upsell_upgrade_sub_pro_elite",
       }),
     );
-    expect(mockDb.subscription.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { tierId: "tier-elite" } }),
+    expect(mockDb.subscription.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("does not grant an intent-based tier upgrade while its proration is unpaid", async () => {
+    const { getSession } = await import("@/lib/permissions");
+    vi.mocked(getSession).mockResolvedValue(mockAuthSession() as any);
+    mockLiveBuilderSub();
+    mockFinalizePaidPendingTierChange.mockResolvedValueOnce({ finalized: false });
+    mockStripe.subscriptions.update.mockResolvedValue({
+      id: "sub_pro",
+      status: "active",
+      pending_update: { expires_at: 1_900_000_000 },
+      items: { data: [{ price: { id: "price_monthly_pro" } }] },
+    });
+
+    const { POST } = await import("@/app/api/billing/upsell/route");
+    const res = await POST(
+      makeRequest({
+        action: "upgrade_tier",
+        paymentIntent: "pi_1",
+        targetTierSlug: "elite",
+      }),
     );
+
+    expect(res.status).toBe(402);
+    await expect(res.json()).resolves.toMatchObject({
+      success: false,
+      status: "pending_payment",
+    });
+    expect(mockDb.subscription.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects an intent that belongs to another user (403, no charge)", async () => {
@@ -646,11 +822,13 @@ describe("POST /api/billing/upsell", () => {
     // A non-tier recurring sub (e.g. Care Plan) is ALSO active alongside Builder.
     const careSub = {
       id: "sub_care",
+      currency: "eur",
       metadata: {},
       items: { data: [{ id: "si_care", price: { id: "price_care_plan", recurring: { interval: "month", interval_count: 1 } } }] },
     };
     const builderSub = {
       id: "sub_pro",
+      currency: "eur",
       metadata: {},
       items: { data: [{ id: "si_1", price: { id: "price_monthly_pro", recurring: { interval: "month", interval_count: 1 } } }] },
     };
@@ -696,6 +874,7 @@ describe("POST /api/billing/upsell", () => {
 
     const quarterlySub = {
       id: "sub_q",
+      currency: "eur",
       metadata: {},
       items: { data: [{ id: "si_q", price: { id: "price_quarterly_pro", recurring: { interval: "month", interval_count: 3 } } }] },
     };
@@ -727,6 +906,7 @@ describe("POST /api/billing/upsell", () => {
     // Two active subs both below Elite (drift) — refuse to guess which to charge.
     const sub = (id: string) => ({
       id,
+      currency: "eur",
       metadata: {},
       items: { data: [{ id: `si_${id}`, price: { id: "price_monthly_pro", recurring: { interval: "month", interval_count: 1 } } }] },
     });

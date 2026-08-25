@@ -12,18 +12,16 @@ import {
   X,
   Sparkles,
   AlertTriangle,
-  CalendarDays,
   Lock,
   Mail,
-} from "lucide-react";
+} from "@/components/icons";
 import { PATH_LABELS, type UserPath } from "@/lib/user-path";
 import { ToolBadge } from "@/components/ToolBadge";
 import { localizedPath } from "@/lib/member-navigation";
-import { HOUR_PACKAGES } from "@/lib/enterprise-hours";
-import { CalBookButton } from "@/components/CalEmbed";
 import { trackEvent } from "@/lib/analytics";
 import { PRICING, formatMinorUnits } from "@/lib/pricing-matrix";
-import { resolveEnterprisePackage } from "@/lib/resolve-price";
+import { enterpriseApplicationHref } from "@/lib/checkout-destinations";
+import type { IntakeRoadmapStep } from "@/lib/intake-roadmap";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // localStorage contract shared with CheckoutClient: a captured email written
@@ -61,6 +59,13 @@ export interface IntakeResult {
   experience: Experience;
   /** Recommended Enterprise dev-hours starting point (only when tier === "enterprise"). */
   hours?: number;
+}
+
+interface IntakeRoadmapView {
+  title: string;
+  summary: string;
+  steps: IntakeRoadmapStep[];
+  warnings: string[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -358,25 +363,20 @@ const yearlyTotal = (tier: "pro" | "elite") =>
   `${formatMinorUnits(PRICING[tier].yearly.USD, "USD")}/yr`;
 
 const TIER_INFO: Record<Tier, { label: string; price: string; yearlyPrice: string; tagline: string }> = {
-  // COPY PLACEHOLDER — the copywriting session fills this. Deliberately not
-  // written here: inventing a pitch for the branch whose entire point is not
-  // pitching would be the same mistake in a smaller box. What it must not do is
-  // sell anything; what it must do is hand over the free material and
-  // /start-here. Everything below is a marker, not a proposal.
   free: {
-    label: "Start free",
+    label: "Free resources",
     price: "Free",
     yearlyPrice: "",
-    tagline: "PLACEHOLDER: free-branch result copy, written in the copy session.",
+    tagline: "Start with free School lessons and public guides. No purchase is required.",
   },
   pro: {
-    label: "Builder",
+    label: "Membership",
     price: yearlyMonthly("pro"),
     yearlyPrice: yearlyTotal("pro"),
     tagline: "Structured courses and community support to build your foundation.",
   },
   elite: {
-    label: "Elite",
+    label: "VIP",
     price: yearlyMonthly("elite"),
     yearlyPrice: yearlyTotal("elite"),
     tagline: "Guided diagnostic, roadmap reviews, audits, private support, and priority feedback.",
@@ -510,17 +510,17 @@ function GeneratingStep() {
       </div>
       <div className="text-center">
         <p className="text-[14px] font-semibold text-foreground">
-          Building your roadmap
+          Preparing your checklist
         </p>
         <p className="mt-1 text-[12px] text-muted-foreground">
-          Analyzing your answers and matching you with the right courses and resources...
+          Organizing your selected answers into a non-predictive review sequence...
         </p>
       </div>
     </div>
   );
 }
 
-function ResultStep({
+export function ResultStep({
   result,
   roadmap,
   intakeId,
@@ -528,38 +528,13 @@ function ResultStep({
 }: {
   result: IntakeResult;
   intakeId: string | null;
-  roadmap: {
-    title: string;
-    summary: string;
-    steps: Array<{
-      phase: number;
-      phaseTitle: string;
-      title: string;
-      description: string;
-      estimatedDays: number;
-      linkedCourseSlug: string | null;
-      linkedProductSlug: string | null;
-      toolIds?: string[];
-      lessonUrl?: string | null;
-      lessonLabel?: string | null;
-    }>;
-    warnings: string[];
-  } | null;
+  roadmap: IntakeRoadmapView | null;
   onBack: () => void;
 }) {
   const router = useRouter();
   const locale = useLocale();
   const tierInfo = TIER_INFO[result.tier];
   const pathLabel = PATH_LABELS[result.path];
-  const enterpriseHours = result.hours ?? 24;
-  const enterprisePack = HOUR_PACKAGES.find((p) => p.hours === enterpriseHours) ?? HOUR_PACKAGES[1];
-  // Price through the ONE price-derivation seam (resolveEnterprisePackage, ADR
-  // 0002 01c) instead of hardcoding USD, so the quiz shares the enterprise
-  // package derivation with the card, /for, and the schema. USD is the quiz's
-  // display currency; formatMinorUnits renders it (was a hand-rolled "$" + string).
-  const enterpriseResolved = resolveEnterprisePackage(enterprisePack.slug, "USD");
-  const enterprisePrice =
-    enterpriseResolved?.formatted ?? formatMinorUnits(enterprisePack.usdMinor, "USD");
   // Configured-cart handoff (AOV funnel). CheckoutClient reads exactly these
   // params: `tier` -> activeTier (pre-selects the plan), `path` -> activePath
   // (drives ADDONS_BY_PATH so the path-matched order bump pre-shows), and
@@ -569,12 +544,12 @@ function ResultStep({
   // The free branch never reaches checkout. `/checkout?tier=free` would be a
   // purchase flow for a tier with no SubscriptionTier row, and the whole reason
   // this branch exists is that selling this person anything is how a 45-day
-  // median lifetime gets made. It goes to the free material instead.
+  // this branch exists is to route the user to free material instead.
   const checkoutHref =
     result.tier === "free"
-      ? localizedPath(locale, "/start-here")
+      ? localizedPath(locale, "/school")
       : result.tier === "enterprise"
-        ? localizedPath(locale, `/checkout?tier=enterprise&hours=${enterpriseHours}&path=${result.path}${intakeId ? `&intakeId=${intakeId}` : ""}`)
+        ? localizedPath(locale, enterpriseApplicationHref(result.path, "quiz"))
         : localizedPath(locale, `/checkout?tier=${result.tier}&billing=yearly&path=${result.path}${intakeId ? `&intakeId=${intakeId}` : ""}`);
 
   // Group steps by phase (shared helper, see groupByPhase)
@@ -584,7 +559,7 @@ function ResultStep({
     <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-medium text-muted-foreground">
-          Your personalized plan
+          Your answer-based checklist
         </p>
         <button
           type="button"
@@ -604,11 +579,11 @@ function ResultStep({
           </div>
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-foreground">
-              {roadmap?.title ?? `Your ${pathLabel} Plan`}
+              {roadmap?.title ?? `${pathLabel} review checklist`}
             </p>
             <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
               {roadmap?.summary ??
-                `Based on your answers, we recommend ${tierInfo.label} on the ${pathLabel} path.`}
+                `Your selected answers are recorded here. Review ${tierInfo.label} scope and boundaries separately.`}
             </p>
           </div>
         </div>
@@ -618,7 +593,7 @@ function ResultStep({
       {phases && (
         <div className="flex flex-col gap-3">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Your roadmap
+            Review checklist
           </p>
           {Object.entries(phases).map(([phaseNum, phase]) => (
             <div
@@ -642,9 +617,6 @@ function ResultStep({
                           {step.description}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        ~{step.estimatedDays}d
-                      </span>
                     </div>
                     {((step.toolIds && step.toolIds.length > 0) || step.lessonUrl) && (
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -703,7 +675,11 @@ function ResultStep({
       {/* Tier recommendation */}
       <div className="rounded-xl border border-border bg-card p-5">
         <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-3">
-          Recommended plan
+          {result.tier === "free"
+            ? "Recommended starting point"
+            : result.tier === "enterprise"
+              ? "Recommended next step"
+              : "Recommended plan"}
         </p>
         <div className="flex items-baseline justify-between">
           <div>
@@ -718,11 +694,14 @@ function ResultStep({
             </p>
           </div>
         </div>
-        {result.tier === "enterprise" ? (
+        {result.tier === "free" ? (
           <p className="mt-3 text-[13px] font-semibold text-foreground">
-            {enterprisePrice}{" "}
+            Free public resources <span className="font-normal text-muted-foreground">· no payment</span>
+          </p>
+        ) : result.tier === "enterprise" ? (
+          <p className="mt-3 text-[13px] font-semibold text-foreground">
             <span className="font-normal text-muted-foreground">
-              one-time · {enterprisePack.name}
+              Qualification required · scope and price confirmed in writing
             </span>
           </p>
         ) : (
@@ -739,46 +718,58 @@ function ResultStep({
       <a
         href={checkoutHref}
         onClick={() =>
-          trackEvent("intake_checkout_clicked", {
-            tier: result.tier,
-            path: result.path,
-            // "none" on the free branch: it is not a billing choice, and
-            // recording it as "yearly" would put a paid cadence on a click that
-            // never reaches a price and quietly inflate yearly intent.
-            billing:
-              result.tier === "free"
-                ? "none"
-                : result.tier === "enterprise"
-                  ? "one_time"
-                  : "yearly",
-          })
+          result.tier === "free"
+            ? trackEvent("content_cta_click", {
+                path: result.path,
+                destination: "/school",
+                placement: "quiz_free_result",
+              })
+            : result.tier === "enterprise"
+              ? trackEvent("enterprise_application_started", {
+                  path: result.path,
+                  placement: "quiz_result",
+                })
+            : trackEvent("intake_checkout_clicked", {
+                tier: result.tier,
+                path: result.path,
+                billing: "yearly",
+              })
         }
         className="flex items-center justify-center rounded-lg bg-accent px-6 py-3 text-[13px] font-semibold text-accent-foreground transition-colors hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {result.tier === "free"
-          ? /* COPY PLACEHOLDER — copy session. Must not read as a purchase. */
-            "PLACEHOLDER: free-branch CTA"
+          ? "Explore free lessons"
           : result.tier === "enterprise"
-            ? `Start: ${enterprisePack.name} (${enterprisePrice})`
+            ? "Apply for scoped Enterprise work"
             : `Start my ${tierInfo.label} journey, ${tierInfo.price}`}
       </a>
 
-      {/* Enterprise: booking a call is an option, not a gate */}
-      {result.tier === "enterprise" && (
-        <CalBookButton className="flex items-center justify-center gap-2 rounded-lg border border-border px-6 py-3 text-[13px] font-semibold text-foreground transition-colors hover:border-accent/40">
-          <CalendarDays className="h-4 w-4 text-accent" />
-          Or book a call to scope it first
-        </CalBookButton>
-      )}
-
       {/* Trust signals */}
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-        <span>Ship It Guarantee</span>
-        <span className="text-border">&middot;</span>
-        <span>Cancel anytime</span>
-        <span className="text-border">&middot;</span>
-        <span>60,000+ scripts sold</span>
-      </div>
+      {result.tier === "free" ? (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span>No purchase required</span>
+          <span className="text-border">&middot;</span>
+          <span>Public guides</span>
+          <span className="text-border">&middot;</span>
+          <span>Start at your pace</span>
+        </div>
+      ) : result.tier === "enterprise" ? (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span>Application required</span>
+          <span className="text-border">&middot;</span>
+          <span>Scope reviewed before purchase</span>
+          <span className="text-border">&middot;</span>
+          <span>No checkout before approval</span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span>Clear plan boundaries</span>
+          <span className="text-border">&middot;</span>
+          <span>Cancel anytime</span>
+          <span className="text-border">&middot;</span>
+          <span>Membership, VIP, or Enterprise</span>
+        </div>
+      )}
 
       {/* Alternative, view dashboard if logged in */}
       <button
@@ -793,7 +784,7 @@ function ResultStep({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Gate Step — free teaser, then email to unlock the full roadmap     */
+/*  Gate Step — free teaser, then email to unlock the full checklist  */
 /* ------------------------------------------------------------------ */
 
 function GateStep({
@@ -802,18 +793,7 @@ function GateStep({
   onSubmit,
 }: {
   result: IntakeResult;
-  roadmap: {
-    title: string;
-    summary: string;
-    steps: Array<{
-      phase: number;
-      phaseTitle: string;
-      title: string;
-      description: string;
-      estimatedDays: number;
-    }>;
-    warnings: string[];
-  } | null;
+  roadmap: IntakeRoadmapView | null;
   onSubmit: (email: string, discord: string) => Promise<void>;
 }) {
   const pathLabel = PATH_LABELS[result.path];
@@ -831,7 +811,7 @@ function GateStep({
   const handle = async (e: FormEvent) => {
     e.preventDefault();
     if (!EMAIL_RE.test(email.trim())) {
-      setErr("Enter a valid email so we can send your roadmap.");
+      setErr("Enter a valid email so we can send your checklist.");
       return;
     }
     if (discord.trim() && discord.trim().length < 2) {
@@ -840,15 +820,18 @@ function GateStep({
     }
     setErr(null);
     setSubmitting(true);
-    // Non-blocking capture: onSubmit always resolves and reveals the result,
-    // even if the network call failed. We never trap a user who gave us an email.
-    await onSubmit(email.trim(), discord.trim());
+    try {
+      await onSubmit(email.trim(), discord.trim());
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "We couldn't send the email. Please try again.");
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-medium text-muted-foreground">Your plan is ready</p>
+        <p className="text-[11px] font-medium text-muted-foreground">Your checklist is ready</p>
       </div>
 
       {/* Verdict (free) */}
@@ -859,11 +842,11 @@ function GateStep({
           </div>
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-foreground">
-              {roadmap?.title ?? `Your ${pathLabel} plan`}
+              {roadmap?.title ?? `${pathLabel} review checklist`}
             </p>
             <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
               {roadmap?.summary ??
-                `Based on your answers, here is the path we would put you on as a ${pathLabel}.`}
+                "This answer-based checklist is a review aid, not personalized advice or an outcome prediction."}
             </p>
           </div>
         </div>
@@ -914,13 +897,13 @@ function GateStep({
         <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-accent" aria-hidden />
           <p className="text-[13px] font-semibold text-foreground">
-            Unlock your full {totalSteps}-step roadmap
+            Email the full {totalSteps}-step checklist
           </p>
         </div>
         <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
           {lockedPhases.length > 0
-            ? `${lockedPhases.length} more phase${lockedPhases.length > 1 ? "s" : ""}, every linked guide, and the plan we recommend. `
-            : "The full plan, every linked guide, and what we recommend. "}
+            ? `${lockedPhases.length} more phase${lockedPhases.length > 1 ? "s" : ""} and every linked guide. `
+            : "The full checklist and every linked guide. "}
           We email you a copy so you never lose it.
         </p>
 
@@ -959,7 +942,7 @@ function GateStep({
             ) : (
               <Mail className="h-4 w-4" aria-hidden />
             )}
-            {submitting ? "Unlocking" : "Unlock my full roadmap"}
+            {submitting ? "Sending" : "Email my full checklist"}
           </button>
           <p className="text-center text-[11px] text-muted-foreground">
             No spam. Unsubscribe anytime.
@@ -982,20 +965,7 @@ function IntakeFlow() {
   const [phase, setPhase] = useState<"questions" | "generating" | "gate" | "result">("questions");
   const [result, setResult] = useState<IntakeResult | null>(null);
   const [score, setScore] = useState(0);
-  const [roadmap, setRoadmap] = useState<{
-    title: string;
-    summary: string;
-    steps: Array<{
-      phase: number;
-      phaseTitle: string;
-      title: string;
-      description: string;
-      estimatedDays: number;
-      linkedCourseSlug: string | null;
-      linkedProductSlug: string | null;
-    }>;
-    warnings: string[];
-  } | null>(null);
+  const [roadmap, setRoadmap] = useState<IntakeRoadmapView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [intakeId, setIntakeId] = useState<string | null>(null);
 
@@ -1014,8 +984,7 @@ function IntakeFlow() {
     setVisibleQuestions(visible);
   }, [responses]);
 
-  const handleSelect = useCallback(
-    (value: string) => {
+  function handleSelect(value: string) {
       const question = visibleQuestions[currentIndex];
       if (!question) return;
 
@@ -1051,9 +1020,7 @@ function IntakeFlow() {
       } else {
         setCurrentIndex(nextIdx);
       }
-    },
-    [responses, currentIndex, visibleQuestions],
-  );
+  }
 
   const handleBack = useCallback(() => {
     if (currentIndex > 0) {
@@ -1072,34 +1039,32 @@ function IntakeFlow() {
     submittedRef.current = false;
   }, []);
 
-  // Capture the email, then reveal the full roadmap. Non-blocking: a failed
-  // network call still reveals the result — we never trap a user who gave us
-  // their email. tier/score travel in meta (the leads route doesn't persist
-  // quizTier). source "intake" tells /api/leads to email the personalized
-  // roadmap (built server-side from intakeId) and run the standard nurture drip.
+  // Capture the email, then reveal the full checklist only after the requested
+  // transactional email is confirmed. Marketing nurture remains separately
+  // gated by explicit consent in the lead pipeline.
   const handleUnlock = useCallback(
     async (email: string, discord: string) => {
-      try {
-        await fetch("/api/leads", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email,
-            discordUsername: discord || undefined,
-            source: "intake",
-            leadMagnet: "full-intake",
-            meta: {
-              intakeId,
-              tier: result?.tier,
-              score,
-              path: result?.path,
-              framework: result?.framework,
-              experience: result?.experience,
-            },
-          }),
-        });
-      } catch {
-        // Non-blocking by design — see note above.
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          discordUsername: discord || undefined,
+          source: "intake",
+          leadMagnet: "full-intake",
+          meta: {
+            intakeId,
+            tier: result?.tier,
+            score,
+            path: result?.path,
+            framework: result?.framework,
+            experience: result?.experience,
+          },
+        }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error ?? "We couldn't send the email. Please try again.");
       }
       // Pre-fill checkout with the captured email so it flows straight through
       // (the ResultStep CTA deep-links to /checkout). Non-blocking.

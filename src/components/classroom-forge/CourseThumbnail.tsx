@@ -6,7 +6,7 @@
 // video frame -> first lesson embed -> first lesson PDF -> first PDF
 // attachment -> branded "no thumbnail" fallback.
 
-import { ExternalLink, FileText, ImageIcon } from "lucide-react";
+import { ExternalLink, FileText, ImageIcon } from "@/components/icons";
 
 import { getCourseThumbnail, previewUrl } from "@/lib/classroom-forge/media";
 import type { ClassroomCourseMedia } from "@/lib/classroom-forge/types";

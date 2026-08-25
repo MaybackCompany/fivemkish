@@ -64,6 +64,18 @@ const BANNED: readonly Banned[] = [
     positive: "Your Elite seat is still reserved",
     negative: "Your checkout is still open",
   },
+  {
+    name: "unsupported guarantee or tier-wide roadmap promise",
+    pattern: /Ship It Guarantee|your roadmap, reviews, and direct answers/i,
+    positive: "Ship It Guarantee: your roadmap, reviews, and direct answers",
+    negative: "Review the plan details before completing checkout.",
+  },
+  {
+    name: "universal instant delivery",
+    pattern: /everything is delivered instantly|ready to install the moment/i,
+    positive: "Everything is delivered instantly to your account.",
+    negative: "Review delivery details for each selected product.",
+  },
 ];
 
 describe("abandoned-cart emails claim nothing the system cannot back", () => {

@@ -11,7 +11,7 @@ import {
   Lock,
   MessageCircle,
   RefreshCw,
-} from "lucide-react";
+} from "@/components/icons";
 
 const DISCORD_INVITE =
   DISCORD_INVITE_URL;
@@ -30,9 +30,21 @@ interface ClaimAccessClientProps {
 
 type SyncStatus = "idle" | "syncing" | "success" | "partial" | "error";
 
-function Card({ children }: { children: React.ReactNode }) {
+function Card({
+  children,
+  announce,
+}: {
+  children: React.ReactNode;
+  announce?: "status" | "alert";
+}) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 md:p-8">{children}</div>
+    <div
+      role={announce}
+      aria-live={announce === "status" ? "polite" : undefined}
+      className="rounded-[var(--r-card)] border border-border bg-card p-6 shadow-[var(--shadow-card)] md:p-8"
+    >
+      {children}
+    </div>
   );
 }
 
@@ -97,12 +109,12 @@ export default function ClaimAccessClient({
           Access your purchase
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Sign in to your FiveM Coach by Quasar account to open the membership you
+          Sign in to your FiveMCoach account to open the membership you
           bought and sync your Discord roles.
         </p>
         <Link
           href={signInHref}
-          className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mt-6 inline-flex items-center gap-1.5 rounded-[var(--r-pill)] bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Sign in to continue
           <ArrowRight className="h-4 w-4" />
@@ -130,7 +142,7 @@ export default function ClaimAccessClient({
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href={pricingHref}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-pill)] bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             See plans and pricing
             <ArrowRight className="h-4 w-4" />
@@ -139,7 +151,7 @@ export default function ClaimAccessClient({
             href={DISCORD_INVITE}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-5 py-3 text-sm font-medium transition-colors duration-150 hover:border-accent/40"
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-pill)] border border-border px-5 py-3 text-sm font-medium transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <MessageCircle className="h-4 w-4" />
             Join the Discord
@@ -163,11 +175,12 @@ export default function ClaimAccessClient({
         <button
           type="button"
           disabled={busy}
+          aria-busy={busy}
           onClick={() => {
             setBusy(true);
             void signIn("discord", { callbackUrl: window.location.href });
           }}
-          className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mt-6 inline-flex items-center gap-1.5 rounded-[var(--r-pill)] bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Connect Discord
@@ -179,7 +192,7 @@ export default function ClaimAccessClient({
   // 4) Entitled member with Discord linked — sync states.
   if (status === "success") {
     return (
-      <Card>
+      <Card announce="status">
         <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/15 text-accent">
           <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
         </span>
@@ -192,14 +205,14 @@ export default function ClaimAccessClient({
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href={dashboardHref}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-pill)] bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Go to dashboard
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href={classroomHref}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-5 py-3 text-sm font-medium transition-colors duration-150 hover:border-accent/40"
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-pill)] border border-border px-5 py-3 text-sm font-medium transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Open the classroom
           </Link>
@@ -211,7 +224,7 @@ export default function ClaimAccessClient({
   if (status === "partial" || status === "error") {
     const isPartial = status === "partial";
     return (
-      <Card>
+      <Card announce="alert">
         <h1 className="font-display text-2xl font-bold tracking-tight">
           Almost there
         </h1>
@@ -225,7 +238,7 @@ export default function ClaimAccessClient({
             href={DISCORD_INVITE}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-5 py-3 text-sm font-medium transition-colors duration-150 hover:border-accent/40"
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-pill)] border border-border px-5 py-3 text-sm font-medium transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <MessageCircle className="h-4 w-4" />
             Join the Discord
@@ -233,8 +246,9 @@ export default function ClaimAccessClient({
           <button
             type="button"
             disabled={busy}
+            aria-busy={busy}
             onClick={() => void sync()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-pill)] bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -251,7 +265,7 @@ export default function ClaimAccessClient({
   // syncing / idle
   return (
     <Card>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3" role="status" aria-live="polite">
         <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
         <h1 className="font-display text-xl font-semibold">
           Syncing your Discord roles

@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleCheck, Link2, Loader2, Menu } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleCheck, Link2, Loader2, Menu } from "@/components/icons";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

@@ -14,8 +14,9 @@ import { formatMinorUnits } from "@/lib/pricing-matrix";
 
 export const AFFILIATE_COMMISSION_RATE = 0.2;
 
-// Payouts are denominated in USD. Minor units (cents): 5000 = $50.
-// Render via formatMinorUnits(PAYOUT_THRESHOLD_MINOR, "USD") — never a bare "$".
+// Payout eligibility is evaluated per earning-currency bucket. For the
+// two-decimal currencies used by current checkout prices, 5000 minor units is
+// 50 in that currency. Always format the value with its bucket currency.
 export const PAYOUT_THRESHOLD_MINOR = 5000;
 
 export type CommissionStatus = "pending" | "paid" | "refunded";
@@ -77,15 +78,15 @@ export function buildShareTemplates(link: string): ShareTemplate[] {
   return [
     {
       label: "Discord",
-      text: `Just launched my FiveM server with FiveM Coach by Quasar. If you're trying to get a server live, their 7-day system actually works. Here's my link: ${link}`,
+      text: `FiveMCoach gives server owners and developers a clearer path when generic advice stops fitting the project. Take a look: ${link}`,
     },
     {
       label: "X / Twitter",
-      text: `If you run or want to run a FiveM server, FiveM Coach by Quasar (@QuasarStore_) is the real deal. Scripts, mentorship, free VPS. Start here: ${link}`,
+      text: `Building in FiveM is easier when you can find the next step that fits your project. FiveMCoach brings practical learning, project context, and support into one place: ${link}`,
     },
     {
       label: "DM",
-      text: `Hey, thought you'd want to see this. FiveM Coach by Quasar is how I stopped piecing my server together. Take a look: ${link}`,
+      text: `Thought this might help with your FiveM project. FiveMCoach helps builders find relevant resources and support when they are unsure what to do next: ${link}`,
     },
   ];
 }
@@ -100,7 +101,8 @@ export function maskEmail(email: string | null | undefined): string {
 }
 
 // Sum one bucket ("pendingMinor" | "paidMinor") across currencies and format
-// each via formatMinorUnits. Multi-currency totals join with " + ".
+// each via formatMinorUnits. Multi-currency totals join with " + ". An explicit
+// zero bucket supplies its currency; an empty collection keeps the USD default.
 export function formatEarnings(
   totals: readonly CurrencyTotal[],
   bucket: "pendingMinor" | "paidMinor",
@@ -108,7 +110,9 @@ export function formatEarnings(
   const parts = totals
     .filter((t) => t[bucket] > 0)
     .map((t) => formatMinorUnits(t[bucket], t.currency));
-  return parts.length > 0 ? parts.join(" + ") : formatMinorUnits(0, "USD");
+  return parts.length > 0
+    ? parts.join(" + ")
+    : formatMinorUnits(0, totals[0]?.currency ?? "USD");
 }
 
 // Total earned (pending + paid) across currencies, formatted.

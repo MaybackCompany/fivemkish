@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FiveM Coach",
-    short_name: "FiveM Coach",
+    name: "FiveMCoach",
+    short_name: "FiveMCoach",
     description:
-      "FiveM build plans, Lua development guidance, Tebex setup help, and Quasar Store ecosystem support.",
+      "FiveM build plans, Lua development guidance, Tebex setup help, and practical support for FiveM builders.",
     start_url: "/",
     scope: "/",
     display: "standalone",
@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0091FF",
     icons: [
       {
-        src: "/logos/apple-touch-icon.png",
-        sizes: "180x180",
+        src: "/brand/fivemcoach/mark-dark.png",
+        sizes: "229x229",
         type: "image/png",
       },
       {

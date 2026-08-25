@@ -11,12 +11,12 @@ import { db } from "../src/lib/db";
 
 
 const TASKS = [
-  { path: "server_owner", dayNumber: 1, title: "Pick the stack you can actually finish", description: "Choose Qbox, QBCore, or ESX with the framework guide and commit to one stack.", actionUrl: "/resources/framework-setup-guide", iconEmoji: "🔧" },
+  { path: "server_owner", dayNumber: 1, title: "Pick the stack you can actually finish", description: "Choose Qbox, QBCore, or ESX with the framework guide and commit to one stack.", actionUrl: "/school/resources/framework-setup-guide", iconEmoji: "🔧" },
   { path: "server_owner", dayNumber: 2, title: "Start FXServer and txAdmin locally", description: "Install artifacts, launch txAdmin, and create your Cfx.re Portal key.", actionUrl: "/classroom/qu-server-creator?lesson=artifacts-txadmin", iconEmoji: "🖥️" },
   { path: "server_owner", dayNumber: 3, title: "Join your own server", description: "Connect from the FiveM client and verify the txAdmin in-game menu.", actionUrl: "/classroom/qu-server-creator?lesson=connect-restart", iconEmoji: "🔌" },
   { path: "server_owner", dayNumber: 4, title: "Make server.cfg safe and readable", description: "Set name, license key, OneSync, and resource order deliberately.", actionUrl: "/classroom/qu-server-creator?lesson=server-cfg", iconEmoji: "⚙️" },
   { path: "server_owner", dayNumber: 5, title: "Install the dependency spine", description: "Add MariaDB, oxmysql, ox_lib, and your framework in the correct order.", actionUrl: "/classroom/qu-server-creator", iconEmoji: "🗄️" },
-  { path: "server_owner", dayNumber: 6, title: "Add one essential gameplay script", description: "Install one essential resource and validate it with a tester, not a guess.", actionUrl: "/resources/essential-scripts-pack", iconEmoji: "📦" },
+  { path: "server_owner", dayNumber: 6, title: "Add one essential gameplay script", description: "Install one essential resource and validate it with a tester, not a guess.", actionUrl: "/school/resources/essential-scripts-pack", iconEmoji: "📦" },
   { path: "server_owner", dayNumber: 7, title: "Run a tiny launch QA", description: "Invite three testers, capture issues, and decide whether to fix or launch.", actionUrl: "/classroom/qu-server-creator", iconEmoji: "🚀" },
 
   { path: "developer", dayNumber: 1, title: "Print your first Lua line", description: "Use the Lua starter to print one line and understand where it appears.", actionUrl: "/classroom/qu-script-creator?lesson=first-line-of-lua", iconEmoji: "💻" },

@@ -23,14 +23,11 @@
   position: relative;
   isolation: isolate;
 
-  /* Classroom typeface pair — Plus Jakarta Sans body, JetBrains Mono for
-     code/labels. Overriding the global --font-* vars flips every `font-sans`
-     / `font-display` / `font-mono` utility inside the scope to the design pair
-     without touching the rest of the site. */
-  --font-sans:        var(--font-jakarta), system-ui, sans-serif;
-  --font-display:     var(--font-jakarta), system-ui, sans-serif;
-  --font-display-src: var(--font-jakarta), system-ui, sans-serif;
-  --font-mono:        var(--font-jbmono), ui-monospace, monospace;
+  /* Canonical FiveMCoach pair: Instrument Sans display, Geist body and mono. */
+  --font-sans:        var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  --font-display:     var(--font-fqs-body), "Instrument Sans", "Roobert", sans-serif;
+  --font-display-src: var(--font-fqs-body), "Instrument Sans", "Roobert", sans-serif;
+  --font-mono:        var(--font-geist-mono), ui-monospace, monospace;
 
   /* ── DESIGN TOKENS (Classroom Player.dc) — dark ──
      neutrals: near-black blue-tinted panels over the site banner backdrop */
@@ -47,13 +44,13 @@
   --text-mute:     #96a1b5; /* --muted */
   --text-dim:      #697587; /* --faint */
 
-  /* accent — design blue #2f6bff */
-  --accent:        #2f6bff;
-  --accent-2:      #6d9bff;
-  --accent-hover:  #2560e6;
-  --accent-ink:    #ffffff;
-  --accent-ghost:  rgba(47, 107, 255, 0.16); /* --accentSoft */
-  --accent-line:   rgba(47, 107, 255, 0.30);
+  /* Canonical cyan action signal. */
+  --accent:        #3ba6f1;
+  --accent-2:      #60b8f5;
+  --accent-hover:  #3398e1;
+  --accent-ink:    #0c0a09;
+  --accent-ghost:  rgba(59, 166, 241, 0.16); /* --accentSoft */
+  --accent-line:   rgba(59, 166, 241, 0.30);
 
   /* status */
   --success:       #33c27f;
@@ -120,7 +117,7 @@
   --text-mute:     #5b6884; /* --muted */
   --text-dim:      #8593aa; /* --faint */
 
-  --accent-ghost:  rgba(47, 107, 255, 0.10);
+  --accent-ghost:  rgba(59, 166, 241, 0.10);
   --success-tint:  rgba(51, 194, 127, 0.12);
   --danger-tint:   rgba(255, 92, 108, 0.10);
   color-scheme: light;

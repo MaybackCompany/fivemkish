@@ -12,7 +12,7 @@ export async function GET() {
   try {
     const user = await db.user.findUnique({
       where: { id: session.user.id },
-      select: { email: true, displayName: true, emailOptOut: true },
+      select: { email: true, displayName: true, emailOptOut: true, marketingConsent: true },
     });
 
     if (!user) {
@@ -23,6 +23,7 @@ export async function GET() {
       email: user.email,
       emailNotificationsEnabled: !!user.email,
       emailOptOut: user.emailOptOut,
+      marketingConsent: user.marketingConsent,
       displayName: user.displayName,
     });
   } catch (error) {
@@ -43,7 +44,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { email, emailOptOut } = body;
+    const { email, emailOptOut, marketingConsent } = body;
 
     // Validate email format if provided
     if (email !== null && email !== undefined && email !== "") {
@@ -55,20 +56,29 @@ export async function PUT(req: NextRequest) {
         );
       }
     }
+    if (marketingConsent !== undefined && typeof marketingConsent !== "boolean") {
+      return NextResponse.json(
+        { error: "marketingConsent must be a boolean" },
+        { status: 400 },
+      );
+    }
 
     // Build update data
-    const updateData: { email?: string | null; emailOptOut?: boolean } = {};
+    const updateData: { email?: string | null; emailOptOut?: boolean; marketingConsent?: boolean } = {};
     if (email !== undefined) {
       updateData.email = email || null;
     }
     if (typeof emailOptOut === "boolean") {
       updateData.emailOptOut = emailOptOut;
     }
+    if (typeof marketingConsent === "boolean") {
+      updateData.marketingConsent = marketingConsent;
+    }
 
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: updateData,
-      select: { email: true, emailOptOut: true },
+      select: { email: true, emailOptOut: true, marketingConsent: true },
     });
 
     return NextResponse.json({
@@ -76,6 +86,7 @@ export async function PUT(req: NextRequest) {
       email: updatedUser.email,
       emailNotificationsEnabled: !!updatedUser.email,
       emailOptOut: updatedUser.emailOptOut,
+      marketingConsent: updatedUser.marketingConsent,
     });
   } catch (error) {
     console.error("Failed to update notification settings:", error);

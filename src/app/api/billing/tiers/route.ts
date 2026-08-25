@@ -2,6 +2,30 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { PRICING } from "@/lib/pricing-matrix";
+import {
+  PUBLIC_PLAN_PAGES,
+  type PublicPlanPage,
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+
+function canonicalPlanForTier(slug: string): PublicPlanPage | null {
+  if (slug === "pro") return PUBLIC_PLAN_PAGES.membership;
+  if (slug === "elite") return PUBLIC_PLAN_PAGES.vip;
+  if (slug === "enterprise") return PUBLIC_PLAN_PAGES.enterprise;
+  return null;
+}
+
+function legacyFeatures(value: string): string[] {
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) && parsed.every((item) => typeof item === "string")
+      ? parsed
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 // GET /api/billing/tiers — list active subscription tiers
 // ?all=true returns all tiers (for checkout/admin), otherwise only visible ones
@@ -46,13 +70,20 @@ export async function GET(request: NextRequest) {
         | undefined;
       const price = m?.monthly.USD ?? tier.price;
       const yearlyPrice = m?.yearly.USD ?? tier.yearlyPrice;
+      const canonicalPlan = canonicalPlanForTier(tier.slug);
+      const features = canonicalPlan?.features ?? legacyFeatures(tier.featuresJson);
       return {
         ...tier,
+        name:
+          publicOfferNameForLegacyTier(tier.slug) ??
+          publicOfferLabelForLegacyPlanLabel(tier.name),
+        description: canonicalPlan?.cardDescription ?? tier.description,
         price,
         yearlyPrice,
         quarterlyPrice: m?.quarterly?.USD ?? tier.quarterlyPrice,
         lifetimePrice: m?.lifetime?.USD ?? tier.lifetimePrice,
-        features: JSON.parse(tier.featuresJson) as string[],
+        featuresJson: JSON.stringify(features),
+        features,
         monthlySavingsPercent:
           yearlyPrice && price ? Math.round((1 - yearlyPrice / (price * 12)) * 100) : null,
       };

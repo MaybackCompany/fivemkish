@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, type LucideIcon } from "lucide-react";
+import { ShieldCheck, type LucideIcon } from "@/components/icons";
 import type { ReactElement } from "react";
 
 interface AdminModeToggleProps {

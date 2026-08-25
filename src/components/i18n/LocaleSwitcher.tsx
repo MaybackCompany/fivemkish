@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, Globe } from "lucide-react";
+import { ChevronDown, Globe } from "@/components/icons";
 import { usePathname, getPathname } from "@/i18n/navigation";
 import {
   LOCALES,

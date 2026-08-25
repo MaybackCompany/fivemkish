@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
-import { getStripeInstance, getOrCreateCustomer, getCustomerPinnedCurrency, grantLifetimeAccess, upsertSubscriptionRecord } from "@/lib/stripe";
+import { getStripeInstance, getOrCreateCustomer, getCustomerPinnedCurrency, upsertSubscriptionRecord, validateLifetimeTierFloor } from "@/lib/stripe";
 import {
   COOKIE_CURRENCY,
   COOKIE_LOCALE,
@@ -11,18 +11,36 @@ import {
   type Locale,
   type Tier1Currency,
 } from "@/i18n/config";
-import { normalizePath } from "@/lib/user-path";
-import { syncUserRoles } from "@/lib/discord-roles";
-import { EmailSender } from "@/lib/email/sender";
-import { formatMinorUnits, localizedAddonMinor } from "@/lib/pricing-matrix";
+import {
+  isAudiencePath,
+  learningPathForAudience,
+  type AudiencePath,
+} from "@/lib/audience-path";
+import { resolveCheckoutJourneySource } from "@/lib/checkout-destinations";
+import {
+  formatMinorUnits,
+  localizedAddonMinor,
+} from "@/lib/pricing-matrix";
 import { selectStripePriceId, selectSeatStripePriceId } from "@/lib/stripe-price-fields";
 import { HOUR_PACKAGES } from "@/lib/enterprise-hours";
-import { ensureGuestUser, sendGuestSetPassword, backfillUserEmail } from "@/lib/guest-checkout";
+import { ensureGuestUser, backfillUserEmail } from "@/lib/guest-checkout";
 import { linkReferralOnSignup } from "@/lib/referral";
 import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
 import { checkProductPurchasable } from "@/lib/product-fulfillment";
 import { opinlyAnonIdMetadata } from "@/lib/opinly-purchase";
 import { decodeFirstTouch, firstTouchMetadata, FIRST_TOUCH_COOKIE } from "@/lib/attribution";
+import { validatePromotionCampaign } from "../promo/school15";
+import { canCheckoutEnterpriseApplication } from "@/lib/enterprise/qualification";
+import { ANALYTICS_CONSENT_COOKIE } from "@/lib/consent";
+import {
+  assertCanonicalPublicRecurringPrice,
+  CanonicalPublicPriceError,
+} from "@/lib/canonical-subscription-price";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // ---------------------------------------------------------------------------
 // POST /api/billing/intent
@@ -51,8 +69,14 @@ interface IntentRequestBody {
   email?: string;
   /** Enterprise one-time dev-hours package (8/16/24/40/50). */
   hours?: number | string;
-  /** User's chosen niche path — propagated to upsell for tailored offers. Accepts legacy "entrepreneur" (normalized to "developer"). */
+  /** Compatible two-track learning path retained for existing fulfillment. */
   path?: "server_owner" | "developer" | "entrepreneur";
+  /** Exact acquisition/onboarding audience retained separately from learning-track compatibility. */
+  audiencePath?: AudiencePath;
+  /** Validated public CTA source such as plan-vip or audience-tebex-sellers. */
+  acquisitionSource?: string;
+  /** Functional recommendation context. Only the canonical checkup value is accepted. */
+  journeySource?: string;
   /** Total seats (1 = solo). Each extra seat bills the tier's seat-extension
    *  price (30% of the plan) on the same cadence. */
   seats?: number;
@@ -107,6 +131,127 @@ function resolveLocale(cookieLocale: string | undefined): Locale {
     return cookieLocale as Locale;
   }
   return "en";
+}
+
+type LifetimePromotionResult =
+  | { ok: true; discountAmount: number }
+  | { ok: false; detail: string; error: string };
+
+/**
+ * Stripe does not apply or redeem promotion codes on raw PaymentIntents. Keep
+ * the small subset we can reproduce exactly and reject every restriction that
+ * would otherwise be silently bypassed or require an atomic redemption write.
+ */
+function validateLifetimePromotion(
+  promotionCode: Stripe.PromotionCode,
+  coupon: Stripe.Coupon,
+  customerId: string,
+  subtotal: number,
+  currency: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+): LifetimePromotionResult {
+  const reject = (detail: string, error: string): LifetimePromotionResult => ({
+    ok: false,
+    detail,
+    error,
+  });
+  const normalizedCurrency = currency.toLowerCase();
+
+  if (!promotionCode.active || !coupon.valid) {
+    return reject("promo_invalid", "That promo code isn't valid.");
+  }
+  if (
+    (promotionCode.expires_at != null && promotionCode.expires_at <= nowSeconds) ||
+    (coupon.redeem_by != null && coupon.redeem_by <= nowSeconds)
+  ) {
+    return reject("promo_expired", "That promo code has expired.");
+  }
+
+  const promotionLimit = promotionCode.max_redemptions;
+  const couponLimit = coupon.max_redemptions;
+  if (
+    (promotionLimit != null && promotionCode.times_redeemed >= promotionLimit) ||
+    (couponLimit != null && coupon.times_redeemed >= couponLimit)
+  ) {
+    return reject("promo_fully_redeemed", "That promo code has already been fully redeemed.");
+  }
+  if (promotionLimit != null || couponLimit != null) {
+    return reject(
+      "promo_limited_unsupported",
+      "Limited-use promo codes aren't available for lifetime checkout. Please contact support.",
+    );
+  }
+
+  // These restrictions are enforced by Stripe Checkout/Subscriptions, but a
+  // manually discounted PaymentIntent has no authoritative consumption step.
+  // Reject rather than silently treating them as unrestricted coupons.
+  if (promotionCode.customer_account) {
+    return reject("promo_customer_mismatch", "That promo code isn't available for this account.");
+  }
+  if (promotionCode.customer) {
+    const restrictedCustomerId =
+      typeof promotionCode.customer === "string"
+        ? promotionCode.customer
+        : promotionCode.customer.id;
+    if (restrictedCustomerId !== customerId) {
+      return reject("promo_customer_mismatch", "That promo code isn't available for this account.");
+    }
+  }
+  if (promotionCode.restrictions.first_time_transaction) {
+    return reject(
+      "promo_first_time_unsupported",
+      "First-purchase promo codes aren't available for lifetime checkout. Please contact support.",
+    );
+  }
+  if (coupon.applies_to?.products?.length) {
+    return reject(
+      "promo_product_restricted",
+      "That promo code doesn't apply to this lifetime checkout.",
+    );
+  }
+
+  const currencyMinimum = promotionCode.restrictions.currency_options?.[
+    normalizedCurrency
+  ]?.minimum_amount;
+  let minimumAmount = currencyMinimum;
+  if (minimumAmount == null && promotionCode.restrictions.minimum_amount != null) {
+    if (
+      promotionCode.restrictions.minimum_amount_currency?.toLowerCase() !==
+      normalizedCurrency
+    ) {
+      return reject("promo_currency_mismatch", "That promo code isn't valid in this currency.");
+    }
+    minimumAmount = promotionCode.restrictions.minimum_amount;
+  }
+  if (minimumAmount != null && subtotal < minimumAmount) {
+    return reject(
+      "promo_minimum_not_met",
+      "This checkout doesn't meet the promo code's minimum amount.",
+    );
+  }
+
+  if (coupon.percent_off != null) {
+    if (coupon.percent_off <= 0 || coupon.percent_off > 100) {
+      return reject("promo_invalid", "That promo code isn't valid.");
+    }
+    return {
+      ok: true,
+      discountAmount: Math.round((subtotal * coupon.percent_off) / 100),
+    };
+  }
+
+  const currencyAmountOff = coupon.currency_options?.[normalizedCurrency]?.amount_off;
+  let amountOff = currencyAmountOff;
+  if (amountOff == null && coupon.amount_off != null) {
+    if (coupon.currency?.toLowerCase() !== normalizedCurrency) {
+      return reject("promo_currency_mismatch", "That promo code isn't valid in this currency.");
+    }
+    amountOff = coupon.amount_off;
+  }
+  if (amountOff == null || amountOff <= 0) {
+    return reject("promo_invalid", "That promo code isn't valid.");
+  }
+  return { ok: true, discountAmount: Math.min(amountOff, subtotal) };
 }
 
 /**
@@ -215,19 +360,186 @@ export async function POST(request: NextRequest) {
     stage = "session";
     const session = await getSession();
     let userId = session?.user?.id;
+    let isGuestCheckout = false;
 
     stage = "parse_body";
     const body: IntentRequestBody = await request.json();
     const tierSlug = body.tierSlug;
     const tierId = body.tierId;
     const billing = resolveBilling(body);
+    const analyticsConsentAccepted =
+      request.cookies.get(ANALYTICS_CONSENT_COOKIE)?.value === "accepted";
+    const audiencePath = isAudiencePath(body.audiencePath)
+      ? body.audiencePath
+      : isAudiencePath(body.path)
+        ? body.path
+        : body.path === "entrepreneur"
+          ? "tebex_seller"
+          : null;
+    const path = audiencePath ? learningPathForAudience(audiencePath) : null;
+    const checkoutJourneySource = resolveCheckoutJourneySource(body.journeySource);
 
-    if (!tierSlug && !tierId) {
+    if (!tierSlug && !tierId && body.hours == null) {
       return NextResponse.json(
         { error: "Invalid request: tierSlug or tierId is required" },
         { status: 400 },
       );
     }
+
+    if (body.hours == null && (billing === "quarterly" || billing === "lifetime")) {
+      const requestedTierSlug =
+        tierSlug ??
+        (tierId
+          ? (
+              await db.subscriptionTier.findUnique({
+                where: { id: tierId },
+                select: { slug: true },
+              })
+            )?.slug
+          : null);
+      if (requestedTierSlug === "pro" || requestedTierSlug === "elite") {
+        return NextResponse.json(
+          {
+            error: "Membership and VIP are available with monthly or yearly billing.",
+            detail: "unsupported_public_billing_cadence",
+          },
+          { status: 400 },
+        );
+      }
+    }
+
+    const preflightTier = body.hours == null
+      ? tierSlug
+        ? await db.subscriptionTier.findUnique({ where: { slug: tierSlug } })
+        : await db.subscriptionTier.findUnique({ where: { id: tierId! } })
+      : null;
+    if (body.hours == null) {
+      if (!preflightTier || !preflightTier.isActive) {
+        return NextResponse.json(
+          { error: "Subscription tier not found or inactive" },
+          { status: 404 },
+        );
+      }
+      if (!selectStripePriceId(preflightTier, billing)) {
+        return NextResponse.json(
+          {
+            error: `No Stripe price configured for ${billing} billing on ${preflightTier.slug}`,
+          },
+          { status: 400 },
+        );
+      }
+    } else {
+      const requestedPackage = HOUR_PACKAGES.find(
+        (item) => item.hours === Number(body.hours),
+      );
+      if (!requestedPackage?.stripePriceId) {
+        return NextResponse.json({ error: "Invalid dev-hours package" }, { status: 400 });
+      }
+      const applicationId = typeof body.intakeId === "string" ? body.intakeId.trim() : "";
+      if (!applicationId) {
+        return NextResponse.json(
+          {
+            error: "An approved Enterprise application is required before payment.",
+            detail: "enterprise_application_required",
+          },
+          { status: 403 },
+        );
+      }
+      if (!userId) {
+        const application = await db.enterpriseApplication.findUnique({
+          where: { id: applicationId },
+          select: {
+            applicationKind: true,
+            email: true,
+            qualificationStatus: true,
+            status: true,
+          },
+        });
+        const email = typeof body.email === "string" ? body.email.trim() : "";
+        if (!canCheckoutEnterpriseApplication(application, email)) {
+          return NextResponse.json(
+            {
+              error: "This Enterprise application is not approved for payment.",
+              detail: "enterprise_application_not_approved",
+            },
+            { status: 403 },
+          );
+        }
+      }
+    }
+
+    // Resolve every requested add-on before guest creation or billing writes.
+    // A request is all-or-nothing: an unknown, retired, unapproved, or
+    // unfulfillable item rejects the checkout instead of silently changing the
+    // amount and fulfillment after the buyer selected it.
+    stage = "order_bump_lookup";
+    const rawOrderBumpProductIds = body.orderBumpProductIds ?? [];
+    if (
+      !Array.isArray(rawOrderBumpProductIds) ||
+      rawOrderBumpProductIds.some((value) => typeof value !== "string" || value.length === 0)
+    ) {
+      return NextResponse.json(
+        { error: "One or more add-ons are unavailable.", detail: "order_bump_unavailable" },
+        { status: 400 },
+      );
+    }
+    const orderBumpProductIds = [...new Set(rawOrderBumpProductIds)];
+    const resolvedBumps: {
+      productId: string;
+      slug: string;
+      amountMinor: number;
+      title: string;
+      stripePriceId: string | null;
+    }[] = [];
+
+    if (orderBumpProductIds.length > 0) {
+      const bumpSelect = {
+        id: true, slug: true, stripePriceId: true, price: true, title: true,
+        isActive: true, accessGrantsJson: true, deliveryChannel: true,
+        type: true, description: true, outcomePromise: true, membershipRequired: true,
+      } as const;
+      const byId = await db.product.findMany({
+        where: { id: { in: orderBumpProductIds }, isActive: true },
+        select: bumpSelect,
+      });
+      const foundIds = new Set(byId.map((product) => product.id));
+      const missingSlugs = orderBumpProductIds.filter((key) => !foundIds.has(key));
+      const bySlug = missingSlugs.length
+        ? await db.product.findMany({
+            where: { slug: { in: missingSlugs }, isActive: true },
+            select: bumpSelect,
+          })
+        : [];
+      const productsByKey = new Map<string, (typeof byId)[number]>();
+      for (const product of [...byId, ...bySlug]) {
+        productsByKey.set(product.id, product);
+        productsByKey.set(product.slug, product);
+      }
+      const acceptedProductIds = new Set<string>();
+      for (const key of orderBumpProductIds) {
+        const product = productsByKey.get(key);
+        const presentedProduct = product
+          ? publicProductPresentation(product)
+          : null;
+        const blocked = product ? checkProductPurchasable(product) : null;
+        if (!product || !presentedProduct || blocked) {
+          return NextResponse.json(
+            { error: "One or more add-ons are unavailable.", detail: "order_bump_unavailable" },
+            { status: 400 },
+          );
+        }
+        if (acceptedProductIds.has(product.id)) continue;
+        acceptedProductIds.add(product.id);
+        resolvedBumps.push({
+          productId: product.id,
+          slug: product.slug,
+          amountMinor: product.price,
+          title: presentedProduct.title,
+          stripePriceId: product.stripePriceId,
+        });
+      }
+    }
+    const resolvedBumpProductIds = resolvedBumps.map((bump) => bump.productId);
 
     // Guest checkout: no session → resolve a (passwordless) user from the email
     // so the rest of the flow is identical to a logged-in buyer. Refuses an
@@ -235,7 +547,7 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       stage = "guest_resolve";
       const emailRaw = typeof body.email === "string" ? body.email.trim() : "";
-      const rl = await checkAuthRateLimit("signup", authRateLimitKey(request, emailRaw));
+      const rl = await checkAuthRateLimit("signup", authRateLimitKey(request));
       if (!rl.allowed) {
         return NextResponse.json(
           { error: "Too many attempts. Please wait a moment and try again." },
@@ -252,79 +564,35 @@ export async function POST(request: NextRequest) {
         );
       }
       userId = guest.userId;
+      isGuestCheckout = true;
       if (guest.created) {
         // Referral attribution for guest buyers: the qu_ref cookie is on THIS
         // request, but no signup path ever ran for a guest-minted user, so
         // referred guests earned their affiliate nothing (confirmed P0,
         // 2026-07-10). Idempotent + self-guarded inside.
-        await linkReferralOnSignup(guest.userId);
-        await sendGuestSetPassword(
-          emailRaw,
-          typeof body.locale === "string" ? body.locale : "en",
-          request.nextUrl.origin,
-        );
-      }
-    }
-
-    // Resolve order bumps (accept Product id or slug) BEFORE the flow forks:
-    // subscriptions charge them via add_invoice_items, lifetime and enterprise
-    // dev-hours fold them into the one-time PaymentIntent amount.
-    stage = "order_bump_lookup";
-    const orderBumpProductIds = body.orderBumpProductIds ?? [];
-    // PPP pricing: the checkout UI shows localizedAddonMinor(price, currency);
-    // every charge below uses the SAME helper so shown always equals charged.
-    const resolvedBumps: {
-      productId: string;
-      slug: string;
-      amountMinor: number;
-      title: string;
-      stripePriceId: string | null;
-    }[] = [];
-
-    if (orderBumpProductIds.length > 0) {
-      const bumpSelect = {
-        id: true, slug: true, stripePriceId: true, price: true, title: true,
-        isActive: true, accessGrantsJson: true, deliveryChannel: true,
-      } as const;
-      const byId = await db.product.findMany({
-        where: { id: { in: orderBumpProductIds }, isActive: true },
-        select: bumpSelect,
-      });
-      const foundIds = new Set(byId.map((p) => p.id));
-      const missingSlugs = orderBumpProductIds.filter((x) => !foundIds.has(x));
-      const bySlug = missingSlugs.length
-        ? await db.product.findMany({
-            where: { slug: { in: missingSlugs }, isActive: true },
-            select: bumpSelect,
-          })
-        : [];
-      for (const p of [...byId, ...bySlug]) {
-        // Same gate as cart-checkout: never charge a bump that can't be
-        // fulfilled. A dropped bump is excluded from BOTH the charge and the
-        // fulfillment metadata (stale ids on legacy links drop silently, as
-        // unknown ids always have).
-        const blocked = checkProductPurchasable(p);
-        if (blocked) {
-          console.warn(`[billing/intent] dropped bump '${p.slug}': ${blocked.code} — ${blocked.message}`);
-          continue;
+        if (analyticsConsentAccepted) {
+          await linkReferralOnSignup(guest.userId);
         }
-        resolvedBumps.push({
-          productId: p.id,
-          slug: p.slug,
-          amountMinor: p.price,
-          title: p.title,
-          stripePriceId: p.stripePriceId,
-        });
       }
     }
-    const resolvedBumpProductIds = resolvedBumps.map((b) => b.productId);
+
+    const billingRate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, `user:${userId}`),
+    );
+    if (!billingRate.allowed) {
+      return NextResponse.json(
+        { error: "Too many billing attempts. Please wait before trying again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(billingRate.retryAfter ?? 60) },
+        },
+      );
+    }
 
     // ── Enterprise one-time dev-hours package — fixed price, not a tier ──
     if (body.hours != null) {
-      // Unknown / legacy hours (e.g. an old 16h or 40h link) fall back to the
-      // base package so a stale link still resolves instead of 400-ing at Pay.
-      const pkg =
-        HOUR_PACKAGES.find((h) => h.hours === Number(body.hours)) ?? HOUR_PACKAGES[0];
+      const pkg = HOUR_PACKAGES.find((h) => h.hours === Number(body.hours))!;
       if (!pkg.stripePriceId) {
         return NextResponse.json({ error: "Invalid dev-hours package" }, { status: 400 });
       }
@@ -342,6 +610,41 @@ export async function POST(request: NextRequest) {
           { error: "Add an email to your account first." },
           { status: 400 },
         );
+      }
+      const intakeId = typeof body.intakeId === "string" ? body.intakeId.trim() : "";
+      if (!intakeId) {
+        return NextResponse.json(
+          {
+            error: "An approved Enterprise application is required before payment.",
+            detail: "enterprise_application_required",
+          },
+          { status: 403 },
+        );
+      }
+      stage = "hours_application_check";
+      const application = await db.enterpriseApplication.findUnique({
+        where: { id: intakeId },
+        select: {
+          applicationKind: true,
+          email: true,
+          qualificationStatus: true,
+          status: true,
+        },
+      });
+      if (!canCheckoutEnterpriseApplication(application, email)) {
+        return NextResponse.json(
+          {
+            error: "This Enterprise application is not approved for payment.",
+            detail: "enterprise_application_not_approved",
+          },
+          { status: 403 },
+        );
+      }
+      if (audiencePath) {
+        await db.user.update({
+          where: { id: userId },
+          data: { selectedAudiencePath: audiencePath },
+        });
       }
       const customerId = await getOrCreateCustomer(userId, email, u?.displayName ?? undefined);
       const pinnedHours = await getCustomerPinnedCurrency(customerId, userId);
@@ -371,7 +674,17 @@ export async function POST(request: NextRequest) {
           kind: "enterprise_hours",
           hours: String(pkg.hours),
           package: pkg.slug,
-          ...opinlyAnonIdMetadata(body.anonId),
+          applicationId: intakeId,
+          locale: resolveLocale(
+            typeof body.locale === "string"
+              ? body.locale
+              : request.cookies.get(COOKIE_LOCALE)?.value,
+          ),
+          ...(isGuestCheckout ? { guestCheckout: "1" } : {}),
+          ...(path ? { path } : {}),
+          ...(audiencePath ? { audiencePath } : {}),
+          ...(checkoutJourneySource ? { journeySource: checkoutJourneySource } : {}),
+          ...opinlyAnonIdMetadata(body.anonId, analyticsConsentAccepted),
           ...(resolvedBumpProductIds.length
             ? { orderBumpProductIds: JSON.stringify(resolvedBumpProductIds) }
             : {}),
@@ -393,28 +706,29 @@ export async function POST(request: NextRequest) {
     }
 
     stage = "tier_lookup";
-    const tier = tierSlug
-      ? await db.subscriptionTier.findUnique({ where: { slug: tierSlug } })
-      : await db.subscriptionTier.findUnique({ where: { id: tierId! } });
+    const tier = preflightTier!;
+    const publicTierName =
+      publicOfferNameForLegacyTier(tier.slug) ??
+      publicOfferLabelForLegacyPlanLabel(tier.name);
 
-    if (!tier || !tier.isActive) {
-      return NextResponse.json(
-        { error: "Subscription tier not found or inactive" },
-        { status: 404 },
-      );
-    }
-
-    const stripePriceId = selectStripePriceId(tier, billing);
-    if (!stripePriceId) {
-      return NextResponse.json(
-        {
-          error: `No Stripe price configured for ${billing} billing on ${tier.slug}`,
-        },
-        { status: 400 },
-      );
-    }
+    const stripePriceId = selectStripePriceId(tier, billing)!;
 
     const isLifetime = billing === "lifetime";
+
+    if (isLifetime) {
+      stage = "lifetime_entitlement_floor";
+      const floor = await validateLifetimeTierFloor(userId, tier.id);
+      if (!floor.allowed) {
+        return NextResponse.json(
+          {
+            error:
+              "Choose lifetime access at your current membership level or higher.",
+            detail: "lifetime_tier_below_current_access",
+          },
+          { status: 409 },
+        );
+      }
+    }
 
     if (!isLifetime) {
       stage = "existing_subscription_check";
@@ -510,6 +824,7 @@ export async function POST(request: NextRequest) {
         data: {
           preferredLocale: buyerLocale,
           preferredCurrency: chargeCurrency,
+          ...(audiencePath ? { selectedAudiencePath: audiencePath } : {}),
         },
       });
     } catch (err) {
@@ -542,6 +857,7 @@ export async function POST(request: NextRequest) {
     // charge.
     stage = "promo_resolve";
     let resolvedPromo: {
+      promotionCode: Stripe.PromotionCode;
       promotionCodeId: string;
       code: string;
       coupon: Stripe.Coupon;
@@ -565,6 +881,7 @@ export async function POST(request: NextRequest) {
             : null;
         if (match && coupon && coupon.valid) {
           resolvedPromo = {
+            promotionCode: match,
             promotionCodeId: match.id,
             code: match.code,
             coupon,
@@ -578,18 +895,40 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
+
+      const campaign = validatePromotionCampaign({
+        code: resolvedPromo.code,
+        tierSlug: tier.slug,
+        billing,
+        coupon: {
+          valid: resolvedPromo.coupon.valid,
+          percentOff: resolvedPromo.coupon.percent_off ?? null,
+          duration: resolvedPromo.coupon.duration,
+        },
+      });
+      if (!campaign.ok) {
+        stage = "promo_validate_campaign";
+        return NextResponse.json(
+          { error: campaign.error, detail: campaign.detail },
+          { status: campaign.status },
+        );
+      }
     }
 
-    const path =
-      body.path && ["server_owner", "developer", "entrepreneur"].includes(body.path)
-        ? normalizePath(body.path)
+    const acquisitionSource =
+      analyticsConsentAccepted &&
+      body.acquisitionSource &&
+      /^[a-z0-9][a-z0-9-]{0,63}$/.test(body.acquisitionSource)
+        ? body.acquisitionSource
         : null;
 
     // T1.11: carry the first-touch channel into Stripe so the webhook can write
     // it onto the Purchase row. This is the only point where the browser's
     // cookie and the money meet — after checkout the buyer may never return
     // with that cookie, so a channel not captured here is lost for good.
-    const firstTouch = decodeFirstTouch(request.cookies.get(FIRST_TOUCH_COOKIE)?.value);
+    const firstTouch = analyticsConsentAccepted
+      ? decodeFirstTouch(request.cookies.get(FIRST_TOUCH_COOKIE)?.value)
+      : null;
 
     const metadata: Record<string, string> = {
       userId,
@@ -600,9 +939,13 @@ export async function POST(request: NextRequest) {
       source: "checkout_elements",
       locale: buyerLocale,
       currency: chargeCurrency,
+      ...(isGuestCheckout ? { guestCheckout: "1" } : {}),
       ...firstTouchMetadata(firstTouch),
-      ...opinlyAnonIdMetadata(body.anonId),
+      ...opinlyAnonIdMetadata(body.anonId, analyticsConsentAccepted),
       ...(path ? { path } : {}),
+      ...(audiencePath ? { audiencePath: audiencePath } : {}),
+      ...(checkoutJourneySource ? { journeySource: checkoutJourneySource } : {}),
+      ...(acquisitionSource ? { acquisitionSource } : {}),
       ...(intakeId ? { intakeId } : {}),
       ...(resolvedBumpProductIds.length
         ? { orderBumpProductIds: JSON.stringify(resolvedBumpProductIds) }
@@ -614,6 +957,17 @@ export async function POST(request: NextRequest) {
     const targetCurrency = wantsCurrencyOverride
       ? chargeCurrency.toLowerCase()
       : "usd";
+
+    // The approved public contract fixes only the EUR monthly/yearly prices for
+    // Membership and VIP. The DB selects the concrete Stripe Price ID; verify
+    // that ID's EUR option before creating the billable intent.
+    stage = "price_configuration_check";
+    await assertCanonicalPublicRecurringPrice(stripe, {
+      priceId: stripePriceId,
+      tierSlug: tier.slug,
+      cadence: billing,
+      subscriptionCurrency: targetCurrency,
+    });
 
     // -----------------------------------------------------------------------
     // LIFETIME — one-off PaymentIntent
@@ -675,78 +1029,41 @@ export async function POST(request: NextRequest) {
       const subtotal = total;
       let discountAmount = 0;
       if (resolvedPromo) {
-        const { coupon } = resolvedPromo;
-        if (coupon.percent_off) {
-          discountAmount = Math.round((subtotal * coupon.percent_off) / 100);
-        } else if (coupon.amount_off) {
-          discountAmount = Math.min(coupon.amount_off, subtotal);
+        const promoResult = validateLifetimePromotion(
+          resolvedPromo.promotionCode,
+          resolvedPromo.coupon,
+          customerId,
+          subtotal,
+          resolvedCurrency,
+        );
+        if (!promoResult.ok) {
+          stage = "promo_validate_lifetime";
+          return NextResponse.json(
+            { error: promoResult.error, detail: promoResult.detail },
+            { status: 400 },
+          );
         }
+        discountAmount = promoResult.discountAmount;
         total = Math.max(0, subtotal - discountAmount);
         metadata.subtotalCents = String(subtotal);
         metadata.discountCents = String(discountAmount);
       }
 
-      // ---------------------------------------------------------------------
-      // FREE GRANT — 100%-off promo on lifetime. Stripe rejects $0
-      // PaymentIntents, so we skip Stripe entirely and grant access directly.
-      // Frontend detects `free: true` and redirects straight to /success.
-      // No Stripe-backed Purchase row — webhook flow only fires on real charges.
-      // ---------------------------------------------------------------------
+      // A raw PaymentIntent cannot represent a zero-dollar purchase or consume
+      // a promotion-code redemption atomically. Granting here would therefore
+      // let the same code be replayed indefinitely (and concurrently) without
+      // any durable Stripe or database record. Fail closed until free lifetime
+      // grants have their own transactional redemption ledger.
       if (total === 0) {
-        stage = "free_grant_lifetime";
-        await grantLifetimeAccess(userId, tier.id);
-        // The webhook never fires for $0 grants, so welcome email + Discord
-        // roles must happen here. Fire-and-forget; the grant already stands.
-        void (async () => {
-          void syncUserRoles(userId);
-          const member = await db.user.findUnique({
-            where: { id: userId },
-            select: { email: true, displayName: true, emailOptOut: true, selectedPath: true },
-          });
-          if (!member?.email || member.emailOptOut) return;
-          const already = await db.emailLog.findUnique({
-            where: { userId_template: { userId, template: "welcome_day0" } },
-          });
-          if (already) return;
-          const result = await EmailSender.send(
-            "welcome.sendWelcome_Day0",
-            { userId, email: member.email },
-            {
-              displayName: member.displayName,
-              tierName: tier.name,
-              path: member.selectedPath ? normalizePath(member.selectedPath) : null,
-              trialEndsAt: null,
-            },
-          );
-          if (result.success) {
-            await db.emailLog.create({ data: { userId, template: "welcome_day0" } });
-          }
-        })().catch(() => {});
-        const ref = `free_${userId}_${Date.now()}`;
-        return NextResponse.json({
-          free: true,
-          redirectUrl: `/checkout/success?free=1&ref=${ref}&tier=${tier.slug}`,
-          clientSecret: null,
-          intentType: "free_grant",
-          paymentIntentId: null,
-          amount: 0,
-          subtotal,
-          discountAmount,
-          currency: resolvedCurrency,
-          tierName: tier.name,
-          tierSlug: tier.slug,
-          tierDescription: tier.description,
-          features: parseFeatures(tier.featuresJson),
-          displayPrice: formatDisplayPrice(subtotal, billing, resolvedCurrency),
-          locale: stripeLocale,
-          promo: resolvedPromo
-            ? {
-                code: resolvedPromo.code,
-                percentOff: resolvedPromo.coupon.percent_off,
-                amountOff: resolvedPromo.coupon.amount_off,
-              }
-            : null,
-        });
+        stage = "reject_zero_total_lifetime";
+        return NextResponse.json(
+          {
+            error:
+              "This promotion can't be used for a free lifetime checkout. Please contact support.",
+            detail: "promo_zero_total_unsupported",
+          },
+          { status: 400 },
+        );
       }
 
       stage = "create_payment_intent";
@@ -760,7 +1077,7 @@ export async function POST(request: NextRequest) {
         payment_method_types: ["card", "link"],
         setup_future_usage: "off_session",
         metadata,
-        description: `${tier.name} Lifetime`,
+        description: `${publicTierName} Lifetime`,
       });
 
       return NextResponse.json({
@@ -771,7 +1088,7 @@ export async function POST(request: NextRequest) {
         subtotal,
         discountAmount,
         currency: resolvedCurrency,
-        tierName: tier.name,
+        tierName: publicTierName,
         tierSlug: tier.slug,
         tierDescription: tier.description,
         features: parseFeatures(tier.featuresJson),
@@ -826,30 +1143,26 @@ export async function POST(request: NextRequest) {
     const bumpInvoiceItems: Stripe.SubscriptionCreateParams.AddInvoiceItem[] = [];
     const chargedBumpProductIds: string[] = [];
     for (const bump of resolvedBumps) {
-      try {
-        let stripeProductId: string;
-        if (bump.stripePriceId) {
-          const bumpPrice = await stripe.prices.retrieve(bump.stripePriceId);
-          stripeProductId =
-            typeof bumpPrice.product === "string" ? bumpPrice.product : bumpPrice.product.id;
-        } else {
-          stripeProductId = await getOrCreateBumpStripeProduct(stripe, bump.slug, bump.title);
-        }
-        bumpInvoiceItems.push({
-          price_data: {
-            currency: bumpCurrency,
-            product: stripeProductId,
-            // PPP-localize to the subscription charge currency (same helper the
-            // checkout UI uses) so the bump is no longer a flat number across
-            // currencies and the shown price equals the charged price.
-            unit_amount: localizedAddonMinor(bump.amountMinor, bumpCurrency),
-          },
-          quantity: 1,
-        });
-        chargedBumpProductIds.push(bump.productId);
-      } catch (err) {
-        console.warn(`Skipping bump ${bump.title}: Stripe product resolution failed.`, err);
+      let stripeProductId: string;
+      if (bump.stripePriceId) {
+        const bumpPrice = await stripe.prices.retrieve(bump.stripePriceId);
+        stripeProductId =
+          typeof bumpPrice.product === "string" ? bumpPrice.product : bumpPrice.product.id;
+      } else {
+        stripeProductId = await getOrCreateBumpStripeProduct(stripe, bump.slug, bump.title);
       }
+      bumpInvoiceItems.push({
+        price_data: {
+          currency: bumpCurrency,
+          product: stripeProductId,
+          // PPP-localize to the subscription charge currency (same helper the
+          // checkout UI uses) so the bump is no longer a flat number across
+          // currencies and the shown price equals the charged price.
+          unit_amount: localizedAddonMinor(bump.amountMinor, bumpCurrency),
+        },
+        quantity: 1,
+      });
+      chargedBumpProductIds.push(bump.productId);
     }
     // Fulfillment follows the CHARGE: the webhook fulfills every id in
     // orderBumpProductIds, so the metadata must list exactly the bumps that
@@ -1042,7 +1355,7 @@ export async function POST(request: NextRequest) {
         ? (latestInvoice.subtotal ?? 0) - (latestInvoice.amount_due ?? 0)
         : 0,
       currency: latestInvoice?.currency ?? targetCurrency,
-      tierName: tier.name,
+      tierName: publicTierName,
       tierSlug: tier.slug,
       tierDescription: tier.description,
       features: parseFeatures(tier.featuresJson),
@@ -1062,6 +1375,16 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error(`POST /api/billing/intent error at stage=${stage}:`, error);
+    if (error instanceof CanonicalPublicPriceError) {
+      return NextResponse.json(
+        {
+          error: "This plan is temporarily unavailable.",
+          detail: "price_configuration_mismatch",
+          stage,
+        },
+        { status: 503 },
+      );
+    }
     if (error instanceof Stripe.errors.StripeError) {
       return NextResponse.json(
         {

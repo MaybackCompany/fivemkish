@@ -4,7 +4,7 @@
 //
 // Usage:
 //   pnpm indexnow:submit -- <url> [<url> ...]   # submit specific URLs
-//   pnpm indexnow:submit -- --sitemap           # submit every /en sitemap URL
+//   pnpm indexnow:submit -- --sitemap           # submit every canonical sitemap URL
 //   pnpm indexnow:submit -- --changed           # submit only URLs changed vs the last snapshot
 //   add --dry-run to log the payload without calling IndexNow
 //
@@ -16,9 +16,11 @@ import {
   SITE_ORIGIN,
   filterSitemapUrls,
   filterUrls,
+  shouldPersistIndexNowManifest,
   sitemapEntriesFromXml,
   submitUrls,
 } from "../src/lib/indexnow";
+import { runChangedSitemap } from "./lib/indexnow-changed";
 
 const MANIFEST_PATH = resolve(process.cwd(), ".indexnow-manifest.json");
 
@@ -28,13 +30,17 @@ interface Manifest {
 }
 
 /** Fetch every canonical URL advertised by the live sitemap. */
-async function sitemapEntries(): Promise<Array<[string, string]>> {
+async function sitemapXml(): Promise<string> {
   const res = await fetch(`${SITE_ORIGIN}/sitemap.xml`);
   if (!res.ok) throw new Error(`sitemap fetch failed: ${res.status}`);
+  return res.text();
+}
+
+async function sitemapEntries(): Promise<Array<[string, string]>> {
   // The sitemap is the authority: this parser accepts bare English plus every
   // live localized row, while the shared canonicalizer rejects foreign/private
   // URLs and maps any accidental retired `/en` row onto its bare twin.
-  return sitemapEntriesFromXml(await res.text());
+  return sitemapEntriesFromXml(await sitemapXml());
 }
 
 function readManifest(): Manifest | null {
@@ -60,45 +66,23 @@ async function main(): Promise<void> {
 
   let urls: string[];
   let source: "manual" | "sitemap" = "manual";
+  let pendingManifest: Record<string, string> | null = null;
 
   if (flags.has("--changed")) {
-    source = "sitemap";
-    const entries = await sitemapEntries();
-    const current: Record<string, string> = {};
-    for (const [loc, lastmod] of entries) current[loc] = lastmod;
-
-    const prev = readManifest();
-    if (!prev) {
-      // First run: establish a baseline, submit nothing (avoid a mass re-ping).
-      writeManifest(current);
-      console.info(
-        `[indexnow] no baseline manifest found — wrote baseline of ${entries.length} URLs, submitted nothing. Run --sitemap once for a full ping.`,
-      );
-      return;
-    }
-
-    const changed: string[] = [];
-    for (const [loc, lastmod] of Object.entries(current)) {
-      if (!(loc in prev.urls) || prev.urls[loc] !== lastmod) changed.push(loc);
-    }
-    // Removed URLs: submit so engines recrawl and see the 404/410.
-    for (const loc of Object.keys(prev.urls)) {
-      if (!(loc in current)) changed.push(loc);
-    }
-
-    writeManifest(current);
-    urls = filterSitemapUrls(changed);
-    if (urls.length === 0) {
-      console.info("[indexnow] no changed URLs since last snapshot — nothing to submit.");
-      return;
-    }
-    console.info(`[indexnow] ${urls.length} changed URL(s) since last snapshot.`);
+    const result = await runChangedSitemap({
+      xml: await sitemapXml(),
+      previous: readManifest()?.urls ?? null,
+      dryRun,
+      persist: writeManifest,
+    });
+    if (result.exitCode !== 0) process.exitCode = result.exitCode;
+    return;
   } else if (flags.has("--sitemap") || positional.length === 0) {
     source = "sitemap";
     const entries = await sitemapEntries();
     urls = filterSitemapUrls(entries.map(([loc]) => loc));
     // Refresh the baseline so a later --changed run diffs against this ping.
-    writeManifest(Object.fromEntries(entries));
+    pendingManifest = Object.fromEntries(entries);
     console.info(`[indexnow] submitting ${urls.length} sitemap URL(s).`);
   } else {
     urls = filterUrls(positional);
@@ -107,6 +91,12 @@ async function main(): Promise<void> {
 
   // Explicit CLI invocation = intent to submit; force past the NODE_ENV guard.
   const result = await submitUrls(urls, { force: true, dryRun, source });
+  if (
+    pendingManifest &&
+    shouldPersistIndexNowManifest(result, dryRun)
+  ) {
+    writeManifest(pendingManifest);
+  }
   const failed = result.results.filter((r) => !r.ok);
   if (failed.length > 0 && !dryRun) {
     console.error(`[indexnow] ${failed.length} endpoint call(s) failed.`);

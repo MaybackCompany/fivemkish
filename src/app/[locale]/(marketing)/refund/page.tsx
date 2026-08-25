@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { localizedPath } from "@/lib/member-navigation";
-import { pageAlternates } from "@/lib/seo-meta";
+import { pageAlternates, publicPageRobots } from "@/lib/seo-meta";
+import { LegalDocumentShell } from "@/components/legal/LegalDocumentShell";
 
 export async function generateMetadata({
   params,
@@ -12,8 +13,9 @@ export async function generateMetadata({
   return {
     title: "Return & Refund Policy | FiveM Coach",
     description:
-      "Return & Refund Policy for FiveM Coach by KGA TECH FZ LLC. We commit to working with you until you reach your result. All sales are final except a narrow, evidence-based review.",
+      "Return and refund terms for FiveMCoach digital access, renewals, and separately scheduled or scoped services from KGA TECH FZ LLC.",
     alternates: pageAlternates(locale, "/refund"),
+    robots: publicPageRobots(locale, "/refund"),
   };
 }
 
@@ -25,15 +27,12 @@ export default async function RefundPage({
   const { locale } = await params;
 
   return (
-    <>
-      <main id="main-content" className="lv2-dense max-w-3xl mx-auto px-5 py-16">
-        <h1 className="text-3xl font-semibold font-display leading-[1.15] mb-2">
-          Return &amp; Refund Policy
-        </h1>
-        <p className="text-xs text-muted-foreground mb-10">
-          Last updated: June 2026
-        </p>
-
+    <LegalDocumentShell
+      locale={locale}
+      title="Return & Refund Policy"
+      updated="August 2026"
+      summary="The delivery, review, renewal, and statutory-rights boundaries that apply to FiveMCoach purchases."
+    >
         <div className="space-y-10">
           {/* 1. All Sales Final */}
           <section>
@@ -41,14 +40,13 @@ export default async function RefundPage({
               1. All Sales Are Final
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-              FiveM Coach by Quasar is a digital product. Access to courses,
-              community, live sessions, downloadable code, templates, coaching,
-              and development hours is delivered immediately and cannot be
-              returned once granted. For this reason, all purchases &mdash;
-              including subscriptions, subscription renewals, lifetime
-              purchases, one-time products, add-ons, and Enterprise development
-              hours &mdash; are final and non-refundable, except for the narrow,
-              evidence-based review described in Section 3.
+              Digital Membership access and any downloadable product expressly
+              marked for immediate delivery become available as stated at
+              checkout. Private calls, coaching, and scoped implementation are
+              scheduled or delivered under their written service terms; they
+              are not treated as already delivered at payment. Purchases are
+              otherwise final except for the review in Section 3 and rights that
+              mandatory consumer-protection law does not permit us to exclude.
             </p>
             <p className="text-sm text-muted-foreground leading-relaxed">
               By completing a purchase and accessing the platform, you expressly
@@ -58,22 +56,21 @@ export default async function RefundPage({
             </p>
           </section>
 
-          {/* 2. Our Commitment: Results, Not Refunds */}
+          {/* 2. Delivery and support boundaries */}
           <section>
             <h2 className="text-xl font-semibold font-display mb-3">
-              2. Our Commitment: Results, Not Refunds
+              2. Delivery &amp; Support Boundaries
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-              Instead of money back, we stand behind your outcome. If you do the
-              work and follow the program as directed, our commitment is simple:
-              we keep working with you until you reach your result.
+              We provide the digital access, support allowance, scheduled call,
+              or scoped deliverable described at purchase. If that access or
+              delivery is missing or materially different from the written
+              terms, contact us so the issue can be reviewed.
             </p>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              If you complete the required modules or development engagement and
-              still have not reached the result we agreed on, we will continue to
-              coach, review, and support you at no additional cost until you do.
-              This commitment replaces a cash refund and is the remedy we offer
-              for dissatisfaction with results.
+              FiveMCoach does not guarantee a player, revenue, ranking, launch,
+              or other project result. Outcomes depend on the project, market,
+              implementation, compliance, audience, and follow-through.
             </p>
           </section>
 
@@ -83,33 +80,27 @@ export default async function RefundPage({
               3. Limited Evidence-Based Review
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-              A refund will be considered <strong>only</strong> where you submit
-              verifiable evidence demonstrating <strong>all</strong> of the
-              following, within 14 days of the original purchase:
+              A refund or delivery review may be requested within 14 days of the
+              original purchase by providing the information needed to identify
+              the transaction and the access or delivery issue:
             </p>
             <ul className="list-disc list-inside text-sm text-muted-foreground leading-relaxed space-y-1.5 ml-1">
               <li>
-                You completed at least three (3) full course modules within the
-                platform &mdash; or, for Enterprise development, you completed a
-                full and uninterrupted one (1) week of the scheduled, mutually
-                agreed development engagement;
+                Your account email and purchase date;
               </li>
               <li>
-                You followed all coaching guidance, recommended steps, and action
-                plans exactly as directed; and
+                The purchased plan, product, or written service scope; and
               </li>
               <li>
-                Despite the above, you achieved no measurable progress toward the
-                specific result you stated at the start.
+                Evidence showing the access, scheduled service, or scoped
+                deliverable that was not provided as described.
               </li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed mt-3">
-              Module completion, engagement, and coaching guidance are tracked.
-              Because outcomes depend on the member doing the work, the burden of
-              proof rests entirely with the requester. Any request that does not
-              meet every condition above with clear, verifiable evidence will be
-              declined. Approval is at our sole and reasonable discretion, and
-              our decision is final.
+              We review the request against the checkout record, entitlement,
+              written scope, delivery record, and applicable law. This review is
+              about what FiveMCoach agreed to provide, not whether a customer
+              achieved a commercial or server outcome.
             </p>
           </section>
 
@@ -156,7 +147,7 @@ export default async function RefundPage({
               <li>Failure to use, log in to, or engage with the platform;</li>
               <li>Failure to cancel a subscription before it renews;</li>
               <li>Accounts suspended or terminated for breach of our Terms or EULA;</li>
-              <li>Results you did not achieve without completing the work as directed.</li>
+              <li>A commercial, player, ranking, or launch result that was never promised.</li>
             </ul>
           </section>
 
@@ -202,18 +193,18 @@ export default async function RefundPage({
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
               To request the Section 3 review, email{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>{" "}
               within 14 days of purchase with:
             </p>
             <ul className="list-disc list-inside text-sm text-muted-foreground leading-relaxed space-y-1.5 ml-1">
               <li>Your account email and Discord username;</li>
               <li>Date of purchase;</li>
-              <li>Evidence of the modules / development week you completed;</li>
-              <li>The specific guidance you followed and the result you did not reach.</li>
+              <li>The purchased plan, product, or written scope;</li>
+              <li>The access or delivery issue and supporting records.</li>
             </ul>
             <p className="text-sm text-muted-foreground leading-relaxed mt-3">
               We aim to respond within 5 business days. Approved refunds, if any,
@@ -245,10 +236,10 @@ export default async function RefundPage({
             <p className="text-sm text-muted-foreground leading-relaxed">
               For questions about this policy, reach us at{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               .
             </p>
@@ -259,7 +250,6 @@ export default async function RefundPage({
             </p>
           </section>
         </div>
-      </main>
-    </>
+    </LegalDocumentShell>
   );
 }

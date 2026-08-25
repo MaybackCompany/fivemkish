@@ -15,6 +15,7 @@ interface PayoutCardProps {
   payoutEmail: string | null;
   earnings: CurrencyTotal[];
   payoutRequests: PayoutRequestView[];
+  onSessionExpired: () => void;
   onPayoutEmailSaved: (email: string) => void;
   onRequested?: () => void;
 }
@@ -36,6 +37,7 @@ export function PayoutCard({
   payoutEmail,
   earnings,
   payoutRequests,
+  onSessionExpired,
   onPayoutEmailSaved,
   onRequested,
 }: PayoutCardProps): ReactElement {
@@ -64,7 +66,7 @@ export function PayoutCard({
         body: JSON.stringify({ payoutEmail: emailInput.trim() }),
       });
       if (res.status === 401) {
-        setInlineError("Your session expired. Sign in again to save.");
+        onSessionExpired();
         return;
       }
       const body = (await res.json()) as { payoutEmail?: string; error?: string };
@@ -87,7 +89,7 @@ export function PayoutCard({
     try {
       const res = await fetch("/api/affiliates/payout-request", { method: "POST" });
       if (res.status === 401) {
-        toast("Your session expired. Sign in again to request a payout.", "error");
+        onSessionExpired();
         return;
       }
       const body = (await res.json()) as { ok?: boolean; error?: string };

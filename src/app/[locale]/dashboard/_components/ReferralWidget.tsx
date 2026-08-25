@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactElement } from "react";
-import { ArrowRight, Check, ChevronDown, Copy, Gift } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, Gift } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import { copyToClipboard } from "@/lib/clipboard";
 import {

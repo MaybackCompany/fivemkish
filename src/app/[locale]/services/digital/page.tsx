@@ -8,11 +8,12 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import "@/components/landing-v2/landing-v2.css";
+import "@/components/landing-v3/landing-v3.css";
 import "../../checkout/checkout-theme.css";
 import { SiteSchema } from "@/components/seo/SiteSchema";
-import { defaultOgImages, pageAlternates, SITE_URL } from "@/lib/seo-meta";
+import { defaultOgImages, pageAlternates, publicPageRobots, SITE_URL } from "@/lib/seo-meta";
 import { localizedAddonMinor, minorUnitsToMajorAmount } from "@/lib/pricing-matrix";
-import { buildBreadcrumb } from "@/lib/jsonld";
+import { buildBreadcrumb, serializeJsonLd } from "@/lib/jsonld";
 import DigitalClient from "./DigitalClient";
 import { fetchStoreProducts } from "../fetch-store-products";
 import type { ShelfProduct } from "../ProductShelfCard";
@@ -27,11 +28,12 @@ export async function generateMetadata({
   const { locale } = await params;
   const title = "FiveM guides, courses and digital products | FiveM Coach";
   const description =
-    "Build it yourself with FiveM Coach digital products: server-building guides, courses, templates and bundles from the team behind 60,000+ scripts. Instant access.";
+    "Build it yourself with FiveMCoach guides, courses, templates, and practical server resources. Product access begins after checkout is confirmed.";
   return {
     title,
     description,
     alternates: pageAlternates(locale, "/services/digital"),
+    robots: publicPageRobots(locale, "/services/digital"),
     openGraph: {
       title,
       description,
@@ -97,7 +99,7 @@ export default async function DigitalProductsPage({
           <script
             key={`digital-jsonld-${i}`}
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+            dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
           />
         ))}
         <DigitalClient initialProducts={products} />

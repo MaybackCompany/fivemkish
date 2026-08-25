@@ -13,7 +13,7 @@
 // explanations arrive only with the final scored response.
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
-import { Check, ChevronLeft, ChevronRight, CircleHelp, Loader2, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleHelp, Loader2, RotateCcw, TriangleAlert, X } from "@/components/icons";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

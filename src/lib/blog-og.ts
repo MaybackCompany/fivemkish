@@ -36,3 +36,18 @@ export function ogCover(
 export function ogCoverSocial(card: OgCoverInput): string {
   return ogCover(card, { w: 1200, h: 630 });
 }
+
+/**
+ * Keep generated covers on the active request origin when they are rendered in
+ * the page. Metadata deliberately continues to use the absolute production
+ * URL, but visible article images should use the same-origin `/og` route in
+ * local production previews, staging and production alike.
+ */
+export function ogCoverForPage(src: string): string {
+  if (!src.startsWith(SITE_URL)) {
+    return src;
+  }
+
+  const url = new URL(src);
+  return `${url.pathname}${url.search}`;
+}

@@ -72,8 +72,7 @@ const EUR_BASELINE: Record<string, number> = {
   "components/landing-v2/pricing/pricing-data.ts": 0,
   "components/access/school-paywall.tsx": 0,
   "app/[locale]/LandingPage.tsx": 0,
-  "app/[locale]/pricing/page.tsx": 0,
-  "lib/page-meta-i18n.ts": 3, // /pricing SEO title + description range
+  "lib/page-meta-i18n.ts": 0,
   // 2026-08-09: /server-xray now renders the X-Ray price (offer-lead plan,
   // Phase 1.1). It comes from resolveAddon over the DB row — the same seam as
   // the PDP — so the allowed literal count is 0 and must stay 0.

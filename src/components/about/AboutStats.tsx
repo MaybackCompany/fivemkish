@@ -2,11 +2,11 @@
 // Animated credibility band for /about — the landing ProofStrip's numbers in
 // the global (marketing) token system. Values SSR as static text (never a
 // pre-hydration 0), then swap to NumberTicker so the four strongest numbers
-// count up. Shown ONCE per page; the /company-information page carries the sources.
+// count up. Shown ONCE per page; the /about page carries the sources.
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Users, Package, Server, Award, type LucideIcon } from "lucide-react";
+import { Users, Package, Award, type LucideIcon } from "@/components/icons";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { localePathPrefix } from "@/i18n/config";
 
@@ -20,7 +20,6 @@ interface Stat {
 const STATS: Stat[] = [
   { value: 30000, suffix: "+", labelKey: "statCommunity", icon: Users },
   { value: 60000, suffix: "+", labelKey: "statScripts", icon: Package },
-  { value: 2000, suffix: "+", labelKey: "statServers", icon: Server },
   { value: 6, suffix: "x", labelKey: "statAwards", icon: Award },
 ];
 
@@ -31,7 +30,7 @@ export function AboutStats({ locale }: { locale: string }) {
 
   return (
     <section aria-label={t("statsAriaLabel")} className="pb-14">
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {STATS.map((s) => {
           const Ico = s.icon;
           return (
@@ -67,7 +66,7 @@ export function AboutStats({ locale }: { locale: string }) {
       <p className="mt-4 text-center text-xs text-muted-foreground">
         {t("statsSourceNote")}{" "}
         <Link
-          href={`${localePathPrefix(locale)}/company-information`}
+          href={`${localePathPrefix(locale)}/authors/kishi`}
           className="font-medium text-accent underline-offset-2 transition-colors hover:underline"
         >
           {t("statsSourceLink")}

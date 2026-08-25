@@ -2,13 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { formatMinorUnits, PRICING, type TierPricing } from "@/lib/pricing-matrix";
 import { localePathPrefix, isTier1Currency, isZeroDecimal, type Tier1Currency } from "@/i18n/config";
 import { useCurrency } from "@/providers/CurrencyProvider";
 import { computeMemberUpgradeOffer, MEMBER_UPGRADE_LATE_DISCOUNT } from "@/lib/store-bundles";
 import type { MembershipTierSlug, MembershipBilling } from "@/lib/cart-store";
 import { StoreMemberUpgrade } from "./_components/StoreMemberUpgrade";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 
 // Memberships inside the store (commerce Phase 2). The surface forks on whether
 // the viewer is already a paying member:
@@ -82,7 +86,16 @@ export function StoreMemberships({ locale, userPath, onAddToBasket }: StoreMembe
     fetch("/api/billing/tiers?all=true")
       .then((r) => (r.ok ? r.json() : []))
       .then((rows: Tier[]) => {
-        if (alive && Array.isArray(rows)) setTiers(rows);
+        if (alive && Array.isArray(rows)) {
+          setTiers(
+            rows.map((tier) => ({
+              ...tier,
+              name:
+                publicOfferNameForLegacyTier(tier.slug) ??
+                publicOfferLabelForLegacyPlanLabel(tier.name),
+            })),
+          );
+        }
       })
       .catch(() => {});
 
@@ -340,7 +353,7 @@ export function StoreMemberships({ locale, userPath, onAddToBasket }: StoreMembe
                 ) : showCredit ? (
                   <>
                     <p className="mb-2 text-xs text-muted-foreground">
-                      Your {preview?.fromTierName} payment (
+                      Your {preview?.fromTierName ? publicOfferLabelForLegacyPlanLabel(preview.fromTierName) : "current plan"} payment (
                       {formatMinorUnits(preview?.creditMinor ?? 0, preview?.currency as string)}) is
                       credited.
                     </p>

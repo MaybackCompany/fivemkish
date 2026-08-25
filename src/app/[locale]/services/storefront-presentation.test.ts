@@ -4,7 +4,7 @@
 // never reach, no SKU sold twice on the same page.
 
 import { describe, expect, it } from "vitest";
-import { CATEGORY_ORDER, STOREFRONT } from "@/lib/service-catalog";
+import { CATEGORY_BLURBS, CATEGORY_ORDER, STOREFRONT } from "@/lib/service-catalog";
 import {
   DISPLAY_GROUPS,
   RETAINER_COMPARE,
@@ -13,11 +13,14 @@ import {
   VARIANT_SLUGS,
   COPY_OVERRIDES,
 } from "./storefront-presentation";
+import { SERVICE_GUARANTEES } from "@/lib/service-guarantees";
 
 describe("storefront presentation coverage", () => {
   it("maps every locked catalog category into exactly one display group", () => {
     const mapped = DISPLAY_GROUPS.flatMap((g) => g.categories);
-    expect([...mapped].sort()).toEqual([...CATEGORY_ORDER].sort());
+    expect([...mapped].sort()).toEqual(
+      CATEGORY_ORDER.filter((category) => category !== "coaching").sort(),
+    );
     expect(new Set(mapped).size).toBe(mapped.length);
   });
 
@@ -40,13 +43,11 @@ describe("storefront presentation coverage", () => {
     }
   });
 
-  it("every variant slug is a fixed-price checkout SKU", () => {
-    // VariantServiceCard always renders an add-to-basket CTA and applies the
-    // member rate on checkout SKUs; a book/hourly/monthly SKU inside a picker
-    // would create a cart path with a discount enforced nowhere.
+  it("every variant slug requires qualification", () => {
+    // VariantServiceCard remains available for approved-purchase flows, but
+    // public service selection must begin with a qualification application.
     for (const slug of VARIANT_SLUGS) {
-      expect(STOREFRONT[slug].cta, `${slug} must be cta:"checkout"`).toBe("checkout");
-      expect(STOREFRONT[slug].priceMode, `${slug} must be fixed-price`).toBe("fixed");
+      expect(STOREFRONT[slug].cta, `${slug} must be cta:"apply"`).toBe("apply");
     }
   });
 
@@ -73,5 +74,23 @@ describe("storefront presentation coverage", () => {
     const text = JSON.stringify(COPY_OVERRIDES) + JSON.stringify(VARIANT_GROUPS) + JSON.stringify(DISPLAY_GROUPS) + JSON.stringify(RETAINER_COMPARE);
     expect(text).not.toMatch(/—/);
     expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+  });
+
+  it("withholds unapproved turnaround, outcome, and guarantee claims", () => {
+    const publicCopy = JSON.stringify({
+      groups: DISPLAY_GROUPS,
+      variants: VARIANT_GROUPS,
+      retainers: RETAINER_COMPARE,
+      overrides: COPY_OVERRIDES,
+      categoryBlurbs: CATEGORY_BLURBS,
+    });
+
+    expect(Object.keys(SERVICE_GUARANTEES)).toEqual(["server-audit"]);
+    expect(SERVICE_GUARANTEES["server-audit"]?.evidenceId).toBe(
+      "server-xray-sla-contract",
+    );
+    expect(publicCopy).not.toMatch(
+      /within 48 hours|zero resource errors|without banning|within 24 hours|30-day growth|up to 4 fixes|answered within 24 hours|below the one-off hourly rate|against cheaters|players take your server seriously|players recognize|keep (?:your live server )?running|keep (?:new features )?shipping/i,
+    );
   });
 });

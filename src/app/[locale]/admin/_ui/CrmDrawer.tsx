@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 import type { Tone } from "./cells";
 
 /* Right-side record drawer — the design's customer/lead drawer template.

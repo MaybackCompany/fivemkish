@@ -5,10 +5,6 @@ import {
   AnnualConversionBanner,
   isAnnualConversionDismissed,
 } from "@/components/billing/AnnualConversionBanner";
-import {
-  LifetimeUpsellBanner,
-  isLifetimeUpsellDismissed,
-} from "@/components/billing/LifetimeUpsellBanner";
 import { isPastDueBannerDismissed } from "@/components/billing/PastDueBanner";
 import {
   TierUpgradeBanner,
@@ -27,8 +23,7 @@ import {
  * Single-slot priority arbiter for every billing banner. Renders ONLY the
  * highest-priority eligible banner:
  *
- *   PastDue > TierUpgrade > AnnualConversion > LifetimeUpsell
- *           > MilestoneUpsell > UpgradePrompt
+ *   PastDue > TierUpgrade > AnnualConversion > MilestoneUpsell > UpgradePrompt
  *
  * PastDueBanner itself stays mounted globally in [locale]/layout.tsx (it is
  * the sticky top-of-app alert). When past-due is eligible, this slot renders
@@ -54,7 +49,6 @@ type ActiveBanner =
   | "suppressed-by-past-due"
   | "tier-upgrade"
   | "annual"
-  | "lifetime"
   | "milestone"
   | "upgrade-prompt"
   | "none";
@@ -63,7 +57,6 @@ interface EligibilityFlags {
   pastDue: boolean;
   tierUpgrade: boolean;
   annual: boolean;
-  lifetime: boolean;
 }
 
 async function fetchShowFlag(url: string, key: string): Promise<boolean> {
@@ -87,8 +80,6 @@ function resolveBanner(
   }
   if (flags.tierUpgrade && !isTierUpgradeDismissed()) return "tier-upgrade";
   if (flags.annual && !isAnnualConversionDismissed()) return "annual";
-  if (flags.lifetime && !isLifetimeUpsellDismissed()) return "lifetime";
-
   if (context) {
     const milestoneEligible =
       context.currentStep >= 3 &&
@@ -115,14 +106,13 @@ export function BillingBannerSlot({ context }: BillingBannerSlotProps) {
     let cancelled = false;
 
     async function resolve() {
-      const [pastDue, tierUpgrade, annual, lifetime] = await Promise.all([
+      const [pastDue, tierUpgrade, annual] = await Promise.all([
         fetchShowFlag("/api/me/billing-alert", "pastDue"),
         fetchShowFlag("/api/me/tier-upgrade-cta", "show"),
         fetchShowFlag("/api/me/conversion-cta", "show"),
-        fetchShowFlag("/api/me/lifetime-cta", "show"),
       ]);
       if (cancelled) return;
-      setActive(resolveBanner({ pastDue, tierUpgrade, annual, lifetime }, context));
+      setActive(resolveBanner({ pastDue, tierUpgrade, annual }, context));
     }
 
     resolve();
@@ -141,8 +131,6 @@ export function BillingBannerSlot({ context }: BillingBannerSlotProps) {
       return <TierUpgradeBanner />;
     case "annual":
       return <AnnualConversionBanner />;
-    case "lifetime":
-      return <LifetimeUpsellBanner />;
     case "milestone":
       return context ? (
         <div className="mb-6">

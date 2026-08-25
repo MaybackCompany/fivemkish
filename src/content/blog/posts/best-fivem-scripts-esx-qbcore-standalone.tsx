@@ -28,7 +28,7 @@ export const BEST_FIVEM_SCRIPTS_ESX_QBCORE_STANDALONE_POST: BlogPost = {
   relatedLinks: [
     { label: "QBCore vs QBox vs ESX: which framework fits", href: "/blog/qbcore-vs-qbox-vs-esx-framework-fit" },
     { label: "How to troubleshoot FiveM resource conflicts", href: "/blog/how-to-troubleshoot-fivem-resource-conflicts" },
-    { label: "Custom FiveM script builds", href: "/custom-fivem-scripts" },
+    { label: "Custom FiveM script builds", href: "/plans/enterprise" },
   ],
   faq: [
     {
@@ -317,7 +317,7 @@ export const BEST_FIVEM_SCRIPTS_ESX_QBCORE_STANDALONE_POST: BlogPost = {
         without creating conflicts or killing performance. That distinction is
         what separates servers that retain players from servers that struggle
         through their first week. Read our full breakdown at{" "}
-        <Link href="/best-fivem-scripts">Best FiveM Scripts: How to Choose a Stack That Performs</Link>.
+        <Link href="/blog/best-fivem-scripts-esx-qbcore-standalone">Best FiveM Scripts: How to Choose a Stack That Performs</Link>.
       </p>
       <p>
         Start with the universal foundation: ox_inventory, ox_target, pma-voice,

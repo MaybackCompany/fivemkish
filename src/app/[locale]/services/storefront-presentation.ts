@@ -34,7 +34,7 @@ export const DISPLAY_GROUPS: DisplayGroup[] = [
   {
     key: "setup",
     label: "Setup",
-    blurb: "Install what you own, optimize what you run, lock it down against cheaters.",
+    blurb: "Installation, configuration, performance review, and security hardening for your existing stack.",
     categories: ["server-setup"],
   },
   {
@@ -46,19 +46,19 @@ export const DISPLAY_GROUPS: DisplayGroup[] = [
   {
     key: "brand-growth",
     label: "Brand & Growth",
-    blurb: "Brand, Discord, website and launch assets that make players take your server seriously.",
+    blurb: "Logo, Discord, website, storefront, and launch assets built to an agreed scope.",
     categories: ["branding-discord", "websites"],
   },
   {
     key: "strategy",
     label: "Strategy",
-    blurb: "A technical audit, a strategy call, or a done-for-you 30-day growth system.",
+    blurb: "A technical audit, a strategy call, or a scoped growth planning package.",
     categories: ["audits-strategy"],
   },
   {
     key: "support",
     label: "Support",
-    blurb: "Monthly plans: keep your live server running, or keep new features shipping.",
+    blurb: "Monthly maintenance or development work delivered against an agreed scope.",
     categories: ["monthly-support"],
   },
 ];
@@ -92,7 +92,7 @@ export const VARIANT_GROUPS: VariantGroup[] = [
     key: "dev-hours",
     group: "development",
     title: "Development Hours",
-    outcome: "A senior FiveM developer on your problem within 48 hours. Fixes, changes, integrations or custom work.",
+    outcome: "Senior FiveM development for an agreed problem, change, integration, or custom scope.",
     // NO per-hour savings note: at current seeds the 1-hour block (84.99) is
     // the cheapest per hour, so "bigger blocks cost less per hour" is false —
     // and this field's contract is real math only.
@@ -149,10 +149,10 @@ export interface RetainerPlan {
 
 // Monthly Support comparison block (spec + locked allowances).
 export const RETAINER_COMPARE: { heading: string; plans: RetainerPlan[] } = {
-  heading: "Keep it running, or keep it shipping",
+  heading: "Choose your monthly scope",
   plans: [
-    { slug: "dev-retainer", forLine: "For shipping improvements and features every month." },
-    { slug: "server-maintenance", forLine: "For keeping a live server stable." },
+    { slug: "dev-retainer", forLine: "For an agreed monthly development backlog." },
+    { slug: "server-maintenance", forLine: "For an agreed monthly maintenance backlog." },
   ],
 };
 
@@ -172,7 +172,7 @@ interface CopyOverride {
 export const COPY_OVERRIDES: Record<string, CopyOverride> = {
   installation: {
     outcome:
-      "Your scripts, MLOs, vehicles and clothing installed with dependencies resolved, so the server starts clean with zero resource errors.",
+      "Your scripts, MLOs, vehicles, and clothing installed against an agreed dependency and validation checklist.",
     ctaLabel: "Choose installation",
   },
   "full-server-optimization": {
@@ -180,7 +180,7 @@ export const COPY_OVERRIDES: Record<string, CopyOverride> = {
     ctaLabel: "Optimize my server",
   },
   "anti-cheat-config": {
-    outcome: "Your anti-cheat set up to catch the common exploits without banning innocent players.",
+    outcome: "Your anti-cheat configured against an agreed threat and testing checklist.",
     ctaLabel: "Configure anti-cheat",
   },
   "discord-setup": {
@@ -188,7 +188,7 @@ export const COPY_OVERRIDES: Record<string, CopyOverride> = {
     ctaLabel: "Build my Discord",
   },
   "server-branding": {
-    outcome: "A visual identity players recognize: logo, loading screen and matching community assets.",
+    outcome: "A coordinated logo, loading screen, and matching community assets.",
     ctaLabel: "Create my brand",
   },
   "launch-hype": {
@@ -200,20 +200,20 @@ export const COPY_OVERRIDES: Record<string, CopyOverride> = {
     ctaLabel: "Audit my server",
   },
   "strategy-consultation": {
-    outcome: "One private hour on your biggest problem, with a written action plan within 24 hours.",
+    outcome: "One private hour on your highest-priority problem, followed by a written action plan.",
     ctaLabel: "Book a strategy call",
   },
   "growth-plan": {
-    outcome: "A 30-day growth system built for your server: content calendar, creator outreach and retention loops.",
+    outcome: "A scoped growth plan covering content, creator outreach, and retention experiments.",
     ctaLabel: "Get my growth plan",
   },
   "dev-retainer": {
-    outcome: "5 senior development hours every month, logged. Below the one-off hourly rate.",
+    outcome: "A recurring block of senior development time, logged against your agreed monthly scope.",
     ctaLabel: "Start a retainer",
   },
   "server-maintenance": {
     outcome:
-      "Up to 4 fixes a month, tickets answered within 24 hours Mon to Fri, and a monthly performance check.",
+      "Ongoing fixes and performance review within an agreed monthly maintenance scope.",
     ctaLabel: "Start maintenance",
   },
 };

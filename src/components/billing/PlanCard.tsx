@@ -1,6 +1,10 @@
 "use client";
 
 import { formatMinorUnits } from "@/lib/pricing-matrix";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 
 interface TierFeature {
   text: string;
@@ -62,6 +66,9 @@ export function PlanCard({
 }: PlanCardProps) {
   const formatPrice = (amountMinor: number): string =>
     formatMinorUnits(amountMinor, currency);
+  const tierName =
+    publicOfferNameForLegacyTier(tier.slug) ??
+    publicOfferLabelForLegacyPlanLabel(tier.name);
   const features = parseFeatures(tier.featuresJson);
   const displayPrice = isFree
     ? 0
@@ -101,7 +108,7 @@ export function PlanCard({
       {/* Tier name & description */}
       <div className="mb-5">
         <h3 className="text-lg font-bold font-display text-foreground">
-          {tier.name}
+          {tierName}
         </h3>
         {tier.description && (
           <p className="mt-1 text-sm text-muted-foreground">{tier.description}</p>
@@ -146,10 +153,10 @@ export function PlanCard({
         disabled={isCurrentPlan}
         aria-label={
           isCurrentPlan
-            ? `${tier.name} is your current plan`
+            ? `${tierName} is your current plan`
             : isFree
-              ? `Join ${tier.name} for free`
-              : `Get started with ${tier.name}`
+              ? `Join ${tierName} for free`
+              : `Get started with ${tierName}`
         }
         className={`
           mb-6 w-full rounded-lg px-5 py-3 text-sm font-semibold transition-colors cursor-pointer
@@ -176,7 +183,7 @@ export function PlanCard({
       </button>
 
       {/* Features */}
-      <ul className="flex-1 space-y-3" aria-label={`${tier.name} features`}>
+      <ul className="flex-1 space-y-3" aria-label={`${tierName} features`}>
         {features.map((feature, i) => (
           <li key={i} className="flex items-start gap-2.5">
             {feature.included ? (

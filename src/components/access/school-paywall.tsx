@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Lock } from "lucide-react";
+import { ArrowRight, Check, Lock } from "@/components/icons";
 import { resolvePrice, resolveEnterprisePackage } from "@/lib/resolve-price";
 import { minorUnitsToMajorAmount } from "@/lib/pricing-matrix";
 import { localePathPrefix } from "@/i18n/config";
@@ -26,20 +26,20 @@ function enterpriseBaseEurMajor(): number {
 
 const LANES = [
   {
-    name: "Builder",
+    name: "Membership",
     price: `EUR ${eurMonthlyMajor("pro")}/mo`,
-    line: "You build, solo. Every course, build path and template.",
+    line: "Self-serve School lessons, build paths, templates, and community access.",
   },
   {
-    name: "Elite",
+    name: "VIP",
     price: `EUR ${eurMonthlyMajor("elite")}/mo`,
-    line: "We guide you. A personal roadmap, and we review your build until it ships.",
+    line: "Membership plus a personalized roadmap, stack recommendations, setup reviews, and launch planning.",
     featured: true,
   },
   {
     name: "Enterprise",
     price: `from EUR ${enterpriseBaseEurMajor()}`,
-    line: "We build it for you, on your hardware. You own everything.",
+    line: "Scoped implementation hours for installation, configuration, planning, and handoff.",
   },
 ];
 
@@ -49,7 +49,7 @@ const LANES = [
  * (The old behavior silently bounced these users to /dashboard with no pitch.)
  */
 export function SchoolPaywall({ locale, section }: SchoolPaywallProps) {
-  const pricingHref = `${localePathPrefix(locale)}/pricing?from=school`;
+  const schoolOfferHref = `${localePathPrefix(locale)}/checkout?tier=pro&billing=yearly&promo=SCHOOL15&source=school-paywall`;
   return (
     <main>
       <section className="wrap" style={{ padding: "84px 28px 96px", maxWidth: 860 }}>
@@ -76,10 +76,11 @@ export function SchoolPaywall({ locale, section }: SchoolPaywallProps) {
         <p style={{ color: "var(--fg-2)", maxWidth: "58ch", margin: "0 0 6px" }}>
           Real talk: {section} is where the paid material lives. The full course
           library, build paths, templates, the lot. It unlocks with any plan,
-          starting at Builder.
+          starting at Membership.
         </p>
         <p style={{ color: "var(--fg-2)", maxWidth: "58ch", margin: "0 0 28px" }}>
-          Pick your lane:
+          Pick your lane. SCHOOL15 takes 15% off the first monthly or annual
+          Membership/VIP invoice and is verified before payment.
         </p>
 
         <div
@@ -118,8 +119,8 @@ export function SchoolPaywall({ locale, section }: SchoolPaywallProps) {
         </div>
 
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 26 }}>
-          <Link className="btn btn-primary" href={pricingHref}>
-            See plans and pricing <ArrowRight size={16} />
+          <Link className="btn btn-primary" href={schoolOfferHref}>
+            Claim the School offer <ArrowRight size={16} />
           </Link>
           <Link className="btn btn-ghost" href={`${localePathPrefix(locale)}/school`}>
             Back to the free lessons

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus, Pencil, Trash2, ExternalLink, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, ExternalLink, FileText } from "@/components/icons";
 
 import { useToast } from "@/components/ui/Toast";
 import { PageHeader, FootCount } from "../_ui/ui";

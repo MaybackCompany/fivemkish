@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { syncUserRoles } from "@/lib/discord-roles";
 import { resolveBillingTier } from "@/lib/billing-tier";
+import { resolveOwnedPaymentAccess } from "@/lib/payment-access";
 
 // Team seats: an owner who bought >1 seat can invite teammates who inherit the
 // owner's plan access + Discord roles while the seat is active AND the owner's
@@ -78,18 +79,6 @@ async function ownerLevel(ownerId: string): Promise<number> {
   return owner?.permissionLevel ?? 0;
 }
 
-/** A user's OWN base level from their own active subscriptions / lifetime (no team). */
-async function ownBaseLevel(userId: string): Promise<number> {
-  const user = await db.user.findUnique({
-    where: { id: userId },
-    select: { isLifetime: true, subscriptions: { where: { status: { in: ["active", "trialing"] } }, select: { tier: { select: { permissionLevel: true } } } } },
-  });
-  if (!user) return 0;
-  const subMax = user.subscriptions.reduce((m, s) => Math.max(m, s.tier.permissionLevel), 0);
-  // Lifetime members keep their own level regardless; subMax already excludes team.
-  return user.isLifetime ? Math.max(subMax, 0) : subMax;
-}
-
 /**
  * Recompute a teammate's effective access = max(their own base, owner level if
  * their seat is active and the owner's membership is live), then sync Discord.
@@ -108,9 +97,12 @@ export async function recomputeTeammateAccess(memberUserId: string): Promise<voi
     await db.teamMembership.update({ where: { id: m.id }, data: { grantedLevel: lvl } });
   }
 
-  const base = await ownBaseLevel(memberUserId);
-  const effective = Math.max(base, teamLevel);
-  await db.user.update({ where: { id: memberUserId }, data: { permissionLevel: effective } });
+  const owned = await resolveOwnedPaymentAccess(memberUserId);
+  const effective = Math.max(owned.permissionLevel, teamLevel);
+  await db.user.update({
+    where: { id: memberUserId },
+    data: { permissionLevel: effective, isLifetime: owned.isLifetime },
+  });
   await syncUserRoles(memberUserId).catch(() => {});
 }
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { Infinity as InfinityIcon, Sparkles } from "lucide-react";
+import { Infinity as InfinityIcon, Sparkles } from "@/components/icons";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { BillingBannerSlot } from "@/components/billing/BillingBannerSlot";
@@ -13,6 +13,7 @@ import { UndoCancelBanner } from "@/components/billing/UndoCancelBanner";
 import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import type { TierData } from "@/components/billing/PlanCard";
 import { localizedPath } from "@/lib/member-navigation";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 import { useUser } from "@/providers/UserProvider";
 import type { BillingLifetime, BillingSubscription } from "./billing-hub-types";
 import { formatBillingDate, readApiError } from "./billing-hub-types";
@@ -126,7 +127,9 @@ export function BillingOverviewTab() {
 
   // Lifetime members: lifetime card, no next charge, no cancel, no upsells.
   if (isLifetime) {
-    const tierLabel = lifetimeData?.tierName ?? "Lifetime access";
+    const tierLabel = lifetimeData?.tierName
+      ? publicOfferLabelForLegacyPlanLabel(lifetimeData.tierName)
+      : "Lifetime access";
     return (
       <section
         aria-labelledby="billing-lifetime-heading"

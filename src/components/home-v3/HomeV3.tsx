@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SiteFooter } from "@/components/SiteFooter";
 import { COOKIE_CURRENCY, isTier1Currency, LOCALE_META, type Tier1Currency } from "@/i18n/config";
-import { BRAND_METRICS } from "@/lib/brand";
+import { PUBLIC_PLAN_PAGES } from "@/lib/offer-pages";
 import { db } from "@/lib/db";
 import { localizedPath } from "@/lib/member-navigation";
 import { resolveAddon, resolveEnterprisePackage, resolvePrice } from "@/lib/resolve-price";
@@ -89,28 +89,22 @@ export async function HomeV3() {
 
   const proofItems: HomeV3ProofItem[] = [
     {
-      value: BRAND_METRICS.scriptsSold,
-      label: t("proof.scriptsSold"),
-      href: localizedPath(locale, "/company-information"),
-      ariaLabel: t("proof.source", { label: t("proof.scriptsSold") }),
+      value: PUBLIC_PLAN_PAGES.membership.publicName,
+      label: "Self-directed learning and support",
+      href: localizedPath(locale, PUBLIC_PLAN_PAGES.membership.path),
+      ariaLabel: `See ${PUBLIC_PLAN_PAGES.membership.publicName} details`,
     },
     {
-      value: BRAND_METRICS.serversLaunched,
-      label: t("proof.serversLaunched"),
-      href: localizedPath(locale, "/company-information"),
-      ariaLabel: t("proof.source", { label: t("proof.serversLaunched") }),
+      value: PUBLIC_PLAN_PAGES.vip.publicName,
+      label: "Private project guidance",
+      href: localizedPath(locale, PUBLIC_PLAN_PAGES.vip.path),
+      ariaLabel: `See ${PUBLIC_PLAN_PAGES.vip.publicName} details`,
     },
     {
-      value: BRAND_METRICS.communityMembers,
-      label: t("proof.communityMembers"),
-      href: localizedPath(locale, "/company-information"),
-      ariaLabel: t("proof.source", { label: t("proof.communityMembers") }),
-    },
-    {
-      value: BRAND_METRICS.tebexAwardsCount,
-      label: t("proof.tebexAwards"),
-      href: localizedPath(locale, "/company-information"),
-      ariaLabel: t("proof.source", { label: t("proof.tebexAwards") }),
+      value: PUBLIC_PLAN_PAGES.enterprise.publicName,
+      label: "Qualified scoped implementation",
+      href: localizedPath(locale, PUBLIC_PLAN_PAGES.enterprise.path),
+      ariaLabel: `See ${PUBLIC_PLAN_PAGES.enterprise.publicName} details`,
     },
   ];
 
@@ -160,9 +154,9 @@ export async function HomeV3() {
           homeHref={localizedPath(locale, "/")}
           homeLabel={t("nav.homeLabel")}
           links={[
-            { href: localizedPath(locale, "/pricing"), label: t("nav.pricing") },
+            { href: localizedPath(locale, "/plans/membership"), label: t("nav.pricing") },
             { href: localizedPath(locale, "/services"), label: t("nav.services") },
-            { href: localizedPath(locale, "/learn"), label: t("nav.learn") },
+            { href: localizedPath(locale, "/blog"), label: t("nav.learn") },
           ]}
           ctaLabel={t("nav.cta")}
           fullCtaLabel={t("nav.fullCta")}
@@ -172,7 +166,6 @@ export async function HomeV3() {
           <HomeV3Hero
             headline={t("hero.headline")}
             subhead={t("hero.subhead", {
-              servers: BRAND_METRICS.serversLaunched,
               days: XRAY_SLA_DAYS,
               price: xrayPrice,
             })}
@@ -208,7 +201,7 @@ export async function HomeV3() {
           <HomeV3Routes
             headline={t("routes.headline")}
             routes={routes}
-            compareHref={localizedPath(locale, "/pricing")}
+            compareHref={localizedPath(locale, "/plans/membership")}
             compareLabel={t("routes.compare")}
           />
           <HomeV3Closing

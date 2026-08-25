@@ -12,7 +12,13 @@ import type { ExitIntentBlock as ExitIntentBlockT } from "@/lib/blog-blocks/type
 
 const SEEN_KEY = "bos-exit-intent-seen";
 
-export default function ExitIntentBlock({ block }: { block: ExitIntentBlockT }) {
+export default function ExitIntentBlock({
+  block,
+  linkAllowed = true,
+}: {
+  block: ExitIntentBlockT;
+  linkAllowed?: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -68,9 +74,13 @@ export default function ExitIntentBlock({ block }: { block: ExitIntentBlockT }) 
           {block.title}
         </h3>
         {block.offer ? <p className="exit-offer">{block.offer}</p> : null}
-        <Link href={block.href} className="btn-shimmer" onClick={() => setOpen(false)}>
-          {block.label}
-        </Link>
+        {linkAllowed ? (
+          <Link href={block.href} className="btn-shimmer" onClick={() => setOpen(false)}>
+            {block.label}
+          </Link>
+        ) : (
+          <span>{block.label}</span>
+        )}
       </div>
     </div>
   );

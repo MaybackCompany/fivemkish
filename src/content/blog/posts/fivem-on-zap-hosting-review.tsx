@@ -26,7 +26,7 @@ export const FIVEM_ON_ZAP_HOSTING_REVIEW_POST: BlogPost = {
     "ZAP-Hosting FiveM plans start at a base of roughly $9.01 per month with a la carte RAM and CPU upgrades rather than fixed tiers, plus NVMe storage, ZAP Shield DDoS protection, and one-click txAdmin deployment. Community feedback is consistently positive on uptime and support speed, with the main complaints centered on billing and cancellation rigidity rather than server performance.",
   ctaType: "fit-check",
   relatedLinks: [
-    { label: "FiveM Coach pricing and plans", href: "/pricing" },
+    { label: "FiveM Coach pricing and plans", href: "/plans/membership" },
     { label: "Tebex store review checklist for FiveM servers", href: "/blog/tebex-store-review-checklist-fivem" },
     { label: "FiveM Coach services", href: "/services" },
   ],
@@ -113,7 +113,7 @@ export const FIVEM_ON_ZAP_HOSTING_REVIEW_POST: BlogPost = {
         finalize your order. ZAP also offers both prepaid and contract billing
         models, so you can test the platform on a no-contract basis before
         locking into a longer term. For comparison, see{" "}
-        <Link href="/pricing">FiveM Coach pricing and plans</Link>.
+        <Link href="/plans/membership">FiveM Coach pricing and plans</Link>.
       </p>
 
       <h2>What the infrastructure actually looks like under the hood</h2>

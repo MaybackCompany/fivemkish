@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Users2 } from "lucide-react";
+import { Users2 } from "@/components/icons";
 import { localePathPrefix } from "@/i18n/config";
 
 export function AcceptSeatClient({
@@ -36,6 +36,8 @@ export function AcceptSeatClient({
       }
       router.push(`${localePathPrefix(locale)}/dashboard`);
       router.refresh();
+    } catch {
+      setError("Could not accept the invite. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -57,7 +59,8 @@ export function AcceptSeatClient({
         type="button"
         onClick={accept}
         disabled={busy}
-        className="mt-6 inline-flex items-center justify-center rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover disabled:opacity-50"
+        aria-busy={busy}
+        className="mt-6 inline-flex min-h-11 items-center justify-center rounded-[var(--r-pill)] bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
       >
         {busy ? "Joining..." : "Accept team seat"}
       </button>

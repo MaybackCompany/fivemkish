@@ -26,7 +26,7 @@ export const CFX_KEYMASTER_PORTAL_GUIDE_POST: BlogPost = {
     "Cfx Keymaster is retired. FiveM server license keys are now created and managed on the Cfx.re Portal (portal.cfx.re), bound to your Cfx.re account. Generating a key takes one field, a display name, with no server IP required; the key then goes into server.cfg as sv_licenseKey. Existing Keymaster users sign in to the Portal with the same Cfx.re account to manage or regenerate their keys.",
   ctaType: "membership",
   relatedLinks: [
-    { label: "How to start a FiveM server: the full guide", href: "/learn/how-to-start-a-fivem-server" },
+    { label: "How to start a FiveM server: the full guide", href: "/blog/how-to-make-a-fivem-server-2026" },
     { label: "How to make a FiveM server in 2026, step by step", href: "/blog/how-to-make-a-fivem-server-2026" },
     { label: "FiveM server not showing in the server list", href: "/blog/fivem-server-not-showing-in-server-list" },
     { label: "How to update FiveM server artifacts", href: "/blog/how-to-update-fivem-server-artifacts" },
@@ -248,7 +248,7 @@ export const CFX_KEYMASTER_PORTAL_GUIDE_POST: BlogPost = {
         exact moment they had the least context. The Portal removes it: one
         account, one dashboard, a key in one field, and no IP paperwork. If you
         are setting up your first server around that key, the{" "}
-        <Link href="/learn/how-to-start-a-fivem-server">full launch guide</Link>{" "}
+        <Link href="/blog/how-to-make-a-fivem-server-2026">full launch guide</Link>{" "}
         takes you from empty VPS to first player in the right order, and the
         FiveM Coach membership exists for everything the guides cannot untangle
         alone.

@@ -5,7 +5,7 @@ import { LOCALES, DEFAULT_LOCALE } from "./config";
  * next-intl routing config. `localePrefix: "as-needed"` (2026-08-10, SEO
  * migration): the default locale lives at the BARE path — https://fivemcoach.com/
  * serves the English homepage as a 200 to every visitor and every crawler.
- * Non-default locales keep their prefix (/es/about, /fr/pricing).
+ * Non-default locales keep their prefix (/es, /fr/blog).
  *
  * Why: under "always", the apex was a permanent content-free redirect
  * (307 for humans, crawler-special-cased 308) and the entire indexed corpus

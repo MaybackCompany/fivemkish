@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
-import { Check, CreditCard, ExternalLink } from "lucide-react";
+import { Check, CreditCard, ExternalLink } from "@/components/icons";
 import { SubscriptionBanner } from "@/components/billing/SubscriptionBanner";
 import { UpgradeModal } from "@/components/billing/UpgradeModal";
 import type { TierData } from "@/components/billing/PlanCard";
 import { localizedPath } from "@/lib/member-navigation";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 import { LifetimeUpgradeCard } from "@/components/billing/LifetimeUpgradeCard";
 import { LoadingState } from "@/components/ui/LoadingState";
 
@@ -275,7 +276,7 @@ export function MembershipSection(): ReactElement {
             {/* PLAN CARD */}
             <div className="rounded-[var(--r-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <TierChip name={subscription.tier.name} />
+                <TierChip name={publicOfferLabelForLegacyPlanLabel(subscription.tier.name)} />
                 <StatusChip label={status.label} tone={status.tone} />
               </div>
 
@@ -328,7 +329,7 @@ export function MembershipSection(): ReactElement {
           <>
             <div className="rounded-[var(--r-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-5">
               <div className="flex flex-wrap items-center gap-2">
-                <TierChip name={lifetime.tierName} />
+                <TierChip name={publicOfferLabelForLegacyPlanLabel(lifetime.tierName)} />
                 <StatusChip label="Lifetime" tone="success" />
               </div>
 

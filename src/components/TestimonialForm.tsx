@@ -22,7 +22,7 @@ export function TestimonialForm() {
       }
 
       if (wouldRecommend === null) {
-        setError("Please indicate if you would recommend FiveM Coach by Quasar.");
+        setError("Please indicate if you would recommend FiveMCoach.");
         return;
       }
 
@@ -118,7 +118,7 @@ export function TestimonialForm() {
         {/* Would recommend */}
         <div>
           <p className="block text-xs font-medium text-muted-foreground mb-1.5">
-            Would you recommend FiveM Coach by Quasar?{" "}
+            Would you recommend FiveMCoach?{" "}
             <span className="text-destructive">*</span>
           </p>
           <div className="flex gap-2">

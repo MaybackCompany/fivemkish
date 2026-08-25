@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import { publicOfferNameForLegacyTier } from "@/lib/offer-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +14,8 @@ const INK_SOFT = "#44403c";
 const MUTED = "#a8a29e";
 
 const ONE_HOUR = 60 * 60 * 1000;
-const TWENTY_FOUR_HOURS = 24 * ONE_HOUR;
-const SEVENTY_TWO_HOURS = 72 * ONE_HOUR;
+const RECOVERY_DELAY = 10 * ONE_HOUR;
+const CLAIM_TIMEOUT = 30 * 60 * 1000;
 
 function escapeHtml(s: string): string {
   return s
@@ -26,7 +27,7 @@ function escapeHtml(s: string): string {
 }
 
 function tierDisplay(slug: string): string {
-  return slug.charAt(0).toUpperCase() + slug.slice(1);
+  return publicOfferNameForLegacyTier(slug) ?? "plan";
 }
 
 function wrap(content: string): string {
@@ -36,7 +37,7 @@ function wrap(content: string): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;padding:32px 16px;">
     <tr><td>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
-        <tr><td style="font-size:18px;font-weight:700;color:${INK};">FiveM Coach by Quasar</td></tr>
+        <tr><td style="font-size:18px;font-weight:700;color:${INK};">FiveMCoach</td></tr>
       </table>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;border:1px solid #e7e5e4;overflow:hidden;">
         <tr><td style="padding:32px 24px;">${content}</td></tr>
@@ -52,6 +53,14 @@ function cta(text: string, url: string): string {
     <a href="${url}" style="display:inline-block;padding:12px 24px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;">${text}</a>
   </td></tr>
 </table>`;
+}
+
+function withUnsubscribe(html: string, token: string): string {
+  const url = `${SITE_URL}/api/abandoned-cart/unsubscribe?token=${encodeURIComponent(token)}`;
+  return html.replace(
+    "</body>",
+    `<p style="text-align:center;font-size:12px;color:${MUTED};"><a href="${url}" style="color:${MUTED};">Unsubscribe from checkout reminders</a></p></body>`,
+  );
 }
 
 interface EmailTemplate {
@@ -72,12 +81,11 @@ const email1: EmailTemplate = {
       where you left off.
     </p>
     <p style="margin:0 0 14px;font-size:15px;color:${INK_SOFT};line-height:1.6;">
-      If something broke or blocked you, hit reply. A real person answers,
-      usually same-day.
+      If something broke or blocked you, reply and tell us what happened.
     </p>
     ${cta("Resume my checkout", ctaUrl)}
     <p style="margin:14px 0 0;font-size:13px;color:${MUTED};line-height:1.6;">
-      Backed by the Ship It Guarantee: your roadmap, reviews, and direct answers while you build. Cancel anytime.
+      Review the plan scope, support boundaries, and cancellation terms before completing checkout.
     </p>
   `),
 };
@@ -95,9 +103,8 @@ const email2: EmailTemplate = {
       Still deciding on ${escapeHtml(tierDisplay(tierSlug))}?
     </h2>
     <p style="margin:0 0 14px;font-size:15px;color:${INK_SOFT};line-height:1.6;">
-      Fair. Two facts that usually settle it: you can cancel anytime, no
-      lock-in, and the Ship It Guarantee backs you with your roadmap, reviews,
-      and direct answers while you build.
+      Review the included resources, support boundaries, billing cadence, and
+      cancellation terms before deciding.
     </p>
     <p style="margin:0 0 14px;font-size:15px;color:${INK_SOFT};line-height:1.6;">
       And if a different plan would fit you better, reply and we will say so
@@ -118,10 +125,10 @@ const email3: EmailTemplate = {
     <p style="margin:0 0 14px;font-size:15px;color:${INK_SOFT};line-height:1.6;">
       This is the last time we reach out about this checkout.
     </p>
-    <p style="margin:0 0 8px;font-size:15px;color:${INK_SOFT};line-height:1.6;">Two reminders before you decide:</p>
+    <p style="margin:0 0 8px;font-size:15px;color:${INK_SOFT};line-height:1.6;">Before you decide:</p>
     <ul style="margin:0 0 18px;padding-left:20px;font-size:14px;color:${INK_SOFT};line-height:1.8;">
-      <li><strong>Ship It Guarantee</strong>: your roadmap, reviews, and direct answers while you build, at no extra cost</li>
-      <li><strong>Cancel anytime</strong>: no long-term contracts, no dark patterns</li>
+      <li>Confirm the plan scope and support boundaries</li>
+      <li>Confirm the billing cadence and cancellation terms</li>
     </ul>
     ${cta("Resume my checkout", ctaUrl)}
     <p style="margin:14px 0 0;font-size:13px;color:${MUTED};line-height:1.6;">
@@ -173,12 +180,12 @@ const storeEmail2: StoreEmailTemplate = {
       Your cart is still saved
     </h2>
     <p style="margin:0 0 14px;font-size:15px;color:${INK_SOFT};line-height:1.6;">
-      The ${itemCount} ${itemsLabel(itemCount)} you picked are ready to install the
-      moment you check out. Everything is delivered instantly to your account.
+      The ${itemCount} ${itemsLabel(itemCount)} you picked are still saved. Review
+      each product's delivery details before completing checkout.
     </p>
     ${cta("Review my cart", ctaUrl)}
     <p style="margin:14px 0 0;font-size:13px;color:${MUTED};line-height:1.6;">
-      Every purchase is backed by support from the team behind 60,000+ Quasar Store scripts.
+      Review the included support and delivery boundary on the selected product before purchase.
     </p>
   `),
 };
@@ -191,7 +198,7 @@ const storeEmail3: StoreEmailTemplate = {
     </h2>
     <p style="margin:0 0 14px;font-size:15px;color:${INK_SOFT};line-height:1.6;">
       This is the last time we'll email about this cart. It's still saved if you
-      want it, and checkout takes under a minute.
+      want it.
     </p>
     ${cta("Check out now", ctaUrl)}
     <p style="margin:14px 0 0;font-size:13px;color:${MUTED};line-height:1.6;">
@@ -207,20 +214,20 @@ const STORE_TEMPLATES: Record<number, StoreEmailTemplate> = {
 };
 
 /** Rebuild the `?cart=id:qty,...` param from a stored store cart, or "" if unreadable. */
-function cartParamFromJson(cartJson: string | null): { param: string; count: number } {
-  if (!cartJson) return { param: "", count: 0 };
+function cartParamFromJson(cartJson: string | null): { param: string; count: number; productIds: string[] } {
+  if (!cartJson) return { param: "", count: 0, productIds: [] };
   try {
     const lines = JSON.parse(cartJson) as { productId?: string; qty?: number }[];
     const valid = Array.isArray(lines)
       ? lines.filter((l) => l && typeof l.productId === "string")
       : [];
-    if (!valid.length) return { param: "", count: 0 };
+    if (!valid.length) return { param: "", count: 0, productIds: [] };
     const param = valid
       .map((l) => `${l.productId}:${Math.max(1, Math.floor(Number(l.qty) || 1))}`)
       .join(",");
-    return { param: encodeURIComponent(param), count: valid.length };
+    return { param: encodeURIComponent(param), count: valid.length, productIds: [...new Set(valid.map((line) => line.productId!))] };
   } catch {
-    return { param: "", count: 0 };
+    return { param: "", count: 0, productIds: [] };
   }
 }
 
@@ -239,7 +246,13 @@ export async function GET(request: Request) {
     const carts = await db.abandonedCart.findMany({
       where: {
         recoveredAt: null,
-        emailsSent: { lt: 3 },
+        emailsSent: 0,
+        marketingConsent: true,
+        createdAt: { lte: new Date(Date.now() - RECOVERY_DELAY) },
+        OR: [
+          { recoveryClaimedAt: null },
+          { recoveryClaimedAt: { lt: new Date(Date.now() - CLAIM_TIMEOUT) } },
+        ],
       },
     });
 
@@ -248,6 +261,23 @@ export async function GET(request: Request) {
 
     for (const cart of carts) {
       const ageMs = now - cart.createdAt.getTime();
+      if (!cart.marketingConsent || cart.recoveredAt || cart.emailsSent !== 0 || ageMs < RECOVERY_DELAY) continue;
+
+      const [userSuppression, leadSuppression, newerCart] = await Promise.all([
+        db.user.findFirst({ where: { email: cart.email, emailOptOut: true }, select: { id: true } }),
+        db.lead.findFirst({ where: { email: cart.email, unsubscribedAt: { not: null } }, select: { id: true } }),
+        db.abandonedCart.findFirst({
+          where: {
+            id: { not: cart.id },
+            email: cart.email,
+            kind: cart.kind,
+            recoveredAt: null,
+            createdAt: { gt: cart.createdAt },
+          },
+          select: { id: true },
+        }),
+      ]);
+      if (userSuppression || leadSuppression || newerCart) continue;
 
       let subject: string;
       let html: string;
@@ -255,9 +285,11 @@ export async function GET(request: Request) {
       if (cart.kind === "store") {
         const template = getStoreTemplate(cart.emailsSent, ageMs);
         if (!template) continue;
-        const { param, count } = cartParamFromJson(cart.cartJson);
+        const { param, count, productIds } = cartParamFromJson(cart.cartJson);
         // No readable cart -> nothing to resume; skip without burning a send slot.
         if (!param) continue;
+        const available = await db.product.count({ where: { id: { in: productIds }, isActive: true } });
+        if (available !== productIds.length) continue;
         const ctaUrl = `${SITE_URL}/checkout?cart=${param}&email=${encodeURIComponent(cart.email)}&source=store`;
         subject = template.subject;
         html = template.html(ctaUrl, count);
@@ -269,15 +301,36 @@ export async function GET(request: Request) {
         html = template.html(ctaUrl, cart.tierSlug);
       }
 
+      html = withUnsubscribe(html, cart.unsubscribeToken);
+
+      const claimed = await db.abandonedCart.updateMany({
+        where: {
+          id: cart.id,
+          recoveredAt: null,
+          emailsSent: 0,
+          marketingConsent: true,
+          OR: [
+            { recoveryClaimedAt: null },
+            { recoveryClaimedAt: { lt: new Date(now - CLAIM_TIMEOUT) } },
+          ],
+        },
+        data: { recoveryClaimedAt: new Date(now) },
+      });
+      if (claimed.count !== 1) continue;
+
       const result = await sendEmail(cart.email, subject, html);
 
       if (result.success) {
         await db.abandonedCart.update({
           where: { id: cart.id },
-          data: { emailsSent: cart.emailsSent + 1 },
+          data: { emailsSent: 1, recoveryClaimedAt: null },
         });
         sentCount++;
       } else {
+        await db.abandonedCart.update({
+          where: { id: cart.id },
+          data: { recoveryClaimedAt: null },
+        });
         console.error(
           `[abandoned-cart-cron] Failed for cart ${cart.id}: ${result.error}`,
         );
@@ -298,9 +351,7 @@ function getTemplateForCart(
   emailsSent: number,
   ageMs: number,
 ): EmailTemplate | null {
-  if (emailsSent === 0 && ageMs >= ONE_HOUR) return EMAIL_TEMPLATES[0];
-  if (emailsSent === 1 && ageMs >= TWENTY_FOUR_HOURS) return EMAIL_TEMPLATES[1];
-  if (emailsSent === 2 && ageMs >= SEVENTY_TWO_HOURS) return EMAIL_TEMPLATES[2];
+  if (emailsSent === 0 && ageMs >= RECOVERY_DELAY) return EMAIL_TEMPLATES[0];
   return null;
 }
 
@@ -308,8 +359,6 @@ function getStoreTemplate(
   emailsSent: number,
   ageMs: number,
 ): StoreEmailTemplate | null {
-  if (emailsSent === 0 && ageMs >= ONE_HOUR) return STORE_TEMPLATES[0];
-  if (emailsSent === 1 && ageMs >= TWENTY_FOUR_HOURS) return STORE_TEMPLATES[1];
-  if (emailsSent === 2 && ageMs >= SEVENTY_TWO_HOURS) return STORE_TEMPLATES[2];
+  if (emailsSent === 0 && ageMs >= RECOVERY_DELAY) return STORE_TEMPLATES[0];
   return null;
 }

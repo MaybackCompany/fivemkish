@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Zap } from "lucide-react";
+import { Zap } from "@/components/icons";
+import { publicPlanFeatureSummary } from "@/lib/offer-pages";
 
 const STORAGE_KEY = "milestone-upsell-dismissed";
 
@@ -36,7 +37,7 @@ export function MilestoneUpsell({ currentStep, permissionLevel }: MilestoneUpsel
       <Zap className="h-4 w-4 shrink-0 text-accent" aria-hidden />
 
       <p className="flex-1 text-sm text-muted-foreground">
-        Members get live support and faster progress.{" "}
+        {publicPlanFeatureSummary("membership")}.{" "}
         <Link
           href="/#pricing"
           className="font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

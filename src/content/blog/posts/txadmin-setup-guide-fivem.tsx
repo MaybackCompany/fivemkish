@@ -294,7 +294,7 @@ export const TXADMIN_SETUP_GUIDE_FIVEM_POST: BlogPost = {
         launch, a{" "}
         <Link href="/audit">Server X-Ray</Link> reviews your existing
         setup, and a scoped{" "}
-        <Link href="/custom-fivem-scripts">custom build engagement</Link>{" "}
+        <Link href="/plans/enterprise">custom build engagement</Link>{" "}
         covers configuration, script compatibility, and testing beyond what
         a recipe deploy checks on its own.
       </p>

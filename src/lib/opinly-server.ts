@@ -1,12 +1,15 @@
 import { createOpinlyClient } from "@opinly/backend";
-import { OPINLY_ANON_ID_METADATA_KEY, minorToMajor } from "@/lib/opinly-purchase";
+import {
+  OPINLY_ANON_ID_METADATA_KEY,
+  OPINLY_CONSENT_METADATA_KEY,
+  minorToMajor,
+} from "@/lib/opinly-purchase";
 
 // Opinly Analytics — SERVER side. Payments are confirmed by the Stripe webhook,
 // so the browser's `purchase` event on the success page is best-effort: buyers
 // close the tab, 3DS redirects fail, ad blockers eat the pixel. This module is
-// the authoritative half — every succeeded PaymentIntent reports its revenue
-// here, keyed on the same externalEventId the browser uses, so the two collapse
-// into one event instead of double counting.
+// the authoritative half for consented checkouts. A PaymentIntent reports only
+// when its metadata carries both the consent marker and anonymous id.
 //
 // Server-only: the secret key must never reach the client bundle, so nothing
 // here may be imported from a "use client" module.
@@ -43,7 +46,7 @@ export interface OpinlyPurchaseInput {
   currency: string;
   /** Opinly anonymous visitor id, from Stripe metadata. */
   anonId?: string | null;
-  /** Buyer email — the fallback join key when no anonId was captured. */
+  /** Buyer email, sent only alongside a consent-gated anonId. */
   email?: string | null;
 }
 
@@ -55,14 +58,14 @@ export interface OpinlyPurchaseInput {
 export async function trackOpinlyPurchase(
   input: OpinlyPurchaseInput,
 ): Promise<void> {
+  const { orderId, amountMinor, currency, anonId, email } = input;
+  // No email-only fallback: anonId is written to Stripe only when the request
+  // also carried the explicit analytics-consent cookie.
+  if (!orderId || !anonId) return;
+  if (!Number.isFinite(amountMinor) || amountMinor <= 0) return;
+
   const opinly = getClient();
   if (!opinly) return;
-
-  const { orderId, amountMinor, currency, anonId, email } = input;
-  // Opinly needs at least one join key to attach revenue to a visitor; with
-  // neither, the event would be an orphan that can't be attributed.
-  if (!orderId || (!anonId && !email)) return;
-  if (!Number.isFinite(amountMinor) || amountMinor <= 0) return;
 
   const upperCurrency = currency.toUpperCase();
 
@@ -85,6 +88,7 @@ export async function trackOpinlyPurchase(
 export function anonIdFromStripeMetadata(
   metadata: Record<string, string> | null | undefined,
 ): string | null {
+  if (metadata?.[OPINLY_CONSENT_METADATA_KEY] !== "accepted") return null;
   const raw = metadata?.[OPINLY_ANON_ID_METADATA_KEY];
   return typeof raw === "string" && raw.trim() ? raw.trim() : null;
 }

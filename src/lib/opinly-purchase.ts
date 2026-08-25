@@ -11,6 +11,8 @@
 
 /** Stripe metadata key carrying the visitor's Opinly anonymous id. */
 export const OPINLY_ANON_ID_METADATA_KEY = "opinlyAnonId";
+/** Proves the server observed the explicit analytics-consent cookie. */
+export const OPINLY_CONSENT_METADATA_KEY = "opinlyConsent";
 
 // Stripe reports these currencies in whole units — dividing by 100 would report
 // a JPY 5,000 order as 50. https://docs.stripe.com/currencies#zero-decimal
@@ -28,16 +30,20 @@ export function minorToMajor(minor: number, currency: string): number {
 
 /**
  * Metadata fragment to spread into a Stripe PaymentIntent/Subscription create
- * call. Empty when the client sent nothing (pixel blocked, or a purchase that
- * never went through the browser) — Stripe rejects undefined metadata values,
- * and the webhook falls back to email matching. Values are clamped to Stripe's
- * 500-character metadata limit and untrusted input is length-capped first.
+ * call. Empty unless the request carries explicit analytics consent and a
+ * valid client anon id. The marker lets the webhook reject legacy/untrusted
+ * anon metadata rather than falling back to a buyer email.
  */
 export function opinlyAnonIdMetadata(
   anonId: unknown,
+  consentAccepted = false,
 ): Record<string, string> {
+  if (!consentAccepted) return {};
   if (typeof anonId !== "string") return {};
   const trimmed = anonId.trim();
   if (!trimmed || trimmed.length > 200) return {};
-  return { [OPINLY_ANON_ID_METADATA_KEY]: trimmed };
+  return {
+    [OPINLY_ANON_ID_METADATA_KEY]: trimmed,
+    [OPINLY_CONSENT_METADATA_KEY]: "accepted",
+  };
 }

@@ -2,6 +2,11 @@ import { POSTS } from "@/content/blog/posts";
 import { publishedArticleCards } from "@/lib/blog-public";
 import { fetchOpinlyRssItems } from "@/lib/opinly";
 import { SITE_URL } from "@/lib/seo-meta";
+import { isLaunchApprovedContent, launchReadyStaticPosts } from "@/lib/content-launch-policy";
+import {
+  type CanonicalRouteContext,
+  resolveRouteDisposition,
+} from "@/lib/public-routes";
 
 // Sitewide blog RSS feed at /rss.xml. Merges all three blog sources — the
 // static registry, the DB Blog OS, and Opinly (/v1/content/rss) — newest
@@ -11,6 +16,12 @@ import { SITE_URL } from "@/lib/seo-meta";
 export const revalidate = 3600;
 
 const FEED_LIMIT = 30;
+function isCanonicalBlogSlug(
+  slug: string,
+  indexEvidence?: CanonicalRouteContext["indexEvidence"],
+): boolean {
+  return resolveRouteDisposition(`/blog/${slug}`, { indexEvidence }).disposition === "index";
+}
 
 interface FeedItem {
   slug: string;
@@ -44,7 +55,8 @@ export async function GET(): Promise<Response> {
   };
 
   // Static-first collision rule: registry, then DB, then Opinly.
-  for (const p of POSTS) {
+  for (const p of launchReadyStaticPosts(POSTS)) {
+    if (!isCanonicalBlogSlug(p.slug)) continue;
     push({
       slug: p.slug,
       title: p.title,
@@ -54,6 +66,9 @@ export async function GET(): Promise<Response> {
     });
   }
   for (const a of dbCards) {
+    if (!isCanonicalBlogSlug(a.slug, "approved-dynamic-blog")) {
+      continue;
+    }
     push({
       slug: a.slug,
       title: a.title,
@@ -63,6 +78,16 @@ export async function GET(): Promise<Response> {
     });
   }
   for (const o of opinlyItems) {
+    if (
+      !isLaunchApprovedContent({
+        source: "opinly",
+        slug: o.slug,
+        qualityAdapterApproved: false,
+      }) ||
+      !isCanonicalBlogSlug(o.slug, "approved-dynamic-blog")
+    ) {
+      continue;
+    }
     push({
       slug: o.slug,
       title: o.title,
@@ -94,10 +119,10 @@ ${cats ? `${cats}\n` : ""}    </item>`;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>FiveM Coach Blog</title>
+    <title>FiveMCoach Blog</title>
     <link>${SITE_URL}/blog</link>
     <atom:link href="${SITE_URL}/rss.xml" rel="self" type="application/rss+xml" />
-    <description>FiveM server guides, fixes, and growth playbooks from FiveM Coach.</description>
+    <description>FiveM server guides, fixes, and growth playbooks from FiveMCoach.</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${xmlItems}

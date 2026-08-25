@@ -11,7 +11,7 @@ import {
   CirclePlay,
   FileText,
   GraduationCap,
-} from "lucide-react";
+} from "@/components/icons";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { localizedPath } from "@/lib/member-navigation";
 import type {
@@ -269,7 +269,7 @@ function referenceHref(ref: ReferenceTarget, locale: string): string | null {
       return null;
     case "resource":
       if (ref.url) return ref.url;
-      if (ref.id) return localizedPath(locale, `/resources/${ref.id}`);
+      if (ref.id) return localizedPath(locale, `/school/resources/${ref.id}`);
       return null;
     default:
       return null;

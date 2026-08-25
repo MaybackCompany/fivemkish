@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") ?? "25", 10)));
 
     // Build where clause
-    const where: Record<string, unknown> = {};
+    const where: Prisma.UserWhereInput = {};
 
     if (search) {
       // SQLite LIKE is case-insensitive for ASCII by default
@@ -60,12 +60,11 @@ export async function GET(req: NextRequest) {
     else if (sort === "health") orderBy = { healthScore: "asc" };
     // LTV sort handled post-query since it's computed (see byLtv below)
 
-    // LTV is derived from purchases, not a DB column, so it can't be sorted at
-    // the DB level. For the LTV sort we fetch the full matching set (capped),
-    // sort it in memory, then slice the page — every other sort stays on
-    // efficient DB-level pagination.
+    // LTV is derived from completed purchases, not a User column. Aggregate only
+    // userId + sum in the database, then fetch the requested page of users. This
+    // avoids the former 5,000-user cap, which reported page counts for records
+    // that were never scanned and produced incomplete rankings.
     const byLtv = sort === "ltv";
-    const LTV_SCAN_CAP = 5000;
 
     const userSelect = {
       id: true,
@@ -87,49 +86,100 @@ export async function GET(req: NextRequest) {
           tier: { select: { name: true, slug: true } },
         },
       },
-      purchases: {
-        where: { status: "completed" },
-        select: { amount: true },
-      },
     } satisfies Prisma.UserSelect;
 
-    // LTV path scans the full set (capped) for in-memory sort; others paginate.
-    const pagination: { skip?: number; take: number } = byLtv
-      ? { take: LTV_SCAN_CAP }
-      : { skip: (page - 1) * limit, take: limit };
+    if (byLtv) {
+      const offset = (page - 1) * limit;
+      const [total, ltvGroups] = await Promise.all([
+        db.user.count({ where }),
+        db.purchase.groupBy({
+          by: ["userId"],
+          where: { status: "completed", user: where },
+          _sum: { amount: true },
+          orderBy: [{ _sum: { amount: "desc" } }, { userId: "asc" }],
+        }),
+      ]);
+
+      const payingSlice = ltvGroups.slice(offset, offset + limit);
+      const orderedIds = payingSlice.map((group) => group.userId);
+      const ltvByUser = new Map(
+        payingSlice.map((group) => [group.userId, group._sum.amount ?? 0]),
+      );
+
+      // Users without any completed Purchase belong after every aggregated LTV
+      // row. Fill the tail of the page without constructing a giant `notIn` list.
+      const remaining = limit - orderedIds.length;
+      if (remaining > 0 && offset + orderedIds.length >= ltvGroups.length) {
+        const zeroOffset = Math.max(0, offset - ltvGroups.length);
+        const zeroUsers = await db.user.findMany({
+          where: {
+            AND: [where, { purchases: { none: { status: "completed" } } }],
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: zeroOffset,
+          take: remaining,
+          select: { id: true },
+        });
+        orderedIds.push(...zeroUsers.map((user) => user.id));
+      }
+
+      const users = orderedIds.length
+        ? await db.user.findMany({
+            where: { id: { in: orderedIds } },
+            select: userSelect,
+          })
+        : [];
+      const userById = new Map(users.map((user) => [user.id, user]));
+      const clients = orderedIds.flatMap((id) => {
+        const user = userById.get(id);
+        if (!user) return [];
+        return [{
+          id: user.id,
+          displayName: user.displayName,
+          username: user.username,
+          email: user.email,
+          avatar: user.avatar,
+          selectedPath: user.selectedPath,
+          lastActiveAt: user.lastActiveAt,
+          healthScore: user.healthScore,
+          createdAt: user.createdAt,
+          subscription: user.subscriptions[0] ?? null,
+          ltv: ltvByUser.get(user.id) ?? 0,
+        }];
+      });
+
+      return NextResponse.json({
+        clients,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+      });
+    }
 
     const [users, total] = await Promise.all([
       db.user.findMany({
         where,
         select: userSelect,
         orderBy,
-        ...pagination,
+        skip: (page - 1) * limit,
+        take: limit,
       }),
       db.user.count({ where }),
     ]);
 
-    // Compute LTV per user
-    const computed = users.map((u) => {
-      const purchaseLtv = u.purchases.reduce((sum, p) => sum + p.amount, 0);
-      return {
-        id: u.id,
-        displayName: u.displayName,
-        username: u.username,
-        email: u.email,
-        avatar: u.avatar,
-        selectedPath: u.selectedPath,
-        lastActiveAt: u.lastActiveAt,
-        healthScore: u.healthScore,
-        createdAt: u.createdAt,
-        subscription: u.subscriptions[0] ?? null,
-        ltv: purchaseLtv,
-      };
-    });
-
-    // For the LTV sort, sort the full set then slice the requested page in memory.
-    const clients = byLtv
-      ? [...computed].sort((a, b) => b.ltv - a.ltv).slice((page - 1) * limit, (page - 1) * limit + limit)
-      : computed;
+    const clients = users.map((user) => ({
+      id: user.id,
+      displayName: user.displayName,
+      username: user.username,
+      email: user.email,
+      avatar: user.avatar,
+      selectedPath: user.selectedPath,
+      lastActiveAt: user.lastActiveAt,
+      healthScore: user.healthScore,
+      createdAt: user.createdAt,
+      subscription: user.subscriptions[0] ?? null,
+      ltv: 0,
+    }));
 
     return NextResponse.json({
       clients,

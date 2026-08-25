@@ -29,7 +29,7 @@ export const SIXM_VS_FIVEM_GTA_6_ROLEPLAY_MOD_POST: BlogPost = {
   relatedLinks: [
     { label: "QBCore vs Qbox vs ESX: which framework fits", href: "/blog/qbcore-vs-qbox-vs-esx-framework-fit" },
     { label: "Why build a FiveM server now vs waiting for GTA 6", href: "/blog/why-build-a-fivem-server-now-vs-gta-6" },
-    { label: "Learn FiveM: how to run and build a server", href: "/learn-fivem" },
+    { label: "Learn FiveM: how to run and build a server", href: "/for/developers" },
   ],
   faq: [
     {
@@ -263,7 +263,7 @@ export const SIXM_VS_FIVEM_GTA_6_ROLEPLAY_MOD_POST: BlogPost = {
         FiveM Coach gives owners a system to build, launch, and grow stable
         servers that retain players. You do not need to wait for Rockstar to
         figure out GTA 6 before you build something real on FiveM. See{" "}
-        <Link href="/learn-fivem">Learn FiveM: how to run and build a server</Link>{" "}
+        <Link href="/for/developers">Learn FiveM: how to run and build a server</Link>{" "}
         for the full resource set.
       </p>
 

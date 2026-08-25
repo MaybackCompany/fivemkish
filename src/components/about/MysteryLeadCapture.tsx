@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Clock, Gift, Mail, Sparkles, X } from "lucide-react";
+import { Check, ChevronDown, Clock, Gift, Mail, Sparkles, X } from "@/components/icons";
 import { DiscordIcon } from "@/components/icons/DiscordIcon";
 import { WHEEL_PRIZES, type WheelPrize } from "@/lib/wheel-prizes";
 
@@ -22,9 +22,9 @@ type TriggerSource = "exit_intent" | "time_popup" | "footer_form";
 // Plain-English plan ladder shown after the spin, points the lead at the
 // next step regardless of which prize they landed on.
 const PLAN_LADDER: Array<{ name: string; line: string }> = [
-  { name: "Builder", line: "Learn it yourself. The roadmap and the right order to build in." },
-  { name: "Elite", line: "We build it with you. Plans, reviews, and an operator in your corner." },
-  { name: "Enterprise", line: "We build it for you. Tell us the server, we make it real." },
+  { name: "Monthly", line: "The complete learning and support ecosystem, with flexible billing." },
+  { name: "Annual", line: "A personalized roadmap, a full year of access, and member events." },
+  { name: "VIP", line: "Recurring private direction, reviews, calls, and accountability around your project." },
 ];
 
 const SESSION_KEY_SHOWN = "quasar_mystery_offer_shown";
@@ -709,14 +709,14 @@ export function FooterMysterySignup() {
   return (
     <>
       <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]">
-        <p className="text-xs font-black uppercase tracking-tight text-brand">Builder digest</p>
+        <p className="text-xs font-black uppercase tracking-tight text-brand">FiveM project brief</p>
         <p className="mt-2 text-[15px] font-semibold text-foreground">Monthly FiveM build notes and resource drops.</p>
         <form onSubmit={handleSubmit} className="mt-4 flex gap-2">
-          <label htmlFor="footer-builder-digest-email" className="sr-only">
-            Email for Builder digest
+          <label htmlFor="footer-project-brief-email" className="sr-only">
+            Email for the FiveM project brief
           </label>
           <input
-            id="footer-builder-digest-email"
+            id="footer-project-brief-email"
             type="email"
             required
             value={email}

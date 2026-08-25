@@ -4,7 +4,7 @@
     { label: "You'll ship", value: "Cleanup handlers for resource stop, player drop, and timed auto-delete." },
     { label: "Time", value: "~25 minutes" },
     { label: "You'll learn", value: "Signs of entity leaks, cleanup on resource stop, cleanup on player drop, timeout auto-delete, and why the drop path has to live on the server." },
-    { label: "Prereqs", value: <><a href="/lessons/spawning-entities-safely">Spawning entities</a> (the registry pattern) and OneSync enabled.</> },
+    { label: "Prereqs", value: <><a href="/school/lessons/spawning-entities-safely">Spawning entities</a> (the registry pattern) and OneSync enabled.</> },
   ]}
 >
   Spawning is easy. Cleaning up is the part that separates scripts that work from scripts that destroy servers. If you spawn entities and never delete them, the world fills with ghost objects, entity counts climb, and the server lags or crashes. This lesson teaches the three moments cleanup has to happen, and why one of them cannot be done from the client at all.
@@ -35,7 +35,7 @@
   </Step>
 
   <Step num={2} title="Create the files" outcome="Every file named in the manifest exists.">
-    Create this exact file layout. Note the new `server.lua` compared to [spawning entities](/lessons/spawning-entities-safely):
+    Create this exact file layout. Note the new `server.lua` compared to [spawning entities](/school/lessons/spawning-entities-safely):
 
     ```text
 resources/qu_cleanup_discipline/

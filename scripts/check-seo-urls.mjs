@@ -10,16 +10,18 @@
  *     a wasted, non-canonical entry)
  *  2. any /blog/ URL in public/llms.txt does not return 200
  *  3. a garbage blog slug does not return 404 (soft-404 regression guard)
- *  4. a known legacy slug does not 301 to a 200 target (redirect-map guard)
- *  5. retired /en URLs do not 308 directly to their bare canonical twins
+ *  4. a known legacy slug does not 301 directly to its 200 final owner
+ *  5. retired non-legacy /en URLs do not 308 to their bare canonical twins
  *  6. the sitemap silently shrinks below known production floors
+ *  7. explicit gone routes do not return 410 + noindex in old locale spaces
  *
  * Origin: docs/growth/KEYWORD-MARKET-RESEARCH-2026-07.md P0 (indexed legacy
  * slugs were dying on a streamed "Not found" shell served as HTTP 200).
  */
 
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { verifyRuntimeBuild } from "./lib/runtime-build.mjs";
 
 const base = (process.argv[2] ?? "http://localhost:3001").replace(/\/$/, "");
 const SITE_HOSTS = /^https?:\/\/(www\.)?fivemcoach\.com/;
@@ -29,19 +31,15 @@ function configuredFloor(name, fallback) {
   return Number.isInteger(value) && value >= 0 ? value : fallback;
 }
 
-const SITEMAP_MIN_URLS = configuredFloor("SITEMAP_MIN_URLS", 200);
+const SITEMAP_MIN_URLS = configuredFloor("SITEMAP_MIN_URLS", 48);
 const SITEMAP_PREFIX_FLOORS = [
-  ["blog", "/blog/", configuredFloor("SITEMAP_MIN_BLOG_URLS", 60)],
-  ["store PDP", "/store/", configuredFloor("SITEMAP_MIN_STORE_URLS", 20)],
-  ["course PDP", "/classroom/", configuredFloor("SITEMAP_MIN_COURSE_URLS", 10)],
-  ["resource", "/resources/", configuredFloor("SITEMAP_MIN_RESOURCE_URLS", 5)],
-  ["learn", "/learn/", configuredFloor("SITEMAP_MIN_LEARN_URLS", 10)],
-  ["school lesson", "/school/lessons/", configuredFloor("SITEMAP_MIN_SCHOOL_URLS", 10)],
-  ["compatibility", "/compatibility/", configuredFloor("SITEMAP_MIN_COMPAT_URLS", 5)],
+  ["blog", "/blog/", configuredFloor("SITEMAP_MIN_BLOG_URLS", 8)],
+  ["audience", "/for/", configuredFloor("SITEMAP_MIN_AUDIENCE_URLS", 4)],
+  ["plan", "/plans/", configuredFloor("SITEMAP_MIN_PLAN_URLS", 3)],
 ];
 const RETIRED_EN_REDIRECTS = [
   ["/en", "/"],
-  ["/en/pricing?x=1", "/pricing?x=1"],
+  ["/en/plans/membership?x=1", "/plans/membership?x=1"],
   ["/en/server-xray", "/server-xray"],
 ];
 
@@ -49,10 +47,10 @@ const RETIRED_EN_REDIRECTS = [
 // a new redirect row is gate-covered the moment it lands and a removed row
 // fails here instead of silently dropping coverage. The source file is plain
 // data (edge-safe, no imports), so a key-extraction parse is reliable.
-function extractKeys(source, exportName) {
+function extractMap(source, exportName) {
   const block = source.split(`export const ${exportName}`)[1]?.split("};")[0];
   if (!block) throw new Error(`legacy-redirects.ts: export ${exportName} not found`);
-  return [...block.matchAll(/"([^"]+)":\s*"/g)].map((m) => m[1]);
+  return [...block.matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]);
 }
 
 async function loadLegacy301() {
@@ -60,18 +58,40 @@ async function loadLegacy301() {
     path.join(process.cwd(), "src", "lib", "legacy-redirects.ts"),
     "utf8",
   );
-  // Both URL spaces: the unprefixed canonical (localePrefix "as-needed",
-  // 2026-08-10) resolves in ONE 301 hop; the retired /en form takes a
-  // deliberate 2-hop chain (308 strip in proxy.ts, then the 301 map).
-  const blogSlugs = extractKeys(src, "LEGACY_BLOG_SLUGS").flatMap((s) => [
-    `/blog/${s}`,
-    `/en/blog/${s}`,
-  ]);
-  const pagePaths = extractKeys(src, "LEGACY_PAGE_PATHS").flatMap((p) => [
-    p,
-    `/en${p}`,
-  ]);
+  const localizedSources = (source, target) => [
+    { source, target },
+    { source: `/en${source}`, target },
+    { source: `/es${source}`, target },
+  ];
+  const blogSlugs = extractMap(src, "LEGACY_BLOG_SLUGS").flatMap(([source, target]) =>
+    localizedSources(`/blog/${source}`, `/blog/${target}`),
+  );
+  const pagePaths = extractMap(src, "LEGACY_PAGE_PATHS").flatMap(([source, target]) =>
+    localizedSources(source, target),
+  );
   return [...blogSlugs, ...pagePaths];
+}
+
+async function loadLegacyGone() {
+  const src = await readFile(
+    path.join(process.cwd(), "src", "lib", "legacy-redirects.ts"),
+    "utf8",
+  );
+  const block = src.split("export const LEGACY_GONE_PATHS")[1]?.split("]);", 1)[0];
+  if (!block) throw new Error("legacy-redirects.ts: LEGACY_GONE_PATHS not found");
+  const exact = [...block.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  const prefixBlock = src
+    .split("export const LEGACY_GONE_PREFIXES")[1]
+    ?.split("];", 1)[0];
+  if (!prefixBlock) throw new Error("legacy-redirects.ts: LEGACY_GONE_PREFIXES not found");
+  const prefixProbes = [...prefixBlock.matchAll(/"([^"]+)"/g)].map(
+    (match) => match[1] + "seo-check-retired",
+  );
+  return [...new Set([...exact, ...prefixProbes])].flatMap((source) => [
+    source,
+    "/en" + source,
+    "/es" + source,
+  ]);
 }
 
 const GARBAGE_404 = "/en/blog/zzz-seo-check-nonexistent-slug";
@@ -104,12 +124,25 @@ function toLocal(url) {
 async function expect200(url, label) {
   checked += 1;
   try {
-    const res = await status(url, { redirect: "follow" });
-    if (res.status !== 200) failures.push(`${label}: ${url} -> ${res.status} (want 200)`);
+    const res = await status(url, { redirect: "manual" });
+    if (res.status !== 200) failures.push(`${label}: ${url} -> ${res.status} (want direct 200)`);
     await res.body?.cancel();
   } catch (err) {
     failures.push(`${label}: ${url} -> fetch failed (${err.message})`);
   }
+}
+
+async function expectDiscoverySurface(pathname, validate) {
+  checked += 1;
+  const response = await status(`${base}${pathname}`, { redirect: "manual" });
+  if (response.status !== 200) {
+    failures.push(`discovery: ${pathname} -> ${response.status} (want direct 200)`);
+    await response.body?.cancel();
+    return;
+  }
+  const body = await response.text();
+  const error = validate(body, response.headers);
+  if (error) failures.push(`discovery: ${pathname} ${error}`);
 }
 
 // Sitemap URLs must be 200 on the FIRST hop — a redirect means the sitemap
@@ -134,6 +167,11 @@ async function expect200NoRedirect(url, label) {
 }
 
 async function run() {
+  const buildEvidence = await verifyRuntimeBuild(base);
+  const releasePublicDir = path.join(process.cwd(), buildEvidence.releasePublicDir);
+  console.log(
+    `build proof: ${buildEvidence.buildId} ${buildEvidence.localManifestFingerprint} (${buildEvidence.distDir})`,
+  );
   let sitemapUrls = [];
   let sitemapSummary = "unavailable";
   // 1. sitemap URLs
@@ -175,7 +213,9 @@ async function run() {
     }
     for (const locale of ["es", "fr"]) {
       const count = localeCounts[locale];
-      if (count === 0) failures.push(`sitemap: 0 ${locale} URLs (localized source disappeared)`);
+      if (count !== 0) {
+        failures.push(`sitemap: ${count} incomplete ${locale} URL(s) emitted`);
+      }
     }
     for (const { label, floor, count } of prefixCounts) {
       if (count < floor) {
@@ -219,14 +259,14 @@ async function run() {
   // must parse, use the page's canonical, and never reintroduce `/en`. Visible
   // offer-claim parity remains a human release check; this catches URL/language
   // graph drift automatically between those reviews.
-  const representativePrefixes = ["/store/", "/classroom/", "/blog/"];
+  const representativePrefixes = ["/for/", "/plans/", "/blog/"];
   const representativePaths = representativePrefixes
     .map((prefix) => {
       const match = sitemapUrls.find((url) => new URL(url).pathname.startsWith(prefix));
       return match ? new URL(match).pathname : null;
     })
     .filter(Boolean);
-  const structuredPaths = ["/", "/pricing", "/server-xray", ...representativePaths];
+  const structuredPaths = ["/", "/mistakes", ...representativePaths];
   for (const pagePath of [...new Set(structuredPaths)]) {
     checked += 1;
     const res = await status(`${base}${pagePath}`, { redirect: "follow", method: "GET" });
@@ -282,13 +322,48 @@ async function run() {
   }
 
   // 4. llms.txt URLs
-  const llmsPath = path.join(process.cwd(), "public", "llms.txt");
+  const llmsPath = path.join(releasePublicDir, "llms.txt");
   const llms = await readFile(llmsPath, "utf8");
   const llmsUrls = [...llms.matchAll(/https?:\/\/[^\s)>\]]+/g)]
-    .map((m) => m[0])
+    .map((m) => m[0].replace(/[.,;:!?]+$/, ""))
     .filter((u) => SITE_HOSTS.test(u));
   for (const u of llmsUrls) {
     await expect200(toLocal(u), "llms.txt");
+  }
+
+  // Every machine-readable discovery surface must be a direct, parseable 200.
+  // Static files are byte-compared with the selected release snapshot.
+  await expectDiscoverySurface("/robots.txt", (body) =>
+    /User-agent:/i.test(body) && /Sitemap:\s*https:\/\/fivemcoach\.com\/sitemap\.xml/i.test(body)
+      ? ""
+      : "is missing User-agent or canonical Sitemap directives",
+  );
+  await expectDiscoverySurface("/rss.xml", (body) =>
+    /<rss\b[\s\S]*<channel>/i.test(body) ? "" : "is not an RSS channel",
+  );
+  const staticDiscovery = [
+    ["/llms.txt", "llms.txt"],
+    ["/llms-full.txt", "llms-full.txt"],
+    ["/.well-known/ai.txt", ".well-known/ai.txt"],
+  ];
+  const aiFiles = (await readdir(path.join(releasePublicDir, "ai")))
+    .filter((file) => file.endsWith(".json"))
+    .sort();
+  if (aiFiles.length === 0) failures.push("discovery: no public/ai/*.json files found");
+  for (const file of aiFiles) staticDiscovery.push([`/ai/${file}`, `ai/${file}`]);
+  for (const [pathname, localFile] of staticDiscovery) {
+    const expected = await readFile(path.join(releasePublicDir, localFile), "utf8");
+    await expectDiscoverySurface(pathname, (body) => {
+      if (body !== expected) return `does not match ${localFile}`;
+      if (localFile.endsWith(".json")) {
+        try {
+          JSON.parse(body);
+        } catch (error) {
+          return `is invalid JSON (${error.message})`;
+        }
+      }
+      return "";
+    });
   }
 
   // 5. retired English URLs must be permanent one-hop redirects for humans and
@@ -325,27 +400,55 @@ async function run() {
   }
   await garbage.body?.cancel();
 
-  // 7. every legacy-redirects.ts row must 301 to a live target
+  // 7. Every public-acquisition registry row preserves its query, redirects in
+  // one hop, and names a target that itself returns a direct 200.
   const legacy301 = await loadLegacy301();
   if (legacy301.length < 10) failures.push(`legacy 301: only ${legacy301.length} rows parsed from legacy-redirects.ts (parse regression?)`);
-  for (const p of legacy301) {
+  for (const { source, target: expectedTarget } of legacy301) {
     checked += 1;
-    const res = await status(`${base}${p}`, { method: "HEAD" });
-    if (res.status !== 301 && res.status !== 308) {
-      failures.push(`legacy 301: ${p} -> ${res.status} (want 301)`);
+    const query = "?seo-check=1&source=legacy";
+    const res = await status(`${base}${source}${query}`, { method: "HEAD" });
+    if (res.status !== 301) {
+      failures.push(`legacy 301: ${source} -> ${res.status} (want 301)`);
       continue;
     }
     const loc = res.headers.get("location");
     if (!loc) {
-      failures.push(`legacy 301: ${p} -> no Location header`);
+      failures.push(`legacy 301: ${source} -> no Location header`);
+      continue;
+    }
+    const location = new URL(loc, base);
+    const expected = new URL(expectedTarget, base);
+    for (const [key, value] of new URLSearchParams(query)) {
+      expected.searchParams.append(key, value);
+    }
+    const expectedLocation = `${expected.pathname}${expected.search}${expected.hash}`;
+    if (`${location.pathname}${location.search}${location.hash}` !== expectedLocation) {
+      failures.push(
+        `legacy 301: ${source} -> ${location.pathname}${location.search}${location.hash} (want ${expectedLocation})`,
+      );
       continue;
     }
     const target = loc.startsWith("http") ? toLocal(loc) : `${base}${loc}`;
-    const final = await status(target, { redirect: "follow" });
+    const final = await status(target, { redirect: "manual" });
     if (final.status !== 200) {
-      failures.push(`legacy 301 target: ${p} -> ${loc} -> ${final.status} (want 200)`);
+      failures.push(`legacy 301 target: ${source} -> ${loc} -> ${final.status} (want direct 200, no chain)`);
     }
     await final.body?.cancel();
+  }
+
+  // 8. retired routes without an approved owner return 410 directly in every
+  // old locale URL space and expose noindex at the HTTP boundary.
+  for (const source of await loadLegacyGone()) {
+    checked += 1;
+    const res = await status(`${base}${source}?seo-check=1&source=gone`, { method: "HEAD" });
+    if (res.status !== 410) {
+      failures.push(`legacy gone: ${source} -> ${res.status} (want 410)`);
+    }
+    if (!res.headers.get("x-robots-tag")?.includes("noindex")) {
+      failures.push(`legacy gone: ${source} is missing X-Robots-Tag noindex`);
+    }
+    await res.body?.cancel();
   }
 
   console.log(`checked ${checked} URLs against ${base}`);
@@ -355,7 +458,7 @@ async function run() {
     for (const f of failures) console.error(`  - ${f}`);
     process.exit(1);
   }
-  console.log("PASS: bare canonical, /en 308s, sitemap floors/200s, llms 200s, garbage 404, legacy redirects");
+  console.log("PASS: build-bound canonical, sitemap, discovery, redirect, gone, and soft-404 checks");
 }
 
 run().catch((err) => {

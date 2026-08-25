@@ -214,7 +214,17 @@
     ".next-build476/types/**/*.ts",
     ".next-build476/dev/types/**/*.ts",
     ".next-build477/types/**/*.ts",
-    ".next-build477/dev/types/**/*.ts"
+    ".next-build477/dev/types/**/*.ts",
+    ".next-build4/types/**/*.ts",
+    ".next-build4/dev/types/**/*.ts",
+    ".next-build15/release/.next/types/**/*.ts",
+    ".next-build15/release/.next/dev/types/**/*.ts",
+    ".next-build16/release/.next/types/**/*.ts",
+    ".next-build16/release/.next/dev/types/**/*.ts",
+    ".next-build17/release/.next/types/**/*.ts",
+    ".next-build17/release/.next/dev/types/**/*.ts",
+    ".next-build18/release/.next/types/**/*.ts",
+    ".next-build18/release/.next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

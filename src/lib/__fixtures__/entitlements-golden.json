@@ -683,7 +683,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -705,7 +705,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -1563,7 +1563,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -1585,7 +1585,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -2443,7 +2443,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -2465,7 +2465,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -3323,7 +3323,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -3345,7 +3345,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -3675,7 +3675,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -3697,7 +3697,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -3851,7 +3851,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -3873,7 +3873,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -4027,7 +4027,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -4049,7 +4049,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -4203,7 +4203,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -4225,7 +4225,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -6843,7 +6843,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -6865,7 +6865,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -7723,7 +7723,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -7745,7 +7745,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -8603,7 +8603,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"
@@ -8625,7 +8625,7 @@
         "tools": "unlocked",
         "videos": "unlocked",
         "events": "unlocked",
-        "booking": "locked",
+        "booking": "unlocked",
         "community": "unlocked",
         "store": "unlocked",
         "admin": "hidden"

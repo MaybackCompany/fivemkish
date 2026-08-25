@@ -2,7 +2,7 @@
 
 import { useState, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Code2, Loader2, Server } from "lucide-react";
+import { ArrowRight, Code2, Loader2, Server } from "@/components/icons";
 import type { UserPath } from "@/lib/user-path";
 import { localizedHref } from "../../app/[locale]/dashboard/_components/helpers";
 

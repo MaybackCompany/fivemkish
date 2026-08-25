@@ -4,6 +4,11 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import { COOKIE_LOCALE, DEFAULT_LOCALE, LOCALES, localePathPrefix } from "@/i18n/config";
 import { minorToMajor } from "@/lib/opinly-purchase";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // Resolve the viewer's locale PREFIX from the cookie so Stripe browser
 // redirects land on the canonical route in one hop. localePrefix "as-needed"
@@ -37,10 +42,9 @@ export async function GET(request: NextRequest) {
           { status: 401 },
         );
       }
-      // Guest buyers (no session) land here after paying. Send them to sign-in
-      // with a welcome flag so the page can prompt them to check their email
-      // for the set-password link.
-      return NextResponse.redirect(`${appUrl}${prefix}/sign-in?welcome=1`);
+      // A paid webhook owns guest account-setup delivery. Do not claim here
+      // that mail has already arrived: the browser redirect can win that race.
+      return NextResponse.redirect(`${appUrl}${prefix}/sign-in?checkout=complete`);
     }
 
     const { searchParams } = new URL(request.url);
@@ -113,7 +117,9 @@ export async function GET(request: NextRequest) {
               select: { name: true, slug: true, price: true, yearlyPrice: true, quarterlyPrice: true, lifetimePrice: true },
             });
             if (tier) {
-              tierName = tier.name;
+              tierName =
+                publicOfferNameForLegacyTier(tier.slug) ??
+                publicOfferLabelForLegacyPlanLabel(tier.name);
               resolvedTierSlug = tier.slug;
             }
           }
@@ -132,32 +138,27 @@ export async function GET(request: NextRequest) {
 
         // Product (one-time) purchase -- resolve product details
         const productId = metadata.productId;
-        let product: {
-          id: string;
-          title: string;
-          slug: string;
-          pathTag: string | null;
-          isLeadProduct: boolean;
-          outcomePromise: string;
-          ticketInstructions: string;
-          deliveryChannel: string;
-        } | null = null;
-
-        if (productId) {
-          product = await db.product.findUnique({
+        const storedProduct = productId
+          ? await db.product.findUnique({
             where: { id: productId },
             select: {
               id: true,
               title: true,
               slug: true,
+              description: true,
+              type: true,
+              membershipRequired: true,
               pathTag: true,
               isLeadProduct: true,
               outcomePromise: true,
               ticketInstructions: true,
               deliveryChannel: true,
             },
-          });
-        }
+          })
+          : null;
+        const product = storedProduct
+          ? publicProductPresentation(storedProduct)
+          : null;
 
         // Resolve the purchase createdAt for countdown seeding.
         let purchaseCreatedAt: string | null = null;

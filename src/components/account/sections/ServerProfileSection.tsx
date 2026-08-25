@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Server } from "lucide-react";
+import { Check, Server } from "@/components/icons";
 import { LoadingState } from "@/components/ui/LoadingState";
 
 // Customer-editable FiveM server profile. One concern: the member's server

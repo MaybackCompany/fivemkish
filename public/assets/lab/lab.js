@@ -188,6 +188,9 @@
 
   // ---- per-lab mount -------------------------------------------------------
   function mountLab(el) {
+    const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+    })[char]);
     const dayId    = el.dataset.dayId || document.body.dataset.dayId || 'unknown-day';
     const labId    = el.dataset.labId || 'lab';
     const title    = el.dataset.labTitle || 'Lab';
@@ -200,9 +203,9 @@
     el.innerHTML = `
       <header class="lab-head">
         <div class="lab-head-text">
-          <div class="lab-eyebrow">Lab · <span class="lab-id">${labId}</span></div>
-          <h4 class="lab-title">${title}</h4>
-          ${obj ? `<p class="lab-objective">${obj}</p>` : ''}
+          <div class="lab-eyebrow">Lab · <span class="lab-id">${escapeHtml(labId)}</span></div>
+          <h4 class="lab-title">${escapeHtml(title)}</h4>
+          ${obj ? `<p class="lab-objective">${escapeHtml(obj)}</p>` : ''}
         </div>
         <div class="lab-head-actions">
           <button class="lab-reset" type="button" title="Reset the starter template">Reset</button>
@@ -214,7 +217,10 @@
         <div class="lab-panels">
           <section class="lab-panel lab-panel--tests">
             <h5>Tests</h5>
-            <ol class="lab-tests">${tests.map(t => `<li class="lab-test is-pending" data-test="${t.name}"><span class="lab-test-icon">·</span><span class="lab-test-name">${t.name}</span><span class="lab-test-got"></span></li>`).join('')}</ol>
+            <ol class="lab-tests">${tests.map(t => {
+              const testName = typeof t?.name === 'string' ? t.name : 'Unnamed test';
+              return `<li class="lab-test is-pending" data-test="${escapeHtml(testName)}"><span class="lab-test-icon">·</span><span class="lab-test-name">${escapeHtml(testName)}</span><span class="lab-test-got"></span></li>`;
+            }).join('')}</ol>
           </section>
           <section class="lab-panel lab-panel--console">
             <h5>Sandbox output</h5>

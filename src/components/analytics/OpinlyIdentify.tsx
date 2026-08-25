@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useUser } from "@/providers/UserProvider";
 import { opinlyIdentify } from "@/lib/opinly-pixel";
+import { useAnalyticsConsent } from "@/components/analytics/useAnalyticsConsent";
 
 // Links the signed-in visitor to their person record in Opinly, so revenue that
 // arrives later (webhook, server-side) attributes back to the campaign that
@@ -14,13 +15,14 @@ import { opinlyIdentify } from "@/lib/opinly-pixel";
 // re-firing on navigation is a no-op, not a correction.
 export function OpinlyIdentify() {
   const { user } = useUser();
+  const consent = useAnalyticsConsent();
   const email = user?.user.email ?? null;
   const userId = user?.user.id ?? null;
 
   useEffect(() => {
-    if (!email) return;
+    if (!consent || !email) return;
     opinlyIdentify({ email, userId });
-  }, [email, userId]);
+  }, [consent, email, userId]);
 
   return null;
 }

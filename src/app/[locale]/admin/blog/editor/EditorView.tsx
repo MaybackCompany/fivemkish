@@ -4,7 +4,8 @@ import Link from "next/link";
 import "../../../(marketing)/blog/blog-os.css";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { runQaChecks, canPublish, type QaCheck } from "@/lib/blog-qa";
+import type { QaCheck } from "@/lib/blog-qa";
+import { blogPublicationDecision } from "@/lib/blog-admin";
 import {
   EMPTY_ARTICLE,
   countWords,
@@ -50,7 +51,7 @@ const CANVAS_SECTIONS: readonly CanvasSection[] = [
   { key: "checklistMd", tag: "Checklist", hint: "Markdown list, 3+ items", minHeight: 88 },
   { key: "tableMd", tag: "Comparison table", hint: "Markdown table", minHeight: 88 },
   { key: "commonMistakesMd", tag: "Common mistakes", hint: "Real mistakes owners make", minHeight: 88 },
-  { key: "quasarOpinionMd", tag: "Quasar opinion", hint: "Original stance, required", minHeight: 88 },
+  { key: "quasarOpinionMd", tag: "FiveMCoach perspective", hint: "Original stance, required", minHeight: 88 },
 ];
 
 /** Clearance for the sticky admin chrome + Blog OS topbar when jumping. */
@@ -61,11 +62,11 @@ const NOTICE_TIMEOUT_MS = 3500;
     pipeline in src/lib/markdown.ts (and previewed on the public article). */
 const BODY_BLOCKS: readonly { label: string; snippet: string }[] = [
   { label: "H2", snippet: "\n## Section title\n\n" },
-  { label: "Pull quote", snippet: "\n:::quote Quasar Team\nThe quote text goes here.\n:::\n\n" },
-  { label: "Stat", snippet: "\n:::stat 60,000+ | scripts sold by Quasar Store\n\n" },
+  { label: "Pull quote", snippet: "\n:::quote FiveMCoach team\nThe reviewed quote text goes here.\n:::\n\n" },
+  { label: "Stat", snippet: "\n:::stat Verified figure | Evidence source and review date\n\n" },
   { label: "Note", snippet: "\n:::note\nKey detail readers should not miss.\n:::\n\n" },
   { label: "Warning", snippet: "\n:::warn\nThe mistake that costs server owners money.\n:::\n\n" },
-  { label: "CTA box", snippet: "\n:::cta Get your server plan | /checkout?tier=elite&billing=yearly\nOne sentence on what they get.\n:::\n\n" },
+  { label: "CTA box", snippet: "\n:::cta Compare FiveMCoach plans | /plans\nOne sentence on the documented next step.\n:::\n\n" },
   { label: "Table", snippet: "\n| Option | Best for | Price |\n| --- | --- | --- |\n| A | ... | ... |\n| B | ... | ... |\n\n" },
   { label: "Image", snippet: "\n![Describe the image for screen readers](https://)\n\n" },
 ];
@@ -90,8 +91,13 @@ export default function EditorView({ initial }: EditorViewProps) {
   const titleZoneRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const checks: QaCheck[] = useMemo(() => runQaChecks(editing), [editing]);
-  const publishable = useMemo(() => canPublish(checks), [checks]);
+  const publication = useMemo(
+    () => blogPublicationDecision(editing),
+    [editing],
+  );
+  const checks: QaCheck[] = publication.checks;
+  const publishable = publication.canPublish;
+  const publicationBlockReason = publication.publicationBlockReasons[0];
   const outline = useMemo(() => parseOutline(editing.bodyMd), [editing.bodyMd]);
 
   // Block mode: a converted article (non-empty blocksJson) opens the Blog OS
@@ -111,9 +117,11 @@ export default function EditorView({ initial }: EditorViewProps) {
       minutes: readingMinutes(words),
       passed,
       total: checks.length,
-      blocking: checks.filter((c) => c.level === "hard" && !c.pass).length,
+      blocking:
+        checks.filter((c) => c.level === "hard" && !c.pass).length +
+        (publication.statisticsBlocked ? 1 : 0),
     };
-  }, [checks, editing, publishable]);
+  }, [checks, editing, publication.statisticsBlocked, publishable]);
 
   useEffect(() => {
     if (!notice) return;
@@ -370,7 +378,7 @@ export default function EditorView({ initial }: EditorViewProps) {
                   onClick={() => void save("scheduled")}
                   title={
                     !publishable
-                      ? "Hard QA rules failing, see Checks"
+                      ? publicationBlockReason ?? "Hard QA rules failing, see Checks"
                       : !scheduleIsFuture
                         ? "Pick a future date and time"
                         : "Schedule"
@@ -385,7 +393,7 @@ export default function EditorView({ initial }: EditorViewProps) {
               className="bos-btn primary sm"
               disabled={busy || !publishable}
               onClick={() => void save("published")}
-              title={publishable ? "Publish" : "Hard QA rules failing, see Checks"}
+              title={publishable ? "Publish" : publicationBlockReason ?? "Hard QA rules failing, see Checks"}
             >
               {editing.status === "published" ? "Update live" : editing.status === "scheduled" ? "Publish now" : "Publish"}
             </button>

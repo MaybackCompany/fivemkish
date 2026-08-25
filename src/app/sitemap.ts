@@ -1,26 +1,39 @@
 import type { MetadataRoute } from "next";
 import { POSTS } from "@/content/blog/posts";
-import { allCompatibilityUrls } from "@/content/compatibility/registry";
 import { DEFAULT_LOCALE, LOCALE_META, LOCALES, localePathPrefix, type Locale } from "@/i18n/config";
-import { publishedArticleSlugs } from "@/lib/blog-public";
-import { db } from "@/lib/db";
-import { PILLARS } from "@/content/learn/registry";
-import { FREE_LESSON_SLUGS } from "@/lib/curriculum";
-import { getAllResources } from "@/app/[locale]/(marketing)/resources/[slug]/content";
-// Canonical static-page list. The dynamic entries (blog/learn/school/compat/
-// store/resource) are still computed below; only the static list is shared.
-import { liveLocalesForPath, STATIC_SITEMAP_PAGES } from "@/lib/public-routes";
-// Shared with src/proxy.ts: every slug in these maps 301s, so it must never be
-// emitted as a sitemap URL (a republished legacy DB row would otherwise ship
-// a redirecting entry). LEGACY_PAGE_PATHS contributes its "/blog/<slug>" keys.
-import { LEGACY_BLOG_SLUGS, LEGACY_PAGE_PATHS } from "@/lib/legacy-redirects";
+import {
+  publishedArticleCards,
+} from "@/lib/blog-public";
+import {
+  INDEXABLE_SCHOOL_LESSON_PATHS,
+  isIndexableBlogCategoryArchive,
+} from "@/lib/content-index-policy";
+// Canonical acquisition-page allowlist. Dynamic published blog entries are
+// computed below; operational and retired marketing routes are intentionally
+// absent from the index graph.
+import {
+  type CanonicalRouteContext,
+  liveLocalesForPath,
+  resolveRouteDisposition,
+  STATIC_SITEMAP_PAGES,
+} from "@/lib/public-routes";
+import { isLaunchApprovedContent, launchReadyStaticPosts } from "@/lib/content-launch-policy";
 // Opinly-published blog routes (third blog source). Empty when OPINLY_API_KEY
 // is unset, so the sitemap is unchanged until the integration goes live.
-import { fetchOpinlyRoutes } from "@/lib/opinly";
-import { storefrontMeta } from "@/lib/service-catalog";
-import { XRAY_SLUG } from "@/lib/xray-slots";
+import { fetchOpinlyCategories, fetchOpinlyRoutes } from "@/lib/opinly";
+
+// Rendering it per request prevents a secretless compilation from freezing an
+// incomplete database-backed blog sitemap into the deployment artifact.
+export const dynamic = "force-dynamic";
 
 const BASE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com").replace(/\/$/, "");
+
+function isCanonicalBlogSlug(
+  slug: string,
+  indexEvidence?: CanonicalRouteContext["indexEvidence"],
+): boolean {
+  return resolveRouteDisposition(`/blog/${slug}`, { indexEvidence }).disposition === "index";
+}
 
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
@@ -90,8 +103,18 @@ function localizedEntries({
   }));
 }
 
-function pathFromAbsolute(url: string) {
-  return new URL(url).pathname;
+function categorySlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function newestValidDate(values: readonly string[]): Date | undefined {
+  const timestamps = values
+    .map((value) => Date.parse(value))
+    .filter((value) => Number.isFinite(value));
+  return timestamps.length > 0 ? new Date(Math.max(...timestamps)) : undefined;
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -99,7 +122,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // page, noindexed via pageRobots) — no conditional emission needed anymore.
   const staticEntries = STATIC_PAGES.flatMap(localizedEntries);
 
-  const blogEntries = POSTS.flatMap((post) =>
+  const schoolLessonEntries = INDEXABLE_SCHOOL_LESSON_PATHS
+    .filter((path) => resolveRouteDisposition(path).disposition === "index")
+    .flatMap((path) =>
+      localizedEntries({
+        path,
+        changeFrequency: "monthly",
+        priority: 0.62,
+      }),
+    );
+
+  const blogEntries = launchReadyStaticPosts(POSTS).filter((post) =>
+    isCanonicalBlogSlug(post.slug),
+  ).flatMap((post) =>
     localizedEntries({
       path: `/blog/${post.slug}`,
       lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.publishedAt),
@@ -108,55 +143,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
-  const compatibilityEntries = allCompatibilityUrls(BASE_URL).flatMap(
-    ({ url, priority }) =>
-      localizedEntries({
-        path: pathFromAbsolute(url),
-        changeFrequency: "monthly",
-        priority,
-      }),
-  );
-
-  // Admin-authored articles (DB). noindex articles are excluded by query shape
-  // below; errors degrade to an empty list so the sitemap never 500s.
-  const dbArticles = await publishedArticleSlugs().catch(() => []);
+  // Discovery sources fail closed. Serving a smaller sitemap on a transient
+  // source outage would make the IndexNow diff interpret live URLs as removals.
+  const [dbArticles, opinlyRoutes, opinlyCategories] = await Promise.all([
+    publishedArticleCards(),
+    fetchOpinlyRoutes({ failOnError: true }),
+    fetchOpinlyCategories({ failOnError: true }),
+  ]);
   // Static content owns a slug when the code registry and DB collide. The same
   // ownership rule is applied by the blog archive and article resolver.
   const staticSlugs = new Set(POSTS.map((p) => p.slug));
-  const learnEntries = PILLARS.flatMap((p) =>
-    localizedEntries({
-      path: `/learn/${p.slug}`,
-      changeFrequency: "monthly",
-      priority: 0.85,
-    }),
-  );
-
-  // Free school lessons (first module of each track) render in full to crawlers,
-  // so they are indexable. Paid lessons stay crawlable (first-section preview)
-  // but are reached via the track pages rather than pushed in the sitemap.
-  const freeLessonEntries = [...FREE_LESSON_SLUGS].flatMap((slug) =>
-    localizedEntries({
-      path: `/school/lessons/${slug}`,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    }),
-  );
-
-  // Every LEGACY_BLOG_SLUGS key 301s in the proxy — a DB row published under
-  // any of those slugs must stay out of the sitemap so a redirecting URL never
-  // competes for its query (previously only fivem-cfx-monetization-rules was
-  // excluded; the other legacy slugs were unguarded). LEGACY_PAGE_PATHS also
-  // holds "/blog/<slug>" keys that 301 (e.g. how-to-make-a-fivem-script); a
-  // republished DB/Opinly row under one of those must stay excluded too.
-  const legacyDbSlugs = new Set([
-    ...Object.keys(LEGACY_BLOG_SLUGS),
-    ...Object.keys(LEGACY_PAGE_PATHS)
-      .filter((path) => path.startsWith("/blog/"))
-      .map((path) => path.slice("/blog/".length)),
-  ]);
+  // The canonical resolver excludes any redirect or gone slug even if a future
+  // dynamic allowlist or database row republishes it.
   const dbEntries = dbArticles
-    .filter((a) => !a.noindex)
-    .filter((a) => !legacyDbSlugs.has(a.slug))
+    .filter((a) => isCanonicalBlogSlug(a.slug, "approved-dynamic-blog"))
     .filter((a) => !staticSlugs.has(a.slug))
     .flatMap((a) =>
       localizedEntries({
@@ -172,11 +172,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // or the DB (static-first collision rule) are skipped so one URL never ships
   // twice; legacy 301 slugs stay excluded like the DB entries above. `home`
   // (= /blog, already emitted) and `tag` (no tag pages built) are ignored.
-  const opinlyRoutes = await fetchOpinlyRoutes();
   const dbSlugs = new Set(dbArticles.map((a) => a.slug));
   const opinlyEntries = opinlyRoutes.flatMap((r) => {
     if (r.type === "post") {
-      if (staticSlugs.has(r.slug) || dbSlugs.has(r.slug) || legacyDbSlugs.has(r.slug)) {
+      if (
+        !isLaunchApprovedContent({
+          source: "opinly",
+          slug: r.slug,
+          qualityAdapterApproved: false,
+        }) ||
+        staticSlugs.has(r.slug) ||
+        dbSlugs.has(r.slug) ||
+        !isCanonicalBlogSlug(r.slug, "approved-dynamic-blog")
+      ) {
         return [];
       }
       return localizedEntries({
@@ -186,89 +194,69 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.78,
       });
     }
-    if (r.type === "category") {
-      return localizedEntries({
-        path: `/blog/category/${r.slug}`,
-        lastModified: new Date(r.lastModified),
-        changeFrequency: "weekly",
-        priority: 0.6,
-      });
-    }
-    if (r.type === "author") {
-      return localizedEntries({
-        path: `/blog/authors/${r.slug}`,
-        lastModified: new Date(r.lastModified),
-        changeFrequency: "monthly",
-        priority: 0.5,
-      });
-    }
+    // Category archives are emitted separately below after their exact
+    // content threshold is verified. Remote authors stay out until a real
+    // entity profile is approved; `/authors/kishi` is emitted statically.
+    if (r.type === "category" || r.type === "author") return [];
     return [];
   });
 
-  // Public, free-plan resource guides (long-form, indexable).
-  const resourceEntries = getAllResources().flatMap((r) =>
-    localizedEntries({
-      path: `/resources/${r.slug}`,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    }),
-  );
+  const categoryEntries = opinlyCategories.flatMap((category) => {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category.slug)) return [];
 
-  // B12: store product detail pages (indexable PDPs). Degrade to [] on error so
-  // the sitemap never 500s.
-  const products = await db.product
-    .findMany({ where: { isActive: true }, select: { slug: true, type: true, updatedAt: true } })
-    .catch(() => [] as { slug: string; type: string; updatedAt: Date }[]);
-  const storeEntries = products
-    // The X-Ray PDP canonicals to /server-xray (2026-08-09 cannibalisation fix:
-    // two indexable URLs were competing for one product). A URL that points its
-    // canonical elsewhere must not be advertised here, or the sitemap asks
-    // Google to index a page the page itself disclaims.
-    .filter((product) => product.slug !== XRAY_SLUG)
-    .filter((product) => product.type !== "service" || storefrontMeta(product.slug))
-    .flatMap((p) =>
-      localizedEntries({
-        path: `/store/${p.slug}`,
-        lastModified: p.updatedAt,
-        changeFrequency: "weekly",
-        priority: 0.66,
-      }),
-    );
+    const publishedSlugs = [
+      ...category.posts
+        .filter((post) =>
+          isLaunchApprovedContent({
+            source: "opinly",
+            slug: post.slug,
+            qualityAdapterApproved: false,
+          }) && !staticSlugs.has(post.slug),
+        )
+        .map((post) => post.slug),
+      ...launchReadyStaticPosts(POSTS).filter(
+        (post) => categorySlug(post.category) === category.slug,
+      ).map((post) => post.slug),
+      ...dbArticles
+        .filter(
+          (article) =>
+            categorySlug(article.category || article.cluster) === category.slug &&
+            !staticSlugs.has(article.slug),
+        )
+        .map((article) => article.slug),
+    ].filter((slug) => isCanonicalBlogSlug(slug, "approved-dynamic-blog"));
 
-  // Published course pages intentionally render a substantive public preview
-  // and self-canonicalize. Emit only records whose page policy is indexable;
-  // drafts, hidden/archived courses, and member lesson URLs remain excluded.
-  const courses = await db.course
-    .findMany({
-      where: {
-        published: true,
-        indexable: true,
-        hidden: false,
-        archivedAt: null,
-      },
-      select: { slug: true, updatedAt: true },
-    })
-    .catch(() => [] as { slug: string; updatedAt: Date }[]);
-  const courseEntries = courses.flatMap((course) =>
-    localizedEntries({
-      path: `/classroom/${course.slug}`,
-      lastModified: course.updatedAt,
-      changeFrequency: "monthly",
-      priority: 0.72,
-    }),
-  );
+    const path = `/blog/category/${category.slug}`;
+    const qualified = isIndexableBlogCategoryArchive({
+        title: category.title,
+        introduction: category.description,
+        publishedSlugs,
+      });
+    if (
+      resolveRouteDisposition(path, {
+        indexEvidence: qualified ? "qualified-category-archive" : undefined,
+      }).disposition !== "index"
+    ) {
+      return [];
+    }
+
+    return localizedEntries({
+      path,
+      lastModified: newestValidDate(
+        category.posts.map((post) => post.lastPublishedAt),
+      ),
+      changeFrequency: "weekly",
+      priority: 0.58,
+    });
+  });
 
   const entries: MetadataRoute.Sitemap = [
     ...staticEntries,
+    ...schoolLessonEntries,
     ...blogEntries,
-    ...learnEntries,
-    ...freeLessonEntries,
     ...dbEntries,
     ...opinlyEntries,
-    ...resourceEntries,
-    ...storeEntries,
-    ...courseEntries,
-    ...compatibilityEntries,
+    ...categoryEntries,
   ];
 
   // Final uniqueness safeguard: dedupe by url (first entry wins, matching the

@@ -14,8 +14,10 @@ function isExternal(href: string): boolean {
 
 export default function CaseStudyBlock({
   block,
+  linkAllowed = true,
 }: {
   block: CaseStudyBlockT;
+  linkAllowed?: boolean;
 }): React.ReactElement | null {
   const result = block.result?.trim();
   if (!result) return null;
@@ -29,7 +31,8 @@ export default function CaseStudyBlock({
       <p className="cs-result">{result}</p>
       {block.quote && <blockquote className="cs-quote">&ldquo;{block.quote}&rdquo;</blockquote>}
       {href &&
-        (isExternal(href) ? (
+        (linkAllowed ?
+          isExternal(href) ? (
           <a className="cs-link" href={href} target="_blank" rel="noopener noreferrer">
             {label}
             <Icon name="external" size={14} />
@@ -39,6 +42,8 @@ export default function CaseStudyBlock({
             {label}
             <Icon name="chevR" size={14} />
           </Link>
+        ) : (
+          <span>{label}</span>
         ))}
     </figure>
   );

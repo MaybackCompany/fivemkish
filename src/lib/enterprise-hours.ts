@@ -71,7 +71,7 @@ export const HOUR_PACKAGES: HourPackage[] = [
     outcome: "Get live",
     tagline: "We build your base and hand you the launch plan. Live in 10-14 days.",
     includes: [
-      "Everything in Elite",
+      "Everything in VIP",
       "We install your scripts, maps, cars and guns",
       "We configure server.cfg, database, permissions and jobs, boots clean",
       "Kickoff call, weekly follow-ups, private team group",
@@ -79,7 +79,7 @@ export const HOUR_PACKAGES: HourPackage[] = [
       "Your launch plan, plus 30 days of operator support after handoff",
     ],
     bonuses: [
-      "3 months of Elite after delivery, no auto-renew",
+      "3 months of VIP after delivery, no auto-renew",
       "30 days operator support after handoff",
       "1 month free VPS hosting",
     ],
@@ -104,7 +104,7 @@ export const HOUR_PACKAGES: HourPackage[] = [
       "Community & Retention System: a player funnel that brings people in, a plan to keep them",
     ],
     bonuses: [
-      "3 months of Elite after delivery, no auto-renew",
+      "3 months of VIP after delivery, no auto-renew",
       "30 days operator support after handoff",
       "1 month free VPS hosting",
     ],
@@ -132,7 +132,7 @@ export const HOUR_PACKAGES: HourPackage[] = [
     ],
     bonuses: [
       "Own your script source, yours to keep after handoff",
-      "3 months of Elite after delivery, no auto-renew",
+      "3 months of VIP after delivery, no auto-renew",
       "30 days operator support after handoff",
       "1 month free VPS hosting",
     ],

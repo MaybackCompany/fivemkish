@@ -4,6 +4,11 @@ import { getSession } from "@/lib/permissions";
 import { getStripeInstance, grantLifetimeAccess } from "@/lib/stripe";
 import { syncUserRoles } from "@/lib/discord-roles";
 import { lifetimeUpgradePreview } from "@/lib/billing-credit";
+import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 
 // Lifetime -> lifetime tier upgrades with upgrade credit (commerce Phase 1).
 // GET  ?to=elite -> preview { eligible, creditMinor, listMinor, payMinor, currency }
@@ -19,9 +24,26 @@ export async function GET(req: NextRequest) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const rate = await checkAuthRateLimit(
+    "billing_write",
+    authRateLimitKey(req, `user:${session.user.id}`),
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many billing requests. Please wait before trying again." },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+    );
+  }
   const toTier = req.nextUrl.searchParams.get("to") ?? "elite";
   const preview = await lifetimeUpgradePreview(session.user.id, toTier);
-  return NextResponse.json(preview);
+  return NextResponse.json(
+    preview.fromTierName
+      ? {
+          ...preview,
+          fromTierName: publicOfferLabelForLegacyPlanLabel(preview.fromTierName),
+        }
+      : preview,
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -30,6 +52,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const userId = session.user.id;
+  const rate = await checkAuthRateLimit(
+    "billing_write",
+    authRateLimitKey(req, `user:${userId}`),
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many billing attempts. Please wait before trying again." },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+    );
+  }
 
   const body = (await req.json().catch(() => ({}))) as { to?: string };
   const toTierSlug = typeof body.to === "string" ? body.to : "elite";
@@ -44,6 +76,12 @@ export async function POST(req: NextRequest) {
   if (!toTier) {
     return NextResponse.json({ error: "Target tier not found" }, { status: 400 });
   }
+  const toTierName =
+    publicOfferNameForLegacyTier(toTier.slug) ??
+    publicOfferLabelForLegacyPlanLabel(toTier.name);
+  const fromTierName = preview.fromTierName
+    ? publicOfferLabelForLegacyPlanLabel(preview.fromTierName)
+    : "your current plan";
 
   // Fully covered by credit (edge case): grant directly, no payment.
   if ((preview.payMinor ?? 0) <= 0) {
@@ -75,8 +113,8 @@ export async function POST(req: NextRequest) {
             currency: (preview.currency as string).toLowerCase(),
             unit_amount: preview.payMinor,
             product_data: {
-              name: `${toTier.name} Lifetime upgrade`,
-              description: `Your ${preview.fromTierName} lifetime payment is credited against the ${toTier.name} price.`,
+              name: `${toTierName} Lifetime upgrade`,
+              description: `Your ${fromTierName} lifetime payment is credited against the ${toTierName} price.`,
             },
           },
         },

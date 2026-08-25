@@ -4,6 +4,7 @@
 // with an optional <small> period, and a check-marked feature .ul; the featured
 // tier adds .hot + a .flag ribbon. The .beam ring is opt-in via block.beam.
 import type { PricingBlock as PricingBlockT } from "@/lib/blog-blocks/types";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 export default function PricingBlock({ block }: { block: PricingBlockT }) {
   const className = block.beam === false ? "blk-pricing" : "blk-pricing beam";
@@ -20,7 +21,7 @@ export default function PricingBlock({ block }: { block: PricingBlockT }) {
         {block.tiers.map((tier, i) => (
           <div className={tier.hot ? "tier hot" : "tier"} key={`${i}-${tier.name}`}>
             {tier.flag ? <span className="flag">{tier.flag}</span> : null}
-            <span className="nm">{tier.name}</span>
+            <span className="nm">{publicOfferLabelForLegacyPlanLabel(tier.name)}</span>
             <span className="pr">
               {tier.price}
               {tier.period ? <small> {tier.period}</small> : null}

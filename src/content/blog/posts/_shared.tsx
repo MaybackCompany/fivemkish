@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FOUNDER_PROFILE } from "@/lib/brand";
 
 /**
  * Shared building blocks for the imported long-form article batch
@@ -33,8 +34,8 @@ export function KeyFact({ label, children }: { label: string; children: ReactNod
 
 /** Canonical blog author persona; matches BLOG_AUTHOR in ../posts.tsx. */
 export const KISHI_AUTHOR = {
-  name: "Kishi",
-  role: "Co-Founder, Quasar Store · Lead Mentor, FiveM Coach by Quasar",
-  url: "https://fivemcoach.com/about",
+  name: FOUNDER_PROFILE.name,
+  role: FOUNDER_PROFILE.role,
+  url: FOUNDER_PROFILE.url,
   image: "/landing-v2-assets/operators/kishi.webp",
 } as const;

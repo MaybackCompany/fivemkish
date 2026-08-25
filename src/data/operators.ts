@@ -11,6 +11,7 @@ export interface OperatorRecord {
   title: string;
   creds: string;
   img: string;
+  profileUrl?: string;
 }
 
 export const OPERATORS: OperatorRecord[] = [
@@ -18,8 +19,8 @@ export const OPERATORS: OperatorRecord[] = [
     id: "kishi",
     name: "Kishi",
     role: "Founder",
-    title: "Founder, FiveM Coach",
-    creds: "Co-founder, Quasar Store · Business advisor",
+    title: "Founder & Lead Mentor, FiveMCoach",
+    creds: "Project strategy · Education · Mentorship",
     img: "/landing-v2-assets/operators/kishi.webp",
   },
   {
@@ -34,7 +35,7 @@ export const OPERATORS: OperatorRecord[] = [
     id: "red",
     name: "RED",
     role: "Developer",
-    title: "Developer, Quasar Store",
+    title: "Developer, FiveMCoach",
     creds: "IT consultant · Data analyst",
     img: "/landing-v2-assets/operators/red.webp",
   },
@@ -42,8 +43,9 @@ export const OPERATORS: OperatorRecord[] = [
     id: "cruze",
     name: "Cruze",
     role: "Developer",
-    title: "Full-stack developer",
-    creds: "Largest FiveM GPT · 200k+ users",
+    title: "Full-stack developer, FiveMCoach",
+    creds: "Creator, FiveM Lua GPT · 200K+ conversations",
     img: "/landing-v2-assets/operators/cruze.webp",
+    profileUrl: "https://chatgpt.com/g/g-HYR0m63XK-fivem-lua-gpt",
   },
 ];

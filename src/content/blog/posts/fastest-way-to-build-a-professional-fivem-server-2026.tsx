@@ -31,7 +31,7 @@ export const FASTEST_WAY_TO_BUILD_A_PROFESSIONAL_FIVEM_SERVER_2026_POST: BlogPos
   ctaType: "fit-check",
   relatedLinks: [
     { label: "What is a FiveM build service and do you need one", href: "/blog/what-is-a-fivem-build-service" },
-    { label: "Hire a FiveM developer: vetting checklist and red flags", href: "/hire-fivem-developer" },
+    { label: "Hire a FiveM developer: vetting checklist and red flags", href: "/plans/enterprise" },
     { label: "FiveM server hardware requirements by player count", href: "/blog/fivem-server-hardware-requirements-by-player-count" },
   ],
   faq: [
@@ -151,7 +151,7 @@ export const FASTEST_WAY_TO_BUILD_A_PROFESSIONAL_FIVEM_SERVER_2026_POST: BlogPos
         donations, which creates ambiguity and means there is no formal
         contract or recourse. If you go the freelancer route, vet thoroughly.
         See our{" "}
-        <Link href="/hire-fivem-developer">
+        <Link href="/plans/enterprise">
           FiveM developer vetting checklist, prices, and red flags
         </Link>{" "}
         for what to ask and how to structure deliverables.
@@ -178,7 +178,7 @@ export const FASTEST_WAY_TO_BUILD_A_PROFESSIONAL_FIVEM_SERVER_2026_POST: BlogPos
         integration support for hosts, Tebex, GitHub, and FiveGuard. Current
         plans and what each one includes are on the{" "}
         <Link href="/services">services page</Link>, with pricing on the{" "}
-        <Link href="/pricing">pricing page</Link>.
+        <Link href="/plans/membership">pricing page</Link>.
       </p>
 
       <h2>What a production-ready server actually needs to stay reliable</h2>
@@ -253,7 +253,7 @@ export const FASTEST_WAY_TO_BUILD_A_PROFESSIONAL_FIVEM_SERVER_2026_POST: BlogPos
         realistic timeline with the lowest failure rate, a done-for-you build
         service is often the strongest choice. For a broader look at getting
         started, see{" "}
-        <Link href="/learn-fivem">Learn FiveM: how to run and build a server</Link>.
+        <Link href="/for/developers">Learn FiveM: how to run and build a server</Link>.
       </p>
       <p>
         The operators who launch and retain players are not the ones who

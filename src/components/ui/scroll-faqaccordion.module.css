@@ -1,0 +1,18 @@
+.scrollRegion {
+  min-height: auto;
+}
+
+.scrollPanel {
+  min-height: auto;
+}
+
+@media (min-width: 768px) and (min-height: 900px) and (prefers-reduced-motion: no-preference) {
+  .scrollRegion {
+    min-height: 300vh;
+  }
+
+  .scrollPanel {
+    min-height: 100vh;
+    padding-block: 5rem;
+  }
+}

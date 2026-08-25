@@ -1,8 +1,10 @@
-# Caddy auto-provisions a Let's Encrypt cert for these names.
-# Requirements: ports 80 + 443 open on the VPS, and the DNS A record for
-# fivemcoach.com pointing at this VPS as "DNS only" (grey cloud) while the
-# cert is first issued. You can switch Cloudflare to "Proxied" (orange) after,
-# with SSL/TLS mode = Full (strict).
+# OPTIONAL Caddy edge configuration.
+#
+# The canonical repository deployment is PM2 on 127.0.0.1:3001 behind a
+# Cloudflare tunnel (docs/adr/0001-build-swap-deploy.md), so this file is not
+# part of that path. Use it only after intentionally choosing direct Caddy as
+# the edge and configuring DNS, ports 80/443, and TLS for that model. Do not run
+# Caddy and the tunnel as competing public origins.
 
 # www -> apex permanent redirect at the EDGE. The origin Next middleware
 # (src/proxy.ts) already 301s www, but Cloudflare edge-caches www blog 200s
@@ -14,5 +16,5 @@ www.fivemcoach.com {
 
 fivemcoach.com {
 	encode zstd gzip
-	reverse_proxy web:3000
+	reverse_proxy 127.0.0.1:3001
 }

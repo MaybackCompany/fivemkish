@@ -12,7 +12,7 @@ import { sendGuestWelcomeEmail } from "./auth-emails";
 // logging in first. The user is created at intent time (passwordless), so the
 // entire existing billing flow (Stripe customer, subscription/intent, webhook
 // fulfillment, Discord role sync) works exactly as it does for a logged-in
-// member. The buyer is emailed a link to set a password and sign in.
+// member. The paid webhook emails the set-password link after fulfillment.
 //
 // SECURITY: if the email already belongs to a PASSWORD account, we refuse and
 // make them sign in — nobody can check out "as" an existing member.
@@ -22,6 +22,60 @@ export type GuestUserResult =
   | { ok: true; userId: string; created: boolean }
   | { ok: false; reason: "account_exists" | "invalid_email" };
 
+const GUEST_CANDIDATE_SELECT = {
+  id: true,
+  passwordHash: true,
+  disabledAt: true,
+  discordId: true,
+  role: true,
+  permissionLevel: true,
+  isLifetime: true,
+  _count: {
+    select: {
+      accounts: true,
+      sessions: true,
+      purchases: true,
+      subscriptions: true,
+    },
+  },
+} as const;
+
+interface GuestCandidate {
+  id: string;
+  passwordHash: string | null;
+  disabledAt: Date | null;
+  discordId: string | null;
+  role: string;
+  permissionLevel: number;
+  isLifetime: boolean;
+  _count: {
+    accounts: number;
+    sessions: number;
+    purchases: number;
+    subscriptions: number;
+  };
+}
+
+/**
+ * A reusable guest is an abandoned checkout shell, not merely a passwordless
+ * user. OAuth/Discord accounts are passwordless too, so `passwordHash === null`
+ * alone would let a public checkout bind a payment to somebody else's account.
+ */
+export function isReusableGuestCandidate(candidate: GuestCandidate): boolean {
+  return (
+    !candidate.passwordHash &&
+    !candidate.disabledAt &&
+    !candidate.discordId &&
+    candidate.role === "member" &&
+    candidate.permissionLevel === 0 &&
+    !candidate.isLifetime &&
+    candidate._count.accounts === 0 &&
+    candidate._count.sessions === 0 &&
+    candidate._count.purchases === 0 &&
+    candidate._count.subscriptions === 0
+  );
+}
+
 export async function ensureGuestUser(rawEmail: string): Promise<GuestUserResult> {
   const email = normalizeEmail(rawEmail);
   if (!email || !email.includes("@")) {
@@ -30,16 +84,16 @@ export async function ensureGuestUser(rawEmail: string): Promise<GuestUserResult
 
   const existing = await db.user.findUnique({
     where: { email },
-    select: { id: true, passwordHash: true, disabledAt: true },
+    select: GUEST_CANDIDATE_SELECT,
   });
 
   if (existing) {
-    // A real (password) account or a disabled one must authenticate — never
-    // provision a purchase onto an account the buyer hasn't proven they own.
-    if (existing.passwordHash || existing.disabledAt) {
+    // Only an untouched shell created by a prior abandoned guest checkout may
+    // be reused. Every account with identity, access, billing history, a
+    // session, or elevated privileges must authenticate first.
+    if (!isReusableGuestCandidate(existing)) {
       return { ok: false, reason: "account_exists" };
     }
-    // A prior passwordless guest with this email — reuse it.
     return { ok: true, userId: existing.id, created: false };
   }
 
@@ -49,11 +103,6 @@ export async function ensureGuestUser(rawEmail: string): Promise<GuestUserResult
     name: displayName,
     displayName,
     username: usernameFromEmail(email),
-    // Decision: grant access immediately on payment. Purchasing proves enough
-    // control of the inbox to skip the verify step; they still set a password
-    // via the email link below to sign in.
-    emailVerified: new Date(),
-    emailVerifiedAt: new Date(),
   };
 
   try {
@@ -63,9 +112,9 @@ export async function ensureGuestUser(rawEmail: string): Promise<GuestUserResult
     // Lost the email-uniqueness race to a concurrent create — re-resolve it.
     const now = await db.user.findUnique({
       where: { email },
-      select: { id: true, passwordHash: true, disabledAt: true },
+      select: GUEST_CANDIDATE_SELECT,
     });
-    if (now && !now.passwordHash && !now.disabledAt) {
+    if (now && isReusableGuestCandidate(now)) {
       return { ok: true, userId: now.id, created: false };
     }
     return { ok: false, reason: "account_exists" };
@@ -124,14 +173,38 @@ export async function sendGuestSetPassword(
   rawEmail: string,
   locale: string,
   origin?: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const email = normalizeEmail(rawEmail);
     const token = await issueAuthToken(email, "password_reset");
-    await sendGuestWelcomeEmail(email, token, locale, origin);
+    return (await sendGuestWelcomeEmail(email, token, locale, origin)).success;
   } catch (err) {
     // Best-effort: the purchase and access already stand; a missing email must
     // not fail checkout. The dashboard's "forgot password" is the fallback.
     console.error("[guest-checkout] set-password email failed:", err);
+    return false;
+  }
+}
+
+/** Send a paid guest's account-setup link once fulfillment has succeeded. */
+export async function sendGuestSetPasswordAfterPurchase(
+  userId: string,
+  locale: string,
+  origin?: string,
+): Promise<void> {
+  const template = "guest_set_password_after_purchase";
+  const existing = await db.emailLog.findUnique({
+    where: { userId_template: { userId, template } },
+  });
+  if (existing) return;
+
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true, passwordHash: true, disabledAt: true },
+  });
+  if (!user?.email || user.passwordHash || user.disabledAt) return;
+
+  if (await sendGuestSetPassword(user.email, locale, origin)) {
+    await db.emailLog.create({ data: { userId, template } }).catch(() => undefined);
   }
 }

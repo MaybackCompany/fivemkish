@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import {
+  publicOfferLabelForLegacyPlanLabel,
+  publicOfferNameForLegacyTier,
+} from "@/lib/offer-pages";
 
 // GET /api/billing/verify-grant?tier=slug
 // The success page's free-grant state used to trust URL params alone, so
@@ -22,7 +26,7 @@ export async function GET(req: NextRequest) {
     tierSlug
       ? db.subscriptionTier.findUnique({
           where: { slug: tierSlug },
-          select: { permissionLevel: true, name: true },
+          select: { permissionLevel: true, name: true, slug: true },
         })
       : Promise.resolve(null),
   ]);
@@ -30,5 +34,9 @@ export async function GET(req: NextRequest) {
   const ok = Boolean(
     user?.isLifetime && (!tier || (user.permissionLevel ?? 0) >= tier.permissionLevel),
   );
-  return NextResponse.json({ ok, tierName: tier?.name ?? null });
+  const tierName = tier
+    ? publicOfferNameForLegacyTier(tier.slug) ??
+      publicOfferLabelForLegacyPlanLabel(tier.name)
+    : null;
+  return NextResponse.json({ ok, tierName });
 }

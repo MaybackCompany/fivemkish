@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
   PlayCircle, MessageSquare, MessageCircle, Calendar, Flag,
-} from "lucide-react";
+} from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
 

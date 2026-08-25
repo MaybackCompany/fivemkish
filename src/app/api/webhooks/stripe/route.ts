@@ -10,7 +10,9 @@ import {
   grantSubscriptionAccess,
   revokeSubscriptionAccess,
   grantLifetimeAccess,
+  validateLifetimeTierFloor,
   upsertSubscriptionRecord,
+  finalizePaidPendingTierChange,
 } from "@/lib/stripe";
 import { notify } from "@/lib/notify";
 import { markReferralConverted } from "@/lib/referral";
@@ -29,7 +31,23 @@ import { productHasFulfillment } from "@/lib/product-fulfillment";
 import { relayStripeEventToDiscord, alertRoleSyncFailure } from "@/lib/discord-ops-webhook";
 import { trackOpinlyPurchase, anonIdFromStripeMetadata } from "@/lib/opinly-server";
 import { parseFirstTouchMetadata } from "@/lib/attribution";
+import { purchaseAcquisitionJson } from "@/lib/purchase-attribution";
 import { XRAY_SLUG, slaDueFrom } from "@/lib/xray-slots";
+import { recomputeTeammateAccess } from "@/lib/team";
+import { notifyOwner } from "@/lib/owner-alert";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
+import { configuredPriceAmountForCurrency } from "@/lib/canonical-subscription-price";
+import { sendGuestSetPasswordAfterPurchase } from "@/lib/guest-checkout";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
+import { withPostgresAdvisoryTransactionLock } from "@/lib/postgres-advisory-lock";
+import { convertLeadByEmail } from "@/lib/lead-nurture";
+
+function publicTierLabel(
+  name: string | null | undefined,
+  fallback: string,
+): string {
+  return name ? publicOfferLabelForLegacyPlanLabel(name) : fallback;
+}
 
 /**
  * T1.11: first-touch channel for a Purchase row, read back off Stripe metadata.
@@ -66,15 +84,74 @@ async function syncRolesAlerting(userId: string, context: string): Promise<SyncR
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com").replace(/\/$/, "");
 
+async function sendPaidGuestAccountSetup(
+  metadata: Stripe.Metadata | null | undefined,
+): Promise<void> {
+  if (metadata?.guestCheckout !== "1" || !metadata.userId) return;
+  await sendGuestSetPasswordAfterPurchase(
+    metadata.userId,
+    metadata.locale ?? "en",
+    SITE_URL,
+  );
+}
+
 // Enterprise dev-hours grants the highest access floor (Enterprise + Elite
 // roles). Shared by the fulfillment path and the refund payment-level recompute
 // so a refunded enterprise pack drops the level and a surviving one keeps it.
 const ENTERPRISE_HOURS_LEVEL = 5;
 
-// Stable, short (<64 char) MariaDB advisory-lock name for a Stripe event. The
-// raw event id can exceed the GET_LOCK name limit, so hash it to fixed length.
+// Stable advisory-lock namespace for a Stripe event.
 function webhookLockKey(eventId: string): string {
   return "swh_" + createHash("sha1").update(eventId).digest("hex");
+}
+
+// Must stay byte-for-byte compatible with the Whop webhook's payment lock.
+// A Stripe tier upgrade can credit a Whop lifetime purchase, so both providers
+// need one serialization boundary while that source is claimed or reversed.
+function whopPaymentLockKey(paymentId: string): string {
+  return `whop_${createHash("sha1").update(paymentId).digest("hex")}`;
+}
+
+// Must stay byte-for-byte compatible with billing/upsell. A source payment can
+// be refunded while its Checkout Session is being converted to lifetime; this
+// lock ensures either the refund wins before a claim exists (the route then
+// re-verifies and fails) or it sees and revokes the durable claim afterwards.
+function lifetimeSourcePaymentLockKey(paymentIntentId: string): string {
+  return `lifetime_src_${createHash("sha1").update(paymentIntentId).digest("hex")}`;
+}
+
+async function withLifetimeSourcePaymentLock<T>(
+  paymentIntentId: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  return withPostgresAdvisoryTransactionLock(
+    lifetimeSourcePaymentLockKey(paymentIntentId),
+    work,
+  );
+}
+
+function subscriptionProvisioningLockKey(subscriptionId: string): string {
+  return `stripe_sub_${createHash("sha1").update(subscriptionId).digest("hex")}`;
+}
+
+async function withSubscriptionProvisioningLock<T>(
+  subscriptionId: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  return withPostgresAdvisoryTransactionLock(
+    subscriptionProvisioningLockKey(subscriptionId),
+    work,
+  );
+}
+
+async function withWhopUpgradeSourceLock<T>(
+  paymentId: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  return withPostgresAdvisoryTransactionLock(
+    whopPaymentLockKey(paymentId),
+    work,
+  );
 }
 
 // Disable body parsing — we need the raw body for signature verification
@@ -112,7 +189,7 @@ export async function POST(request: NextRequest) {
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error(`Webhook signature verification failed: ${message}`);
     return NextResponse.json(
-      { error: `Webhook signature verification failed: ${message}` },
+      { error: "Invalid webhook signature" },
       { status: 400 },
     );
   }
@@ -131,37 +208,12 @@ export async function POST(request: NextRequest) {
   });
 
   // Cross-delivery idempotency: serialize concurrent duplicate deliveries of the
-  // SAME event on a MariaDB advisory lock keyed to the event id. GET_LOCK and
-  // RELEASE_LOCK are pinned to ONE connection via a Prisma interactive
-  // transaction — on the 10-connection pool (src/lib/db.ts) a bare RELEASE could
-  // otherwise land on a different connection (silent NULL) and leak the lock for
-  // that connection's lifetime. The tx connection ONLY holds the lock; every
-  // handler query still runs on the global db pool. Fail-open on a lock blip —
-  // the per-row pending/completed checks are the durable second layer, so a lock
-  // error never drops a paid webhook.
+  // same event with a PostgreSQL transaction-scoped advisory lock. PostgreSQL
+  // releases it automatically when the interactive transaction ends.
   const lockKey = webhookLockKey(event.id);
   try {
-    await db.$transaction(
-      async (tx) => {
-        let lockHeld = false;
-        try {
-          const rows = await tx.$queryRaw<Array<{ locked: number | bigint | null }>>`SELECT GET_LOCK(${lockKey}, 10) AS locked`;
-          lockHeld = Number(rows?.[0]?.locked ?? 0) === 1;
-        } catch (err) {
-          console.error("[stripe-webhook] GET_LOCK failed (proceeding on per-row idempotency):", err);
-        }
-        try {
-          await dispatchStripeEvent(event);
-        } finally {
-          if (lockHeld) {
-            // Release on the SAME (tx) connection that acquired it.
-            await tx.$queryRaw`SELECT RELEASE_LOCK(${lockKey})`.catch((err) =>
-              console.error("[stripe-webhook] RELEASE_LOCK failed:", err),
-            );
-          }
-        }
-      },
-      { maxWait: 15000, timeout: 120000 },
+    await withPostgresAdvisoryTransactionLock(lockKey, () =>
+      dispatchStripeEvent(event),
     );
   } catch (error) {
     console.error(`Error handling Stripe event ${event.type}:`, error);
@@ -177,18 +229,59 @@ export async function POST(request: NextRequest) {
 }
 
 // Route a verified Stripe event to its handler. Extracted from POST so the
-// dispatch can run inside the advisory-lock interactive transaction above
-// (the lock's tx connection holds the lock; handlers use the global db pool).
+// dispatch can run while the advisory-lock transaction remains open.
 async function dispatchStripeEvent(event: Stripe.Event): Promise<void> {
     switch (event.type) {
-      case "checkout.session.completed":
-        await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const paymentIntentId =
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id ?? null;
+        const subscriptionId =
+          typeof session.subscription === "string"
+            ? session.subscription
+            : session.subscription?.id ?? null;
+        if (session.mode === "payment" && paymentIntentId) {
+          await withLifetimeSourcePaymentLock(paymentIntentId, async () => {
+            if (!(await stripePaymentStillPaid(paymentIntentId))) return;
+            await handleCheckoutCompleted(session);
+          });
+        } else if (subscriptionId) {
+          await withSubscriptionProvisioningLock(subscriptionId, () =>
+            handleCheckoutCompleted(session),
+          );
+        } else {
+          await handleCheckoutCompleted(session);
+        }
         break;
+      }
 
       case "payment_intent.succeeded": {
         const succeededIntent = event.data.object as Stripe.PaymentIntent;
-        await handlePaymentIntentSucceeded(succeededIntent);
-        // Opinly revenue, reported AFTER fulfillment so a failed grant never
+        await withLifetimeSourcePaymentLock(succeededIntent.id, async () => {
+          const canonical = await retrieveCanonicalPaidPaymentIntent(
+            succeededIntent.id,
+          );
+          if (!canonical) {
+            await revokeAbusedUpgradeLocked(succeededIntent.id, "reversed before fulfillment");
+            await revokeProductGrantsForRefund(
+              succeededIntent.id,
+              "reversed before fulfillment",
+            );
+            await revokeSubscriptionForReversedPayment(
+              succeededIntent.id,
+              "dispute",
+            );
+            return;
+          }
+          await handlePaymentIntentSucceeded({
+            ...succeededIntent,
+            ...canonical,
+            metadata: canonical.metadata ?? succeededIntent.metadata,
+          });
+        });
+        // Consented Opinly revenue, reported AFTER fulfillment so a failed grant never
         // books revenue. Every paid path lands here — Elements products, carts,
         // lifetime tiers, enterprise hours, upsells, hosted Checkout Sessions
         // (their PI succeeds too) and subscription invoices — so this one hook
@@ -198,17 +291,38 @@ async function dispatchStripeEvent(event: Stripe.Event): Promise<void> {
         break;
       }
 
-      case "invoice.paid":
-        await handleInvoicePaid(event.data.object as Stripe.Invoice);
+      case "invoice.paid": {
+        const invoice = event.data.object as Stripe.Invoice;
+        const stripeSubscriptionId = getSubscriptionIdFromInvoice(invoice);
+        if (stripeSubscriptionId) {
+          await withSubscriptionProvisioningLock(stripeSubscriptionId, () =>
+            handleInvoicePaid(invoice),
+          );
+        } else {
+          await handleInvoicePaid(invoice);
+        }
         break;
+      }
 
       case "invoice.payment_failed":
         await handleInvoicePaymentFailed(event.data.object as Stripe.Invoice);
         break;
 
-      case "charge.refunded":
-        await handleChargeRefunded(event.data.object as Stripe.Charge);
+      case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge;
+        const paymentIntentId =
+          typeof charge.payment_intent === "string"
+            ? charge.payment_intent
+            : charge.payment_intent?.id ?? null;
+        if (paymentIntentId) {
+          await withLifetimeSourcePaymentLock(paymentIntentId, () =>
+            handleChargeRefunded(charge),
+          );
+        } else {
+          await handleChargeRefunded(charge);
+        }
         break;
+      }
 
       case "charge.dispute.created": {
         const dispute = event.data.object as Stripe.Dispute;
@@ -217,8 +331,12 @@ async function dispatchStripeEvent(event: Stripe.Event): Promise<void> {
             ? dispute.payment_intent
             : dispute.payment_intent?.id ?? null;
         if (disputePi) {
-          await revokeAbusedUpgrade(disputePi, "dispute");
-          await revokeProductGrantsForRefund(disputePi, "dispute");
+          await withLifetimeSourcePaymentLock(disputePi, async () => {
+            if (await stripePaymentStillPaid(disputePi)) return;
+            await revokeAbusedUpgradeLocked(disputePi, "dispute");
+            await revokeProductGrantsForRefund(disputePi, "dispute");
+            await revokeSubscriptionForReversedPayment(disputePi, "dispute");
+          });
         }
         break;
       }
@@ -232,18 +350,30 @@ async function dispatchStripeEvent(event: Stripe.Event): Promise<void> {
             typeof dispute.payment_intent === "string"
               ? dispute.payment_intent
               : dispute.payment_intent?.id ?? null;
-          if (wonPi) await restoreAfterDisputeWon(wonPi);
+          if (wonPi) {
+            await withLifetimeSourcePaymentLock(wonPi, () =>
+              restoreAfterDisputeWon(wonPi),
+            );
+          }
         }
         break;
       }
 
-      case "customer.subscription.created":
-        await handleSubscriptionCreated(event.data.object as Stripe.Subscription);
+      case "customer.subscription.created": {
+        const subscription = event.data.object as Stripe.Subscription;
+        await withSubscriptionProvisioningLock(subscription.id, () =>
+          handleSubscriptionCreated(subscription),
+        );
         break;
+      }
 
-      case "customer.subscription.updated":
-        await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
+      case "customer.subscription.updated": {
+        const subscription = event.data.object as Stripe.Subscription;
+        await withSubscriptionProvisioningLock(subscription.id, () =>
+          handleSubscriptionUpdated(subscription),
+        );
         break;
+      }
 
       case "customer.subscription.deleted":
         await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
@@ -267,15 +397,18 @@ async function dispatchStripeEvent(event: Stripe.Event): Promise<void> {
  * calls dedupe into one event with the server's revenue winning. That is what
  * makes a buyer who closes the tab mid-redirect still countable.
  *
- * The join key is the visitor's anonId, carried through checkout in Stripe
- * metadata; buyer email is sent alongside as the fallback when the pixel was
- * blocked. Never throws.
+ * The join key is the visitor's anonId, carried through checkout only when the
+ * request also had explicit analytics consent. Email is never a fallback for
+ * missing consent. Never throws.
  */
 async function reportPurchaseToOpinly(
   paymentIntent: Stripe.PaymentIntent,
 ): Promise<void> {
   try {
     const md = (paymentIntent.metadata ?? {}) as Record<string, string>;
+    const anonId = anonIdFromStripeMetadata(md);
+    if (!anonId) return;
+
     let email = paymentIntent.receipt_email ?? null;
     if (!email && md.userId) {
       const buyer = await db.user.findUnique({
@@ -307,7 +440,7 @@ async function reportPurchaseToOpinly(
       orderId: paymentIntent.id,
       amountMinor: paymentIntent.amount_received || paymentIntent.amount,
       currency: paymentIntent.currency ?? "usd",
-      anonId: anonIdFromStripeMetadata(md),
+      anonId,
       email,
     });
   } catch (err) {
@@ -334,6 +467,7 @@ async function markAbandonedCartsRecovered(email: string | null | undefined): Pr
   const normalized = email?.toLowerCase().trim();
   if (!normalized) return;
   try {
+    await convertLeadByEmail(normalized);
     await db.abandonedCart.updateMany({
       where: { email: normalized, recoveredAt: null },
       data: { recoveredAt: new Date() },
@@ -451,6 +585,11 @@ async function provisionSubscription(args: {
     fallbackTotal,
   });
 
+  // A paid Stripe event is the first trustworthy point at which a guest should
+  // receive account setup. The helper is EmailLog-deduped, so webhook retries
+  // and a created/updated event race stay safe.
+  await sendPaidGuestAccountSetup(stripeSub.metadata);
+
   // One-time fulfillment fires only on the active/trialing transition, so a
   // duplicate webhook (or the billing/intent resilience write racing the
   // webhook) never double-grants or double-emails. An incomplete create
@@ -550,6 +689,7 @@ async function provisionSubscription(args: {
           currency: subCurrency ?? "USD",
           email: subscriptionBuyer?.email ?? null,
           utmJson: utmJsonFrom(stripeSub.metadata),
+          acquisitionJson: purchaseAcquisitionJson(stripeSub.metadata),
         });
       }
     }
@@ -563,7 +703,7 @@ async function provisionSubscription(args: {
   await notify(userId, {
     type: "admin",
     title: "Welcome to your subscription!",
-    body: `You're now subscribed to the ${tier?.name ?? "subscription"} plan. Enjoy your access!`,
+    body: `You're now subscribed to the ${publicTierLabel(tier?.name, "subscription")} plan. Enjoy your access!`,
     actionUrl: "/dashboard",
   });
 
@@ -582,12 +722,12 @@ async function provisionSubscription(args: {
       where: { userId_template: { userId, template: "welcome_day0" } },
     });
     if (!already) {
-      const result = await EmailSender.send(
+      await EmailSender.send(
         "welcome.sendWelcome_Day0",
         { userId, email: newMember.email },
         {
           displayName: newMember.displayName,
-          tierName: tier?.name ?? "Quasar",
+          tierName: publicTierLabel(tier?.name, "Membership"),
           path: newMember.selectedPath
             ? normalizePath(newMember.selectedPath)
             : null,
@@ -596,11 +736,6 @@ async function provisionSubscription(args: {
             : null,
         },
       );
-      if (result.success) {
-        await db.emailLog.create({
-          data: { userId, template: "welcome_day0" },
-        });
-      }
     }
   }
 }
@@ -614,7 +749,16 @@ async function provisionSubscription(args: {
 async function handleSubscriptionCreated(
   subscription: Stripe.Subscription,
 ): Promise<void> {
-  const md = subscription.metadata ?? {};
+  const liveSubscription = await getStripeInstance().subscriptions.retrieve(
+    subscription.id,
+  );
+  if (!stripeSubscriptionCanGrant(liveSubscription)) {
+    console.warn(
+      `[billing] ignored stale subscription.created ${subscription.id}: canonical status=${liveSubscription.status}`,
+    );
+    return;
+  }
+  const md = liveSubscription.metadata ?? {};
   const userId = md.userId;
   const tierId = md.tierId;
 
@@ -630,7 +774,7 @@ async function handleSubscriptionCreated(
   await provisionSubscription({
     userId,
     tierId,
-    stripeSub: subscription,
+    stripeSub: liveSubscription,
     interval: md.interval ?? md.billing ?? null,
     metadataSeats: md.seats ?? null,
     fallbackCurrency: null,
@@ -655,6 +799,38 @@ async function handleLifetimePurchase(
     return;
   }
 
+  const fromPurchaseId = session.metadata?.fromPurchaseId;
+  if (session.metadata?.kind === "tier_upgrade" && !fromPurchaseId) {
+    console.error("tier_upgrade: missing fromPurchaseId");
+    return;
+  }
+  if (session.metadata?.kind === "tier_upgrade" && fromPurchaseId) {
+    // The source can be a Whop lifetime payment. Read only enough to select the
+    // shared provider lock here; ownership, status and grant type are verified
+    // again inside that lock before any entitlement is granted.
+    const source = await db.purchase.findUnique({
+      where: { id: fromPurchaseId },
+      select: { stripeSessionId: true },
+    });
+    const whopPaymentId = source?.stripeSessionId?.startsWith("whop_")
+      ? source.stripeSessionId.slice("whop_".length)
+      : null;
+    if (whopPaymentId) {
+      await withWhopUpgradeSourceLock(whopPaymentId, () =>
+        fulfillLifetimePurchase(session, userId, tierId),
+      );
+      return;
+    }
+  }
+
+  await fulfillLifetimePurchase(session, userId, tierId);
+}
+
+async function fulfillLifetimePurchase(
+  session: Stripe.Checkout.Session,
+  userId: string,
+  tierId: string,
+): Promise<void> {
   // Idempotency check. A non-"pending" row means fulfillment already ran — skip.
   // A "pending" row is a crash between create and the grants below: RESUME the
   // (idempotent) side effects and flip it to "completed" at the end, so a paid
@@ -664,16 +840,25 @@ async function handleLifetimePurchase(
   });
   if (existingPurchase && existingPurchase.status !== "pending") return;
 
+  const floor = await validateLifetimeTierFloor(userId, tierId);
+  if (!floor.allowed) {
+    throw new Error(
+      `paid lifetime tier ${tierId} is below current entitlement for ${userId}`,
+    );
+  }
+
   // Record the purchase as "pending" — flipped to "completed" only after every
   // grant/role/notify side effect below succeeds (pending rows are not counted
   // as owned anywhere, which all query on status "completed").
   const presentedCurrency = (session.currency ?? "usd").toUpperCase();
   const amountCharged = session.amount_total ?? 0;
+  const createdThisAttempt = !existingPurchase;
   const purchase =
     existingPurchase ??
     (await db.purchase.create({
       data: {
         utmJson: utmJsonFrom(session.metadata),
+        acquisitionJson: purchaseAcquisitionJson(session.metadata),
         userId,
         tierId,
         stripePaymentIntentId:
@@ -691,18 +876,75 @@ async function handleLifetimePurchase(
       },
     }));
 
-  // Upgrade-credit lineage: the original purchase is finalized + superseded.
-  // Both rows stay linked so refund/dispute on EITHER revokes the upgrade.
-  if (session.metadata?.kind === "tier_upgrade" && session.metadata?.fromPurchaseId) {
-    await db.purchase
-      .update({
-        where: { id: session.metadata.fromPurchaseId },
-        data: { status: "superseded" },
-      })
-      .catch((err) => console.error("tier_upgrade: supersede failed:", err));
+  // Upgrade-credit lineage: claim the original purchase only if it is still a
+  // completed lifetime purchase belonging to this buyer. A Whop reversal can
+  // happen after checkout creation but before this webhook; the conditional
+  // transition makes that reversal win instead of resurrecting its credit.
+  if (session.metadata?.kind === "tier_upgrade") {
+    const sourcePurchaseId = session.metadata.fromPurchaseId as string;
+    const claimed = await db.purchase.updateMany({
+      where: {
+        id: sourcePurchaseId,
+        userId,
+        status: "completed",
+        grantedAccessJson: { contains: '"lifetime"' },
+      },
+      data: { status: "superseded" },
+    });
+
+    if (claimed.count === 0) {
+      const currentSource = await db.purchase.findUnique({
+        where: { id: sourcePurchaseId },
+        select: { status: true, userId: true },
+      });
+      // A pending row from a delivery that crashed after claiming its source is
+      // safe to resume. A newly-created competing/replayed checkout is not.
+      const resumingOwnClaim =
+        !createdThisAttempt &&
+        existingPurchase?.status === "pending" &&
+        existingPurchase.userId === userId &&
+        existingPurchase.tierId === tierId &&
+        existingPurchase.upgradeFromPurchaseId === sourcePurchaseId &&
+        currentSource?.status === "superseded" &&
+        currentSource.userId === userId;
+
+      if (!resumingOwnClaim) {
+        // Keep the paid delta row durable for support/refund reconciliation but
+        // make it ineligible for access or a later pending-resume grant.
+        await db.purchase.updateMany({
+          where: { id: purchase.id, status: "pending" },
+          data: { status: "refunded" },
+        });
+        console.warn(
+          `[tier-upgrade] blocked ${purchase.id}: credited purchase ${sourcePurchaseId} is ${currentSource?.status ?? "missing"}`,
+        );
+        return;
+      }
+    }
   }
 
-  // Grant lifetime access (sets isLifetime=true, cancels existing subscriptions)
+  // The completed Purchase must become canonical before subscriptions are
+  // canceled and access is recomputed. Pending rows are deliberately excluded
+  // from the resolver and must never freeze the old recurring tier as lifetime.
+  if (
+    !(await finalizePendingPurchase({
+      purchaseId: purchase.id,
+      userId,
+      productId: null,
+      grantedAccessJson: purchase.grantedAccessJson,
+      context: "lifetime checkout session",
+      stripePaymentIntentId:
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id ?? null,
+      chargeId:
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id ?? session.id,
+    }))
+  ) {
+    return;
+  }
   await grantLifetimeAccess(userId, tierId);
 
   // Discord roles follow the new access level (lifetime members have no
@@ -739,7 +981,7 @@ async function handleLifetimePurchase(
     name: lifetimeSesUser?.displayName ?? null,
     email: lifetimeSesUser?.email ?? null,
     discordId: lifetimeSesUser?.discordId ?? null,
-    itemLabel: `${tier?.name ?? tierId} Lifetime`,
+    itemLabel: `${publicTierLabel(tier?.name, tierId)} Lifetime`,
     tierSlug: null,
     amountMinor: amountCharged,
     currency: presentedCurrency,
@@ -751,7 +993,7 @@ async function handleLifetimePurchase(
   await notify(userId, {
     type: "admin",
     title: "Welcome to lifetime access!",
-    body: `You now have lifetime ${tier?.name ?? ""} access. No more billing, you're in forever.`,
+    body: `You now have lifetime ${publicTierLabel(tier?.name, "membership")} access. No more billing, you're in forever.`,
     actionUrl: "/dashboard",
   });
 
@@ -770,12 +1012,12 @@ async function handleLifetimePurchase(
       if (!logged) {
         const sent = await sendEmail(
           buyer.email,
-          `Your ${tier?.name ?? "plan"} lifetime upgrade is active`,
+          `Your ${publicTierLabel(tier?.name, "plan")} lifetime upgrade is active`,
           `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
-            <h2 style="font-size:20px;margin:0 0 12px">Upgrade complete: ${tier?.name ?? "your new tier"} lifetime is live</h2>
+            <h2 style="font-size:20px;margin:0 0 12px">Upgrade complete: ${publicTierLabel(tier?.name, "your new tier")} lifetime is live</h2>
             <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 12px">
               Your earlier lifetime payment was credited against the upgrade, and your
-              account now has ${tier?.name ?? "the upgraded"} access forever. Everything
+              account now has ${publicTierLabel(tier?.name, "the upgraded")} access forever. Everything
               unlocks immediately, no action needed.</p>
             <a href="${SITE_URL}/dashboard" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">Open your dashboard</a>
           </div>`,
@@ -805,31 +1047,21 @@ async function handleLifetimePurchase(
       where: { userId_template: { userId, template: "welcome_day0" } },
     });
     if (!already) {
-      const result = await EmailSender.send(
+      await EmailSender.send(
         "welcome.sendWelcome_Day0",
         { userId, email: newMember.email },
         {
           displayName: newMember.displayName,
-          tierName: `${tier?.name ?? "Quasar"} Lifetime`,
+          tierName: `${publicTierLabel(tier?.name, "Membership")} Lifetime`,
           path: newMember.selectedPath
             ? normalizePath(newMember.selectedPath)
             : null,
           trialEndsAt: null,
         },
       );
-      if (result.success) {
-        await db.emailLog.create({
-          data: { userId, template: "welcome_day0" },
-        });
-      }
     }
   }
 
-  // All grants + roles + notifications ran — mark the purchase fulfilled.
-  await db.purchase.update({
-    where: { id: purchase.id },
-    data: { status: "completed" },
-  });
 }
 
 /**
@@ -881,6 +1113,7 @@ async function handleOrderBumps(
       (await db.purchase.create({
         data: {
           utmJson: utmJsonFrom(session.metadata),
+          acquisitionJson: purchaseAcquisitionJson(session.metadata),
           userId,
           productId,
           stripeSessionId: session.id,
@@ -930,10 +1163,14 @@ async function handleOrderBumps(
     // 1:1 coaching bump products grant the matching class role too (no-op otherwise).
     await grantOneToOneForProduct(userId, product.slug);
 
-    // Grants in place — mark the bump fulfilled.
-    await db.purchase.update({
-      where: { id: purchase.id },
-      data: { status: "completed" },
+    // Grants in place. A concurrent refund still wins this transition.
+    await finalizePendingPurchase({
+      purchaseId: purchase.id,
+      userId,
+      productId,
+      grantedAccessJson: purchase.grantedAccessJson,
+      context: "checkout order bump",
+      chargeId: session.id,
     });
   }
 
@@ -971,6 +1208,7 @@ async function handlePaymentIntentSucceeded(
         await db.purchase.create({
           data: {
             utmJson: utmJsonFrom(paymentIntent.metadata),
+            acquisitionJson: purchaseAcquisitionJson(paymentIntent.metadata),
             userId,
             tierId,
             stripePaymentIntentId: paymentIntent.id,
@@ -1002,7 +1240,7 @@ async function handlePaymentIntentSucceeded(
         name: upsellBuyer?.displayName ?? null,
         email: upsellBuyer?.email ?? null,
         discordId: upsellBuyer?.discordId ?? null,
-        itemLabel: `${tier?.name ?? tierId} Lifetime (upsell)`,
+        itemLabel: `${publicTierLabel(tier?.name, tierId)} Lifetime (upsell)`,
         tierSlug: null,
         amountMinor: paymentIntent.amount_received || paymentIntent.amount,
         currency: (paymentIntent.currency ?? "usd").toUpperCase(),
@@ -1014,7 +1252,7 @@ async function handlePaymentIntentSucceeded(
       await notify(userId, {
         type: "admin",
         title: "Upgraded to lifetime!",
-        body: `You now have lifetime ${tier?.name ?? ""} access. Your subscription has been canceled.`,
+        body: `You now have lifetime ${publicTierLabel(tier?.name, "membership")} access. Your subscription has been canceled.`,
         actionUrl: "/dashboard",
       });
 
@@ -1030,12 +1268,12 @@ async function handlePaymentIntentSucceeded(
         if (!logged) {
           const result = await sendEmail(
             buyer.email,
-            `Lifetime ${tier?.name ?? ""} access is active`,
+            `Lifetime ${publicTierLabel(tier?.name, "membership")} access is active`,
             `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
               <h2 style="font-size:20px;margin:0 0 12px">You're in forever</h2>
               <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 12px">
                 Your one-click lifetime switch went through. Your subscription is
-                canceled and your ${tier?.name ?? ""} access never expires.</p>
+                canceled and your ${publicTierLabel(tier?.name, "membership")} access never expires.</p>
               <a href="${SITE_URL}/dashboard" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">Open your dashboard</a>
             </div>`,
           );
@@ -1055,18 +1293,21 @@ async function handlePaymentIntentSucceeded(
   // bought through the main checkout charged the card and fulfilled nothing.
   if (md.kind === "enterprise_hours" && md.userId) {
     await fulfillEnterpriseHoursIntent(paymentIntent);
+    await sendPaidGuestAccountSetup(md);
     return;
   }
   if (md.source === "checkout_elements" && md.billing === "lifetime" && md.userId && md.tierId) {
     await fulfillLifetimeFromIntent(paymentIntent);
+    await sendPaidGuestAccountSetup(md);
     return;
   }
   if (md.source === "checkout_elements" && md.kind === "cart" && md.userId) {
     await fulfillCartFromIntent(paymentIntent);
+    await sendPaidGuestAccountSetup(md);
     return;
   }
   if (md.source === "checkout_elements" && md.userId && md.productId) {
-    await fulfillProductPurchaseCore({
+    const fulfilled = await fulfillProductPurchaseCore({
       userId: md.userId,
       productId: md.productId,
       paymentIntentId: paymentIntent.id,
@@ -1075,7 +1316,9 @@ async function handlePaymentIntentSucceeded(
       currency: (paymentIntent.currency ?? "usd").toUpperCase(),
       email: paymentIntent.receipt_email ?? null,
       utmJson: utmJsonFrom(paymentIntent.metadata),
+      acquisitionJson: purchaseAcquisitionJson(paymentIntent.metadata),
     });
+    if (fulfilled) await sendPaidGuestAccountSetup(md);
     return;
   }
 }
@@ -1129,8 +1372,9 @@ async function fulfillCartFromIntent(
   );
   const shares = allocateProportional(charged, weights);
 
+  let compensatedAfterRefund = false;
   for (let k = 0; k < items.length; k++) {
-    await fulfillProductPurchaseCore({
+    const fulfilled = await fulfillProductPurchaseCore({
       userId,
       productId: items[k].id,
       paymentIntentId: paymentIntent.id,
@@ -1139,7 +1383,9 @@ async function fulfillCartFromIntent(
       currency: presentedCurrency,
       email: paymentIntent.receipt_email ?? null,
       utmJson: utmJsonFrom(paymentIntent.metadata),
+      acquisitionJson: purchaseAcquisitionJson(paymentIntent.metadata),
     });
+    if (!fulfilled) compensatedAfterRefund = true;
   }
 
   await accrueCommissionForPayment({
@@ -1149,6 +1395,16 @@ async function fulfillCartFromIntent(
     chargeId: paymentIntent.id,
     stripePaymentIntentId: paymentIntent.id,
   });
+  // A refund can win before the cart commission row exists: each product then
+  // compensates its grants, but its first commission clawback finds no row.
+  // Re-run the idempotent clawback after accrual so that interleaving cannot
+  // leave affiliate credit active for a fully refunded payment.
+  if (compensatedAfterRefund) {
+    await markCommissionRefunded({
+      chargeId: paymentIntent.id,
+      stripePaymentIntentId: paymentIntent.id,
+    });
+  }
 }
 
 /**
@@ -1192,6 +1448,7 @@ async function fulfillIntentOrderBumps(
       currency: presentedCurrency,
       email: paymentIntent.receipt_email ?? null,
       utmJson: utmJsonFrom(paymentIntent.metadata),
+      acquisitionJson: purchaseAcquisitionJson(paymentIntent.metadata),
     });
   }
 }
@@ -1221,18 +1478,44 @@ async function fulfillLifetimeFromIntent(
     where: { stripePaymentIntentId: paymentIntent.id, tierId },
   });
   if (existing && existing.status !== "pending") {
-    if (existing.status === "completed") await fulfillIntentOrderBumps(paymentIntent);
+    if (existing.status === "completed") {
+      await grantLifetimeAccess(userId, tierId);
+      await fulfillIntentOrderBumps(paymentIntent);
+    }
     return;
+  }
+
+  const floor = await validateLifetimeTierFloor(userId, tierId);
+  if (!floor.allowed) {
+    throw new Error(
+      `paid lifetime tier ${tierId} is below current entitlement for ${userId}`,
+    );
   }
 
   const presentedCurrency = (paymentIntent.currency ?? "usd").toUpperCase();
   const amountCharged = paymentIntent.amount_received || paymentIntent.amount;
 
+  const upsellClaim = md.upsellClaim;
+  const prelinkedUpsell =
+    !existing && upsellClaim
+      ? await db.purchase.findFirst({
+          where: {
+            stripeSessionId: upsellClaim,
+            userId,
+            tierId,
+            status: { in: ["pending", "refunded"] },
+          },
+        })
+      : null;
+  if (prelinkedUpsell?.status === "refunded") return;
+
   const purchase =
     existing ??
+    prelinkedUpsell ??
     (await db.purchase.create({
       data: {
         utmJson: utmJsonFrom(paymentIntent.metadata),
+        acquisitionJson: purchaseAcquisitionJson(paymentIntent.metadata),
         userId,
         tierId,
         stripePaymentIntentId: paymentIntent.id,
@@ -1246,6 +1529,19 @@ async function fulfillLifetimeFromIntent(
       },
     }));
 
+  if (
+    !(await finalizePendingPurchase({
+      purchaseId: purchase.id,
+      userId,
+      productId: null,
+      grantedAccessJson: purchase.grantedAccessJson,
+      context: "lifetime payment intent",
+      stripePaymentIntentId: paymentIntent.id,
+      chargeId: paymentIntent.id,
+    }))
+  ) {
+    return;
+  }
   await grantLifetimeAccess(userId, tierId);
   const lifetimeIntentRoleSync = await syncRolesAlerting(userId, "lifetime-intent");
 
@@ -1275,7 +1571,7 @@ async function fulfillLifetimeFromIntent(
     name: newMember?.displayName ?? null,
     email: newMember?.email ?? null,
     discordId: newMember?.discordId ?? null,
-    itemLabel: `${tier?.name ?? tierId} Lifetime`,
+    itemLabel: `${publicTierLabel(tier?.name, tierId)} Lifetime`,
     tierSlug: null,
     amountMinor: amountCharged,
     currency: presentedCurrency,
@@ -1287,7 +1583,7 @@ async function fulfillLifetimeFromIntent(
   await notify(userId, {
     type: "admin",
     title: "Welcome to lifetime access!",
-    body: `You now have lifetime ${tier?.name ?? ""} access. No more billing, you're in forever.`,
+    body: `You now have lifetime ${publicTierLabel(tier?.name, "membership")} access. No more billing, you're in forever.`,
     actionUrl: "/dashboard",
   });
 
@@ -1296,27 +1592,19 @@ async function fulfillLifetimeFromIntent(
       where: { userId_template: { userId, template: "welcome_day0" } },
     });
     if (!already) {
-      const result = await EmailSender.send(
+      await EmailSender.send(
         "welcome.sendWelcome_Day0",
         { userId, email: newMember.email },
         {
           displayName: newMember.displayName,
-          tierName: `${tier?.name ?? "Quasar"} Lifetime`,
+          tierName: `${publicTierLabel(tier?.name, "Membership")} Lifetime`,
           path: newMember.selectedPath ? normalizePath(newMember.selectedPath) : null,
           trialEndsAt: null,
         },
       );
-      if (result.success) {
-        await db.emailLog.create({ data: { userId, template: "welcome_day0" } });
-      }
     }
   }
 
-  // All grants + roles + notifications ran — mark the purchase fulfilled.
-  await db.purchase.update({
-    where: { id: purchase.id },
-    data: { status: "completed" },
-  });
 }
 
 /**
@@ -1354,6 +1642,7 @@ async function fulfillEnterpriseHoursIntent(
     (await db.purchase.create({
       data: {
         utmJson: utmJsonFrom(paymentIntent.metadata),
+        acquisitionJson: purchaseAcquisitionJson(paymentIntent.metadata),
         userId,
         stripePaymentIntentId: paymentIntent.id,
         amount: amountCharged,
@@ -1419,11 +1708,7 @@ async function fulfillEnterpriseHoursIntent(
       `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;color:#101317">
         <h2 style="font-size:20px;margin:0 0 12px">Thanks, your ${hours} dev hours are booked</h2>
         <p style="font-size:14px;line-height:1.6;color:#5b6470;margin:0 0 12px">
-          Our team builds your server with these hours. Book your kickoff call now,
-          or wait for our email within one business day. Reply here any time.</p>
-        <a href="https://cal.com/kishi/fivemaudit" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;margin-bottom:10px">Book the kickoff call</a>
-        <p style="font-size:13px;line-height:1.6;color:#9aa1ab;margin:10px 0 0">
-          30 minutes. We scope the build, agree the order of work, and start.</p>
+          Our team will contact you to confirm scope and scheduling. Reply here any time.</p>
       </div>`,
     ).catch((err) => console.error("[enterprise-hours] buyer receipt failed:", err));
   }
@@ -1431,7 +1716,7 @@ async function fulfillEnterpriseHoursIntent(
   await notify(userId, {
     type: "admin",
     title: `${hours} dev hours booked`,
-    body: "We'll reach out within one business day to scope the work and schedule kickoff.",
+    body: "We'll contact you to confirm scope and scheduling.",
     actionUrl: "/dashboard",
   });
 
@@ -1456,10 +1741,15 @@ async function fulfillEnterpriseHoursIntent(
 
   console.log(`[stripe-webhook] enterprise hours: ${hours}h by user=${userId} (pi ${paymentIntent.id})`);
 
-  // Grants + level + roles + alerts ran — mark the package fulfilled.
-  await db.purchase.update({
-    where: { id: purchase.id },
-    data: { status: "completed" },
+  // Grants + level + roles + alerts ran. A concurrent refund still wins.
+  await finalizePendingPurchase({
+    purchaseId: purchase.id,
+    userId,
+    productId: null,
+    grantedAccessJson: purchase.grantedAccessJson,
+    context: "enterprise hours",
+    stripePaymentIntentId: paymentIntent.id,
+    chargeId: paymentIntent.id,
   });
 }
 
@@ -1486,6 +1776,7 @@ async function handleProductPurchase(
     currency: (session.currency ?? "usd").toUpperCase(),
     email: session.customer_details?.email ?? null,
     utmJson: utmJsonFrom(session.metadata),
+    acquisitionJson: purchaseAcquisitionJson(session.metadata),
   });
 }
 
@@ -1505,6 +1796,8 @@ interface ProductFulfillArgs {
    * Stripe object.
    */
   utmJson?: string | null;
+  /** Canonical offer/cadence/audience/CTA context with no identity or form text. */
+  acquisitionJson?: string | null;
 }
 
 /**
@@ -1513,8 +1806,8 @@ interface ProductFulfillArgs {
  * (digital/course products). Used by both the Checkout Session path and the
  * embedded Elements PaymentIntent path.
  */
-async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<void> {
-  const { userId, productId, paymentIntentId, sessionId, utmJson } = args;
+async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<boolean> {
+  const { userId, productId, paymentIntentId, sessionId, utmJson, acquisitionJson } = args;
 
   // Idempotency per product per payment (bumps share the same intent/session).
   // A non-"pending" row means fulfillment already ran — skip. A "pending" row is
@@ -1527,7 +1820,9 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
       ...(sessionId ? { stripeSessionId: sessionId } : { stripePaymentIntentId: paymentIntentId }),
     },
   });
-  if (existing && existing.status !== "pending") return;
+  if (existing && existing.status !== "pending") {
+    return existing.status === "completed";
+  }
 
   const product = await db.product.findUnique({
     where: { id: productId },
@@ -1535,8 +1830,13 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
 
   if (!product) {
     console.error(`Product ${productId} not found during purchase completion`);
-    return;
+    return false;
   }
+  const presentedProduct = publicProductPresentation(product);
+  const publicProductTitle = presentedProduct?.title ?? "FiveMCoach purchase";
+  const publicTicketInstructions =
+    presentedProduct?.ticketInstructions ??
+    "Open your account to review the next steps for this purchase.";
 
   const amountCharged = args.amountCharged ?? product.price;
   // Record as "pending" — flipped to "completed" only after grants + ticket are
@@ -1546,6 +1846,7 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
     (await db.purchase.create({
       data: {
         utmJson: utmJson ?? null,
+        acquisitionJson: acquisitionJson ?? null,
         userId,
         productId,
         stripePaymentIntentId: paymentIntentId,
@@ -1627,7 +1928,7 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
     name: productBuyer?.displayName ?? null,
     email: productBuyer?.email ?? args.email,
     discordId: productBuyer?.discordId ?? null,
-    itemLabel: product.title,
+    itemLabel: publicProductTitle,
     tierSlug: null,
     amountMinor: amountCharged,
     currency: args.currency,
@@ -1681,9 +1982,9 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
           {
             displayName: user.displayName,
             purchaseId: purchase.id,
-            productTitle: product.title,
+            productTitle: publicProductTitle,
             deliveryChannel: product.deliveryChannel,
-            ticketInstructions: product.ticketInstructions,
+            ticketInstructions: publicTicketInstructions,
           },
         );
         if (result.success) {
@@ -1711,7 +2012,7 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
         const result = await EmailSender.send(
           "email.sendPurchaseConfirmation",
           { userId, email: user.email },
-          { productTitle: product.title, accessUrl: "/dashboard" },
+          { productTitle: publicProductTitle, accessUrl: "/dashboard" },
         );
         if (result.success) {
           await db.emailLog.create({ data: { userId, template } });
@@ -1722,13 +2023,126 @@ async function fulfillProductPurchaseCore(args: ProductFulfillArgs): Promise<voi
     })();
   }
 
-  // Grants + role sync + service ticket are in place — mark fulfilled. (Delivery
-  // emails above are fire-and-forget with EmailLog dedup, so they stay safe to
-  // re-run.)
-  await db.purchase.update({
-    where: { id: purchase.id },
+  // Grants + role sync + service ticket are in place. A concurrent refund or
+  // dispute must win over this completion write. Delivery emails above remain
+  // deduplicated independently.
+  return finalizePendingPurchase({
+    purchaseId: purchase.id,
+    userId,
+    productId,
+    grantedAccessJson: purchase.grantedAccessJson,
+    context: `product ${product.slug}`,
+    stripePaymentIntentId: paymentIntentId,
+    chargeId: paymentIntentId ?? sessionId,
+  });
+}
+
+interface PurchaseFinalization {
+  purchaseId: string;
+  userId: string;
+  productId: string | null;
+  grantedAccessJson: string;
+  context: string;
+  stripePaymentIntentId?: string | null;
+  chargeId?: string | null;
+}
+
+/**
+ * Complete a Purchase only while it is still pending. Refund/dispute handlers
+ * change the same row to refunded, so a racing fulfillment cannot overwrite
+ * that decision. If fulfillment already performed side effects, compensate
+ * them after the conditional write loses.
+ */
+async function finalizePendingPurchase(
+  input: PurchaseFinalization,
+): Promise<boolean> {
+  if (
+    input.stripePaymentIntentId &&
+    !(await stripePaymentStillPaid(input.stripePaymentIntentId))
+  ) {
+    await db.purchase.updateMany({
+      where: { id: input.purchaseId, status: "pending" },
+      data: { status: "refunded" },
+    });
+    const current = await db.purchase.findUnique({
+      where: { id: input.purchaseId },
+      select: { status: true },
+    });
+    await compensatePurchaseFulfillment(input, current?.status ?? "reversed");
+    return false;
+  }
+  const finalized = await db.purchase.updateMany({
+    where: { id: input.purchaseId, status: "pending" },
     data: { status: "completed" },
   });
+  if (finalized.count !== 0) return true;
+
+  const current = await db.purchase.findUnique({
+    where: { id: input.purchaseId },
+    select: { status: true },
+  });
+  // Another idempotent delivery may have completed the same row first.
+  if (current?.status === "completed") return true;
+
+  await compensatePurchaseFulfillment(input, current?.status ?? "missing");
+  return false;
+}
+
+async function compensatePurchaseFulfillment(
+  input: PurchaseFinalization,
+  currentStatus: string,
+): Promise<void> {
+
+  let grants: Array<{ type?: string; id?: string }> = [];
+  try {
+    const parsed: unknown = JSON.parse(input.grantedAccessJson || "[]");
+    if (Array.isArray(parsed)) grants = parsed;
+  } catch {
+    grants = [];
+  }
+
+  const lifetime = grants.some((grant) => grant.type === "lifetime");
+  for (const grant of grants) {
+    if (grant.type === "course" && grant.id) {
+      await db.accessGrant.updateMany({
+        where: {
+          userId: input.userId,
+          courseId: grant.id,
+          productId: input.productId ?? undefined,
+          revokedAt: null,
+        },
+        data: { revokedAt: new Date() },
+      });
+    }
+  }
+
+  const ticket = await db.serviceTicket.findUnique({
+    where: { purchaseId: input.purchaseId },
+    select: { id: true, status: true },
+  });
+  if (ticket && ticket.status !== "completed" && ticket.status !== "cancelled") {
+    await db.serviceTicket.update({
+      where: { id: ticket.id },
+      data: { status: "cancelled" },
+    });
+  }
+
+  if (lifetime) {
+    await revokeLifetimeAccess(
+      input.userId,
+      `refund/dispute won during ${input.context} fulfillment`,
+    );
+  } else {
+    await recomputePaymentLevel(input.userId);
+  }
+  await markCommissionRefunded({
+    chargeId: input.chargeId,
+    stripePaymentIntentId: input.stripePaymentIntentId,
+  });
+  await reconcileUserRoles(input.userId).catch(() => undefined);
+  console.warn(
+    `[billing] compensated ${input.context} fulfillment after purchase ${input.purchaseId} changed to ${currentStatus}`,
+  );
 }
 
 /**
@@ -1769,6 +2183,21 @@ async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<void> {
 
     // Sync to get the latest period dates
     await syncSubscriptionStatus(stripeSubscriptionId);
+
+    // A pending tier upgrade becomes entitlement-bearing only after this paid
+    // invoice has committed the exact target price to the live subscription.
+    // The helper is idempotent, so customer.subscription.updated can safely
+    // race this event without double-granting.
+    const paidSubscription = await getStripeInstance().subscriptions.retrieve(
+      stripeSubscriptionId,
+    );
+    if (!stripeSubscriptionCanGrant(paidSubscription)) {
+      console.warn(
+        `[billing] invoice.paid did not provision ${stripeSubscriptionId}: canonical status=${paidSubscription.status}`,
+      );
+      return;
+    }
+    await finalizePaidPendingTierChange(paidSubscription);
 
     // Clear dunning dedupe so a future failure can re-trigger the sequence
     if (wasPastDue) {
@@ -1841,26 +2270,49 @@ async function accrueInvoiceCommission(
  * original credited purchase or the difference payment), revoke lifetime and
  * mark the rows. Plain (non-lineage) lifetime refunds also revoke.
  */
-async function revokeAbusedUpgrade(paymentIntentId: string, why: string): Promise<void> {
-  const purchase = await db.purchase.findFirst({
-    where: { stripePaymentIntentId: paymentIntentId },
+async function revokeAbusedUpgradeLocked(
+  paymentIntentId: string,
+  why: string,
+): Promise<void> {
+  let purchase = await db.purchase.findFirst({
+    where: {
+      stripePaymentIntentId: paymentIntentId,
+      tierId: { not: null },
+      grantedAccessJson: { contains: '"lifetime"' },
+    },
   });
+  if (!purchase) {
+    // Lifetime upsells credit the original subscription PaymentIntent while
+    // their own delta has a different PI. Persisting the source in the grant
+    // makes a later refund of either paid leg revoke the same entitlement.
+    purchase = await db.purchase.findFirst({
+      where: {
+        tierId: { not: null },
+        grantedAccessJson: {
+          contains: `"creditedPaymentIntentId":"${paymentIntentId}"`,
+        },
+      },
+    });
+  }
   if (!purchase) return;
-
-  const isLifetimeGrant = purchase.grantedAccessJson.includes('"lifetime"');
-  if (!isLifetimeGrant) return;
-
-  await db.purchase.update({
-    where: { id: purchase.id },
-    data: { status: "refunded" },
-  });
 
   // Lineage: purchase is the delta payment (has upgradeFromPurchaseId) or the
   // original of a later upgrade (some row points back at it).
-  const supersededByUpgrade = await db.purchase.findFirst({
-    where: { upgradeFromPurchaseId: purchase.id },
+  const [upgradeParent, supersededByUpgrade] = await Promise.all([
+    purchase.upgradeFromPurchaseId
+      ? db.purchase.findUnique({ where: { id: purchase.upgradeFromPurchaseId } })
+      : null,
+    db.purchase.findFirst({ where: { upgradeFromPurchaseId: purchase.id } }),
+  ]);
+  const lineage = [purchase, upgradeParent, supersededByUpgrade].filter(
+    (item): item is NonNullable<typeof item> =>
+      Boolean(item?.grantedAccessJson.includes('"lifetime"')),
+  );
+  await db.purchase.updateMany({
+    where: { id: { in: lineage.map((item) => item.id) } },
+    data: { status: "refunded" },
   });
-  const inLineage = Boolean(purchase.upgradeFromPurchaseId || supersededByUpgrade);
+  const inLineage = lineage.length > 1;
 
   await revokeLifetimeAccess(
     purchase.userId,
@@ -1888,28 +2340,7 @@ async function revokeAbusedUpgrade(paymentIntentId: string, why: string): Promis
  * the payment floor — keeping stored permissionLevel a pure payment signal.
  */
 async function recomputePaymentLevel(userId: string): Promise<void> {
-  const subs = await db.subscription.findMany({
-    where: { userId, status: { in: ["active", "trialing"] } },
-    include: { tier: { select: { permissionLevel: true } } },
-  });
-  let level = subs.reduce((m, s) => Math.max(m, s.tier.permissionLevel), 0);
-  const user = await db.user.findUnique({ where: { id: userId }, select: { isLifetime: true } });
-  if (user?.isLifetime) level = Math.max(level, 2); // lifetime floors to Builder
-  const prods = await db.purchase.findMany({ where: { userId, status: "completed" } });
-  for (const p of prods) {
-    try {
-      const gs = JSON.parse(p.grantedAccessJson || "[]") as Array<{ type: string; value?: number }>;
-      for (const g of gs) {
-        if (g.type === "permissionLevel" && g.value) level = Math.max(level, g.value);
-        // A still-completed enterprise-hours pack keeps the enterprise floor, so
-        // refunding ONE of several packs doesn't strip the others' access.
-        else if (g.type === "enterprise_hours") level = Math.max(level, ENTERPRISE_HOURS_LEVEL);
-      }
-    } catch {
-      /* ignore malformed */
-    }
-  }
-  await db.user.update({ where: { id: userId }, data: { permissionLevel: level } });
+  await recomputeTeammateAccess(userId);
 }
 
 /**
@@ -1926,7 +2357,10 @@ async function revokeProductGrantsForRefund(paymentIntentId: string, why: string
   // AFTER the refund. Flipping it to "refunded" here makes that resume abort
   // (every resume path re-reads status and only proceeds while "pending").
   const purchases = await db.purchase.findMany({
-    where: { stripePaymentIntentId: paymentIntentId, status: { in: ["completed", "pending"] } },
+    where: {
+      stripePaymentIntentId: paymentIntentId,
+      status: { in: ["completed", "pending", "restoring"] },
+    },
   });
   for (const purchase of purchases) {
     if (purchase.grantedAccessJson.includes('"lifetime"')) continue; // lifetime elsewhere
@@ -1980,19 +2414,221 @@ async function revokeProductGrantsForRefund(paymentIntentId: string, why: string
   }
 }
 
+async function retrieveCanonicalPaidPaymentIntent(
+  paymentIntentId: string,
+): Promise<Stripe.PaymentIntent | null> {
+  try {
+    const stripe = getStripeInstance();
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+      expand: ["latest_charge"],
+    });
+    if (paymentIntent.status !== "succeeded" || !paymentIntent.latest_charge) {
+      return null;
+    }
+    const charge =
+      typeof paymentIntent.latest_charge === "string"
+        ? await stripe.charges.retrieve(paymentIntent.latest_charge)
+        : paymentIntent.latest_charge;
+    return (
+      charge.paid !== false &&
+      charge.status !== "failed" &&
+      !charge.refunded &&
+      !charge.disputed &&
+      charge.amount_refunded < charge.amount
+    )
+      ? paymentIntent
+      : null;
+  } catch (error) {
+    console.error(
+      `[billing] could not verify payment state for ${paymentIntentId}; restoration blocked`,
+      error,
+    );
+    return null;
+  }
+}
+
+async function stripePaymentStillPaid(paymentIntentId: string): Promise<boolean> {
+  return Boolean(await retrieveCanonicalPaidPaymentIntent(paymentIntentId));
+}
+
+function stripeSubscriptionCanGrant(subscription: Stripe.Subscription): boolean {
+  return ["active", "trialing"].includes(subscription.status);
+}
+
 /**
  * Dispute won (charge.dispute.closed, status="won"): the charge stands, so undo
  * the revoke done on dispute.created — re-grant lifetime (via the stored tierId)
  * or un-revoke the course grants, and mark the purchase completed again.
  */
 async function restoreAfterDisputeWon(paymentIntentId: string): Promise<void> {
-  const purchases = await db.purchase.findMany({
-    where: { stripePaymentIntentId: paymentIntentId, status: "refunded" },
+  let purchases = await db.purchase.findMany({
+    where: {
+      stripePaymentIntentId: paymentIntentId,
+      status: { in: ["refunded", "restoring", "manual_review"] },
+    },
   });
+  if (purchases.length === 0) {
+    purchases = await db.purchase.findMany({
+      where: {
+        grantedAccessJson: {
+          contains: `"creditedPaymentIntentId":"${paymentIntentId}"`,
+        },
+        status: { in: ["refunded", "restoring", "manual_review"] },
+      },
+    });
+  }
   for (const purchase of purchases) {
     if (purchase.grantedAccessJson.includes('"lifetime"') && purchase.tierId) {
-      await grantLifetimeAccess(purchase.userId, purchase.tierId);
+      const [upgradeParent, upgradeChild] = await Promise.all([
+        purchase.upgradeFromPurchaseId
+          ? db.purchase.findUnique({ where: { id: purchase.upgradeFromPurchaseId } })
+          : null,
+        db.purchase.findFirst({ where: { upgradeFromPurchaseId: purchase.id } }),
+      ]);
+      const restoredEntitlement = upgradeChild ?? purchase;
+      if (!restoredEntitlement.tierId) continue;
+
+      // A won dispute on one side of an upgrade does not prove the other side
+      // is still paid. Verify every payment in the lineage against Stripe before
+      // restoring the highest tier; fail closed when any payment was refunded,
+      // remains disputed, or cannot be verified.
+      const lineagePayments = [upgradeParent, purchase, upgradeChild]
+        .filter(
+          (item): item is NonNullable<typeof item> =>
+            Boolean(item?.grantedAccessJson.includes('"lifetime"')),
+        )
+        .map((item) => item.stripePaymentIntentId)
+        .filter((id): id is string => Boolean(id));
+      const lineageRows = [upgradeParent, purchase, upgradeChild].filter(
+        (item): item is NonNullable<typeof item> =>
+          Boolean(item?.grantedAccessJson.includes('"lifetime"')),
+      );
+      let creditedPaymentIntentId: string | null = null;
+      for (const row of lineageRows) {
+        try {
+          const grants: unknown = JSON.parse(row.grantedAccessJson || "[]");
+          if (!Array.isArray(grants)) continue;
+          for (const grant of grants) {
+            if (
+              typeof grant === "object" &&
+              grant !== null &&
+              typeof (grant as Record<string, unknown>).creditedPaymentIntentId === "string"
+            ) {
+              creditedPaymentIntentId = (grant as Record<string, string>)
+                .creditedPaymentIntentId;
+            }
+          }
+        } catch {
+          // An unreadable credit record cannot be proven paid.
+        }
+      }
+      const requiredPayments = [
+        ...lineagePayments,
+        ...(creditedPaymentIntentId ? [creditedPaymentIntentId] : []),
+      ].filter((id, index, all) => all.indexOf(id) === index);
+      if (
+        lineagePayments.length !== lineageRows.length ||
+        !(await Promise.all(requiredPayments.map(stripePaymentStillPaid))).every(Boolean)
+      ) {
+        await db.purchase.updateMany({
+          where: { id: { in: lineageRows.map((row) => row.id) } },
+          data: { status: "manual_review" },
+        });
+        await notifyOwner({
+          kind: "purchase",
+          source: "stripe_dispute_reconciliation",
+          title: "Stripe lifetime dispute needs manual reconciliation",
+          details: {
+            "Payment intent": paymentIntentId,
+            "Purchase": purchase.id,
+            "Required action": "Verify every linked payment in Stripe, then restore or refund from Admin access.",
+          },
+          url: `${SITE_URL}/admin/clients`,
+          intent: "high",
+        });
+        console.warn(
+          `[billing] lifetime restoration blocked for purchase ${purchase.id}: upgrade lineage is not fully paid`,
+        );
+        continue;
+      }
+
+      const lineageIds = lineageRows.map((item) => item.id);
+      const claimed = await db.purchase.updateMany({
+        where: {
+          id: { in: lineageIds },
+          status: { in: ["refunded", "restoring", "manual_review"] },
+        },
+        data: { status: "restoring" },
+      });
+      if (claimed.count !== lineageIds.length) {
+        await db.purchase.updateMany({
+          where: { id: { in: lineageIds }, status: "restoring" },
+          data: { status: "refunded" },
+        });
+        console.warn(
+          `[billing] lifetime restoration claim lost for purchase ${purchase.id}`,
+        );
+        continue;
+      }
+
+      await grantLifetimeAccess(purchase.userId, restoredEntitlement.tierId);
+
+      let restored = false;
+      try {
+        await db.$transaction(async (tx) => {
+          for (const row of lineageRows) {
+            const result = await tx.purchase.updateMany({
+              where: { id: row.id, status: "restoring" },
+              data: {
+                status:
+                  row.id === restoredEntitlement.id ? "completed" : "superseded",
+              },
+            });
+            if (result.count !== 1) {
+              throw new Error(`restoration status changed for ${row.id}`);
+            }
+          }
+        });
+        restored = true;
+      } catch (error) {
+        console.warn(
+          `[billing] lifetime restoration lost a concurrent refund for purchase ${purchase.id}`,
+          error,
+        );
+      }
+      if (!restored) {
+        await db.purchase.updateMany({
+          where: { id: { in: lineageIds }, status: "restoring" },
+          data: { status: "refunded" },
+        });
+        await compensatePurchaseFulfillment(
+          {
+            purchaseId: restoredEntitlement.id,
+            userId: purchase.userId,
+            productId: null,
+            grantedAccessJson: restoredEntitlement.grantedAccessJson,
+            context: "lifetime dispute restoration",
+          },
+          "refunded",
+        );
+        continue;
+      }
     } else {
+      if (!(await stripePaymentStillPaid(paymentIntentId))) {
+        console.warn(
+          `[billing] product restoration blocked for purchase ${purchase.id}: payment is not fully paid`,
+        );
+        continue;
+      }
+      const claimed = await db.purchase.updateMany({
+        where: {
+          id: purchase.id,
+          status: { in: ["refunded", "restoring"] },
+        },
+        data: { status: "restoring" },
+      });
+      if (claimed.count !== 1) continue;
+
       let grants: Array<{ type: string; id?: string }> = [];
       try {
         grants = JSON.parse(purchase.grantedAccessJson || "[]");
@@ -2007,11 +2643,71 @@ async function restoreAfterDisputeWon(paymentIntentId: string): Promise<void> {
           });
         }
       }
+      const finalized = await db.purchase.updateMany({
+        where: { id: purchase.id, status: "restoring" },
+        data: { status: "completed" },
+      });
+      if (finalized.count !== 1) {
+        await compensatePurchaseFulfillment(
+          {
+            purchaseId: purchase.id,
+            userId: purchase.userId,
+            productId: purchase.productId,
+            grantedAccessJson: purchase.grantedAccessJson,
+            context: "product dispute restoration",
+          },
+          "refunded",
+        );
+        continue;
+      }
       await recomputePaymentLevel(purchase.userId);
     }
-    await db.purchase.update({ where: { id: purchase.id }, data: { status: "completed" } });
     await syncDiscordRolesForUser(purchase.userId).catch(() => {});
     console.warn(`[billing] access restored after dispute won purchase=${purchase.id}`);
+  }
+  await markWonSubscriptionForManualReconciliation(paymentIntentId);
+}
+
+async function markWonSubscriptionForManualReconciliation(
+  paymentIntentId: string,
+): Promise<void> {
+  const stripe = getStripeInstance();
+  const payments = await stripe.invoicePayments.list({
+    payment: { type: "payment_intent", payment_intent: paymentIntentId },
+    expand: ["data.invoice.parent.subscription_details.subscription"],
+    limit: 10,
+  });
+  for (const payment of payments.data) {
+    const invoiceRef = payment.invoice;
+    const invoice =
+      typeof invoiceRef === "string"
+        ? await stripe.invoices.retrieve(invoiceRef)
+        : invoiceRef;
+    if (invoice.deleted) continue;
+    const stripeSubscriptionId = getSubscriptionIdFromInvoice(invoice);
+    if (!stripeSubscriptionId) continue;
+    await withSubscriptionProvisioningLock(stripeSubscriptionId, async () => {
+      const localSub = await db.subscription.findUnique({
+        where: { stripeSubscriptionId },
+      });
+      if (!localSub || localSub.status !== "canceled") return;
+      await db.subscription.update({
+        where: { id: localSub.id },
+        data: { status: "manual_review" },
+      });
+      await notifyOwner({
+        kind: "purchase",
+        source: "stripe_dispute_reconciliation",
+        title: "Won Stripe subscription dispute needs manual reconciliation",
+        details: {
+          "Payment intent": paymentIntentId,
+          "Subscription": stripeSubscriptionId,
+          "Required action": "Verify Stripe subscription state. Reactivate only in Stripe, then resync local access.",
+        },
+        url: `${SITE_URL}/admin/clients`,
+        intent: "high",
+      });
+    });
   }
 }
 
@@ -2031,8 +2727,9 @@ async function handleChargeRefunded(charge: Stripe.Charge): Promise<void> {
   // a refunded one-time product pulls its course / permissionLevel grants. Both
   // run before the commission early-return, and only on a FULL refund.
   if (paymentIntentId && fullyRefunded) {
-    await revokeAbusedUpgrade(paymentIntentId, "refund");
+    await revokeAbusedUpgradeLocked(paymentIntentId, "refund");
     await revokeProductGrantsForRefund(paymentIntentId, "refund");
+    await revokeSubscriptionForReversedPayment(paymentIntentId, "refund");
   }
 
   const marked = await markCommissionRefunded({
@@ -2055,6 +2752,64 @@ async function handleChargeRefunded(charge: Stripe.Charge): Promise<void> {
     }
   } catch (err) {
     console.error("[commissions] charge.refunded invoice lookup failed:", err);
+  }
+}
+
+/**
+ * A fully refunded or actively disputed subscription invoice no longer backs
+ * paid access. Resolve PaymentIntent -> Invoice -> Subscription using Stripe's
+ * v20 InvoicePayment mapping, cancel the provider subscription to make the
+ * reversal durable, and then recompute local/Discord access from every other
+ * surviving entitlement. Replays are idempotent.
+ */
+async function revokeSubscriptionForReversedPayment(
+  paymentIntentId: string,
+  why: "refund" | "dispute",
+): Promise<void> {
+  const stripe = getStripeInstance();
+  const payments = await stripe.invoicePayments.list({
+    payment: { type: "payment_intent", payment_intent: paymentIntentId },
+    expand: ["data.invoice.parent.subscription_details.subscription"],
+    limit: 10,
+  });
+  const handled = new Set<string>();
+
+  for (const payment of payments.data) {
+    const invoiceRef = payment.invoice;
+    const invoice =
+      typeof invoiceRef === "string"
+        ? await stripe.invoices.retrieve(invoiceRef)
+        : invoiceRef;
+    if (invoice.deleted) continue;
+    const stripeSubscriptionId = getSubscriptionIdFromInvoice(invoice);
+    if (!stripeSubscriptionId || handled.has(stripeSubscriptionId)) continue;
+    handled.add(stripeSubscriptionId);
+
+    await withSubscriptionProvisioningLock(stripeSubscriptionId, async () => {
+      const live = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+      if (live.status !== "canceled") {
+        await stripe.subscriptions.cancel(stripeSubscriptionId);
+      }
+      const localSub = await db.subscription.findUnique({
+        where: { stripeSubscriptionId },
+      });
+      if (!localSub) return;
+      if (localSub.status !== "canceled") {
+        await db.subscription.update({
+          where: { id: localSub.id },
+          data: { status: "canceled", canceledAt: new Date() },
+        });
+      }
+
+      await revokeSubscriptionAccess(localSub.userId);
+      await reconcileUserRoles(localSub.userId);
+      await notify(localSub.userId, {
+        type: "admin",
+        title: "Subscription access removed",
+        body: `A subscription payment was ${why === "refund" ? "fully refunded" : "disputed"}, so the linked subscription was canceled. Contact support if this is unexpected.`,
+        actionUrl: "/account",
+      });
+    });
   }
 }
 
@@ -2106,7 +2861,7 @@ async function handleInvoicePaymentFailed(
       await EmailSender.send(
         "dunning.sendDunning_Day0",
         { userId: localSub.userId, email: user.email },
-        { displayName: user.displayName, tierName: tier?.name ?? "membership" },
+        { displayName: user.displayName, tierName: publicTierLabel(tier?.name, "membership") },
       );
     }
   }
@@ -2115,8 +2870,11 @@ async function handleInvoicePaymentFailed(
 async function handleSubscriptionUpdated(
   subscription: Stripe.Subscription,
 ): Promise<void> {
-  const md = subscription.metadata ?? {};
-  const isActivation = ["active", "trialing"].includes(subscription.status);
+  const liveSubscription = await getStripeInstance().subscriptions.retrieve(
+    subscription.id,
+  );
+  const md = liveSubscription.metadata ?? {};
+  const isActivation = stripeSubscriptionCanGrant(liveSubscription);
 
   // Embedded Elements funnel path: customer.subscription.created arrives while
   // status is "incomplete" (default_incomplete), so first-payment fulfillment
@@ -2129,7 +2887,7 @@ async function handleSubscriptionUpdated(
     await provisionSubscription({
       userId: md.userId,
       tierId: md.tierId,
-      stripeSub: subscription,
+      stripeSub: liveSubscription,
       interval: md.interval ?? md.billing ?? null,
       metadataSeats: md.seats ?? null,
       fallbackCurrency: null,
@@ -2139,17 +2897,26 @@ async function handleSubscriptionUpdated(
     });
   }
 
-  await syncSubscriptionStatus(subscription.id);
+  await syncSubscriptionStatus(liveSubscription.id);
+
+  // `pending_if_incomplete` leaves the old live item in place until payment.
+  // Only a committed item + cleared pending_update can finalize local tier and
+  // access. Returning here prevents the generic metadata branch below from
+  // reinterpreting the pending intent as an ordinary portal tier swap.
+  const pendingTierChange = await finalizePaidPendingTierChange(liveSubscription);
+  if (pendingTierChange.finalized) return;
+
+  if (!stripeSubscriptionCanGrant(liveSubscription)) return;
 
   const localSub = await db.subscription.findUnique({
-    where: { stripeSubscriptionId: subscription.id },
+    where: { stripeSubscriptionId: liveSubscription.id },
     include: { tier: true },
   });
   if (!localSub) return;
 
   // Infer canonical interval from the active price, not metadata. Works for
   // Stripe Customer Portal swaps where our app doesn't author the update.
-  const priceInterval = subscription.items.data[0]?.price.recurring?.interval;
+  const priceInterval = liveSubscription.items.data[0]?.price.recurring?.interval;
   const derivedInterval =
     priceInterval === "year"
       ? "yearly"
@@ -2159,9 +2926,9 @@ async function handleSubscriptionUpdated(
           ? "weekly"
           : null;
 
-  const metaTierId = subscription.metadata?.tierId;
+  const metaTierId = liveSubscription.metadata?.tierId;
   const metaInterval =
-    subscription.metadata?.interval ?? subscription.metadata?.billing;
+    liveSubscription.metadata?.interval ?? liveSubscription.metadata?.billing;
 
   const updates: Record<string, string> = {};
   if (metaTierId && localSub.tierId !== metaTierId) updates.tierId = metaTierId;
@@ -2176,27 +2943,50 @@ async function handleSubscriptionUpdated(
   const becameYearly = nextInterval === "yearly" && wasMonthlyOrQuarterly;
 
   if (Object.keys(updates).length > 0) {
+    const targetTier = updates.tierId
+      ? await db.subscriptionTier.findUnique({
+          where: { id: updates.tierId },
+          select: { permissionLevel: true },
+        })
+      : null;
+    const isTierDowngrade =
+      targetTier !== null &&
+      targetTier.permissionLevel < localSub.tier.permissionLevel;
+
     await db.subscription.update({
       where: { id: localSub.id },
       data: updates,
     });
 
     if (updates.tierId) {
-      await grantSubscriptionAccess(localSub.userId, updates.tierId);
+      if (isTierDowngrade) {
+        // A grant-only sync cannot lower the stored payment floor. Recompute
+        // from the newly updated local subscription plus every other durable
+        // source (lifetime/product/team) so portal downgrades actually revoke.
+        await revokeSubscriptionAccess(localSub.userId);
+      } else {
+        await grantSubscriptionAccess(localSub.userId, updates.tierId);
+      }
     }
     // Tier OR cadence changed — RECONCILE (not add-only). A downgrade
     // (Elite→Builder) or a cadence switch (monthly→yearly) must STRIP the old
     // tier/cadence role; the add-only sync left it behind, and MAX() then kept
     // restoring the higher access.
     if (updates.tierId || updates.interval) {
-      void reconcileUserRoles(localSub.userId);
+      await reconcileUserRoles(localSub.userId).catch(() => undefined);
     }
   }
 
   // Fire confirmation email for portal-driven yearly conversions. EmailLog
   // dedups so the in-app endpoint and the portal path can't double-send.
   if (becameYearly) {
-    void sendPortalConversionEmail(localSub.userId, localSub.tier).catch(
+    const activePriceId = liveSubscription.items.data[0]?.price.id;
+    if (activePriceId) void sendPortalConversionEmail(
+      localSub.userId,
+      localSub.tier,
+      liveSubscription.currency,
+      activePriceId,
+    ).catch(
       (err) => console.error("[webhook] portal conversion email failed:", err),
     );
   }
@@ -2204,7 +2994,9 @@ async function handleSubscriptionUpdated(
 
 async function sendPortalConversionEmail(
   userId: string,
-  tier: { name: string; price: number; yearlyPrice: number | null },
+  tier: { name: string; slug: string; yearlyPrice: number | null },
+  currency: string,
+  priceId: string,
 ): Promise<void> {
   if (!tier.yearlyPrice) return;
 
@@ -2219,15 +3011,20 @@ async function sendPortalConversionEmail(
   });
   if (already) return;
 
-  const savings = Math.max(0, tier.price * 12 - tier.yearlyPrice);
+  const yearlyPriceCents = await configuredPriceAmountForCurrency(
+    getStripeInstance(),
+    priceId,
+    currency,
+  );
+  if (yearlyPriceCents == null) return;
   const result = await EmailSender.send(
     "conversion.sendYearlyConversionConfirmation",
     { userId, email: user.email },
     {
       displayName: user.displayName,
-      tierName: tier.name,
-      yearlyPriceCents: tier.yearlyPrice,
-      savingsCents: savings,
+      tierName: publicTierLabel(tier.name, "Membership"),
+      yearlyPriceCents,
+      currency,
     },
   );
 
@@ -2280,7 +3077,7 @@ async function handleSubscriptionDeleted(
     type: "admin",
     title: "Subscription ended",
     body: "Your subscription has ended. You can resubscribe anytime to regain access.",
-    actionUrl: "/pricing",
+    actionUrl: "/plans/membership",
   });
 }
 
@@ -2309,7 +3106,7 @@ async function handleTrialWillEnd(
   await notify(localSub.userId, {
     type: "admin",
     title: "Trial ending soon",
-    body: `Your ${localSub.tier.name} trial ends on ${formattedDate}. Add a payment method to continue your access.`,
-    actionUrl: "/settings/billing",
+    body: `Your ${publicTierLabel(localSub.tier.name, "membership")} trial ends on ${formattedDate}. Add a payment method to continue your access.`,
+    actionUrl: "/billing",
   });
 }

@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { BRAND_METRICS } from "@/lib/brand";
 import { db } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
 import { EmailSender } from "@/lib/email/sender";
 import { normalizePath } from "@/lib/user-path";
 
@@ -1186,7 +1184,7 @@ export async function GET(req: NextRequest) {
             skipped++;
             continue;
           }
-          const tierName = user.subscriptions[0]?.tier.name ?? "Quasar";
+          const tierName = user.subscriptions[0]?.tier.name ?? "Membership";
           // EmailSender dedups + writes the "reengagement_*" EmailLog key itself
           // (its dedup policy equals this caller's guard key), so we do NOT
           // logEmail here — that would double-write the same key.
@@ -1271,13 +1269,17 @@ export async function GET(req: NextRequest) {
         if (milestonesCompleted < 2) continue;
 
         if (await hasEmailBeenSent(user.id, "upgrade_prompt_14d")) { skipped++; continue; }
-        await EmailSender.send(
+        const result = await EmailSender.send(
           "email.sendUpgradePrompt14d",
           { userId: user.id, email: user.email! },
           { name: user.displayName, milestonesCompleted },
         );
-        await logEmail(user.id, "upgrade_prompt_14d");
-        triggered++;
+        if (result.success) {
+          await logEmail(user.id, "upgrade_prompt_14d");
+          triggered++;
+        } else {
+          errors++;
+        }
       } catch { errors++; }
     }
 
@@ -1306,13 +1308,17 @@ export async function GET(req: NextRequest) {
         if (milestonesCompleted < 3) continue;
 
         if (await hasEmailBeenSent(user.id, "upgrade_prompt_30d")) { skipped++; continue; }
-        await EmailSender.send(
+        const result = await EmailSender.send(
           "email.sendUpgradePrompt30d",
           { userId: user.id, email: user.email! },
           { name: user.displayName, milestonesCompleted },
         );
-        await logEmail(user.id, "upgrade_prompt_30d");
-        triggered++;
+        if (result.success) {
+          await logEmail(user.id, "upgrade_prompt_30d");
+          triggered++;
+        } else {
+          errors++;
+        }
       } catch { errors++; }
     }
   } catch { errors++; }
@@ -1322,43 +1328,6 @@ export async function GET(req: NextRequest) {
     const { processLeadNurture } = await import("@/lib/lead-nurture");
     const nurtureResult = await processLeadNurture();
     triggered += nurtureResult?.emailsSent ?? 0;
-  } catch { errors++; }
-
-  // ─── Section 8: Welcome email (Day 0, sent once) ────────────
-  try {
-    const oneDayAgo = daysAgo(1);
-    const newUsers = await db.user.findMany({
-      where: {
-        createdAt: { gte: oneDayAgo },
-        email: { not: null },
-        emailOptOut: false,
-        selectedPath: { not: null },
-      },
-    });
-
-    for (const user of newUsers) {
-      try {
-        if (await hasEmailBeenSent(user.id, "welcome")) { skipped++; continue; }
-        const pathLabel = formatPathLabel(user.selectedPath ?? "member");
-        await sendEmail(
-          user.email!,
-          "Welcome to FiveM Coach by Quasar!",
-          `<h2 style="font-size:20px;font-weight:600;color:#1c1917;">Welcome, ${user.displayName}!</h2>
-          <p style="color:#57534e;margin-top:12px;">You're officially on the <strong>${pathLabel}</strong> path. Here's what to do in your first 24 hours:</p>
-          <ol style="color:#57534e;margin-top:12px;padding-left:20px;">
-            <li><strong>Complete your first activation task</strong>: check your dashboard</li>
-            <li><strong>Join the Discord</strong>: connect with ${BRAND_METRICS.communityMembers} builders</li>
-            <li><strong>Introduce yourself</strong>: post in the community</li>
-          </ol>
-          <div style="margin-top:24px;text-align:center;">
-            <a href="${process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com"}/dashboard" style="display:inline-block;background:#d97706;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:600;">Go to Your Dashboard</a>
-          </div>
-          <p style="color:#9ca3af;font-size:12px;margin-top:24px;">You're backed by the Ship It Guarantee: your roadmap, reviews, and direct answers while you build, at no extra cost.</p>`,
-        );
-        await logEmail(user.id, "welcome");
-        triggered++;
-      } catch { errors++; }
-    }
   } catch { errors++; }
 
   return NextResponse.json({ triggered, skipped, errors });

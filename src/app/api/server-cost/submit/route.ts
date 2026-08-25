@@ -4,16 +4,19 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { serverCostReportEmail } from "@/lib/server-cost-email";
+import { getLeadUnsubscribeUrl } from "@/lib/lead-unsubscribe";
 import {
   COST_ITEMS, SERVER_COST_MAGNET_SLUG,
-} from "@/app/[locale]/(marketing)/fivem-server-cost/server-cost-data";
+} from "@/lib/server-cost-data";
 import { notifyOwner } from "@/lib/owner-alert";
+import { authRateLimitKey, checkAuthRateLimit } from "@/lib/auth-rate-limit";
+import { enterpriseRateLimitKey } from "@/lib/enterprise/request-context";
+import { requestHasAnalyticsConsent } from "@/lib/consent";
 
 // POST /api/server-cost/submit — "FiveM server cost" lead magnet.
 //
-// Mirrors /api/mistakes/submit: stores a lead with source "lead_magnet",
-// records the day-0 LeadEmail so the standard nurture drip picks up, and sends
-// a personalized cost breakdown email based on the selected pieces.
+// Mirrors /api/mistakes/submit: sends the requested report transactionally and
+// starts marketing nurture only after explicit opt-in.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KNOWN_SOURCES = new Set([
@@ -26,6 +29,7 @@ interface SubmitPayload {
   items: number[];
   locale: string;
   source: string;
+  marketingConsent: boolean;
 }
 
 function validate(
@@ -34,13 +38,16 @@ function validate(
   if (!body || typeof body !== "object") {
     return { valid: false, error: "Invalid request body." };
   }
-  const { email, items, locale, source } = body as Record<string, unknown>;
+  const { email, items, locale, source, marketingConsent } = body as Record<string, unknown>;
 
   if (typeof email !== "string" || !EMAIL_RE.test(email.trim())) {
     return { valid: false, error: "Please provide a valid email address." };
   }
   if (!Array.isArray(items)) {
     return { valid: false, error: "Items must be an array." };
+  }
+  if (marketingConsent !== undefined && typeof marketingConsent !== "boolean") {
+    return { valid: false, error: "Marketing consent must be a boolean." };
   }
   // Normalize to a unique, in-range (1..MAX_ITEM_ID), integer set.
   const cleaned = Array.from(
@@ -57,13 +64,34 @@ function validate(
 
   return {
     valid: true,
-    data: { email: email.trim().toLowerCase(), items: cleaned, locale: localeStr, source: sourceStr },
+    data: {
+      email: email.trim().toLowerCase(),
+      items: cleaned,
+      locale: localeStr,
+      source: sourceStr,
+      marketingConsent: marketingConsent === true,
+    },
   };
 }
 
 export async function POST(req: NextRequest) {
-  const forwarded = req.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? "unknown";
+  let sharedRate: Awaited<ReturnType<typeof checkAuthRateLimit>>;
+  try {
+    sharedRate = await checkAuthRateLimit(
+      "public_lead_submit",
+      enterpriseRateLimitKey(req),
+    );
+  } catch {
+    sharedRate = { allowed: false, unavailable: true, retryAfter: 60 };
+  }
+  if (!sharedRate.allowed) {
+    return NextResponse.json(
+      { error: sharedRate.unavailable ? "Submission protection is temporarily unavailable." : "Too many requests. Please try again later." },
+      { status: sharedRate.unavailable ? 503 : 429, headers: { "Retry-After": String(sharedRate.retryAfter ?? 60) } },
+    );
+  }
+
+  const ip = authRateLimitKey(req);
   const rateCheck = checkRateLimit(`server-cost:${ip}`, 5, 60 * 60 * 1000);
   if (!rateCheck.allowed) {
     return NextResponse.json(
@@ -99,8 +127,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { email, items, locale, source } = validation.data;
-  const meta = { items, itemCount: items.length, locale, utmSource: source };
+  const { email, items, locale, source, marketingConsent } = validation.data;
+  const meta = {
+    items,
+    itemCount: items.length,
+    locale,
+    marketingConsent,
+    ...(requestHasAnalyticsConsent(req) ? { utmSource: source } : {}),
+  };
 
   try {
     const existing = await db.lead.findFirst({ where: { email } });
@@ -108,15 +142,27 @@ export async function POST(req: NextRequest) {
     if (existing) {
       let prev: Record<string, unknown> = {};
       try { prev = JSON.parse(existing.metaJson); } catch { /* fresh */ }
+      const storedConsent = prev.marketingConsent === true || marketingConsent;
       await db.lead.update({
         where: { id: existing.id },
-        data: { metaJson: JSON.stringify({ ...prev, ...meta }).slice(0, 8000) },
+        data: {
+          metaJson: JSON.stringify({ ...prev, ...meta, marketingConsent: storedConsent }).slice(0, 8000),
+          ...(marketingConsent ? { unsubscribedAt: null } : {}),
+        },
       });
       try {
-        const tmpl = serverCostReportEmail(items);
-        await sendEmail(email, tmpl.subject, tmpl.html);
+        const tmpl = serverCostReportEmail(
+          items,
+          getLeadUnsubscribeUrl(existing.unsubscribeToken),
+        );
+        const delivery = await sendEmail(email, tmpl.subject, tmpl.html);
+        if (!delivery.success) throw new Error(delivery.error ?? "Email delivery failed");
       } catch (emailErr) {
         console.error("[server-cost] Email send failed (existing lead):", emailErr);
+        return NextResponse.json(
+          { error: "Your request was saved, but we couldn't send the email. Please try again." },
+          { status: 502 },
+        );
       }
       return NextResponse.json({ success: true });
     }
@@ -127,18 +173,29 @@ export async function POST(req: NextRequest) {
         source: "lead_magnet",
         leadMagnet: SERVER_COST_MAGNET_SLUG,
         metaJson: JSON.stringify(meta).slice(0, 8000),
+        unsubscribedAt: marketingConsent ? null : new Date(),
       },
     });
 
-    await db.leadEmail.create({
-      data: { leadId: lead.id, template: "lead_magnet" },
-    });
+    if (marketingConsent) {
+      await db.leadEmail.create({
+        data: { leadId: lead.id, template: "lead_magnet" },
+      });
+    }
 
     try {
-      const tmpl = serverCostReportEmail(items);
-      await sendEmail(email, tmpl.subject, tmpl.html);
+      const tmpl = serverCostReportEmail(
+        items,
+        getLeadUnsubscribeUrl(lead.unsubscribeToken),
+      );
+      const delivery = await sendEmail(email, tmpl.subject, tmpl.html);
+      if (!delivery.success) throw new Error(delivery.error ?? "Email delivery failed");
     } catch (emailErr) {
       console.error("[server-cost] Email send failed:", emailErr);
+      return NextResponse.json(
+        { error: "Your request was saved, but we couldn't send the email. Please try again." },
+        { status: 502 },
+      );
     }
 
     void notifyOwner({

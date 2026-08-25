@@ -2,8 +2,9 @@ export const dynamic = "force-dynamic";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, type ReactNode } from "react";
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 
 import { LessonShell, type ShellModule } from "@/components/fqs/lesson-shell";
@@ -20,6 +21,7 @@ import {
   SITE_URL,
 } from "@/lib/seo-meta";
 import { publisherRef } from "@/lib/brand";
+import { serializeJsonLd } from "@/lib/jsonld";
 import { schoolViewerAccess } from "../../gate";
 import { localePathPrefix } from "@/i18n/config";
 
@@ -52,10 +54,10 @@ function scriptsMergedModules(): ShellModule[] {
   }));
 }
 
-async function readManifest(): Promise<LessonManifestItem[]> {
+const readManifest = unstable_cache(async (): Promise<LessonManifestItem[]> => {
   const source = await readFile(path.join(contentDir, "manifest.json"), "utf8");
   return JSON.parse(source) as LessonManifestItem[];
-}
+}, ["school-lesson-manifest"], { revalidate: 300 });
 
 async function getManifestItem(slug: string): Promise<LessonManifestItem | undefined> {
   const manifest = await readManifest();
@@ -177,8 +179,11 @@ export default async function LessonPage({ params }: PageProps) {
     "@type": "LearningResource",
     name: lookup.lesson.title,
     url: lessonUrl,
-    isAccessibleForFree: fullAccess,
-    ...(fullAccess
+    // Accessibility is a property of the published lesson, not of the current
+    // visitor's session. A signed-in member must not make a paid lesson appear
+    // free in crawler-visible structured data.
+    isAccessibleForFree: free,
+    ...(free
       ? {}
       : {
           hasPart: {
@@ -199,7 +204,7 @@ export default async function LessonPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(learningLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(learningLd) }}
       />
       <LessonShell
         slug={slug}

@@ -8,6 +8,7 @@ import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
 import { getSession } from "@/lib/permissions";
 import { resolveDestination } from "@/lib/auth-routing";
 import { COOKIE_LOCALE, DEFAULT_LOCALE, LOCALES } from "@/i18n/config";
+import { convertLeadByEmail } from "@/lib/lead-nurture";
 
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as {
@@ -86,6 +87,7 @@ export async function POST(request: NextRequest) {
       lastLoginAt: verifiedAt,
     },
   });
+  await convertLeadByEmail(email);
   await recordAuthEvent({
     type: "email.verified",
     userId: user.id,

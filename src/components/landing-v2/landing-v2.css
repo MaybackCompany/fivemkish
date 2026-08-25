@@ -11,18 +11,27 @@
    QuasarSystem.tsx. */
 
 
-/* ---------- Reset ---------- */
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-/* overflow-x: clip on the ROOT clips horizontal overflow while keeping <html>
-   the vertical viewport scroller — so native #hash anchors, scrollTo, and
-   scrollIntoView all work. `hidden` on body/html instead makes a nested scroll
-   container that swallows those scrolls (broke the hero CTA + anchor nav). */
-html { background: var(--bg-deep); color-scheme: dark; scroll-behavior: smooth; overflow-x: clip; }
-[data-theme="light"] html, html[data-theme="light"] { color-scheme: light; }
-html body {
+/* ---------- Landing-scoped foundation ----------
+   Global resets live in the application stylesheet. Keeping every selector
+   below .lv2-root prevents this page-level CSS chunk from changing dashboard,
+   admin, blog, or auth surfaces after client navigation. */
+.lv2-root,
+.lv2-root *,
+.lv2-root *::before,
+.lv2-root *::after { box-sizing: border-box; }
+.lv2-root {
   font-family: var(--font-body);
   background-color: var(--bg-deep);
+  /* FiveMCoach dark canvas. The supplied Quasar artwork is intentionally a
+     quiet, fixed layer: it gives the dark theme depth without competing with
+     the product proof, copy, or electric-blue actions above it. */
+  background-image:
+    linear-gradient(180deg, oklch(0 0 0 / 0.72) 0%, oklch(0 0 0 / 0.82) 58%, oklch(0 0 0 / 0.92) 100%),
+    url("/landing-v2-assets/backgrounds/quasar-dark-background.jpg");
+  background-position: center, center top;
+  background-repeat: no-repeat, no-repeat;
+  background-size: cover, cover;
+  background-attachment: scroll, fixed;
   color: var(--text);
   font-size: 16px;
   line-height: 1.55;
@@ -31,12 +40,11 @@ html body {
   font-feature-settings: "ss01", "cv11";
   transition: background-color var(--dur-ui) ease, color var(--dur-ui) ease;
 }
-img, svg { display: block; max-width: 100%; }
-/* In @layer base so Tailwind bg-* utilities (layer utilities) win on buttons.
-   Unlayered, `background: none` here would override utility backgrounds. */
-@layer base { button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; } }
-a { color: inherit; text-decoration: none; }
-::selection { background: var(--orange); color: var(--orange-fg); }
+.lv2-root img,
+.lv2-root svg { display: block; max-width: 100%; }
+.lv2-root button { font: inherit; color: inherit; cursor: pointer; }
+.lv2-root a { color: inherit; text-decoration: none; }
+.lv2-root ::selection { background: var(--orange); color: var(--orange-fg); }
 
 /* ---------- Animation power-saving (see LandingEffects.tsx) ----------
    Motion runs for everyone while visible (motion-for-everyone lock). We only
@@ -85,9 +93,6 @@ a { color: inherit; text-decoration: none; }
   --accent-ink:    oklch(1 0 0);
   --accent-ghost:  color-mix(in oklch, var(--accent) 12%, transparent);
   --accent-line:   color-mix(in oklch, var(--accent) 30%, transparent);
-
-  /* rare highlight constant (DESIGN.md §3.2) — use sparingly, never as accent */
-  --quasar-orange: #FF7A00;
 
   /* legacy orange tokens → accent (single-accent landing, all components inherit) */
   --orange:        var(--accent);
@@ -155,10 +160,14 @@ a { color: inherit; text-decoration: none; }
 /* Dark backdrop moved to the sitewide .app-backdrop (globals.css) — one canvas
    for every page. .lv2-root stays transparent so it shows through. */
 
-/* Electric-blue brand — LIGHT (warm cream canvas), landing-scoped.
+/* Electric-blue brand — LIGHT (white canvas), landing-scoped.
    Only neutrals + accent values change; the orange/cyan aliases defined on
    .lv2-root resolve through var(--accent), so they recolour automatically. */
 [data-theme="light"] .lv2-root {
+  /* Artwork belongs to the dark experience only. Light mode keeps its clean,
+     warm-canvas reading and does not inherit any Quasar imagery. */
+  background-image: none;
+  background-attachment: scroll;
   --bg:            oklch(0.9645 0.0139 88.7);
   --bg-deep:       oklch(0.9495 0.0140 88.7);
   --surface:       oklch(1 0 0);
@@ -234,7 +243,7 @@ a { color: inherit; text-decoration: none; }
   position: relative;
   z-index: 2;
 }
-/* dark = body bg shows behind UnicornBackground; light = body cream bg, moon hidden */
+/* dark = body bg shows behind UnicornBackground; light = white body bg, moon hidden */
 
 /* ---------- Type ---------- */
 .t-display, .t-h1, .t-h2, .t-h3 {
@@ -352,6 +361,7 @@ section { position: relative; padding: clamp(72px, 8vh, 112px) 0; }
   55%, 100% { transform: translateX(110%); }
 }
 @media (prefers-reduced-motion: reduce) {
+  html:has(.lv2-root) { scroll-behavior: auto; }
   .ia__sheen::before { animation: none; }
 }
 
@@ -387,7 +397,11 @@ section > .wrap { position: relative; z-index: 1; }
   background: var(--orange); color: var(--orange-fg);
   box-shadow: var(--shadow-pop);
 }
-.btn--primary:hover { background: var(--orange-hi); transform: translateY(-1px); }
+.btn--primary:hover { background: var(--orange-hi); color: var(--bg-deep); transform: translateY(-1px); }
+.hero-primary:hover,
+.fc-cta:not(.fc-cta--ghost):hover,
+.sbb__cta:hover,
+.tp-cta:hover { color: var(--bg-deep); }
 .btn--ghost {
   background: transparent; color: var(--text);
   border: 1px solid var(--border-strong);
@@ -525,18 +539,37 @@ section > .wrap { position: relative; z-index: 1; }
 .reveal-stagger > .reveal:nth-child(8) { --reveal-delay: calc(var(--stagger, 90ms) * 7); }
 
 /* ---------- Reduced motion ----------
-   Honor the OS "reduce motion" preference: zero reveals, the price crossfade, and
-   the infinite decorative loops for users who asked for it. Scoped to .lv2-root so
-   it never leaks into authenticated app surfaces. (WCAG 2.3.3 / 2.2.2.) */
-/* Motion for everyone (deliberate product decision). The landing animations are
-   brand + proof, so they play regardless of the OS reduce-motion flag. The old
-   universal `.lv2-root *` reset that flattened every animation to 0.001ms under
-   reduce-motion was REMOVED: it silently killed ALL landing motion on machines
-   where reduce-motion is on (e.g. Windows Server, which ships with animation
-   effects off by default). Content is never left hidden without motion — JS adds
-   `.reveal[data-rin]` on view, and the <noscript> block in LandingV2 reveals
-   everything for no-JS clients. Do not re-add a blanket reduce-motion reset here;
-   see the matching "Motion for everyone" note in globals.css. */
+   Keep content immediately visible and stop decorative loops for visitors who
+   request reduced motion. This is scoped to the landing so app surfaces keep
+   their independent interaction model. */
+@media (prefers-reduced-motion: reduce) {
+  .lv2-root {
+    --dur-tap: 0ms;
+    --dur-ui: 0ms;
+    --dur-reveal: 0ms;
+    --dur-slow: 0ms;
+    --reveal-shift: 0px;
+  }
+  .lv2-root .reveal,
+  .lv2-root .reveal[data-rin] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .lv2-root .marquee,
+  .lv2-root .border-beam::before,
+  .lv2-root .orbit-ring__stage,
+  .lv2-root .slot__digits.is-live .slot__cell,
+  .lv2-root .ia__sheen::before,
+  .lv2-root .pp-card__scarce-dot,
+  .lv2-root .hero-underline,
+  .lv2-root .anim-list__item {
+    animation: none !important;
+    transition: none !important;
+  }
+  .lv2-root .hero-underline { stroke-dashoffset: 0; }
+}
 
 /* ---------- Focus visible ---------- */
 .lv2-root :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -2083,3 +2116,862 @@ section > .wrap { position: relative; z-index: 1; }
    accent-blue, so the single color emphasis tracks the recommended plan. */
 .pp-card--premium .pp-card__tag { color: var(--text-mute); }
 .cmp-grid .cmp-colhead__plan--premium { color: color-mix(in oklab, var(--text) 88%, transparent); }
+
+/* ============================================================
+   Seline Analytics landing skin
+
+   The landing keeps its existing content, routing, checkout wiring, and
+   interactive sections. This final scoped layer translates those surfaces to
+   the Seline reference: warm stone paper, quiet ink, one cyan signal, Roobert
+   display type, Inter UI type, hairline structure, and restrained elevation.
+   ============================================================ */
+.landing-page-shell {
+  --color-stone-canvas: #ffffff;
+  --color-pure-white: #ffffff;
+  --color-stone-border: #e8e6e5;
+  --color-stone-muted: #d6d3d1;
+  --color-ash-gray: #a8a29e;
+  --color-warm-gray: #78716c;
+  --color-ink-black: #0c0a09;
+  --color-soot: #1c1917;
+  --color-sky-wash: #c1e1f7;
+  --color-cyan-signal: #3ba6f1;
+  --color-cyan-edge: #3398e1;
+  --text-caption: 10px;
+  --leading-caption: 2.3;
+  --text-body-lg: 16px;
+  --leading-body-lg: 1.69;
+  --tracking-body-lg: 0.048px;
+  --text-subheading: 20px;
+  --leading-subheading: 1.2;
+  --tracking-subheading: -0.1px;
+  --text-heading-sm: 32px;
+  --leading-heading-sm: 1.25;
+  --tracking-heading-sm: -0.8px;
+  --text-display: 52px;
+  --leading-display: 1.12;
+  --tracking-display: -1.092px;
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+  --spacing-80: 80px;
+  --spacing-96: 96px;
+  --spacing-160: 160px;
+  --page-max-width: 1200px;
+  --radius-md: 4px;
+  --radius-lg: 10px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+  --radius-cards: 10px;
+  --radius-buttons: 9999px;
+  --radius-feature-card: 16px;
+  --shadow-md: rgba(0, 0, 0, 0.05) 0px 4px 16px 0px;
+  --shadow-sm: rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px;
+  --shadow-subtle: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
+  --shadow-xl: rgba(17, 12, 46, 0.12) 0px 12px 45px 0px;
+  --font-roobert: var(--font-fqs-body), "Roobert", "Inter Tight", "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  --font-inter: var(--font-geist-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-stone-canvas);
+  color: var(--color-ink-black);
+}
+
+.landing-page-shell .lv2-root {
+  color-scheme: light;
+  --bg: var(--color-stone-canvas);
+  --bg-deep: var(--color-stone-canvas);
+  --surface: var(--color-pure-white);
+  --surface-2: #ffffff;
+  --surface-3: var(--color-stone-muted);
+  --surface-hi: var(--color-pure-white);
+  --border: var(--color-stone-border);
+  --border-strong: var(--color-stone-muted);
+  --border-hi: var(--color-ash-gray);
+  --text: var(--color-ink-black);
+  --text-mute: var(--color-warm-gray);
+  --text-dim: var(--color-warm-gray);
+  --accent: var(--color-cyan-signal);
+  --accent-2: var(--color-cyan-edge);
+  --accent-hover: var(--color-cyan-edge);
+  --accent-ink: var(--color-ink-black);
+  --accent-ghost: color-mix(in srgb, var(--color-sky-wash) 42%, transparent);
+  --accent-line: color-mix(in srgb, var(--color-cyan-edge) 36%, transparent);
+  --orange: var(--color-cyan-signal);
+  --orange-hi: var(--color-cyan-edge);
+  --orange-text: var(--color-cyan-edge);
+  --orange-soft: color-mix(in srgb, var(--color-sky-wash) 42%, transparent);
+  --orange-ring: color-mix(in srgb, var(--color-cyan-edge) 36%, transparent);
+  --orange-fg: var(--color-ink-black);
+  --cyan: var(--color-cyan-signal);
+  --cyan-hi: var(--color-cyan-edge);
+  --cyan-soft: color-mix(in srgb, var(--color-sky-wash) 42%, transparent);
+  --success: var(--color-cyan-edge);
+  --success-foreground: var(--color-pure-white);
+  --warn: var(--color-warm-gray);
+  --shadow-card: var(--shadow-md);
+  --shadow-pop: var(--shadow-sm);
+  --shadow-lift: var(--shadow-xl);
+  --shadow-glow: var(--shadow-subtle);
+  --glow-orange: var(--shadow-subtle);
+  --font-body: var(--font-inter);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-roobert);
+  --font-heading: var(--font-roobert);
+  --font-mono: var(--font-inter);
+  --r-xs: var(--radius-md);
+  --r-sm: 6px;
+  --r-md: var(--radius-lg);
+  --r-lg: var(--radius-lg);
+  --r-xl: var(--radius-2xl);
+  --r-2xl: var(--radius-2xl);
+  --r-pill: var(--radius-full);
+  --dur-tap: 180ms;
+  --dur-ui: 180ms;
+  --grid-line: transparent;
+  --noise-opacity: 0;
+  min-height: 100vh;
+  background: var(--color-stone-canvas) !important;
+  background-image: none !important;
+  color: var(--color-ink-black);
+  font-family: var(--font-inter);
+  letter-spacing: 0.004em;
+}
+
+.landing-page-shell .lv2-root,
+.landing-page-shell .lv2-root * {
+  border-color: var(--color-stone-border);
+}
+
+.landing-page-shell .lv2-root .lv2-content,
+.landing-page-shell .lv2-root main,
+.landing-page-shell .lv2-root section {
+  background-color: transparent;
+}
+
+.landing-page-shell .lv2-root .spotlight,
+.landing-page-shell .lv2-root .bg-grid,
+.landing-page-shell .lv2-root .border-beam,
+.landing-page-shell .lv2-root .confetti,
+.landing-page-shell .lv2-root .orbit-ring {
+  display: none !important;
+}
+
+/* Seline type scale and editorial rhythm. */
+.landing-page-shell .lv2-root :is(h1, h2, h3, h4, .t-display, .t-h1, .t-h2, .t-h3) {
+  color: var(--color-ink-black);
+  font-family: var(--font-roobert);
+  font-weight: 400 !important;
+  letter-spacing: -0.025em;
+}
+.landing-page-shell .lv2-root .t-display { font-size: var(--text-display); line-height: var(--leading-display); letter-spacing: var(--tracking-display); }
+.landing-page-shell .lv2-root .t-h1 { font-size: var(--text-heading-sm); line-height: var(--leading-heading-sm); letter-spacing: var(--tracking-heading-sm); }
+.landing-page-shell .lv2-root .t-h2 { font-size: var(--text-subheading); line-height: var(--leading-subheading); letter-spacing: var(--tracking-subheading); }
+.landing-page-shell .lv2-root :is(p, li, a, button, input, small) { font-family: var(--font-inter); }
+.landing-page-shell .lv2-root :is(p, li) { color: var(--color-warm-gray); }
+.landing-page-shell .lv2-root .t-eyebrow,
+.landing-page-shell .lv2-root .hero-audience,
+.landing-page-shell .lv2-root .hero-provenance {
+  color: var(--color-warm-gray);
+  font-family: var(--font-inter);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  line-height: var(--leading-caption);
+}
+.landing-page-shell .lv2-root .t-eyebrow .dot,
+.landing-page-shell .lv2-root .section-head .t-eyebrow .dot {
+  background: var(--color-cyan-signal);
+}
+.landing-page-shell .lv2-root .section-head .t-eyebrow {
+  margin-bottom: var(--spacing-12);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv2-root .section-head { margin-bottom: var(--spacing-40); }
+.landing-page-shell .lv2-root section { padding-block: var(--spacing-96); }
+.landing-page-shell .lv2-root .wrap { max-width: var(--page-max-width); padding-inline: var(--spacing-24); }
+
+/* Floating light navigation. The inline styles in LandingNav are intentionally
+   overridden only inside this landing shell; app and auth headers are spared. */
+.landing-page-shell .lv2-root .brand-shell {
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv2-root .brand-shell nav {
+  min-height: 48px;
+  padding: var(--spacing-8) var(--spacing-16) !important;
+  border: 1px solid var(--color-stone-border) !important;
+  border-radius: var(--radius-full) !important;
+  background: var(--color-pure-white) !important;
+  box-shadow: var(--shadow-md) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}
+.landing-page-shell .lv2-root .brand-shell nav a,
+.landing-page-shell .lv2-root .brand-shell nav button {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv2-root .brand-shell nav a:hover,
+.landing-page-shell .lv2-root .brand-shell nav button:hover {
+  color: var(--color-ink-black);
+  background: var(--color-stone-canvas);
+}
+.landing-page-shell .lv2-root .brand-shell nav > a:first-child {
+  border-color: var(--color-stone-border) !important;
+}
+.landing-page-shell .lv2-root .landing-nav__mark {
+  width: auto;
+  height: 34px;
+  padding: 3px 7px !important;
+  border-radius: var(--radius-lg);
+  background: var(--color-soot) !important;
+}
+.landing-page-shell .lv2-root .landing-nav__logo {
+  display: block;
+  width: auto;
+  height: 28px;
+  object-fit: contain;
+}
+.landing-page-shell .lv2-root .brand-shell nav .landing-nav__cta {
+  border: 1px solid var(--color-cyan-edge) !important;
+  border-radius: var(--radius-full) !important;
+  background: var(--color-cyan-signal) !important;
+  color: #0c0a09 !important;
+  box-shadow: var(--shadow-subtle) !important;
+}
+.landing-page-shell .lv2-root .brand-shell nav .landing-nav__cta:hover {
+  background: var(--color-cyan-edge) !important;
+  color: #0c0a09 !important;
+}
+
+/* Hero: quiet paper, restrained display type, one cyan highlight, one CTA. */
+.landing-page-shell .lv2-root .hero-section {
+  padding: var(--spacing-96) 0 var(--spacing-80);
+}
+.landing-page-shell .lv2-root .hero-h1 {
+  max-width: 12ch;
+  color: var(--color-ink-black);
+  font-family: var(--font-roobert);
+  font-size: var(--text-display);
+  font-weight: 400 !important;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+.landing-page-shell .lv2-root .hero-accent {
+  display: inline;
+  padding: 0 0.08em;
+  border-radius: var(--radius-full);
+  background: var(--color-sky-wash);
+  color: var(--color-cyan-edge);
+}
+.landing-page-shell .lv2-root .hero-sub {
+  max-width: 58ch;
+  margin-top: var(--spacing-24);
+  color: var(--color-warm-gray);
+  font-size: var(--text-body-lg);
+  line-height: var(--leading-body-lg);
+}
+.landing-page-shell .lv2-root .hero-primary,
+.landing-page-shell .lv2-root .btn--primary,
+.landing-page-shell .lv2-root .fc-cta:not(.fc-cta--ghost),
+.landing-page-shell .lv2-root .tp-cta:not(.tp-cta--ghost) {
+  min-height: 40px;
+  padding: var(--spacing-8) var(--spacing-16);
+  border: 1px solid var(--color-cyan-edge);
+  border-radius: var(--radius-full);
+  background: var(--color-cyan-signal);
+  color: var(--color-pure-white);
+  box-shadow: var(--shadow-subtle);
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 500;
+}
+.landing-page-shell .lv2-root .hero-primary:hover,
+.landing-page-shell .lv2-root .btn--primary:hover,
+.landing-page-shell .lv2-root .fc-cta:not(.fc-cta--ghost):hover,
+.landing-page-shell .lv2-root .tp-cta:not(.tp-cta--ghost):hover {
+  background: var(--color-cyan-edge);
+  color: var(--color-pure-white);
+  transform: translateY(-1px);
+}
+.landing-page-shell .lv2-root .hero-cta { margin-top: var(--spacing-24); }
+
+/* Product preview is the one elevated object. All other grouped surfaces stay
+   flat and earn their structure from the stone hairline. */
+.landing-page-shell .lv2-root .command-center {
+  border: 1px solid var(--color-stone-border);
+  border-radius: var(--radius-feature-card);
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-xl);
+}
+.landing-page-shell .lv2-root .command-center__media {
+  background: var(--color-pure-white);
+}
+.landing-page-shell .lv2-root .command-center__media img {
+  filter: saturate(0.88) contrast(0.98);
+}
+
+/* Flat content surfaces and quiet controls. */
+.landing-page-shell .lv2-root :is(.card, .tm-card, .bento-card, .tp-tile, .pf-path, .stp-card, .hl-product, .fc-card) {
+  border: 1px solid var(--color-stone-border) !important;
+  border-radius: var(--radius-cards) !important;
+  background: var(--color-pure-white) !important;
+  box-shadow: var(--shadow-md) !important;
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv2-root :is(.card, .tm-card, .bento-card, .tp-tile, .pf-path, .stp-card, .hl-product) :is(h1, h2, h3, h4, strong) {
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv2-root :is(.card, .tm-card, .bento-card, .tp-tile, .pf-path, .stp-card, .hl-product) :is(p, li, small) {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv2-root :is(.btn--ghost, .fc-cta--ghost, .tp-cta--ghost, .pf-path a) {
+  border: 1px solid var(--color-stone-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv2-root :is(.btn--ghost, .fc-cta--ghost, .tp-cta--ghost, .pf-path a):hover {
+  border-color: var(--color-stone-muted);
+  background: var(--color-pure-white);
+}
+
+/* Pricing uses the same cyan signal for action, selection, and savings; no
+   secondary green or dark tier treatment remains in the landing skin. */
+.landing-page-shell .lv2-root .fc-pricing {
+  --fc-radius: var(--radius-cards);
+  --fc-radius-sm: var(--radius-md);
+  --fc-surface: var(--color-pure-white);
+  --fc-surface-raised: var(--color-pure-white);
+  --fc-border: var(--color-stone-border);
+  --fc-border-strong: var(--color-stone-muted);
+  --fc-accent: var(--color-cyan-signal);
+  --fc-accent-hover: var(--color-cyan-edge);
+  --fc-accent-ink: var(--color-pure-white);
+  --fc-accent-text: var(--color-cyan-edge);
+  --fc-accent-tint: color-mix(in srgb, var(--color-sky-wash) 42%, transparent);
+  --fc-track: var(--color-stone-muted);
+  --fc-select: var(--color-pure-white);
+  --fc-select-ink: var(--color-ink-black);
+  --fc-chip-bg: var(--color-stone-canvas);
+  --fc-text-primary: var(--color-ink-black);
+  --fc-text-secondary: var(--color-warm-gray);
+  --fc-text-tertiary: var(--color-warm-gray);
+  --fc-success: var(--color-cyan-edge);
+  --fc-success-ink: var(--color-pure-white);
+  --fc-save: var(--color-cyan-edge);
+  --fc-save-ink: var(--color-pure-white);
+  --fc-save-tint: color-mix(in srgb, var(--color-sky-wash) 42%, transparent);
+  --fc-glow-featured: var(--shadow-md);
+}
+.landing-page-shell .lv2-root .fc-pricing [data-fc-featured] {
+  --fc-surface: var(--color-pure-white);
+  --fc-surface-raised: var(--color-pure-white);
+  --fc-border: var(--color-cyan-edge);
+  --fc-border-strong: var(--color-cyan-edge);
+  --fc-text-primary: var(--color-ink-black);
+  --fc-text-secondary: var(--color-warm-gray);
+  --fc-text-tertiary: var(--color-warm-gray);
+  --fc-chip-bg: var(--color-sky-wash);
+  background: var(--color-pure-white) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+.landing-page-shell .lv2-root .fc-pricing article {
+  border-radius: var(--radius-cards) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+.landing-page-shell .lv2-root .fc-pricing .fc-logo {
+  filter: grayscale(1) brightness(0) !important;
+}
+.landing-page-shell .lv2-root .fc-pricing [data-fc-featured] .border-beam { display: none; }
+.landing-page-shell .lv2-root .fc-pricing [data-fc-featured] > div[aria-hidden="true"] { display: none; }
+
+/* Footer and the optional promo bar belong to the same paper surface. */
+.landing-page-shell .lv2-root footer {
+  border-color: var(--color-stone-border) !important;
+  background: transparent !important;
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv2-root footer img[src="/logos/logoazul.webp"] {
+  background: transparent !important;
+  filter: grayscale(1) brightness(0);
+}
+.landing-page-shell .promobar {
+  background: var(--color-soot);
+  color: var(--color-pure-white);
+}
+
+@media (max-width: 760px) {
+  .landing-page-shell .lv2-root .hero-section { padding-block: var(--spacing-80) var(--spacing-64); }
+  .landing-page-shell .lv2-root .hero-h1 { font-size: clamp(38px, 12vw, 52px); }
+  .landing-page-shell .lv2-root section { padding-block: var(--spacing-64); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page-shell .lv2-root * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* V3 shares the public landing shell when the offer preview flag is enabled. */
+.landing-page-shell .lv3-root {
+  background: transparent;
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-section {
+  padding-block: var(--spacing-96);
+  background: transparent;
+}
+.landing-page-shell .lv3-root .lv3-eyebrow {
+  color: var(--color-warm-gray);
+  font-family: var(--font-inter);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+}
+.landing-page-shell .lv3-root .lv3-button {
+  min-height: 48px;
+  padding: var(--spacing-12) var(--spacing-24);
+  border: 1px solid var(--color-stone-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink-black);
+  box-shadow: none;
+  font-family: var(--font-inter);
+  font-size: var(--text-body-lg);
+  font-weight: 500;
+}
+.landing-page-shell .lv3-root .lv3-button--primary {
+  border-color: var(--color-cyan-edge);
+  background: var(--color-cyan-signal);
+  color: var(--color-pure-white);
+  box-shadow: var(--shadow-subtle);
+}
+.landing-page-shell .lv3-root .lv3-button--primary:hover {
+  border-color: var(--color-cyan-edge);
+  background: var(--color-cyan-edge);
+  color: var(--color-pure-white);
+}
+
+/* Shared primary-CTA treatment. This carries the Magic UI interaction into
+   semantic links and checkout actions without replacing their routing or
+   purchase behavior with a button-only primitive. */
+.cta-chromatic,
+.landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost)),
+.landing-page-shell .lv3-root .lv3-button--primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--color-cyan-edge, #3398e1) 80%, white) !important;
+  background: linear-gradient(135deg, #67c3fb 0%, var(--color-cyan-signal, #3ba6f1) 48%, var(--color-cyan-edge, #3398e1) 100%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.42), inset 0 -1px 0 rgb(9 74 118 / 0.2), 0 10px 24px rgb(59 166 241 / 0.24) !important;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease !important;
+}
+.cta-chromatic::before,
+.landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost))::before,
+.landing-page-shell .lv3-root .lv3-button--primary::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(110deg, transparent 22%, rgb(255 255 255 / 0.38) 48%, transparent 74%);
+  transform: translateX(-118%);
+  transition: transform 220ms ease;
+}
+.cta-chromatic:hover::before,
+.cta-chromatic:focus-visible::before,
+.landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost)):hover::before,
+.landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost)):focus-visible::before,
+.landing-page-shell .lv3-root .lv3-button--primary:hover::before,
+.landing-page-shell .lv3-root .lv3-button--primary:focus-visible::before {
+  transform: translateX(118%);
+}
+.cta-chromatic:hover,
+.cta-chromatic:focus-visible,
+.landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost)):hover,
+.landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost)):focus-visible,
+.landing-page-shell .lv3-root .lv3-button--primary:hover,
+.landing-page-shell .lv3-root .lv3-button--primary:focus-visible {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.52), inset 0 -1px 0 rgb(9 74 118 / 0.24), 0 14px 28px rgb(59 166 241 / 0.32) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-chromatic::before,
+  .landing-page-shell .lv2-root :is(.hero-primary, .btn--primary, .fc-cta:not(.fc-cta--ghost), .tp-cta:not(.tp-cta--ghost))::before,
+  .landing-page-shell .lv3-root .lv3-button--primary::before {
+    display: none;
+  }
+}
+.landing-page-shell .lv3-root .lv3-button--secondary:hover {
+  border-color: var(--color-stone-muted);
+  background: var(--color-pure-white);
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-hero {
+  padding-block: var(--spacing-96) var(--spacing-80);
+}
+.landing-page-shell .lv3-root .lv3-hero--tailark {
+  padding-block: clamp(var(--spacing-96), 8vw, 124px) var(--spacing-48);
+}
+.landing-page-shell .lv3-root .lv3-hero--tailark .lv3-hero__copy {
+  max-width: 680px;
+}
+.landing-page-shell .lv3-root .lv3-hero--tailark .lv3-actions {
+  gap: var(--spacing-12);
+}
+.landing-page-shell .lv3-root .lv3-hero__backdrop {
+  opacity: 1;
+}
+@media (min-width: 761px) {
+  .landing-page-shell .lv3-root .lv3-hero__backdrop {
+    height: min(62.1vw, 644px);
+  }
+}
+.landing-page-shell .lv3-root .lv3-hero__clouds--light {
+  background-color: var(--color-cyan-signal);
+  background-blend-mode: soft-light;
+  filter: saturate(1.16) contrast(1.04);
+}
+/* The fixed navigation needs its own sky continuation because it sits above
+   the hero stacking context. Keep it in the same cyan family as the clouds. */
+.landing-page-shell .lv3-root .lnav-scrim {
+  height: 118px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-cyan-signal) 76%, transparent) 0%,
+    color-mix(in srgb, var(--color-cyan-signal) 48%, transparent) 65%,
+    transparent 100%
+  );
+}
+:root[data-theme="dark"] .landing-page-shell .lv3-root .lnav-scrim,
+.dark .landing-page-shell .lv3-root .lnav-scrim {
+  background: linear-gradient(
+    to bottom,
+    rgb(4 24 39 / 0.9) 0%,
+    rgb(4 24 39 / 0.52) 65%,
+    transparent 100%
+  );
+}
+.landing-page-shell .lv3-root .lv3-hero h1 {
+  max-width: 12ch;
+  color: var(--color-ink-black);
+  font-family: var(--font-roobert);
+  font-size: var(--text-display);
+  font-weight: 400 !important;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
+}
+.landing-page-shell .lv3-root .lv3-hero .hero-sub,
+.landing-page-shell .lv3-root .lv3-section-head > p:last-child,
+.landing-page-shell .lv3-root .lv3-final > .wrap > p {
+  color: var(--color-warm-gray);
+  font-size: var(--text-body-lg);
+  line-height: var(--leading-body-lg);
+}
+.landing-page-shell .lv3-root .lv3-hero__highlight {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-inline: 0.01em;
+  padding: 0.018em 0.13em 0.045em;
+  border: 1px solid color-mix(in srgb, var(--color-pure-white) 82%, var(--color-cyan-signal));
+  border-radius: 0.15em;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.68), rgb(193 225 247 / 0.42));
+  color: var(--color-cyan-edge);
+  line-height: 0.98;
+  vertical-align: 0.025em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.72), 0 8px 22px rgb(51 152 225 / 0.13);
+  backdrop-filter: blur(12px) saturate(1.12);
+  -webkit-backdrop-filter: blur(12px) saturate(1.12);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.landing-page-shell .lv3-root .lv3-hero__highlight::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(108deg, transparent 28%, rgb(255 255 255 / 0.62) 50%, transparent 72%);
+  transform: translateX(-125%);
+  animation: lv3-highlight-sweep 0.92s cubic-bezier(0.16, 1, 0.3, 1) 0.86s both;
+}
+.landing-page-shell .lv3-root .lv3-section-highlight {
+  opacity: 0;
+  transform: scale(0.96);
+  filter: blur(4px);
+}
+.landing-page-shell .lv3-root .lv3-section-highlight::after {
+  opacity: 0;
+  transform: translateX(-125%);
+  animation: none;
+}
+.landing-page-shell .lv3-root .lv3-section-highlight[data-rin] {
+  animation: lv3-proof-highlight-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.landing-page-shell .lv3-root .lv3-section-highlight[data-rin]::after {
+  animation: lv3-highlight-sweep 0.92s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
+}
+@keyframes lv3-proof-highlight-in {
+  from { opacity: 0; transform: scale(0.96); filter: blur(4px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes lv3-highlight-sweep {
+  from { transform: translateX(-125%); opacity: 0; }
+  24% { opacity: 1; }
+  to { transform: translateX(125%); opacity: 0; }
+}
+:root[data-theme="dark"] .landing-page-shell .lv3-root .lv3-hero__highlight,
+.dark .landing-page-shell .lv3-root .lv3-hero__highlight {
+  border-color: rgb(193 225 247 / 0.68);
+  background: linear-gradient(135deg, rgb(8 38 61 / 0.88), rgb(21 92 132 / 0.76));
+  color: #e1f3ff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 6px 18px rgb(3 40 68 / 0.24);
+}
+:root[data-theme="dark"] .landing-page-shell .lv3-root .lv3-hero__highlight::after,
+.dark .landing-page-shell .lv3-root .lv3-hero__highlight::after {
+  background: linear-gradient(108deg, transparent 28%, rgb(225 243 255 / 0.42) 50%, transparent 72%);
+}
+.landing-page-shell .lv3-root .lv3-hero--tailark .lv3-hero__visual {
+  margin-top: var(--spacing-48);
+}
+.landing-page-shell .lv3-root .lv3-hero__benefits li {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-hero__benefits svg,
+.landing-page-shell .lv3-root .lv3-commitment > a,
+.landing-page-shell .lv3-root .lv3-commitment > p {
+  color: var(--color-cyan-edge);
+}
+.landing-page-shell .lv3-root :is(.lv3-contrast__lane, .lv3-capability-card, .lv3-price-card, .lv3-faq__grid article, .lv3-showcase__stage, .lv3-proof__stories article) {
+  border-color: var(--color-stone-border);
+  border-radius: var(--radius-cards);
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-md);
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root :is(.lv3-contrast__lane--guided, .lv3-price-card--featured) {
+  border-color: var(--color-cyan-edge);
+  background: var(--color-pure-white);
+  box-shadow: var(--shadow-md);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--guided .lv3-contrast__label,
+.landing-page-shell .lv3-root .lv3-price-card--featured > header > strong {
+  background: var(--color-cyan-signal);
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root :is(.lv3-price-card, .lv3-capability-card) :is(h2, h3, strong) {
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root :is(.lv3-price-card, .lv3-capability-card) :is(p, li) {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-price-card li > span {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-price-card .lv3-button {
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-problem .lv3-section-head {
+  max-width: 800px;
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane {
+  border-radius: var(--radius-feature-card);
+  background: var(--color-pure-white);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--alone {
+  background: color-mix(in srgb, var(--color-pure-white) 72%, var(--color-stone-canvas));
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--guided {
+  border-color: color-mix(in srgb, var(--color-cyan-edge) 58%, var(--color-stone-border));
+  background: var(--color-pure-white);
+  box-shadow: 0 18px 44px rgb(59 166 241 / 0.1);
+}
+.landing-page-shell .lv3-root .lv3-contrast__label {
+  border-color: var(--color-stone-border);
+  background: var(--color-stone-canvas);
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--guided .lv3-contrast__label {
+  border-color: var(--color-cyan-edge);
+  background: var(--color-cyan-signal);
+  color: #0c0a09;
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane-head p {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--guided .lv3-contrast__lane-head p {
+  color: var(--color-cyan-edge);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane-head h3,
+.landing-page-shell .lv3-root .lv3-contrast__choices strong {
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-contrast__illustration {
+  border-color: var(--color-stone-border);
+  background: color-mix(in srgb, var(--color-stone-canvas) 76%, transparent);
+}
+.landing-page-shell .lv3-root .lv3-contrast__choices li {
+  border-color: var(--color-stone-border);
+  background: color-mix(in srgb, var(--color-pure-white) 86%, var(--color-stone-canvas));
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-contrast__choices span,
+.landing-page-shell .lv3-root .lv3-contrast__summary {
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--guided .lv3-contrast__choices li {
+  border-color: color-mix(in srgb, var(--color-cyan-edge) 34%, var(--color-stone-border));
+  background: color-mix(in srgb, var(--color-sky-wash) 18%, var(--color-pure-white));
+}
+.landing-page-shell .lv3-root .lv3-contrast__outcomes li {
+  border-color: var(--color-stone-border);
+  background: var(--color-stone-canvas);
+  color: var(--color-warm-gray);
+}
+.landing-page-shell .lv3-root .lv3-contrast__lane--guided .lv3-contrast__outcomes li {
+  border-color: var(--color-cyan-edge);
+  background: var(--color-cyan-signal);
+  color: #0c0a09;
+}
+.landing-page-shell .lv3-root .lv3-contrast__summary {
+  border-color: var(--color-stone-border);
+}
+.landing-page-shell .lv3-root .lv3-price-card--featured .lv3-button--primary {
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-period,
+.landing-page-shell .lv3-root .lv3-team-control,
+.landing-page-shell .lv3-root .lv3-seat-stepper {
+  border-color: var(--color-stone-border);
+  border-radius: var(--radius-full);
+  background: var(--color-pure-white);
+}
+.landing-page-shell .lv3-root .lv3-period button[aria-selected="true"] {
+  background: var(--color-cyan-signal);
+  color: var(--color-pure-white);
+}
+.landing-page-shell .lv3-root :is(.lv3-server-scene__route, .lv3-editor, .lv3-storefront, .lv3-tour-player, .lv3-authority) {
+  border-color: var(--color-stone-border);
+  background: var(--color-pure-white);
+  color: var(--color-ink-black);
+}
+.landing-page-shell .lv3-root .lv3-section-head h2 {
+  color: var(--color-ink-black);
+  font-family: var(--font-roobert);
+  font-weight: 400 !important;
+}
+
+/* Dual-theme corrections. The Seline light canvas remains the default, while
+   dark mode uses the same stone/cyan hierarchy instead of forcing a light page. */
+:root[data-theme="dark"] .landing-page-shell {
+  --color-stone-canvas: #0c0a09;
+  --color-pure-white: #1c1917;
+  --color-stone-border: #37322f;
+  --color-stone-muted: #44403c;
+  --color-ash-gray: #a8a29e;
+  --color-warm-gray: #d6d3d1;
+  --color-ink-black: #ffffff;
+  --color-soot: #050403;
+  --color-sky-wash: #173b55;
+  --shadow-md: rgba(0, 0, 0, 0.22) 0 4px 16px 0;
+  --shadow-sm: rgba(0, 0, 0, 0.28) 0 4px 10px -2px;
+  --shadow-subtle: rgba(0, 0, 0, 0.28) 0 1px 2px 0;
+  --shadow-xl: rgba(0, 0, 0, 0.38) 0 18px 46px -14px;
+  background: var(--color-stone-canvas);
+  color: var(--color-ink-black);
+}
+
+:root[data-theme="dark"] .landing-page-shell .lv2-root {
+  color-scheme: dark;
+  --accent-ink: #0c0a09;
+  --orange-fg: #0c0a09;
+  --success-foreground: #0c0a09;
+  background: transparent !important;
+  color: var(--color-ink-black);
+}
+
+/* The supplied FiveMCoach artwork lives on the global dark canvas. The hero
+   keeps its own night scene; every section after it can reveal the artwork
+   beneath translucent surfaces without sacrificing readable card fills. */
+:root[data-theme="dark"] .landing-page-shell {
+  background: transparent;
+}
+:root[data-theme="dark"] .landing-page-shell .lv3-root > main > section:not(#top) {
+  background-color: color-mix(in oklab, var(--color-stone-canvas) 76%, transparent);
+}
+
+:root[data-theme="light"] .landing-page-shell .lv2-root {
+  color-scheme: light;
+}
+
+/* The cyan signal is bright in both themes, so its accessible foreground is
+   dark ink rather than a surface token that changes with the theme. */
+.landing-page-shell .lv2-root :is(
+  .hero-primary,
+  .btn--primary,
+  .fc-cta:not(.fc-cta--ghost),
+  .tp-cta:not(.tp-cta--ghost),
+  .lv3-button--primary,
+  .lv3-period button[aria-selected="true"]
+) {
+  color: #0c0a09 !important;
+}
+
+/* Preserve the intentional city-image finale in both modes. */
+.landing-page-shell .lv3-root .lv3-final h2,
+.landing-page-shell .lv3-root .lv3-final > .wrap > p,
+.landing-page-shell .lv3-root .lv3-final__decision {
+  color: #ffffff;
+}
+.landing-page-shell .lv3-root .lv3-final > .wrap > p { color: rgba(255, 255, 255, 0.76); }
+.landing-page-shell .lv3-root .lv3-final > .wrap > small { color: rgba(255, 255, 255, 0.6); }
+
+/* Restore the FiveMCoach mark and keep monochrome utility logos readable. */
+.landing-page-shell .lv2-root footer img[src="/logos/logoazul.webp"] {
+  padding: 4px 8px !important;
+  background: #1c1917 !important;
+  filter: none !important;
+}
+:root[data-theme="light"] .landing-page-shell .lv2-root footer img[src^="/logos/socials/"] { filter: none !important; }
+:root[data-theme="dark"] .landing-page-shell .lv2-root footer img[src^="/logos/socials/"] { filter: invert(1) !important; }
+
+/* The journey's product scene is a paper preview, not an accent button. */
+.landing-page-shell .lv3-root #journey {
+  --accent-ink: #0c0a09;
+}
+:root[data-theme="dark"] .landing-page-shell .lv3-root #journey {
+  --accent-ink: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page-shell .lv2-root {
+    scroll-behavior: auto;
+  }
+  .landing-page-shell .lv3-root .lv3-hero__highlight::after {
+    animation: none;
+  }
+  .landing-page-shell .lv3-root .lv3-section-highlight,
+  .landing-page-shell .lv3-root .lv3-section-highlight[data-rin] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing-page-shell .lv3-root .lv3-section { padding-block: var(--spacing-64); }
+  .landing-page-shell .lv3-root .lv3-hero { padding-block: var(--spacing-80) var(--spacing-64); }
+  .landing-page-shell .lv3-root .lv3-hero--tailark { padding-block: var(--spacing-96) var(--spacing-48); }
+  .landing-page-shell .lv3-root .lv3-hero h1 { font-size: clamp(38px, 12vw, 52px); }
+}

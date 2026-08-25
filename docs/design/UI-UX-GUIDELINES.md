@@ -1,3 +1,9 @@
+# Historical founder-playbook UI/UX reference
+
+> Retained for decision history. `design.md`, `SPEC.md`, and the rendered
+> landing page govern current product typography, color, offer names,
+> navigation, and shell behavior.
+
 # FiveMCoach — UI/UX Values & Guidelines
 
 Scope: the founder-playbook growth execution (capture → convert → compound). Surgical + slop-cleanup, **not** a reskin. Sources tagged: `[FD]` frontend-design · `[IMP]` impeccable · `[SYS]` existing committed system · `[STYLE]` your global style rules · `[FP]` founder-playbook.

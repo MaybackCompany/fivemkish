@@ -1,5 +1,5 @@
 import { pathLabel } from "@/lib/user-path";
-import type { EventItem, PathValue, PurchasedProduct } from "./types";
+import type { PathValue, PurchasedProduct } from "./types";
 import { localePathPrefix } from "@/i18n/config";
 
 export function localizedHref(locale: string, path: string): string {
@@ -10,12 +10,6 @@ export function localizedHref(locale: string, path: string): string {
 // Dashboard payload shaping — shared by page.tsx (server first paint) and
 // DashboardClient's fallback fetch so the two paths can never disagree.
 // ---------------------------------------------------------------------------
-
-/** /api/events returns an array. Dashboard shows max 2 upcoming. */
-export function shapeEvents(json: unknown): EventItem[] {
-  const list: EventItem[] = Array.isArray(json) ? (json as EventItem[]) : [];
-  return list.slice(0, 2);
-}
 
 interface PurchaseRow {
   id: string;
@@ -36,15 +30,18 @@ export function shapePurchases(json: unknown): PurchasedProduct[] {
     : ((json as { purchases?: PurchaseRow[] } | null)?.purchases ?? []);
   return rows
     .filter((r): r is PurchaseRow & { product: NonNullable<PurchaseRow["product"]> } => !!r.product)
-    .map((r) => ({
+  .map((r) => ({
       id: r.id,
       title: r.product.title,
       slug: r.product.slug,
       price: r.product.price ?? 0,
       type: r.product.type,
-      coverImage: r.product.coverImage ?? null,
-      createdAt: r.createdAt,
-    }));
+    coverImage: r.product.coverImage ?? null,
+    createdAt: r.createdAt,
+    status: "completed",
+    deliveryChannel: "",
+    ticket: null,
+  }));
 }
 
 // Canonical share copy lives in src/lib/affiliates.ts (recurring model).
@@ -88,8 +85,8 @@ export function formatBillingDate(dateStr: string): string {
 /**
  * Persona label for the welcome primer. Routes through PATH_LABELS (the single
  * source of truth) so the rename stays global; a null/unknown path keeps the
- * neutral "Builder" framing the primer was written for.
+ * neutral Membership framing the primer was written for.
  */
 export function pathPrimerLabel(path: PathValue | null | undefined): string {
-  return path ? pathLabel(path) : "Builder";
+  return path ? pathLabel(path) : "Membership";
 }

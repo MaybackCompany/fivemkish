@@ -1,25 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Cookie } from "lucide-react";
+import { Cookie } from "@/components/icons";
+import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { getConsent, setConsent, type ConsentChoice } from "@/lib/consent";
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
 
-// GDPR/ePrivacy consent banner. Non-essential analytics cookies (PostHog) stay
-// off until the visitor accepts. Shown only when no choice has been recorded.
+// GDPR/ePrivacy consent banner. Analytics and marketing attribution stay off
+// until the visitor accepts. Shown only when no choice has been recorded.
 export function CookieConsent() {
   const [visible, setVisible] = useState(false);
   const pathname = usePathname();
+  const t = useTranslations("cookieConsent");
 
   useEffect(() => {
     setVisible(getConsent() === null);
   }, []);
 
   if (!visible || isNorthStarPreviewPath(pathname)) return null;
-  // The quiz email-gate submit sits at the bottom of the viewport; this fixed
-  // banner (z-9998) overlaps it and swallows the money click. Suppress it on the
-  // quiz only (consent still shows on every other route).
+  // The quiz email-gate submit sits at the bottom of the viewport. Suppress the
+  // banner there so the primary conversion action remains reachable.
   if (pathname.startsWith("/quiz")) return null;
 
   const choose = (choice: ConsentChoice) => {
@@ -29,28 +30,26 @@ export function CookieConsent() {
 
   return (
     <div
-      role="dialog"
-      aria-label="Cookie consent"
+      role="region"
+      aria-label={t("label")}
       aria-describedby="cookie-consent-desc"
-      className="fixed inset-x-0 bottom-16 z-[9998] flex justify-center px-4 pb-4 md:bottom-0"
+      className="fixed inset-x-0 bottom-0 z-[9998] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4"
     >
-      <div className="flex w-full max-w-3xl flex-col gap-3 rounded-xl border border-white/10 bg-neutral-900/95 p-4 text-sm text-neutral-200 shadow-2xl backdrop-blur sm:flex-row sm:items-center sm:gap-4 sm:p-5">
-        <div className="flex flex-1 items-start gap-3">
+      <div className="flex w-full max-w-2xl flex-col gap-3 rounded-2xl border border-border bg-card/95 p-3 text-sm text-card-foreground shadow-xl backdrop-blur-md sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+        <div className="flex flex-1 items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-amber-300/20 bg-amber-300/10 text-amber-300"
+            className="mt-0.5 hidden size-9 shrink-0 place-items-center rounded-full border border-border bg-muted text-primary sm:grid"
           >
             <Cookie className="size-5" strokeWidth={2} />
           </span>
-          <p id="cookie-consent-desc" className="leading-relaxed">
-            Real quick: we use cookies. The essential ones keep the site
-            running. Flip on analytics and you show us what actually helps, so we
-            make this faster and better for you. Your call.{" "}
+          <p id="cookie-consent-desc" className="leading-5">
+            {t("body")}{" "}
             <Link
               href="/privacy"
-              className="font-medium text-white underline underline-offset-2"
+              className="font-medium text-foreground underline underline-offset-2"
             >
-              Privacy Policy
+              {t("privacy")}
             </Link>
             .
           </p>
@@ -59,16 +58,16 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={() => choose("rejected")}
-            className="rounded-lg border border-white/15 px-4 py-2 font-medium text-neutral-200 transition-colors hover:bg-white/5"
+            className="min-h-11 flex-1 rounded-full border border-border px-4 py-2 font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-none"
           >
-            Essentials only
+            {t("reject")}
           </button>
           <button
             type="button"
             onClick={() => choose("accepted")}
-            className="rounded-lg bg-white px-4 py-2 font-semibold text-neutral-900 transition-colors hover:bg-neutral-200"
+            className="min-h-11 flex-1 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-none"
           >
-            Count me in
+            {t("accept")}
           </button>
         </div>
       </div>

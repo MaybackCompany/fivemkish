@@ -3,6 +3,10 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import { getStripeInstance, getOrCreateCustomer, getAppUrl } from "@/lib/stripe";
 import { verifyLeadUpsell } from "@/lib/lead-upsell";
+import { checkProductPurchasable } from "@/lib/product-fulfillment";
+import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
+import { entitlementsFor } from "@/lib/access-control";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // POST /api/billing/products/checkout — create checkout for one-time product purchase
 export async function POST(request: NextRequest) {
@@ -14,6 +18,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Authentication required for product checkout" },
         { status: 401 },
+      );
+    }
+
+    const billingRate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, `user:${userId}`),
+    );
+    if (!billingRate.allowed) {
+      return NextResponse.json(
+        { error: "Too many billing attempts. Please wait before trying again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(billingRate.retryAfter ?? 60) },
+        },
       );
     }
 
@@ -37,16 +55,25 @@ export async function POST(request: NextRequest) {
       where: { slug: productId },
     });
 
-    if (!product || !product.isActive) {
+    if (!product) {
       return NextResponse.json(
         { error: "Product not found or inactive" },
         { status: 404 },
       );
     }
 
-    if (!product.stripePriceId && !(product.price > 0)) {
+    const presentedProduct = publicProductPresentation(product);
+    if (!presentedProduct) {
       return NextResponse.json(
-        { error: "This product has no price configured" },
+        { error: "Product not found or inactive", code: "public_product_not_approved" },
+        { status: 404 },
+      );
+    }
+
+    const purchasableError = checkProductPurchasable(product);
+    if (purchasableError) {
+      return NextResponse.json(
+        { error: purchasableError.message, code: purchasableError.code },
         { status: 400 },
       );
     }
@@ -77,17 +104,12 @@ export async function POST(request: NextRequest) {
       };
     }
 
-    // Member-only services: caller must have an active subscription.
+    // Member-only services: use canonical entitlements so lifetime/admin/
+    // Discord-synced access is honored and expired subscriptions are rejected.
     // Lead-upsell flow bypasses this gate — the lead purchase earned it.
     if (product.membershipRequired && !appliedUpsell) {
-      const activeSub = await db.subscription.findFirst({
-        where: {
-          userId,
-          status: { in: ["active", "trialing"] },
-        },
-        select: { id: true },
-      });
-      if (!activeSub) {
+      const entitlements = await entitlementsFor(session);
+      if (!entitlements.isMember) {
         return NextResponse.json(
           {
             error:
@@ -103,8 +125,8 @@ export async function POST(request: NextRequest) {
       const existingPurchase = await db.purchase.findFirst({
         where: {
           userId,
-          productId,
-          status: "completed",
+          productId: product.id,
+          status: { in: ["completed", "pending"] },
         },
       });
 
@@ -130,37 +152,22 @@ export async function POST(request: NextRequest) {
       user?.displayName ?? undefined,
     );
 
-    // Catalog price when one exists; otherwise inline price_data from the
-    // product row (every seeded power-up ships without a stripePriceId).
-    const lineItem = appliedUpsell
-      ? {
-          price_data: {
-            currency: "usd",
-            unit_amount: appliedUpsell.upsellCents,
-            product_data: {
-              name: product.title,
-              ...(product.description
-                ? { description: product.description }
-                : {}),
-            },
-          },
-          quantity: 1,
-        }
-      : product.stripePriceId
-        ? { price: product.stripePriceId, quantity: 1 }
-        : {
-            price_data: {
-              currency: "usd",
-              unit_amount: product.price,
-              product_data: {
-                name: product.title,
-                ...(product.description
-                  ? { description: product.description.slice(0, 500) }
-                  : {}),
-              },
-            },
-            quantity: 1,
-          };
+    // Always present reviewed copy. A legacy Stripe Price can still point to a
+    // mutable Product name/description, so using it directly would bypass the
+    // public-product contract on Stripe's hosted surface.
+    const lineItem = {
+      price_data: {
+        currency: "usd",
+        unit_amount: appliedUpsell?.upsellCents ?? product.price,
+        product_data: {
+          name: presentedProduct.title,
+          ...(presentedProduct.description
+            ? { description: presentedProduct.description.slice(0, 500) }
+            : {}),
+        },
+      },
+      quantity: 1,
+    };
 
     const checkoutSession = await stripe.checkout.sessions.create({
       ui_mode: "embedded",

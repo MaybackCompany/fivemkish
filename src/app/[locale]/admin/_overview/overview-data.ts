@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 /* ─── Shared shapes ──────────────────────────────────────── */
 
@@ -252,10 +253,12 @@ export async function getOverviewStats(): Promise<OverviewStats> {
 
 /* ─── Caption builders (pure, render-time) ───────────────── */
 
-/** "168 Builder · 31 Elite · 15 Enterprise" from real active-tier counts. */
+/** Public plan labels from real active-tier counts. */
 export function buildTierCaption(tiers: TierCount[]): string | undefined {
   if (tiers.length === 0) return undefined;
-  return tiers.map((t) => `${t.count} ${t.name}`).join(" · ");
+  return tiers
+    .map((t) => `${t.count} ${publicOfferLabelForLegacyPlanLabel(t.name)}`)
+    .join(" · ");
 }
 
 /** "4 in proposal · 3 awaiting call" from real open-lead stages. */

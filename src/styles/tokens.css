@@ -4,13 +4,13 @@
 /* `.dark` included so class-based dark mode (shadcn) inherits the same token
    values as the `[data-theme]` attribute the ThemeProvider keeps in sync. */
 :root, [data-theme="dark"], .dark {
-  /* surfaces — canonical pure-black canvas, shared sitewide (matches landing) */
-  --bg-deep:    #000000;
-  --bg:         #000000;
-  --surface:    #12141C;
-  --surface-2:  #1A1D27;
-  --surface-3:  #232733;
-  --surface-hi: #2A2F3D;
+  /* Intentional Landing V3 dark state: soot canvas with warm structural layers. */
+  --bg-deep:    #070605;
+  --bg:         #0C0A09;
+  --surface:    #1C1917;
+  --surface-2:  #25211F;
+  --surface-3:  #302A27;
+  --surface-hi: #3A332F;
 
   /* lines + text */
   --border:        rgba(255,255,255,0.06);
@@ -26,12 +26,12 @@
      cyan = trust / Discord / ecosystem / scan technical
      NOTE: tokens are still named --orange* for backwards-compat; the VALUES
      are the electric-blue brand (#0091FF). Single source of truth lives here. */
-  --orange:       #0091FF; /* electric blue — canonical brand */
-  --orange-hi:    #38A8FF;
-  --orange-text:  #5AB4FF; /* small blue text/links/eyebrows on dark — AA on --bg */
-  --orange-soft:  rgba(0,145,255,0.10);
-  --orange-ring:  rgba(0,145,255,0.35);
-  --orange-fg:    #FFFFFF; /* white ink on blue fill */
+  --orange:       #3BA6F1; /* legacy token name, current cyan-signal value */
+  --orange-hi:    #60B8F5;
+  --orange-text:  #7AC4F7;
+  --orange-soft:  rgba(59,166,241,0.12);
+  --orange-ring:  rgba(59,166,241,0.38);
+  --orange-fg:    #0C0A09;
 
   --cyan:       #5BE1F0;
   --cyan-hi:    #8BEEF8;
@@ -118,29 +118,29 @@
   --noise-opacity: 0.04;
 }
 
-/* ---------- LIGHT (warm cream, DesignJoy-style) ---------- */
+/* ---------- LIGHT (clean white canvas) ---------- */
 [data-theme="light"] {
-  --bg-deep:    #F3F0E8;
-  --bg:         #F8F6EE;
+  --bg-deep:    #F5F5F4;
+  --bg:         #FFFFFF;
   --surface:    #FFFFFF;
-  --surface-2:  #F5F2E9;
-  --surface-3:  #EAE6DA;
-  --surface-hi: #E0DBCB;
+  --surface-2:  #F5F5F4;
+  --surface-3:  #E8E6E5;
+  --surface-hi: #D6D3D1;
 
   --border:        rgba(20,18,10,0.08);
   --border-strong: rgba(20,18,10,0.16);
   --border-hi:     rgba(20,18,10,0.26);
 
-  --text:      #0F0E0A;
-  --text-mute: #5A5749;
-  --text-dim:  #706B57; /* AA: 4.94:1 on --bg */
+  --text:      #0C0A09;
+  --text-mute: #78716C;
+  --text-dim:  #625C57;
 
-  --orange:       #0072C6; /* electric blue (light-tuned) — canonical brand */
-  --orange-hi:    #0091FF;
-  --orange-text:  #035C9E; /* small blue text/links on cream — AA on --bg */
-  --orange-soft:  rgba(0,114,198,0.08);
-  --orange-ring:  rgba(0,114,198,0.32);
-  --orange-fg:    #FFFFFF; /* white fg on blue fill — AA on #0072C6 */
+  --orange:       #3BA6F1;
+  --orange-hi:    #3398E1;
+  --orange-text:  #176FAE;
+  --orange-soft:  rgba(59,166,241,0.10);
+  --orange-ring:  rgba(51,152,225,0.32);
+  --orange-fg:    #0C0A09;
 
   --cyan:       #0072A8;
   --cyan-hi:    #009BD1;
@@ -216,6 +216,26 @@
 
 /* ---------- Common tokens ---------- */
 :root {
+  /* Landing V3 / design.md aliases. New code uses these names; established
+     application code continues through the compatibility tokens above. */
+  --color-stone-canvas: #FFFFFF;
+  --color-pure-white: #FFFFFF;
+  --color-stone-border: #E8E6E5;
+  --color-stone-muted: #D6D3D1;
+  --color-ash-gray: #A8A29E;
+  --color-warm-gray: #78716C;
+  --color-ink-black: #0C0A09;
+  --color-soot: #1C1917;
+  --color-sky-wash: #C1E1F7;
+  --color-cyan-signal: #3BA6F1;
+  --color-cyan-edge: #3398E1;
+  --font-roobert: var(--font-fqs-body), "Roobert", ui-sans-serif, system-ui, sans-serif;
+  --font-inter: var(--font-geist-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --surface-canvas: var(--bg);
+  --surface-card: var(--surface);
+  --surface-floating-preview: var(--surface);
+  --surface-inverted-section: var(--color-soot);
+
   /* One radius scale. Landing surfaces used to hardcode 5/6/8/9/10/12/16/22/28
      px inline; they resolve here now (PR4). --r-xs is the smallest step, for
      chips, ticks and mini-UI fragments. */
@@ -251,8 +271,8 @@
      IDs, hashes and keyboard shortcuts. */
   --font-sans:    var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-mono:    var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-display-src: var(--font-geist-sans);
-  --font-display-stack: var(--font-display-src), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display-src: var(--font-fqs-body);
+  --font-display-stack: var(--font-display-src), "Instrument Sans", "Roobert", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display-stack);
   --font-heading: var(--font-display-stack);
   --font-body:    var(--font-sans);

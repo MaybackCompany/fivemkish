@@ -13,7 +13,7 @@
 // the search affordance. Cmd/Ctrl+K toggling is driven by the Navbar.
 
 import { useEffect, useRef } from "react";
-import { Search } from "lucide-react";
+import { Search } from "@/components/icons";
 import { CommandPalette } from "@/components/search/CommandPalette";
 
 interface SearchDropdownProps {

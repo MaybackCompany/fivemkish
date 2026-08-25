@@ -3,11 +3,13 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter, useParams } from "next/navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { useSession } from "next-auth/react";
+import { useUser } from "@/providers/UserProvider";
+import { useAnalyticsConsent } from "@/components/analytics/useAnalyticsConsent";
 import Link from "next/link";
-import Image from "next/image";
-import { SignInPage } from "@/components/ui/sign-in";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { SocialButtons } from "@/components/auth/AuthForms";
+import { authRouteWithCallback } from "@/components/auth/routing";
 import { CheckoutPaymentForm, type PaymentUiState } from "@/components/checkout/CheckoutPaymentForm";
 import {
   DeferredTierCheckout,
@@ -35,39 +37,51 @@ import {
 import { CheckoutStepDots } from "@/components/checkout/CheckoutStepDots";
 import { CheckoutStepBanner } from "@/components/checkout/CheckoutSteps";
 import { CheckoutProofBlock } from "@/components/checkout/CheckoutProofBlock";
+import { CheckoutTrustSignals } from "@/components/checkout/CheckoutTrustSignals";
+import {
+  checkoutProductPurchaseTerms,
+  checkoutPurchaseTermsForTier,
+} from "@/components/checkout/purchase-terms";
 import { useCart, membershipBillingLabel, loadCart } from "@/lib/cart-store";
 import { CtaIndicator } from "@/components/landing-v2/icons";
-import { SHIP_IT_GUARANTEE } from "@/components/landing-v2/data";
 import { hourPackage, HOUR_PACKAGES } from "@/lib/enterprise-hours";
-import { isTier1Currency, type Tier1Currency } from "@/i18n/config";
+import { publicBuildPackage } from "@/lib/build-packages";
+import { isTier1Currency, localePathPrefix, type Tier1Currency } from "@/i18n/config";
 import { formatMinorUnits, seatPriceMinor, PRICING, localizedAddonMinor } from "@/lib/pricing-matrix";
 import { approxConvertMinor, canApprox } from "@/lib/fx-approx";
 import { IconBolt, IconSeats } from "@/components/checkout/cov3-icons";
+import { validatePromoBeforePayment } from "@/components/checkout/promo-validation";
+import { verifyEnterpriseApplicationForCheckout } from "@/components/checkout/enterprise-application-validation";
 import { useCurrency } from "@/providers/CurrencyProvider";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackMarketingEvent } from "@/lib/analytics";
+import { publicOfferNameForLegacyTier } from "@/lib/offer-pages";
 import { opinlyAnonId } from "@/lib/opinly-pixel";
+import {
+  APPROVED_AUDIENCE_PATHS,
+  AUDIENCE_PATH_LABELS,
+  learningPathForAudience,
+  type AudiencePath,
+} from "@/lib/audience-path";
+import {
+  enterpriseApplicationHref,
+  resolveCheckoutAudience,
+  resolveCheckoutJourneySource,
+} from "@/lib/checkout-destinations";
 import type { Stripe as StripeJs } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import {
   Check,
-  Shield,
-  CreditCard,
   ArrowLeft,
   Loader2,
   AlertCircle,
-  Sparkles,
   Mail,
   BadgeDollarSign,
-  Globe,
-  Clock,
-  Users,
-  Target,
   Lock,
   Sun,
   Moon,
   Minus,
   Plus,
-} from "lucide-react";
+} from "@/components/icons";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -115,6 +129,7 @@ type PromoStatus =
       percentOff: number | null;
       amountOff: number | null;
       description: string;
+      firstInvoiceOnly: boolean;
     }
   | { state: "error"; message: string };
 
@@ -133,22 +148,19 @@ const TIER_DATA: Record<
   }
 > = {
   elite: {
-    name: "Elite",
+    name: "VIP",
     description:
-      "Everything in Builder plus expert eyes on your actual server: a kickoff roadmap call, a personalized roadmap and Server X-Ray, a private ticket lane to the team, member store pricing at 10% off, 15% off Quasar Store scripts, and monthly cohorts.",
+      "Everything in Membership plus a personalized roadmap, stack guidance, setup reviews, and launch planning.",
     features: [
-      "Everything in Builder",
-      "Kickoff roadmap call plus your personalized roadmap",
-      "Server X-Ray audit of your build, day one",
-      "Private ticket lane, priority answers from the team",
-      "15% off Quasar Store scripts, code in Discord",
-      "Member pricing in our store: 10% off every add-on",
-      "Monthly cohorts, private events, replay library",
-      "1 month free VPS hosting via our partner Goodleaf",
+      "Everything in Membership",
+      "Personalized roadmap",
+      "Stack recommendations",
+      "Setup reviews",
+      "Launch planning",
     ],
     downsell: {
       slug: "pro",
-      name: "Builder",
+      name: "Membership",
     },
     upsell: {
       slug: "enterprise",
@@ -157,37 +169,32 @@ const TIER_DATA: Record<
     },
   },
   pro: {
-    name: "Builder",
+    name: "Membership",
     description:
-      "150+ lessons and videos, the ordered build path, and a Dev Help channel where our developers answer you, plus the operator community and members-only Store pricing.",
+      "Self-serve School lessons, build paths, checklists, resources, and community structure for building in the right order.",
     features: [
-      "150+ lessons and videos, idea to live server",
-      "Ordered build path, your exact next steps",
-      "Dev Help channel, our devs on your errors and decisions",
-      "Operator community access",
-      "Members-only Store pricing plus monthly giveaways",
-      "Modora Discord bot, 3 months",
+      "School lessons and written curriculum",
+      "Ordered build paths and checklists",
+      "Templates and resources",
+      "Community access",
     ],
     upsell: {
       slug: "elite",
-      name: "Elite",
-      text: "Want a personalized roadmap, a Server X-Ray, and priority operator support?",
+      name: "VIP",
+      text: "Want a personalized roadmap, stack guidance, and setup reviews?",
     },
   },
   enterprise: {
     name: "Enterprise",
-    description: "Done-with-you: our senior operators build your server with you, install, configure, brand, and launch, and you own all of it.",
+    description: "Scoped implementation hours for installation, configuration, planning, and handoff.",
     features: [
-      "Everything in Elite, plus:",
-      "We install your scripts, maps, cars and guns",
-      "Full configuration on your server",
-      "Server X-Ray audit plus Discord setup",
-      "Kickoff call, weekly follow-ups, private team group",
-      "30 days of operator support after handoff",
+      "Defined implementation-hours package",
+      "Installation and configuration within the agreed scope",
+      "Project planning and handoff",
     ],
     downsell: {
       slug: "elite",
-      name: "Elite",
+      name: "VIP",
     },
   },
 };
@@ -198,14 +205,6 @@ const TIER_DATA: Record<
 
 const CHECKOUT_TIERS = ["pro", "elite", "enterprise"] as const;
 const VALID_TIERS = new Set<CheckoutTierSlug>(CHECKOUT_TIERS);
-
-// Short outcome hint per package (mirrors the landing). Keyed by the internal
-// package key: 8 = Server Base, 24 = Branded Launch, 50 = Custom Build.
-const ENT_HOURS_STAGE: Record<number, string> = {
-  8: "Get live. We install your stack and hand you the launch plan.",
-  24: "Get players. Branding, Discord, player funnel and growth plan.",
-  50: "Stand out. Full build plus one custom script, yours to keep.",
-};
 
 function isCheckoutTierSlug(value: string | null | undefined): value is CheckoutTierSlug {
   return value != null && VALID_TIERS.has(value as CheckoutTierSlug);
@@ -219,16 +218,6 @@ function formatMoney(amountMinor: number, currency: string): string {
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-// Canonical guarantee caption for the pay button, rendered VERBATIM from the
-// single source of truth (SHIP_IT_GUARANTEE in landing-v2/data.ts). Builder is
-// a tier promise (full library, cancel anytime); Elite + Enterprise get the
-// hands-on "we keep going until you're live" guarantee. No cash-refund wording.
-function guaranteeCaption(tier: CheckoutTierSlug): string {
-  return tier === "pro"
-    ? SHIP_IT_GUARANTEE.builder_promise
-    : `${SHIP_IT_GUARANTEE.name}. ${SHIP_IT_GUARANTEE.hands_on}`;
 }
 
 // Localized price (minor units) for an enterprise dev-hours package in the
@@ -309,10 +298,6 @@ function getBillingOptions(pricing: TierPricing, currency: Tier1Currency) {
     },
   ];
 
-  // Quarterly is intentionally hidden from the selector, decoy-pricing research
-  // and our own data show a 4-option stack suppresses yearly conversion. The
-  // billing period is still accepted if a legacy URL passes ?billing=quarterly.
-
   if (pricing.yearly != null) {
     const perMonth = Math.round(pricing.yearly / 12);
     const pct = Math.round(((pricing.monthly * 12 - pricing.yearly) / (pricing.monthly * 12)) * 100);
@@ -323,18 +308,6 @@ function getBillingOptions(pricing: TierPricing, currency: Tier1Currency) {
       suffix: "/year",
       detail: `\u2248 ${formatMoney(perMonth, currency)}/mo`,
       badge: pct > 0 ? `Save ${pct}%` : null,
-      savings: null,
-    });
-  }
-
-  if (pricing.lifetime != null) {
-    options.push({
-      period: "lifetime",
-      label: "Lifetime",
-      perMonth: formatMoney(pricing.lifetime, currency),
-      suffix: null,
-      detail: "One payment, access forever",
-      badge: "Best value",
       savings: null,
     });
   }
@@ -372,6 +345,7 @@ function getStripeForRetrieve(): Promise<StripeJs | null> {
 interface SavedLead {
   email?: string;
   path?: CheckoutPath;
+  audiencePath?: AudiencePath;
   captured?: boolean;
 }
 
@@ -380,35 +354,42 @@ function CheckoutContent() {
   const router = useRouter();
   // Auth session, payment (billing/intent) requires a signed-in user, so the
   // email step can only be skipped for someone who is actually authenticated.
-  const { data: authSession, status: authStatus } = useSession();
-  const isAuthed = authStatus === "authenticated" && Boolean(authSession?.user?.id);
+  const { user: currentUser, loading: authLoading } = useUser();
+  const isAuthed = !authLoading && Boolean(currentUser?.user?.id);
   const { currency, setCurrency } = useCurrency();
+  const analyticsConsentAccepted = useAnalyticsConsent();
 
   // URL params, validated against allowlists to prevent open redirect
-  const VALID_BILLINGS = new Set<BillingPeriod>(["monthly", "quarterly", "yearly", "lifetime"]);
+  const VALID_BILLINGS = new Set<BillingPeriod>(["monthly", "yearly"]);
   const VALID_PATHS = new Set<CheckoutPath>(["server_owner", "developer"]);
+  const VALID_AUDIENCE_PATHS = new Set<AudiencePath>(APPROVED_AUDIENCE_PATHS);
 
   const routeParams = useParams<{ locale?: string }>();
   const pageLocale = routeParams?.locale ?? "en";
+  const localeBase = localePathPrefix(pageLocale);
   const rawTier = searchParams.get("tier") ?? searchParams.get("plan") ?? "elite";
   const rawBilling = searchParams.get("billing") ?? "yearly";
   const rawPath = searchParams.get("path") ?? "server_owner";
+  const rawAcquisitionSource = searchParams.get("source");
+  const checkoutJourneySource = resolveCheckoutJourneySource(rawAcquisitionSource);
+  const acquisitionSource =
+    analyticsConsentAccepted &&
+    rawAcquisitionSource &&
+    /^[a-z0-9][a-z0-9-]{0,63}$/.test(rawAcquisitionSource)
+      ? rawAcquisitionSource
+      : null;
+  const navigationSource = checkoutJourneySource ?? acquisitionSource;
 
   const initialTier: CheckoutTierSlug = isCheckoutTierSlug(rawTier)
     ? rawTier
     : "elite";
-  // Quarterly is accepted from legacy URLs but coerced to yearly so the UI
-  // selector (which hides quarterly) stays consistent with the active billing.
-  const coercedBilling: BillingPeriod = VALID_BILLINGS.has(rawBilling as BillingPeriod)
+  // Historical quarterly/lifetime URLs remain readable elsewhere, but a new
+  // Membership/VIP checkout always resolves to the approved public cadence.
+  const initialBilling: BillingPeriod = VALID_BILLINGS.has(rawBilling as BillingPeriod)
     ? (rawBilling as BillingPeriod)
     : "yearly";
-  const initialBilling: BillingPeriod =
-    coercedBilling === "quarterly" ? "yearly" : coercedBilling;
-  // Legacy "entrepreneur" URLs coerce to "developer" (Tebex monetization is now a Script Creator module).
-  const normalizedRawPath = rawPath === "entrepreneur" ? "developer" : rawPath;
-  const initialPath: CheckoutPath = VALID_PATHS.has(normalizedRawPath as CheckoutPath)
-    ? (normalizedRawPath as CheckoutPath)
-    : "server_owner";
+  const initialAudiencePath = resolveCheckoutAudience(rawPath);
+  const initialPath: CheckoutPath = learningPathForAudience(initialAudiencePath);
   const productId = searchParams.get("productId");
   const intakeId = searchParams.get("intakeId");
   const leadUpsellToken = searchParams.get("leadUpsellToken");
@@ -487,14 +468,8 @@ function CheckoutContent() {
   const effectiveHours = isEnterprise ? entHours : null;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [email, setEmail] = useState("");
-  // Enterprise intake fields
-  const [intakeGoals, setIntakeGoals] = useState("");
-  const [intakeLanguage, setIntakeLanguage] = useState("");
-  const [intakeTimezone, setIntakeTimezone] = useState("");
-  const [intakeAvailability, setIntakeAvailability] = useState("");
-  const [intakeTeamSize, setIntakeTeamSize] = useState("");
-  const [intakeProject, setIntakeProject] = useState("");
-  const [intakeSubmitting, setIntakeSubmitting] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [enterpriseVerificationFailed, setEnterpriseVerificationFailed] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
   // Authed buyer whose User.email is empty (OAuth signup with no provider email).
@@ -507,7 +482,16 @@ function CheckoutContent() {
 
   const [activeTier, setActiveTier] = useState<CheckoutTierSlug>(initialTier);
   const [activeBilling, setActiveBilling] = useState<BillingPeriod>(initialBilling);
+  const [activeAudiencePath, setActiveAudiencePath] = useState<AudiencePath>(initialAudiencePath);
   const [activePath, setActivePath] = useState<CheckoutPath>(initialPath);
+  const selectAudiencePath = useCallback((next: AudiencePath) => {
+    setActiveAudiencePath(next);
+    setActivePath(learningPathForAudience(next));
+  }, []);
+  const enterpriseApplyHref = `${localeBase}${enterpriseApplicationHref(
+    activeAudiencePath,
+    navigationSource ?? "checkout",
+  )}`;
   // Inline DEFERRED path (the DEFAULT for recurring subs): the PaymentElement
   // mounts in deferred mode and the subscription is created only on the Pay click
   // (createDeferredIntent), so browsing/changing billing/promo never mints a
@@ -525,7 +509,9 @@ function CheckoutContent() {
   const [checkedAddons, setCheckedAddons] = useState<Set<string>>(new Set());
   const promoParam = searchParams.get("code") ?? searchParams.get("promo") ?? "";
   const [promoInput, setPromoInput] = useState(promoParam.toUpperCase());
-  const [promoStatus, setPromoStatus] = useState<PromoStatus>({ state: "idle" });
+  const [promoStatus, setPromoStatus] = useState<PromoStatus>(() =>
+    promoParam.trim() ? { state: "checking" } : { state: "idle" },
+  );
   // Mirrored ready/submitting state of the Stripe form so the mobile sticky
   // CTA (outside the form) stays one logical control with the in-form button.
   const [payUi, setPayUi] = useState<PaymentUiState>({ ready: false, submitting: false });
@@ -598,22 +584,26 @@ function CheckoutContent() {
   // the quiz that produced it, which is the single join the 60-90 day test
   // depends on to report quiz-to-sale conversion per cohort.
   useEffect(() => {
-    trackEvent("begin_checkout", {
+    trackMarketingEvent("begin_checkout", {
       legs: isComboCheckout ? 2 : 1,
       has_membership: isComboCheckout || (!isCartCheckout && !isProductCheckout),
       // Normalized, not raw: rawTier is attacker-controlled URL text, and an
       // unbounded property would shatter the funnel into junk variants.
       tier: initialTier,
-      path: VALID_PATHS.has(rawPath as CheckoutPath) ? rawPath : "server_owner",
-      // Which surface sent them here. Null (not "direct") when absent, so a
-      // missing tag is visibly missing instead of quietly becoming a category.
-      source: searchParams.get("source"),
+      offer: publicOfferNameForLegacyTier(initialTier) ?? undefined,
+      billing: initialBilling === "monthly" || initialBilling === "yearly"
+        ? initialBilling
+        : undefined,
+      audience_path: initialAudiencePath,
+      ...(acquisitionSource ? { source: acquisitionSource } : {}),
       // The join key back to IntakeResponse / PersonalizedRoadmap.
-      intakeId,
+      intake_id: intakeId,
       // Which one-time SKU opened this checkout. tier does this job for
       // subscriptions; without this every product checkout is the same event
       // and the X-Ray spine cannot be told apart from a dev-time pack.
       product: productId,
+      seats: initialSeats,
+      current_path: window.location.pathname,
     });
     // Mount-only: these flags are derived from the URL this page was loaded
     // with, not from state that changes mid-session.
@@ -686,16 +676,28 @@ function CheckoutContent() {
       // Store carts persist the cart itself (so the cron can email a resume
       // link); subscription carts persist the tier/billing choice.
       const abandonedBody = isCartCheckout
-        ? { email: email.trim(), kind: "store", cart: cartItems }
+        ? { email: email.trim(), kind: "store", cart: cartItems, marketingConsent }
         : {
             email: email.trim(),
             tierSlug: activeTier,
             billing: activeBilling,
             path: activePath,
+            audiencePath: activeAudiencePath,
+            marketingConsent,
+            ...(checkoutJourneySource ? { journeySource: checkoutJourneySource } : {}),
+            ...(acquisitionSource ? { acquisitionSource } : {}),
           };
       const leadMeta = isCartCheckout
-        ? { kind: "store", cart: cartItems }
-        : { tier: activeTier, billing: activeBilling, path: activePath };
+        ? { kind: "store", cart: cartItems, marketingConsent }
+        : {
+            tier: activeTier,
+            billing: activeBilling,
+            path: activePath,
+            audiencePath: activeAudiencePath,
+            marketingConsent,
+            ...(checkoutJourneySource ? { journeySource: checkoutJourneySource } : {}),
+            ...(acquisitionSource ? { acquisitionSource } : {}),
+          };
       await Promise.allSettled([
         fetch("/api/abandoned-cart", {
           method: "POST",
@@ -725,6 +727,7 @@ function CheckoutContent() {
         JSON.stringify({
           email: email.trim(),
           path: activePath,
+          audiencePath: activeAudiencePath,
           captured: true,
         } satisfies SavedLead),
       );
@@ -753,7 +756,11 @@ function CheckoutContent() {
       if (raw) {
         const saved = JSON.parse(raw) as SavedLead;
         if (!emailParam && saved.email) setEmail(saved.email);
-        if (saved.path && VALID_PATHS.has(saved.path)) setActivePath(saved.path);
+        if (saved.audiencePath && VALID_AUDIENCE_PATHS.has(saved.audiencePath)) {
+          selectAudiencePath(saved.audiencePath);
+        } else if (saved.path && VALID_PATHS.has(saved.path)) {
+          setActivePath(saved.path);
+        }
       }
     } catch {
       // Corrupt/blocked storage, fall back to the normal step-1 flow.
@@ -786,12 +793,13 @@ function CheckoutContent() {
           ...prev,
           email: email.trim(),
           path: activePath,
+          audiencePath: activeAudiencePath,
         } satisfies SavedLead),
       );
     } catch {
       // Non-blocking.
     }
-  }, [email, activePath, leadHydrated]);
+  }, [email, activeAudiencePath, activePath, leadHydrated]);
 
   // Advance to step 2 only when returning from a successful OAuth flow
   // (session exists), not merely because step=2 is in the URL.
@@ -877,6 +885,9 @@ function CheckoutContent() {
               tierSlug: tier,
               billing,
               path: activePath,
+              audiencePath: activeAudiencePath,
+              ...(checkoutJourneySource ? { journeySource: checkoutJourneySource } : {}),
+              ...(acquisitionSource ? { acquisitionSource } : {}),
               locale: pageLocale,
               ...(guestEmail ? { email: guestEmail } : {}),
               ...(seatsRef.current > 1 ? { seats: seatsRef.current } : {}),
@@ -892,9 +903,8 @@ function CheckoutContent() {
         // Opinly join key: the visitor's anonymous id rides the checkout request
         // into Stripe metadata, so the webhook can attribute this purchase back
         // to the campaign that brought them in even if they never load the
-        // success page. Absent when the pixel is blocked — the server call then
-        // falls back to matching on the buyer's email.
-        const anonId = opinlyAnonId();
+        // success page. It is absent until analytics consent is explicit.
+        const anonId = analyticsConsentAccepted ? opinlyAnonId() : null;
         const body = { ...baseBody, ...(anonId ? { anonId } : {}) };
 
         const res = await fetch(endpoint, {
@@ -961,7 +971,7 @@ function CheckoutContent() {
             (data.detail === "active_subscription" ||
               /active subscription/i.test(String(data.error ?? "")))
           ) {
-            router.replace(`/${pageLocale}/dashboard`);
+            router.replace(`${localeBase}/dashboard`);
             return;
           }
           const primary = data.error || "Failed to create checkout session";
@@ -1010,7 +1020,7 @@ function CheckoutContent() {
         }));
       }
     },
-    [activePath, email, hoursParam, entHours, intakeId, isAuthed, isCartCheckout, cartItems, isProductCheckout, leadUpsellToken, pageLocale, productId, router, tierData],
+    [acquisitionSource, activeAudiencePath, activePath, analyticsConsentAccepted, checkoutJourneySource, email, hoursParam, entHours, intakeId, isAuthed, isCartCheckout, cartItems, isProductCheckout, leadUpsellToken, localeBase, pageLocale, productId, router, tierData],
   );
 
   // Load checkout session when entering payment step
@@ -1031,10 +1041,14 @@ function CheckoutContent() {
   // navigation (email step, dashboard, free grant).
   const createDeferredIntent = useCallback(async (): Promise<IntentOutcome> => {
     const guestEmail = email.trim();
+    const deferredAnonId = analyticsConsentAccepted ? opinlyAnonId() : null;
     const body = {
       tierSlug: activeTier,
       billing: activeBilling,
       path: activePath,
+      audiencePath: activeAudiencePath,
+      ...(checkoutJourneySource ? { journeySource: checkoutJourneySource } : {}),
+      ...(acquisitionSource ? { acquisitionSource } : {}),
       locale: pageLocale,
       ...(guestEmail ? { email: guestEmail } : {}),
       ...(seatsRef.current > 1 ? { seats: seatsRef.current } : {}),
@@ -1044,7 +1058,7 @@ function CheckoutContent() {
       ...(intakeId ? { intakeId } : {}),
       ...(appliedPromoCode ? { promotionCode: appliedPromoCode } : {}),
       // See the note on the inline path above — Opinly's visitor join key.
-      ...(opinlyAnonId() ? { anonId: opinlyAnonId() } : {}),
+      ...(deferredAnonId ? { anonId: deferredAnonId } : {}),
     };
 
     let res: Response;
@@ -1067,7 +1081,7 @@ function CheckoutContent() {
         (data.detail === "active_subscription" ||
           /active subscription/i.test(String(data.error ?? "")))
       ) {
-        router.replace(`/${pageLocale}/dashboard`);
+        router.replace(`${localeBase}/dashboard`);
         return { kind: "active_subscription" };
       }
       // Authed buyer missing a billing email → inline prompt in the payment column.
@@ -1123,7 +1137,12 @@ function CheckoutContent() {
   }, [
     activeTier,
     activeBilling,
+    acquisitionSource,
+    checkoutJourneySource,
+    analyticsConsentAccepted,
+    activeAudiencePath,
     activePath,
+    localeBase,
     pageLocale,
     email,
     intakeId,
@@ -1157,19 +1176,56 @@ function CheckoutContent() {
   const handleEntHoursChange = (hours: number) => {
     if (hours === entHours) return;
     setEntHours(hours);
-    router.replace(`/checkout?tier=enterprise&hours=${hours}&path=${activePath}&step=3`, {
+    const query = new URLSearchParams({
+      tier: "enterprise",
+      hours: String(hours),
+      path: activeAudiencePath,
+      step: "3",
+    });
+    if (navigationSource) query.set("source", navigationSource);
+    router.replace(`${localePathPrefix(pageLocale)}/checkout?${query.toString()}`, {
       scroll: false,
     });
     createCheckout("enterprise", activeBilling, Array.from(checkedAddons), appliedPromoCode, hours);
   };
 
   // Billing change
-  const handleBillingChange = (period: BillingPeriod) => {
+  const handleBillingChange = async (period: BillingPeriod) => {
     setActiveBilling(period);
-    router.replace(`/checkout?tier=${activeTier}&billing=${period}&path=${activePath}&step=3`, {
+    let promo = appliedPromoCode;
+    if (promo) {
+      setPromoStatus({ state: "checking" });
+      const validation = await validatePromoBeforePayment({
+        code: promo,
+        tierSlug: activeTier,
+        billing: period,
+      });
+      if (!validation.ok) {
+        setPromoStatus({ state: "error", message: validation.error });
+        promo = null;
+      } else {
+        setPromoStatus({
+          state: "applied",
+          code: validation.code,
+          percentOff: validation.percentOff,
+          amountOff: validation.amountOff,
+          description: validation.description,
+          firstInvoiceOnly: validation.firstInvoiceOnly,
+        });
+      }
+    }
+    const query = new URLSearchParams({
+      tier: activeTier,
+      billing: period,
+      path: activeAudiencePath,
+      step: "3",
+    });
+    if (navigationSource) query.set("source", navigationSource);
+    if (promo) query.set("promo", promo);
+    router.replace(`${localePathPrefix(pageLocale)}/checkout?${query.toString()}`, {
       scroll: false,
     });
-    createCheckout(activeTier, period, Array.from(checkedAddons), appliedPromoCode);
+    createCheckout(activeTier, period, Array.from(checkedAddons), promo);
   };
 
   // Tier switch (downsell / enterprise upsell). A live promo is re-validated
@@ -1179,30 +1235,40 @@ function CheckoutContent() {
     setActiveTier(slug);
     const newBilling: BillingPeriod = "yearly";
     setActiveBilling(newBilling);
-    router.replace(`/checkout?tier=${slug}&billing=${newBilling}&path=${activePath}&step=3`, {
-      scroll: false,
-    });
     setCheckedAddons(new Set());
     let promo = appliedPromoCode;
     if (promo) {
-      try {
-        const res = await fetch("/api/billing/promo/validate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: promo, tierSlug: slug, billing: newBilling }),
+      setPromoStatus({ state: "checking" });
+      const validation = await validatePromoBeforePayment({
+        code: promo,
+        tierSlug: slug,
+        billing: newBilling,
+      });
+      if (!validation.ok) {
+        setPromoStatus({ state: "error", message: validation.error });
+        promo = null;
+      } else {
+        setPromoStatus({
+          state: "applied",
+          code: validation.code,
+          percentOff: validation.percentOff,
+          amountOff: validation.amountOff,
+          description: validation.description,
+          firstInvoiceOnly: validation.firstInvoiceOnly,
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.valid) {
-          setPromoStatus({
-            state: "error",
-            message: `Code ${promo} doesn't apply to this plan, so it was removed.`,
-          });
-          promo = null;
-        }
-      } catch {
-        // Validator unreachable: keep the code, the intent route re-checks.
       }
     }
+    const query = new URLSearchParams({
+      tier: slug,
+      billing: newBilling,
+      path: activeAudiencePath,
+      step: "3",
+    });
+    if (navigationSource) query.set("source", navigationSource);
+    if (promo) query.set("promo", promo);
+    router.replace(`${localePathPrefix(pageLocale)}/checkout?${query.toString()}`, {
+      scroll: false,
+    });
     createCheckout(slug, newBilling, [], promo);
   };
 
@@ -1228,48 +1294,57 @@ function CheckoutContent() {
   // Promo validate + apply, validator is read-only, the intent route re-checks
   // on the next createCheckout call. If Stripe rejects the combination (e.g.
   // the code is restricted to another product), the error surfaces there.
-  const handlePromoApply = async () => {
-    const code = promoInput.trim();
+  const applyPromoCode = useCallback(async (requestedCode: string, signal?: AbortSignal) => {
+    const code = requestedCode.trim();
     if (!code) return;
     setPromoStatus({ state: "checking" });
-    try {
-      const res = await fetch("/api/billing/promo/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          tierSlug: activeTier,
-          billing: activeBilling,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.valid) {
-        setPromoStatus({
-          state: "error",
-          message: data.error ?? "That code isn't valid.",
-        });
-        return;
-      }
-      setPromoStatus({
-        state: "applied",
-        code: data.code,
-        percentOff: data.percentOff ?? null,
-        amountOff: data.amountOff ?? null,
-        description: data.description ?? "Discount applied",
-      });
-      createCheckout(
-        activeTier,
-        activeBilling,
-        Array.from(checkedAddons),
-        data.code,
-      );
-    } catch {
-      setPromoStatus({
-        state: "error",
-        message: "Couldn't check that code right now.",
-      });
+    const result = await validatePromoBeforePayment(
+      {
+        code,
+        ...(!isProductCheckout && !isCartCheckout
+          ? { tierSlug: activeTier, billing: activeBilling }
+          : {}),
+      },
+      fetch,
+      signal,
+    );
+    if (signal?.aborted) return;
+    if (!result.ok) {
+      setPromoStatus({ state: "error", message: result.error });
+      return;
     }
+    setPromoInput(result.code);
+    setPromoStatus({
+      state: "applied",
+      code: result.code,
+      percentOff: result.percentOff,
+      amountOff: result.amountOff,
+      description: result.description,
+      firstInvoiceOnly: result.firstInvoiceOnly,
+    });
+    createCheckout(
+      activeTier,
+      activeBilling,
+      Array.from(checkedAddons),
+      result.code,
+    );
+  }, [activeBilling, activeTier, checkedAddons, createCheckout, isCartCheckout, isProductCheckout]);
+
+  const handlePromoApply = () => {
+    void applyPromoCode(promoInput);
   };
+
+  const autoPromoKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const code = promoParam.trim().toUpperCase();
+    if (!code) return;
+    const key = `${code}:${activeTier}:${activeBilling}:${isProductCheckout}:${isCartCheckout}`;
+    if (autoPromoKeyRef.current === key) return;
+    autoPromoKeyRef.current = key;
+    const controller = new AbortController();
+    void applyPromoCode(code, controller.signal);
+    return () => controller.abort();
+  }, [activeBilling, activeTier, applyPromoCode, isCartCheckout, isProductCheckout, promoParam]);
 
   const handlePromoRemove = () => {
     setPromoInput("");
@@ -1293,25 +1368,25 @@ function CheckoutContent() {
       const qs = new URLSearchParams({
         tier: activeTier,
         billing: activeBilling,
-        path: activePath,
+        path: activeAudiencePath,
         step: "3",
         leg: "2",
         source: "basket",
       });
-      return `${origin}/checkout?${qs.toString()}`;
+      return `${origin}${localeBase}/checkout?${qs.toString()}`;
     }
     // Enterprise dev-hours stays on /checkout/success: it has a bespoke kickoff
     // block (book call + Discord role connect) and there is no AOV ladder above
     // it. Tag the URL so that block renders. Stripe appends ?payment_intent=...
     if (effectiveHours) {
-      return `${origin}/checkout/success?kind=enterprise_hours&hours=${encodeURIComponent(effectiveHours)}`;
+      return `${origin}${localeBase}/checkout/success?kind=enterprise_hours&hours=${encodeURIComponent(effectiveHours)}`;
     }
     // SUBSCRIPTION + PRODUCT buyers route to the post-purchase upsell ladder so
     // the built /checkout/upsell page is actually reachable (AOV). The upsell
     // page reconciles off the Stripe-appended payment_intent / setup_intent id,
     // exactly like SuccessClient, then falls through to /checkout/success.
-    return `${origin}/checkout/upsell`;
-  }, [effectiveHours, isComboCheckout, activeTier, activeBilling, activePath]);
+    return `${origin}${localeBase}/checkout/upsell`;
+  }, [effectiveHours, isComboCheckout, activeTier, activeBilling, activeAudiencePath, localeBase]);
 
   // For product / cart checkout, skip step 1 and go straight to Stripe (a guest
   // with no email is bounced back to step 1 by the 401 handler in createCheckout).
@@ -1342,7 +1417,7 @@ function CheckoutContent() {
       const legTwoQs = new URLSearchParams({
         tier: activeTier,
         billing: activeBilling,
-        path: activePath,
+        path: activeAudiencePath,
         step: "3",
         leg: "2",
         source: "basket",
@@ -1353,7 +1428,7 @@ function CheckoutContent() {
         // Can't confirm either way — never claim paid; proceed to leg 2 with
         // an honest "still processing" note instead of blocking the buyer.
         setComboLeg1Status("processing");
-        router.replace(`/checkout?${legTwoQs.toString()}`, { scroll: false });
+        router.replace(`${localeBase}/checkout?${legTwoQs.toString()}`, { scroll: false });
         return;
       }
       const { paymentIntent } = await stripe.retrievePaymentIntent(legTwoReturnedSecret);
@@ -1363,10 +1438,10 @@ function CheckoutContent() {
         clearBasketProductLines();
         trackEvent("checkout_leg_completed", { leg: 1 });
         setComboLeg1Status("paid");
-        router.replace(`/checkout?${legTwoQs.toString()}`, { scroll: false });
+        router.replace(`${localeBase}/checkout?${legTwoQs.toString()}`, { scroll: false });
       } else if (status === "processing") {
         setComboLeg1Status("processing");
-        router.replace(`/checkout?${legTwoQs.toString()}`, { scroll: false });
+        router.replace(`${localeBase}/checkout?${legTwoQs.toString()}`, { scroll: false });
       } else {
         // Declined / requires_action / requires_payment_method / canceled —
         // never present it as paid. Send the buyer back to the cart leg (drop
@@ -1381,13 +1456,13 @@ function CheckoutContent() {
         const retryQs = new URLSearchParams({
           tier: activeTier,
           billing: activeBilling,
-          path: activePath,
+          path: activeAudiencePath,
           step: "3",
           source: "basket",
           paymentError: "1",
         });
         if (cartQs) retryQs.set("cart", cartQs);
-        router.replace(`/checkout?${retryQs.toString()}`, { scroll: false });
+        router.replace(`${localeBase}/checkout?${retryQs.toString()}`, { scroll: false });
       }
     })();
     return () => {
@@ -1397,14 +1472,35 @@ function CheckoutContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legTwoReturnedSecret]);
 
+  useEffect(() => {
+    if (!isEnterprise || step !== 2) return;
+    let cancelled = false;
+    setEnterpriseVerificationFailed(false);
+    void verifyEnterpriseApplicationForCheckout({
+      intakeId,
+      email: email.trim(),
+    }).then((approved) => {
+      if (cancelled) return;
+      if (approved) {
+        setStep(3);
+        return;
+      }
+      setEnterpriseVerificationFailed(true);
+      router.replace(enterpriseApplyHref, { scroll: false });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [email, enterpriseApplyHref, intakeId, isEnterprise, router, step]);
+
   // ---------------------------------------------------------------------------
   // Product checkout (simple, skip step 1)
   // ---------------------------------------------------------------------------
 
   if (isProductCheckout || isCartCheckout) {
     return (
-      <div className="min-h-screen bg-background">
-        <CheckoutHeader backHref={isCartCheckout ? `/${pageLocale}/services` : "/"} backLabel="Back" />
+      <div className="brand-accent brand-aurora-bg min-h-screen bg-background text-foreground">
+        <CheckoutHeader backHref={isCartCheckout ? `${localeBase}/services` : `${localeBase}/`} backLabel="Back" />
         <main className="mx-auto max-w-3xl px-6 py-10 sm:py-16">
           {isComboCheckout && (
             <CheckoutStepBanner
@@ -1430,9 +1526,16 @@ function CheckoutContent() {
               <p className="mt-1 text-[13px] text-muted-foreground">
                 We&apos;ll send your receipt and access details here.
               </p>
-              <div className="relative mt-4">
+              <label
+                htmlFor="product-checkout-email"
+                className="mt-4 block text-[11px] font-medium text-muted-foreground"
+              >
+                Email address
+              </label>
+              <div className="relative mt-2">
                 <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
+                  id="product-checkout-email"
                   type="email"
                   required
                   autoComplete="email"
@@ -1453,7 +1556,7 @@ function CheckoutContent() {
             <>
           {checkoutState.status === "loading" && <LoadingSpinner />}
           {checkoutState.status === "error" && (
-            <ErrorCard message={checkoutState.errorMessage} backHref="/" dashboardHref={`/${pageLocale}/dashboard`} />
+            <ErrorCard message={checkoutState.errorMessage} backHref={`${localeBase}/`} dashboardHref={`${localeBase}/dashboard`} />
           )}
           {(checkoutState.status === "ready" || checkoutState.status === "switching") &&
             checkoutState.clientSecret && (
@@ -1476,6 +1579,7 @@ function CheckoutContent() {
                         : "Complete secure payment"
                   }
                   onSuccess={isCartCheckout ? handleComboLeg1Success : undefined}
+                  blocked={promoStatus.state === "checking"}
                 />
                 {/* Cart checkout had no promo entry point (finding: promo dead
                     on the cart leg) — reuses the same PromoCodeField + apply/
@@ -1493,7 +1597,10 @@ function CheckoutContent() {
                     />
                   </div>
                 )}
-                <TrustSignals className="mt-8" />
+                <CheckoutTrustSignals
+                  className="mt-8"
+                  purchaseTerms={checkoutProductPurchaseTerms()}
+                />
               </div>
             )}
             </>
@@ -1509,7 +1616,7 @@ function CheckoutContent() {
 
   // Wait for the lead cache AND the auth check before painting, avoids a
   // sign-in → payment flash for buyers who are already logged in.
-  if (!leadHydrated || authStatus === "loading") {
+  if (!leadHydrated || authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-accent" aria-label="Loading" />
@@ -1518,40 +1625,62 @@ function CheckoutContent() {
   }
 
   if (step === 1) {
-    const oauthCallback = `/checkout?tier=${encodeURIComponent(activeTier)}&billing=${encodeURIComponent(activeBilling)}&path=${encodeURIComponent(activePath)}&step=2`;
+    const oauthQuery = new URLSearchParams({
+      tier: activeTier,
+      billing: activeBilling,
+      path: activeAudiencePath,
+      step: "2",
+    });
+    if (navigationSource) oauthQuery.set("source", navigationSource);
+    if (promoInput.trim()) oauthQuery.set("promo", promoInput.trim().toUpperCase());
+    if (intakeId) oauthQuery.set("intakeId", intakeId);
+    const oauthCallback = `${localeBase}/checkout?${oauthQuery.toString()}`;
     // Enterprise dev-hours is a one-time service: show the pack price in the
     // buyer's display currency, not the membership cadence. Enterprise always
     // resolves to a package (default 8h), so the header is consistent.
     const hoursPkgForHeader = isEnterprise
       ? hourPackage(effectiveHours ?? 8) ?? HOUR_PACKAGES[0]
       : null;
+    const publicHoursPkgForHeader = hoursPkgForHeader
+      ? publicBuildPackage(hoursPkgForHeader.hours)
+      : null;
     const priceLine = hoursPkgForHeader
-      ? `${formatMoney(hoursPackageMinor(hoursPkgForHeader, displayCurrency), displayCurrency)} one-time · ${hoursPkgForHeader.name}`
+      ? `${formatMoney(hoursPackageMinor(hoursPkgForHeader, displayCurrency), displayCurrency)} one-time · ${publicHoursPkgForHeader?.name ?? "Scoped implementation"}`
       : activeBilling === "lifetime"
         ? `${formatMoney(tierPricing.lifetime ?? 0, displayCurrency)} one-time`
         : activeBilling === "yearly"
           ? `${formatMoney(Math.round((tierPricing.yearly ?? 0) / 12), displayCurrency)}/mo billed yearly`
           : `${formatMoney(tierPricing.monthly, displayCurrency)}/mo`;
     return (
-      <SignInPage
-        heroImageSrc="/images/banners/quasar-signup-bg.jpg"
-        brandName="FiveM Coach"
-        eyebrow="by Quasar Store"
+      <AuthShell
+        locale={pageLocale}
+        variant="checkout"
         title={
           <>
             Join <span className="text-accent">{tierData.name}</span>
           </>
         }
         description={`Step 1 of 2 · ${priceLine}`}
+        alternate={{
+          prompt: "Already have an account?",
+          label: "Sign in",
+          href: authRouteWithCallback(pageLocale, "/sign-in", oauthCallback),
+        }}
       >
         <div className="space-y-4">
           {/* OAuth, Google / Discord / GitHub, same row as sign up + log in */}
           <SocialButtons
+            locale={pageLocale}
             callbackUrl={oauthCallback}
             onBeforeSignIn={() =>
               sessionStorage.setItem(
                 "checkout_intent",
-                JSON.stringify({ tier: activeTier, billing: activeBilling, path: activePath }),
+                JSON.stringify({
+                  tier: activeTier,
+                  billing: activeBilling,
+                  path: activeAudiencePath,
+                  ...(navigationSource ? { source: navigationSource } : {}),
+                }),
               )
             }
           />
@@ -1568,7 +1697,10 @@ function CheckoutContent() {
           {/* Email form */}
           <form onSubmit={handleStep1Submit} className="space-y-3">
             <div>
-              <label htmlFor="checkout-email" className="sr-only">
+              <label
+                htmlFor="checkout-email"
+                className="mb-2 block text-[11px] font-medium text-muted-foreground"
+              >
                 Email address
               </label>
               <div className="relative">
@@ -1586,26 +1718,45 @@ function CheckoutContent() {
               </div>
             </div>
 
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-3 text-left">
+              <input
+                type="checkbox"
+                checked={marketingConsent}
+                onChange={(event) => setMarketingConsent(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+              />
+              <span className="text-[11px] leading-relaxed text-muted-foreground">
+                Send me one checkout reminder if I leave, plus occasional FiveMCoach updates. Unsubscribe anytime.
+              </span>
+            </label>
+
             {/* Path selector */}
             <div>
               <p className="text-[11px] font-medium text-muted-foreground mb-2">I am a...</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {([
-                  { key: "server_owner", label: "Server Creator", description: "Launch and grow a FiveM server." },
-                  { key: "developer", label: "Script Creator", description: "Build scripts. Sell on Tebex. Turn your scripts into a product." },
-                ] satisfies Array<{ key: CheckoutPath; label: string; description: string }>).map((p) => (
+              <div
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                role="group"
+                aria-label="Your FiveM path"
+              >
+                {APPROVED_AUDIENCE_PATHS.map((key) => (
                   <button
-                    key={p.key}
+                    key={key}
                     type="button"
-                    onClick={() => setActivePath(p.key)}
+                    aria-pressed={activeAudiencePath === key}
+                    onClick={() => selectAudiencePath(key)}
                     className={`rounded-lg border px-3 py-2.5 text-left text-[12px] font-medium transition-colors ${
-                      activePath === p.key
+                      activeAudiencePath === key
                         ? "border-accent bg-accent/5 text-foreground"
                         : "border-border text-muted-foreground hover:border-accent/30"
                     }`}
                   >
-                    <span className="block font-semibold text-foreground">{p.label}</span>
-                    <span className="mt-0.5 block text-[10px] text-muted-foreground">{p.description}</span>
+                    <span className="block font-semibold text-foreground">{AUDIENCE_PATH_LABELS[key]}</span>
+                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      {key === "server_owner" && "Plan and launch a new server."}
+                      {key === "developer" && "Build and debug FiveM resources."}
+                      {key === "tebex_seller" && "Package and improve a Tebex offer."}
+                      {key === "existing_server" && "Fix and grow a running server."}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -1622,7 +1773,7 @@ function CheckoutContent() {
               disabled={isCapturing}
               className="co-cta w-full px-6 py-3.5 text-[13px]"
             >
-              {isCapturing ? "..." : "Continue to payment"}
+              {isCapturing ? "Continuing to payment..." : "Continue to payment"}
             </button>
           </form>
 
@@ -1630,214 +1781,42 @@ function CheckoutContent() {
             Your info is used to create your account. No spam.
           </p>
           <Link
-            href="/"
+            href={`${localeBase}/`}
             className="block text-center text-[11px] text-muted-foreground transition-colors hover:text-foreground"
           >
             &larr; Back to plans
           </Link>
         </div>
-      </SignInPage>
+      </AuthShell>
     );
   }
 
   // ---------------------------------------------------------------------------
-  // STEP 2 (Enterprise only): Intake Questionnaire
+  // STEP 2 (Enterprise only): server-side application verification
   // ---------------------------------------------------------------------------
 
   if (step === 2 && isEnterprise) {
-    const handleIntakeSubmit = async (e: React.FormEvent) => {
-      e.preventDefault();
-      setIntakeSubmitting(true);
-
-      try {
-        await fetch("/api/billing/enterprise-intake", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: email.trim(),
-            goals: intakeGoals.trim(),
-            projectDescription: intakeProject.trim(),
-            language: intakeLanguage.trim(),
-            timezone: intakeTimezone,
-            availability: intakeAvailability,
-            teamSize: intakeTeamSize,
-          }),
-        });
-      } catch {
-        // Non-blocking, continue to payment even if intake save fails
-      }
-
-      setIntakeSubmitting(false);
-      setStep(3);
-    };
-
-    const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
     return (
-      <div className="min-h-screen bg-background">
-        <CheckoutHeader backHref="/" backLabel="Back" />
+      <div className="brand-accent brand-aurora-bg min-h-screen bg-background text-foreground">
+        <CheckoutHeader backHref={enterpriseApplyHref} backLabel="Back to application" />
         <main className="mx-auto max-w-md px-6 py-10 sm:py-16">
           <CheckoutStepDots current="Plan" className="mb-6" />
-
-          <div className="mb-6 text-center">
+          <div className="rounded-2xl border border-border bg-card p-6 text-center">
+            <Loader2 className="mx-auto h-6 w-6 animate-spin text-accent" aria-hidden="true" />
             <h1 className="text-[20px] font-bold text-foreground">
-              Quasar <span className="text-accent">Enterprise</span>
+              Checking your Enterprise application
             </h1>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              So we can hit the ground running on your onboarding call.
+            <p className="mt-2 text-[12px] text-muted-foreground" role={enterpriseVerificationFailed ? "alert" : undefined}>
+              {enterpriseVerificationFailed
+                ? "Payment is available only after your Enterprise application is approved."
+                : "Payment will open after we verify this application for your email."}
             </p>
+            {enterpriseVerificationFailed && (
+              <Link href={enterpriseApplyHref} className="co-cta mt-5 inline-flex px-5 py-3 text-[13px]">
+                Check Enterprise fit
+              </Link>
+            )}
           </div>
-
-          <form onSubmit={handleIntakeSubmit} className="space-y-4">
-            {/* Goals */}
-            <div>
-              <label htmlFor="intake-goals" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-                <Target className="h-3.5 w-3.5 text-muted-foreground" />
-                What do you want to achieve?
-              </label>
-              <textarea
-                id="intake-goals"
-                required
-                rows={3}
-                placeholder="e.g. Launch a 64-slot RP server, build a custom MDT, grow to 200+ players..."
-                value={intakeGoals}
-                onChange={(e) => setIntakeGoals(e.target.value)}
-                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-[13px] text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 resize-none"
-              />
-            </div>
-
-            {/* Project description */}
-            <div>
-              <label htmlFor="intake-project" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-                <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-                Describe your project or server
-              </label>
-              <textarea
-                id="intake-project"
-                required
-                rows={3}
-                placeholder="e.g. ESX-based RP server with custom jobs, housing, and economy. Currently at 30 players..."
-                value={intakeProject}
-                onChange={(e) => setIntakeProject(e.target.value)}
-                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-[13px] text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 resize-none"
-              />
-            </div>
-
-            {/* Language */}
-            <div>
-              <label htmlFor="intake-language" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-                <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                Preferred language
-              </label>
-              <input
-                id="intake-language"
-                type="text"
-                required
-                placeholder="e.g. English, Spanish, Arabic..."
-                value={intakeLanguage}
-                onChange={(e) => setIntakeLanguage(e.target.value)}
-                className="w-full rounded-xl border border-input bg-background py-3 px-4 text-[13px] text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
-              />
-            </div>
-
-            {/* Timezone */}
-            <div>
-              <label htmlFor="intake-timezone" className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                Your timezone
-              </label>
-              <select
-                id="intake-timezone"
-                required
-                value={intakeTimezone || detectedTimezone}
-                onChange={(e) => setIntakeTimezone(e.target.value)}
-                className="w-full rounded-xl border border-input bg-background py-3 px-4 text-[13px] text-foreground transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
-              >
-                <option value="">Select timezone</option>
-                {[
-                  "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
-                  "America/Sao_Paulo", "Europe/London", "Europe/Paris", "Europe/Berlin",
-                  "Europe/Istanbul", "Asia/Dubai", "Asia/Kolkata", "Asia/Shanghai",
-                  "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland",
-                ].map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz.replace("_", " ").replace("/", " / ")}
-                    {tz === detectedTimezone ? " (detected)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Availability */}
-            <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                When are you available for calls?
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { key: "weekday-morning", label: "Weekday mornings" },
-                  { key: "weekday-afternoon", label: "Weekday afternoons" },
-                  { key: "weekday-evening", label: "Weekday evenings" },
-                  { key: "weekends", label: "Weekends" },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setIntakeAvailability(opt.key)}
-                    className={`rounded-lg border px-3 py-2.5 text-[12px] font-medium transition-colors ${
-                      intakeAvailability === opt.key
-                        ? "border-accent bg-accent/5 text-foreground"
-                        : "border-border text-muted-foreground hover:border-accent/30"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Team size */}
-            <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-foreground">
-                <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                Team size
-              </label>
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { key: "solo", label: "Solo" },
-                  { key: "2-5", label: "2-5" },
-                  { key: "6-10", label: "6-10" },
-                  { key: "10+", label: "10+" },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setIntakeTeamSize(opt.key)}
-                    className={`rounded-lg border px-3 py-2.5 text-[12px] font-medium transition-colors ${
-                      intakeTeamSize === opt.key
-                        ? "border-accent bg-accent/5 text-foreground"
-                        : "border-border text-muted-foreground hover:border-accent/30"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={intakeSubmitting || !intakeGoals.trim() || !intakeProject.trim()}
-              className="co-cta w-full px-6 py-3.5 text-[13px]"
-            >
-              {intakeSubmitting ? "..." : "Continue to payment"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-[10px] text-muted-foreground">
-            This helps us prepare your onboarding. You can update these anytime.
-          </p>
         </main>
       </div>
     );
@@ -1854,19 +1833,12 @@ function CheckoutContent() {
           are gone on purpose (decluttered) — this is the last step anyway. */}
       <header className="cv-topbar cv-anim">
         <div className="cv-topbar-left">
-          <Link href="/" aria-label="Back" className="cv-back">
+          <Link href={`${localeBase}/`} aria-label="Back" className="cv-back">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
           <span className="cv-logo">
-            <Image
-              src="/logos/logoazul.webp"
-              alt=""
-              width={22}
-              height={22}
-              className="h-[22px] w-[22px] rounded-md object-contain"
-            />
-            <span className="cv-brand">FiveM Coach</span>
-            <span className="cv-by">by Quasar</span>
+            <FiveMCoachLogo variant="mark" className="h-[22px] w-[22px]" decorative />
+            <span className="cv-brand">FiveMCoach</span>
           </span>
         </div>
         <div className="cv-topbar-right">
@@ -1903,7 +1875,7 @@ function CheckoutContent() {
           />
         )}
         {checkoutState.status === "error" && (
-          <ErrorCard message={checkoutState.errorMessage} backHref="/" dashboardHref={`/${pageLocale}/dashboard`} />
+          <ErrorCard message={checkoutState.errorMessage} backHref={`${localeBase}/`} dashboardHref={`${localeBase}/dashboard`} />
         )}
 
         {(checkoutState.status === "loading" ||
@@ -1949,6 +1921,9 @@ function CheckoutContent() {
           const entPackage = isEnterprise
             ? hourPackage(entHours) ?? HOUR_PACKAGES[0]
             : null;
+          const publicEntPackage = entPackage
+            ? publicBuildPackage(entPackage.hours)
+            : null;
           const tierPriceCents = entPackage
             ? hoursPackageMinor(entPackage, displayCurrency)
             : billingChargeCents(tierPricing, activeBilling);
@@ -1979,7 +1954,7 @@ function CheckoutContent() {
             return 0;
           })();
           const periodLabel = entPackage
-            ? `One-time · ${entPackage.name}`
+            ? `One-time · ${publicEntPackage?.name ?? "Scoped implementation"}`
             : activeBilling === "monthly"
               ? "Billed monthly"
               : activeBilling === "quarterly"
@@ -2148,6 +2123,7 @@ function CheckoutContent() {
                     <div className="cv-plans" role="radiogroup" aria-label="Dev-hours package">
                       {HOUR_PACKAGES.map((pkg) => {
                         const isActive = entHours === pkg.hours;
+                        const publicPackage = publicBuildPackage(pkg.hours);
                         return (
                           <button
                             key={pkg.hours}
@@ -2160,13 +2136,12 @@ function CheckoutContent() {
                             <span className="cv-radio" aria-hidden="true" />
                             <span className="cv-plan-meta">
                               <span className="cv-plan-name-line">
-                                <span className="cv-plan-name">{pkg.label}</span>
-                                {pkg.hours === 8 && (
-                                  <span className="cv-badge cv-badge-neutral">Full base</span>
-                                )}
+                                <span className="cv-plan-name">
+                                  {publicPackage?.name ?? "Scoped implementation"}
+                                </span>
                               </span>
                               <span className="cv-plan-helper">
-                                {ENT_HOURS_STAGE[pkg.hours] ?? "scoped with you first"}
+                                {publicPackage?.result ?? "Deliverables are agreed in writing before work starts."}
                               </span>
                             </span>
                             <span className="cv-plan-price">
@@ -2293,12 +2268,8 @@ function CheckoutContent() {
                   )}
                 </section>
 
-                {/* Exactly ONE in-cart order bump: the role-targeted EUR 49 kit
-                    (Server Launch Kit / Script Builder Kit, ADDONS_BY_PATH[0]).
-                    Builder (pro) only — Elite / Enterprise buyers already hold
-                    the higher tier, so the bump is noise there. The EUR 150
-                    1-on-1 ascension lives on the post-purchase /checkout/upsell
-                    ladder, not in-cart, so it never competes with the OTO. */}
+                {/* At most one approved path-specific order bump. The public
+                    catalog currently supplies none, so this renders nothing. */}
                 {activeTier === "pro" && bumpAddon && (
                   <div className="cv-anim cv-d2">
                     <OrderBumpCard
@@ -2380,7 +2351,8 @@ function CheckoutContent() {
                             ? `Pay ${formatMoney(summaryBilledTodayCents, summaryCurrency)}`
                             : "Complete secure payment"
                         }
-                        submitCaption={guaranteeCaption(activeTier)}
+                        submitCaption={checkoutPurchaseTermsForTier(activeTier)}
+                        blocked={promoStatus.state === "checking"}
                         createIntent={createDeferredIntent}
                       />
                     )}
@@ -2438,8 +2410,9 @@ function CheckoutContent() {
                         submitCaption={
                           checkoutState.intentType === "setup"
                             ? "No charge today. Cancel anytime before your trial ends."
-                            : guaranteeCaption(activeTier)
+                            : checkoutPurchaseTermsForTier(activeTier)
                         }
+                        blocked={promoStatus.state === "checking"}
                       />
                     )}
                   </div>
@@ -2464,10 +2437,10 @@ function CheckoutContent() {
                   {/* Required purchase agreement. */}
                   <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
                     By purchasing, you agree to FiveM Coach&rsquo;s{" "}
-                    <Link href={`/${pageLocale}/terms`} className="underline underline-offset-2 hover:text-foreground">Terms of Service</Link>,{" "}
-                    <Link href={`/${pageLocale}/privacy`} className="underline underline-offset-2 hover:text-foreground">Privacy Policy</Link>,{" "}
-                    <Link href={`/${pageLocale}/refund`} className="underline underline-offset-2 hover:text-foreground">Return Policy</Link>, and{" "}
-                    <Link href={`/${pageLocale}/eula`} className="underline underline-offset-2 hover:text-foreground">EULA</Link>.
+                    <Link href={`${localeBase}/terms`} className="underline underline-offset-2 hover:text-foreground">Terms of Service</Link>,{" "}
+                    <Link href={`${localeBase}/privacy`} className="underline underline-offset-2 hover:text-foreground">Privacy Policy</Link>,{" "}
+                    <Link href={`${localeBase}/refund`} className="underline underline-offset-2 hover:text-foreground">Return Policy</Link>, and{" "}
+                    <Link href={`${localeBase}/eula`} className="underline underline-offset-2 hover:text-foreground">EULA</Link>.
                   </p>
                 </section>
 
@@ -2538,6 +2511,7 @@ function CheckoutContent() {
                         promoCode={appliedPromoCode}
                         discountCents={summaryDiscountCents}
                         renewalNote={renewalNote}
+                        purchaseTerms={checkoutPurchaseTermsForTier(activeTier)}
                         currency={summaryCurrency}
                         currencyLocked={isCurrencyPinned}
                         approxLine={summaryApproxLine}
@@ -2553,10 +2527,14 @@ function CheckoutContent() {
                         totalAmount={totalAmount}
                         lineItems={barLineItems}
                         renewalNote={renewalNote}
-                        guaranteeNote={`${SHIP_IT_GUARANTEE.name}. ${SHIP_IT_GUARANTEE.hands_on}`}
+                        guaranteeNote={checkoutPurchaseTermsForTier(activeTier)}
                         payFormId={PAY_FORM_ID}
                         method="card"
-                        payReady={checkoutState.status === "ready" && payUi.ready}
+                        payReady={
+                          checkoutState.status === "ready" &&
+                          promoStatus.state !== "checking" &&
+                          payUi.ready
+                        }
                         paySubmitting={payUi.submitting}
                         ctaLabel={isTrial ? "Start free trial" : `Pay ${totalAmount}`}
                         away={payInView}
@@ -2629,14 +2607,8 @@ function CheckoutHeader({
           {backLabel}
         </Link>
         <span className="flex items-center gap-2 text-[13px] font-semibold font-display text-foreground">
-          <Image
-            src="/logos/logoazul.webp"
-            alt=""
-            width={22}
-            height={22}
-            className="h-[22px] w-[22px] rounded-md object-contain"
-          />
-          FiveM Coach by Quasar
+          <FiveMCoachLogo variant="mark" className="h-[22px] w-[22px]" decorative />
+          FiveMCoach
         </span>
       </div>
     </header>
@@ -2734,6 +2706,11 @@ function PromoCodeField({
             <p className="text-[11px] text-muted-foreground mt-0.5">
               {status.description}
             </p>
+            {status.firstInvoiceOnly ? (
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                Future renewals use the standard plan price.
+              </p>
+            ) : null}
           </div>
         </div>
         <button
@@ -2821,38 +2798,6 @@ function PromoCodeField({
           {status.message}
         </p>
       )}
-    </div>
-  );
-}
-
-function TrustSignals({
-  className = "",
-  isSubscription = false,
-}: {
-  className?: string;
-  /** "Cancel anytime" only makes sense when something recurs — never for a
-   *  one-time product/cart/combo-leg-1 purchase, nothing is cancelable there. */
-  isSubscription?: boolean;
-}) {
-  return (
-    <div className={`space-y-2.5 ${className}`}>
-      <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
-        <Shield className="mt-0.5 h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
-        <span>
-          <strong className="font-semibold text-foreground">{SHIP_IT_GUARANTEE.name}.</strong>{" "}
-          {SHIP_IT_GUARANTEE.hands_on}
-        </span>
-      </div>
-      {isSubscription && (
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <Check className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
-          Cancel anytime
-        </div>
-      )}
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-        <CreditCard className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
-        Secure checkout via Stripe
-      </div>
     </div>
   );
 }

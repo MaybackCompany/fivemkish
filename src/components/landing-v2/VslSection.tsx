@@ -9,11 +9,11 @@
    name pills) modelled on the store's dc-marquee — frameworks, hosting, AI,
    anticheat. Favicons come from Google's favicon service (already CSP-allowed).
 
-   Command-center motif, orange accent, shared motion tokens. */
+   Command-center motif, electric-blue accent, shared motion tokens. */
 import { useState, type ComponentType, type ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Play, Users, Handshake, Package, Clock, DoorOpen, type LucideProps } from "lucide-react";
+import { Play, Users, Handshake, Package, Clock, DoorOpen, type LucideProps } from "@/components/icons";
 import PlugConnectedIcon from "@/components/ui/plug-connected-icon";
 import { trackEvent } from "@/lib/analytics";
 import { EMBED_SRC, VIDEO_ID, VIDEO_TITLE } from "./HeroVideoPreview";
@@ -198,7 +198,11 @@ export function VslSection() {
           .vsl__split { grid-template-columns: 1fr; gap: 26px; }
           .vsl__stage { max-width: 560px; margin: 0 auto; width: 100%; }
         }
-        /* motion-for-everyone: reduced-motion suppression removed */
+        @media (prefers-reduced-motion: reduce) {
+          .vsl__play-ring, .vsl__marq { animation: none; }
+          .vsl__frame, .vsl__play-core, .vsl__row,
+          .vsl__row :global(.vsl__row-ic) { transition: none; }
+        }
       `}</style>
     </section>
   );

@@ -6,7 +6,7 @@
 // (`classroom-app.tsx` lines ~727-730), reading state from `useFloatingVideo`
 // instead of local component state so any lesson view can hand off playback.
 
-import { Maximize2, Minimize2, PictureInPicture, X } from "lucide-react";
+import { Maximize2, Minimize2, PictureInPicture, X } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 

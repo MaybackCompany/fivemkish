@@ -2,7 +2,7 @@
 // under /public/logos/brands/. This is intentionally a pure data + matching
 // module with NO React, so it can be unit-reasoned and shared. ToolIcon consumes
 // resolveToolBrand() and renders the matched image; when nothing matches it
-// falls back to the existing Lucide iconKey (hybrid behavior).
+// falls back to the existing Phosphor-compatible iconKey (hybrid behavior).
 //
 // Why code-side and not a DB column: the Tool migration is behind on the live
 // DB, so we must NOT depend on a new column. We match on the data we already
@@ -18,7 +18,7 @@
 //
 // Deliberate gaps (per spec):
 //   txAdmin       — no brand asset; resolves to null so ToolIcon falls back to
-//                   its Lucide iconKey ("Gauge").
+//                   its Phosphor iconKey ("Gauge").
 //   Cfx.re / FiveM artifacts — no dedicated mark; reuse fivem-si.svg.
 
 /**
@@ -146,14 +146,14 @@ const HOST_MAP: ReadonlyArray<readonly [hostSuffix: string, brand: ToolBrand]> =
 // Weakest signal, only used when name + host both miss. A few iconKeys map
 // unambiguously to a brand (the seed uses them as stand-ins). We deliberately
 // do NOT map generic keys (Wrench, Cloud, Database, Gauge, Server...) so those
-// keep their Lucide glyph.
+// keep their Phosphor glyph.
 const ICON_KEY_MAP: Record<string, ToolBrand> = {
   Braces: LUA, // seed uses Braces for the Lua VS Code extensions
 };
 
 /**
  * Resolve a tool to a brand asset, or null when no brand applies (so the caller
- * falls back to a Lucide icon). Matching precedence: exact name -> url host ->
+ * falls back to a Phosphor icon). Matching precedence: exact name -> url host ->
  * iconKey hint. This keeps the curated names authoritative while still catching
  * admin-added tools by their domain.
  */

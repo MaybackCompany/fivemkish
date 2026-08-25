@@ -3,13 +3,16 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { useLocale } from "next-intl";
 import {
   Loader2,
   AlertCircle,
   ArrowRight,
   CheckCircle2,
   Zap,
-} from "lucide-react";
+  Clock3,
+  RefreshCw,
+} from "@/components/icons";
 import { normalizePath, type UserPath } from "@/lib/user-path";
 import { trackEvent } from "@/lib/analytics";
 import { useCurrency } from "@/providers/CurrencyProvider";
@@ -17,17 +20,43 @@ import { isTier1Currency, type Tier1Currency } from "@/i18n/config";
 import {
   PRICING,
   formatMinorUnits,
-  localizedAddonMinor,
 } from "@/lib/pricing-matrix";
+import { localizedPath } from "@/lib/member-navigation";
+import { CheckoutStatusShell } from "@/components/checkout/CheckoutStatusShell";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 type Path = UserPath;
+type UpsellBilling = "monthly" | "quarterly" | "yearly";
+
+function normalizeUpsellBilling(value: string | null): UpsellBilling | null {
+  return value === "monthly" || value === "quarterly" || value === "yearly"
+    ? value
+    : null;
+}
+
+function cadencePrice(
+  tier: "pro" | "elite",
+  billing: UpsellBilling,
+  currency: Tier1Currency,
+): number | null {
+  if (billing === "monthly") return PRICING[tier].monthly[currency];
+  if (billing === "yearly") return PRICING[tier].yearly[currency];
+  return PRICING[tier].quarterly?.[currency] ?? null;
+}
 
 interface UpsellState {
-  status: "loading" | "ready" | "processing" | "error" | "done";
+  status:
+    | "loading"
+    | "pending"
+    | "ready"
+    | "processing"
+    | "upgrade_pending"
+    | "error"
+    | "done";
   purchaseType: "subscription" | "product" | null;
   tierName: string | null;
   tierSlug: string | null;
@@ -36,21 +65,19 @@ interface UpsellState {
   product: { id: string; title: string; slug: string; pathTag: string | null } | null;
   /** User's chosen niche, drives tailored upsell copy. */
   path: Path | null;
+  chargeCurrency: Tier1Currency | null;
   errorMessage: string | null;
 }
 
 // ---------------------------------------------------------------------------
-// Founder-locked one-time offer (Builder buyer -> Elite)
+// Post-purchase offer (Membership buyer -> VIP)
 //
 // Single OTO, by design: a Builder buyer upgrades to Elite for the proration
-// difference this month, then the full Elite price renews. Plus a free starter
-// kit (worth EUR 49) as a bonus this month. Every amount is rendered from the
-// PRICING matrix in the buyer's resolved currency. NEVER a hardcoded "$xx.xx".
+// difference for the live subscription cadence. Every amount is rendered from
+// the PRICING matrix in the buyer's resolved currency. NEVER a hardcoded price.
 // The charge is owned by /api/billing/upsell (upgrade_tier proration), so this
 // surface only displays and routes; it never sets an amount.
 // ---------------------------------------------------------------------------
-
-const STARTER_KIT_USD_MINOR = 4900; // EUR 49 starter kit, localized for display only.
 
 interface EliteOto {
   headline: string;
@@ -61,28 +88,16 @@ interface EliteOto {
  * from the matrix below; only the value narrative shifts to the buyer's niche. */
 const ELITE_OTO_BY_PATH: Record<Path, EliteOto> = {
   server_owner: {
-    headline: "Launch a server players stay in, with our team in your corner",
+    headline: "Add a personalized roadmap and setup reviews",
     description:
-      "Builder gives you the lessons and the Dev Help channel. Elite adds a kickoff roadmap call, a personalized roadmap plus a Server X-Ray of your build, a private ticket lane to the team, 15% off Quasar Store scripts, 10% member pricing in our store, monthly cohorts, and a month of free VPS hosting.",
+      "VIP adds a personalized roadmap, stack recommendations, setup reviews, and launch planning to your Membership access.",
   },
   developer: {
-    headline: "Ship scripts with expert eyes on every move",
+    headline: "Add stack guidance and script setup reviews",
     description:
-      "Builder gives you the lessons. Elite adds a private ticket lane for your code questions, a yearly expert Script Review, monthly cohorts with the replay library, 15% off Quasar Store scripts and 10% member pricing in our store, from the team behind 60,000 scripts sold.",
+      "VIP adds a personalized roadmap, stack recommendations, setup reviews, and launch planning to your Membership access.",
   },
 };
-
-// ---------------------------------------------------------------------------
-// Shared shell
-// ---------------------------------------------------------------------------
-
-function CenterShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-6">
-      {children}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -91,12 +106,13 @@ function CenterShell({ children }: { children: React.ReactNode }) {
 function UpsellContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const locale = useLocale();
   const { currency } = useCurrency();
 
   // The buyer's resolved display currency. Mirrors PricingPaths/CheckoutClient:
   // a tier-1 currency drives a real matrix row; anything else falls back to USD
   // so every shown price has a charged twin in Stripe currency_options.
-  const displayCurrency: Tier1Currency = isTier1Currency(currency)
+  const pickedCurrency: Tier1Currency = isTier1Currency(currency)
     ? currency
     : "USD";
 
@@ -111,13 +127,19 @@ function UpsellContent() {
   const setupIntentClientSecret = searchParams.get("setup_intent_client_secret");
   const sessionId = searchParams.get("session_id");
   // The identifier we forward to /checkout/success so the funnel stays linked.
-  const successQuery = paymentIntent
-    ? `payment_intent=${paymentIntent}`
-    : setupIntent
-      ? `setup_intent=${setupIntent}`
-      : sessionId
-        ? `session_id=${sessionId}`
-        : "";
+  const successQuery = (() => {
+    const query = new URLSearchParams();
+    if (paymentIntent) query.set("payment_intent", paymentIntent);
+    if (paymentIntentClientSecret) {
+      query.set("payment_intent_client_secret", paymentIntentClientSecret);
+    }
+    if (setupIntent) query.set("setup_intent", setupIntent);
+    if (setupIntentClientSecret) {
+      query.set("setup_intent_client_secret", setupIntentClientSecret);
+    }
+    if (sessionId) query.set("session_id", sessionId);
+    return query.toString();
+  })();
 
   const [state, setState] = useState<UpsellState>({
     status: "loading",
@@ -128,8 +150,10 @@ function UpsellContent() {
     mode: null,
     product: null,
     path: null,
+    chargeCurrency: null,
     errorMessage: null,
   });
+  const displayCurrency = state.chargeCurrency ?? pickedCurrency;
 
   // Verify the completed purchase. Mirrors SuccessClient's verify(): resolve the
   // reconciliation endpoint from the redirect query (payment_intent / setup_intent
@@ -167,6 +191,7 @@ function UpsellContent() {
     let cancelled = false;
 
     async function verify(url: string) {
+      let sawPendingPayment = false;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const res = await fetch(url, { headers: { Accept: "application/json" } });
@@ -185,15 +210,29 @@ function UpsellContent() {
             setState({
               status: "ready",
               purchaseType: data.purchaseType,
-              tierName: data.tierName ?? null,
+              tierName: data.tierName
+                ? publicOfferLabelForLegacyPlanLabel(data.tierName)
+                : null,
               tierSlug: data.tierSlug ?? null,
               billing: data.billing ?? null,
               mode: data.mode ?? null,
               product: data.product ?? null,
               path: resolvedPath,
+              chargeCurrency:
+                typeof data.currency === "string" &&
+                isTier1Currency(data.currency.toUpperCase())
+                  ? data.currency.toUpperCase()
+                  : null,
               errorMessage: null,
             });
             return;
+          }
+          if (
+            data.status === "pending" ||
+            data.status === "processing" ||
+            data.status === "requires_capture"
+          ) {
+            sawPendingPayment = true;
           }
         } catch {
           // Retry while attempts remain.
@@ -204,9 +243,10 @@ function UpsellContent() {
       if (!cancelled) {
         setState((prev) => ({
           ...prev,
-          status: "error",
-          errorMessage:
-            "Your payment is being processed. If you were charged, your account will be activated within a few minutes. Check your email for confirmation.",
+          status: sawPendingPayment ? "pending" : "error",
+          errorMessage: sawPendingPayment
+            ? "Stripe is still processing this payment. We have not shown an upgrade or marked access complete."
+            : "We could not verify the payment. If you were charged, check your email or contact support.",
         }));
       }
     }
@@ -215,10 +255,16 @@ function UpsellContent() {
     return () => {
       cancelled = true;
     };
-  }, [paymentIntent, setupIntent, sessionId]);
+  }, [
+    paymentIntent,
+    setupIntent,
+    sessionId,
+    paymentIntentClientSecret,
+    setupIntentClientSecret,
+  ]);
 
-  // Resolve the founder-locked OTO. ONLY Builder (pro) buyers see it: upgrade to
-  // Elite. Everyone else continues to success. No decoy ladder, no hardcoded
+  // ONLY Membership (pro) buyers see this offer: upgrade to VIP. Everyone else
+  // continues to success. No decoy ladder and no hardcoded
   // prices. Product buyers hold no Builder subscription to prorate against, so
   // they are out of scope for the locked upgrade.
   // The accept path now works on the live Elements rail: the upsell route
@@ -226,35 +272,50 @@ function UpsellContent() {
   // handleUpgradeTierFromIntent), so a sessionId is no longer required. We still
   // require SOME purchase identifier so a stray "ready" state can't offer an OTO
   // with nothing to charge against.
+  const cadence = normalizeUpsellBilling(state.billing);
+  const builderCadenceMinor = cadence
+    ? cadencePrice("pro", cadence, displayCurrency)
+    : null;
+  const vipCadenceMinor = cadence
+    ? cadencePrice("elite", cadence, displayCurrency)
+    : null;
   const showEliteOto =
     state.status === "ready" &&
     state.tierSlug === "pro" &&
+    cadence !== null &&
+    builderCadenceMinor !== null &&
+    vipCadenceMinor !== null &&
     (!!paymentIntent || !!setupIntent || !!sessionId);
   const oto: EliteOto | null = showEliteOto
     ? ELITE_OTO_BY_PATH[state.path ?? "server_owner"]
     : null;
 
-  // All prices read from the matrix in the buyer's currency (display == charged).
+  // Full-period comparison only. Stripe owns the exact time-based proration and
+  // calculates it when the buyer confirms the upgrade.
   const prices = useMemo(() => {
-    const eliteMonthly = PRICING.elite.monthly[displayCurrency];
-    const builderMonthly = PRICING.pro.monthly[displayCurrency];
-    // "Pay only the difference this month": the proration the upgrade endpoint
-    // applies. Display estimate only. Stripe computes the exact proration.
-    const diffThisMonth = Math.max(0, eliteMonthly - builderMonthly);
-    const starterKit = localizedAddonMinor(STARTER_KIT_USD_MINOR, displayCurrency);
+    if (!cadence || builderCadenceMinor == null || vipCadenceMinor == null) {
+      return null;
+    }
+    const fullPeriodDifference = Math.max(0, vipCadenceMinor - builderCadenceMinor);
+    const cadenceLabel =
+      cadence === "yearly"
+        ? "year"
+        : cadence === "quarterly"
+          ? "3-month period"
+          : "month";
     return {
-      eliteMonthly: formatMinorUnits(eliteMonthly, displayCurrency),
-      diffThisMonth: formatMinorUnits(diffThisMonth, displayCurrency),
-      starterKit: formatMinorUnits(starterKit, displayCurrency),
+      vip: formatMinorUnits(vipCadenceMinor, displayCurrency),
+      fullPeriodDifference: formatMinorUnits(fullPeriodDifference, displayCurrency),
+      cadenceLabel,
     };
-  }, [displayCurrency]);
+  }, [builderCadenceMinor, cadence, displayCurrency, vipCadenceMinor]);
 
   // If no OTO applies, go straight to success once verified.
   useEffect(() => {
     if (state.status === "ready" && !oto) {
-      router.replace(`/checkout/success?${successQuery}`);
+      router.replace(`${localizedPath(locale, "/checkout/success")}?${successQuery}`);
     }
-  }, [state.status, oto, router, successQuery]);
+  }, [state.status, oto, router, successQuery, locale]);
 
   // ─── Accept: upgrade Builder -> Elite via the existing proration endpoint ───
   const handleAccept = async () => {
@@ -285,11 +346,21 @@ function UpsellContent() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         if (data.redirect) {
           router.push(data.redirect);
+          return;
+        }
+        if (data.status === "pending_payment") {
+          setState((prev) => ({
+            ...prev,
+            status: "upgrade_pending",
+            errorMessage:
+              data.error ??
+              "Stripe has not confirmed the upgrade charge. Your current plan remains unchanged.",
+          }));
           return;
         }
         throw new Error(data.error || "Failed to process upgrade");
@@ -297,7 +368,8 @@ function UpsellContent() {
 
       setState((prev) => ({ ...prev, status: "done" }));
       setTimeout(() => {
-        router.push(`/checkout/success?${successQuery}&upsell=accepted`);
+        const suffix = successQuery ? `${successQuery}&upsell=accepted` : "upsell=accepted";
+        router.push(`${localizedPath(locale, "/checkout/success")}?${suffix}`);
       }, 1500);
     } catch (e) {
       setState((prev) => ({
@@ -328,25 +400,51 @@ function UpsellContent() {
         targetTierSlug: "elite",
       }),
     }).catch(() => {});
-    router.push(`/checkout/success?${successQuery}`);
+    router.push(
+      `${localizedPath(locale, "/checkout/success")}${successQuery ? `?${successQuery}` : ""}`,
+    );
   };
 
   // ─── Render states ───
 
   if (state.status === "loading") {
     return (
-      <CenterShell>
+      <CheckoutStatusShell width="sm">
         <div className="text-center">
           <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-accent" />
           <p className="text-sm text-muted-foreground">Verifying your payment...</p>
         </div>
-      </CenterShell>
+      </CheckoutStatusShell>
+    );
+  }
+
+  if (state.status === "pending") {
+    return (
+      <CheckoutStatusShell width="sm">
+        <div className="w-full max-w-md text-center">
+          <Clock3 className="mx-auto mb-4 h-12 w-12 text-accent" aria-hidden="true" />
+          <h1 className="mb-2 font-display text-xl font-semibold text-foreground">
+            Payment pending
+          </h1>
+          <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+            {state.errorMessage}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Check again
+          </button>
+        </div>
+      </CheckoutStatusShell>
     );
   }
 
   if (state.status === "error") {
     return (
-      <CenterShell>
+      <CheckoutStatusShell width="sm">
         <div className="w-full max-w-md text-center">
           <AlertCircle className="mx-auto mb-4 h-12 w-12 text-destructive/60" />
           <h1 className="text-xl font-bold font-display text-foreground mb-2">
@@ -354,19 +452,42 @@ function UpsellContent() {
           </h1>
           <p className="text-sm text-muted-foreground mb-6">{state.errorMessage}</p>
           <a
-            href="/#pricing"
+            href={localizedPath(locale, "/#pricing")}
             className="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Try again
           </a>
         </div>
-      </CenterShell>
+      </CheckoutStatusShell>
+    );
+  }
+
+  if (state.status === "upgrade_pending") {
+    return (
+      <CheckoutStatusShell width="sm">
+        <div className="w-full max-w-md text-center">
+          <Clock3 className="mx-auto mb-4 h-12 w-12 text-accent" aria-hidden="true" />
+          <h1 className="mb-2 font-display text-xl font-semibold text-foreground">
+            Upgrade payment pending
+          </h1>
+          <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+            {state.errorMessage}
+          </p>
+          <button
+            type="button"
+            onClick={handleDecline}
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Continue with current plan
+          </button>
+        </div>
+      </CheckoutStatusShell>
     );
   }
 
   if (state.status === "done") {
     return (
-      <CenterShell>
+      <CheckoutStatusShell width="sm">
         <div className="text-center">
           <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-success" />
           <h1 className="text-xl font-bold font-display text-foreground mb-2">
@@ -374,16 +495,16 @@ function UpsellContent() {
           </h1>
           <p className="text-sm text-muted-foreground">Redirecting you...</p>
         </div>
-      </CenterShell>
+      </CheckoutStatusShell>
     );
   }
 
-  if (!oto) {
+  if (!oto || !prices) {
     // Verified, no OTO applies: waiting for the redirect to success.
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <CheckoutStatusShell width="sm">
         <Loader2 className="h-8 w-8 animate-spin text-accent" />
-      </div>
+      </CheckoutStatusShell>
     );
   }
 
@@ -392,9 +513,7 @@ function UpsellContent() {
   const isProcessing = state.status === "processing";
 
   return (
-    <div className="relative min-h-screen bg-background flex items-center justify-center px-4 sm:px-6">
-      <div className="co-bg-grid" aria-hidden="true" />
-      <div className="co-spotlight" aria-hidden="true" />
+    <CheckoutStatusShell width="md">
       <div className="relative z-[1] w-full max-w-lg">
         {/* Payment confirmed */}
         <div className="mb-8 text-center">
@@ -403,7 +522,7 @@ function UpsellContent() {
           </div>
           <p className="text-sm font-medium text-success">Payment confirmed</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {`${state.tierName ?? "Your plan"} membership is active`}
+            {`${state.tierName ?? "Your plan"} payment was confirmed`}
           </p>
         </div>
 
@@ -429,22 +548,22 @@ function UpsellContent() {
             {oto.description}
           </p>
 
-          {/* Price framing, all rendered from the matrix in the buyer's currency.
-              Pay only the difference this month, then the full Elite price renews. */}
+          {/* Full-cadence comparison. Stripe calculates the exact proration at
+              confirmation; this surface never presents the matrix delta as due now. */}
           <div className="mb-6 rounded-xl border border-border bg-background/60 p-4">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm text-foreground">Pay only the difference this month</span>
-              <span className="text-base font-bold text-foreground">{prices.diffThisMonth}</span>
+              <span className="text-sm text-foreground">
+                Full {prices.cadenceLabel} plan difference
+              </span>
+              <span className="text-base font-bold text-foreground">
+                {prices.fullPeriodDifference}
+              </span>
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Then {prices.eliteMonthly}/mo. Cancel anytime, no lock-in.
+              VIP is {prices.vip} per {prices.cadenceLabel}. When you confirm,
+              Stripe charges the exact prorated difference for time remaining in
+              your current billing period.
             </p>
-            <div className="mt-3 flex items-start gap-2 border-t border-border pt-3">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-              <p className="text-xs text-foreground">
-                Free starter kit included this month, worth {prices.starterKit}. Full price after month 1.
-              </p>
-            </div>
           </div>
 
           {state.errorMessage && (
@@ -466,7 +585,7 @@ function UpsellContent() {
               </>
             ) : (
               <>
-                {`Yes, upgrade to Elite (${prices.diffThisMonth} today)`}
+                Confirm VIP upgrade
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
@@ -486,7 +605,7 @@ function UpsellContent() {
           You can always change your plan later from account settings.
         </p>
       </div>
-    </div>
+    </CheckoutStatusShell>
   );
 }
 
@@ -498,9 +617,9 @@ export default function UpsellPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex items-center justify-center">
+        <CheckoutStatusShell width="sm">
           <LoadingState size="panel" />
-        </div>
+        </CheckoutStatusShell>
       }
     >
       <UpsellContent />

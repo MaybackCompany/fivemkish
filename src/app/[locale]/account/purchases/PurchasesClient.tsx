@@ -19,8 +19,8 @@ import {
   Boxes,
   CreditCard,
   type LucideIcon,
-} from "lucide-react";
-import { Navbar } from "@/components/Navbar";
+} from "@/components/icons";
+import { MemberShell } from "@/components/account/MemberShell";
 import { localizedPath } from "@/lib/member-navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
@@ -203,10 +203,9 @@ export default function PurchasesPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <MemberShell>
 
-      <main className="mx-auto max-w-4xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
         <div className="mb-6">
           <Link
             href={localizedPath(locale, "/account")}
@@ -272,6 +271,6 @@ export default function PurchasesPage() {
           </ul>
         )}
       </main>
-    </div>
+    </MemberShell>
   );
 }

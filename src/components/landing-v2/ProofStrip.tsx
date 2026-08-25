@@ -6,7 +6,7 @@
    shared Counter so the brand's strongest numbers count up into view. */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Users, Package, Server, Award, type LucideIcon } from "lucide-react";
+import { Users, Package, Award, type LucideIcon } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import { MotionIcon, type MotionMode } from "@/components/icons/hover/MotionIcon";
 import { Counter } from "./utils";
@@ -15,11 +15,10 @@ import { InlineAction } from "./InlineAction";
 type Stat = { value: number; suffix: string; labelKey: string; icon: LucideIcon; motion: MotionMode };
 const STATS: Stat[] = [
   // 30,000+ is the canonical community figure in the entity model (DECISIONS
-  // 2026-07-23) and on /company-information, which this strip links to as its
+  // 2026-07-23) and on /about, which this strip links to as its
   // source. It read 31,000+ here, contradicting the page it cites.
   { value: 30000, suffix: "+", labelKey: "communityMembers", icon: Users, motion: "pulse" },
   { value: 60000, suffix: "+", labelKey: "scriptsSold", icon: Package, motion: "bounce" },
-  { value: 2000, suffix: "+", labelKey: "serversLaunched", icon: Server, motion: "scale" },
   { value: 6, suffix: "x", labelKey: "tebexLegendsAwards", icon: Award, motion: "pulse" },
 ];
 
@@ -54,13 +53,13 @@ export function ProofStrip() {
           })}
         </dl>
         {/* Attribution: these are Quasar Store's first-party metrics. Link to the
-            /company-information page where each is stated with its sources so the
+            /about page where each is stated with its sources so the
             claim is corroborated on-page (E-E-A-T / citability). */}
         <p className="ps-src">
           {t("metricsFrom")}{" "}
           {/* i18n Link locale-prefixes by itself — a localizedPath() href here
               double-prefixed to /en/en/... and 307'd into the sign-in wall. */}
-          <InlineAction as={Link} href="/company-information">
+          <InlineAction as={Link} href="/authors/kishi">
             {t("seeFactsAndSources")}
           </InlineAction>
           .

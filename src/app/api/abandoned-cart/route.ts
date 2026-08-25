@@ -2,14 +2,11 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizePath } from "@/lib/user-path";
+import { authRateLimitKey, checkAuthRateLimit } from "@/lib/auth-rate-limit";
+import { enterpriseRateLimitKey } from "@/lib/enterprise/request-context";
 
-const VALID_TIERS = ["pro", "elite", "enterprise"] as const;
-const VALID_BILLINGS = [
-  "monthly",
-  "quarterly",
-  "yearly",
-  "lifetime",
-] as const;
+const VALID_TIERS = ["pro", "elite"] as const;
+const VALID_BILLINGS = ["monthly", "yearly"] as const;
 // Accepts legacy "entrepreneur" — coerced to "developer" before persistence.
 const ACCEPTED_PATH_INPUTS = [
   "server_owner",
@@ -30,15 +27,26 @@ interface AbandonedCartBody {
   path?: string;
   kind?: string;
   cart?: CartLine[];
+  marketingConsent?: boolean;
 }
 
 const MAX_CART_LINES = 50;
 
 export async function POST(request: Request) {
   try {
+    const sharedRate = await checkAuthRateLimit(
+      "public_cart_submit",
+      enterpriseRateLimitKey(request),
+    );
+    if (!sharedRate.allowed) {
+      return NextResponse.json(
+        { success: false, error: sharedRate.unavailable ? "Submission protection is temporarily unavailable." : "Too many requests." },
+        { status: sharedRate.unavailable ? 503 : 429, headers: { "Retry-After": String(sharedRate.retryAfter ?? 60) } },
+      );
+    }
+
     // Rate limit: 10 requests per IP per hour
-    const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded?.split(",")[0]?.trim() ?? "unknown";
+    const ip = authRateLimitKey(request);
     const rateCheck = checkRateLimit(`abandoned-cart:${ip}`, 10, 60 * 60 * 1000);
     if (!rateCheck.allowed) {
       return NextResponse.json(
@@ -50,6 +58,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as AbandonedCartBody;
 
     const { email, discordUsername, tierSlug, billing, path } = body;
+    const marketingConsent = body.marketingConsent === true;
 
     // Validate required fields
     if (!email || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -93,7 +102,7 @@ export async function POST(request: Request) {
       if (existingStore) {
         await db.abandonedCart.update({
           where: { id: existingStore.id },
-          data: { cartJson, discordUsername: discordUsername ?? existingStore.discordUsername },
+          data: { cartJson, discordUsername: discordUsername ?? existingStore.discordUsername, marketingConsent },
         });
       } else {
         await db.abandonedCart.create({
@@ -104,6 +113,7 @@ export async function POST(request: Request) {
             tierSlug: "store",
             billing: "store",
             cartJson,
+            marketingConsent,
           },
         });
       }
@@ -128,7 +138,7 @@ export async function POST(request: Request) {
         {
           success: false,
           error:
-            "billing must be 'monthly', 'quarterly', 'yearly', or 'lifetime'",
+            "billing must be 'monthly' or 'yearly'",
         },
         { status: 400 },
       );
@@ -165,6 +175,7 @@ export async function POST(request: Request) {
           billing,
           path: normalizedPath ?? existing.path,
           discordUsername: discordUsername ?? existing.discordUsername,
+          marketingConsent,
         },
       });
     } else {
@@ -175,6 +186,7 @@ export async function POST(request: Request) {
           tierSlug,
           billing,
           path: normalizedPath,
+          marketingConsent,
         },
       });
     }

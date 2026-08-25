@@ -149,13 +149,14 @@ describe("T1.8: cal.com webhook persistence", () => {
     expect(mockDb.calBooking.upsert).not.toHaveBeenCalled();
   });
 
-  it("a persistence failure still returns 200, so Cal does not retry-storm", async () => {
+  it("returns 500 when persistence fails so Cal retries the idempotent upsert", async () => {
     mockDb.calBooking.upsert.mockRejectedValue(new Error("db down"));
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const res = await POST(makeRequest(bookingEvent("BOOKING_CREATED")));
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(500);
+    expect(notifyOwner).not.toHaveBeenCalled();
     expect(err).toHaveBeenCalled();
     err.mockRestore();
   });

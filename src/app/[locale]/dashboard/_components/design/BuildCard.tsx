@@ -1,13 +1,12 @@
 import type { ReactElement } from "react";
 
 interface BuildCardProps {
-  /** Enterprise-only link to the private custom-build configurator (with key). */
+  /** Enterprise-only link to the scoped-project intake. */
   href: string;
 }
 
 /**
- * Enterprise-only "Build your custom package" entry — links into the private
- * configurator. Extracted from DashboardClient so the shell stays lean; only
+ * Enterprise-only project request entry. Extracted from DashboardClient so the shell stays lean; only
  * rendered when the viewer has an enterprise build link.
  */
 export function BuildCard({ href }: BuildCardProps): ReactElement {
@@ -49,15 +48,14 @@ export function BuildCard({ href }: BuildCardProps): ReactElement {
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <strong style={{ display: "block", color: "var(--text)", fontSize: 15 }}>
-          Build your custom package
+          Start a scoped project
         </strong>
         <span style={{ color: "var(--muted)", fontSize: 13 }}>
-          Configure your server à la carte, scripts, branding, website and maintenance, with an
-          instant estimate.
+          Share the result, scope and timing. We will review the right delivery path before payment.
         </span>
       </span>
       <span style={{ flex: "none", color: "var(--accent)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>
-        Open configurator &rarr;
+        Start request &rarr;
       </span>
     </a>
   );

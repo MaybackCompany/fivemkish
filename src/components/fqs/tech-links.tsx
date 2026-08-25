@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/icons";
 
 // Registry of FiveM / dev tools — brand-colored logo tile + name + blurb + official link.
 // Add to this map to expose a new `id` to <TechLinks ids={[...]} /> in any lesson.

@@ -26,8 +26,8 @@ export const FIVEM_COACH_FEATURES_POST: BlogPost = {
     "FiveM Coach includes a full server diagnosis, a custom 48-hour build roadmap, a private operator community with tested playbooks and templates, monthly live sessions with the Quasar team, and under-24-hour weekday support from senior developers and growth specialists. Together they form one system for building, launching, and retaining players on a FiveM server.",
   ctaType: "fix-order",
   relatedLinks: [
-    { label: "See plans and pricing", href: "/pricing" },
-    { label: "Start a scoped build or Server X-Ray", href: "/custom-fivem-scripts" },
+    { label: "See plans and pricing", href: "/plans/membership" },
+    { label: "Start a scoped build or Server X-Ray", href: "/plans/enterprise" },
     { label: "Hire a freelancer or a coach?", href: "/blog/hire-a-fivem-freelancer-or-coach" },
   ],
   faq: [
@@ -181,8 +181,8 @@ export const FIVEM_COACH_FEATURES_POST: BlogPost = {
         They use proven systems, work with people who have done it before, and fix the
         right problems in the right order. If your server needs a diagnosis or you are
         starting from zero, start with a{" "}
-        <Link href="/custom-fivem-scripts">scoped build or Server X-Ray</Link>, or
-        review the <Link href="/pricing">plans and pricing</Link> to see which fits
+        <Link href="/plans/enterprise">scoped build or Server X-Ray</Link>, or
+        review the <Link href="/plans/membership">plans and pricing</Link> to see which fits
         your situation. The diagnosis shows you exactly where you stand and what needs
         to happen next.
       </p>

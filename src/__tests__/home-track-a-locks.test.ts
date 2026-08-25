@@ -7,7 +7,8 @@ const ROOT = join(__dirname, "..");
 const read = (relativePath: string): string =>
   readFileSync(join(ROOT, relativePath), "utf8");
 
-const LOCALES = ["en", "es", "fr"] as const;
+const CONTENT_LOCALES = ["en", "es", "fr"] as const;
+const META_LOCALES = ["en", "es", "fr", "de", "pt-BR"] as const;
 
 const RETENTION_OR_UNSCOPED_DELIVERY = [
   /players? (?:stay|stays|quit|quits|come back)/i,
@@ -19,7 +20,7 @@ const RETENTION_OR_UNSCOPED_DELIVERY = [
   /(?:about|around|unos|environ) 14 (?:days|d[ií]as|jours)/i,
 ];
 
-function messages(locale: (typeof LOCALES)[number]) {
+function messages(locale: (typeof CONTENT_LOCALES)[number]) {
   return JSON.parse(read(`messages/${locale}.json`));
 }
 
@@ -36,28 +37,35 @@ describe("Track A homepage lock fixes", () => {
 
   it("uses the approved onboarding handoff and keeps its translations outcome-neutral", () => {
     expect(messages("en").onboarding.steps.step4.body).toBe(
-      "Stable, tested, and ready before you go public. What happens after launch is yours.",
+      "When the first three layers are not enough, bring the context to the expert support included in your plan.",
     );
 
-    for (const locale of LOCALES) {
+    for (const locale of CONTENT_LOCALES) {
       const body = messages(locale).onboarding.steps.step4.body as string;
       expect(forbiddenCopy(body), `${locale}: ${body}`).toBeNull();
     }
   });
 
-  it("keeps home metadata aligned with the live pre-X-Ray homepage", () => {
-    for (const locale of LOCALES) {
+  it("keeps home metadata aligned with the live membership homepage", () => {
+    for (const locale of META_LOCALES) {
       const meta = pageMeta("/", locale);
       expect(forbiddenCopy(`${meta.title} ${meta.description} ${meta.ogDescription}`)).toBeNull();
       expect(meta.title).not.toMatch(/Server X-Ray/i);
     }
 
-    expect(pageMeta("/", "en").title).toContain("FiveM Server Live and Stable");
-    expect(pageMeta("/", "en").description).toContain("free Server Checkup");
+    expect(pageMeta("/", "en").title).toBe(
+      "FiveMCoach | Learn FiveM, Build Servers & Get Expert Help",
+    );
+    expect(pageMeta("/", "en").description).toBe(
+      "Learn FiveM development, build or improve your server, get AI answers to routine questions, and use private advisory or scoped implementation when needed.",
+    );
+    expect(new Set(META_LOCALES.map((locale) => pageMeta("/", locale).title)).size).toBe(
+      META_LOCALES.length,
+    );
   });
 
   it("keeps the server-owner hero and metadata free of retention and unscoped timing", () => {
-    for (const locale of LOCALES) {
+    for (const locale of CONTENT_LOCALES) {
       const catalog = messages(locale);
       const meta = pageMeta("/for/server-owners", locale);
       const copy = [

@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Check, TrendingUp } from "lucide-react";
+import { ArrowRight, Check, TrendingUp } from "@/components/icons";
 import { type MemberUpgradeOffer } from "@/lib/store-bundles";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 interface StoreMemberUpgradeProps {
   offer: MemberUpgradeOffer;
-  /** Display name of the tier being offered (e.g. "Elite"). */
+  /** Stored or public display name of the tier being offered. */
   nextTierName: string;
-  /** Display name of the member's current tier (e.g. "Builder"). */
+  /** Stored or public display name of the member's current tier. */
   currentTierName: string;
   /** Active billing interval, used for copy. */
   interval: "monthly" | "quarterly" | "yearly";
@@ -64,6 +65,8 @@ export function StoreMemberUpgrade({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const suffix = SUFFIX[interval] ?? "";
+  const nextTierLabel = publicOfferLabelForLegacyPlanLabel(nextTierName);
+  const currentTierLabel = publicOfferLabelForLegacyPlanLabel(currentTierName);
 
   // Subscription members upgrade in place with prorated difference. Lifetime
   // members have no sub to prorate, so they take the server-credited checkout.
@@ -119,10 +122,10 @@ export function StoreMemberUpgrade({
               id="member-upgrade"
               className="font-display text-xl font-semibold leading-tight text-foreground sm:text-[22px]"
             >
-              Move up to {nextTierName} for just the difference
+              Move up to {nextTierLabel} for just the difference
             </h2>
             <p className="mt-1.5 max-w-[56ch] text-sm leading-relaxed text-muted-foreground">
-              You are on {currentTierName}. Upgrade to {nextTierName} and pay only
+              You are on {currentTierLabel}. Upgrade to {nextTierLabel} and pay only
               the gap. Your current plan credits toward it, nothing wasted.
             </p>
 
@@ -157,7 +160,7 @@ export function StoreMemberUpgrade({
               )}
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              You pay only the difference to {nextTierName}
+              You pay only the difference to {nextTierLabel}
               {suffix ? ` ${suffix}` : ""}.
             </p>
             {showSave && (
@@ -182,7 +185,7 @@ export function StoreMemberUpgrade({
                 }
                 className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[var(--r-ctl)] bg-accent px-5 text-sm font-semibold text-accent-foreground transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
               >
-                {busy ? "Upgrading..." : `Upgrade to ${nextTierName}`}
+                {busy ? "Upgrading..." : `Upgrade to ${nextTierLabel}`}
                 {!busy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </button>
             )}

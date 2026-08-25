@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 // GET /api/me/billing-alert
 // Returns { pastDue: true, tierName } when the signed-in user has a past_due
@@ -24,6 +25,6 @@ export async function GET() {
 
   return NextResponse.json({
     pastDue: true,
-    tierName: sub.tier.name,
+    tierName: publicOfferLabelForLegacyPlanLabel(sub.tier.name),
   });
 }

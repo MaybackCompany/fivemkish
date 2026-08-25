@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Package, BookOpen, Layers, FileText, Award, MessageSquare } from "lucide-react";
+import { Package, BookOpen, Layers, FileText, Award, MessageSquare } from "@/components/icons";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoadingState } from "@/components/ui/LoadingState";

@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
-import { Navbar } from "@/components/Navbar";
-import { DcSurface } from "@/components/dc/DcSurface";
-import { useUser } from "@/providers/UserProvider";
+import { MemberShell } from "@/components/account/MemberShell";
 import { normalizePath, type UserPath } from "@/lib/user-path";
+import { localizedPath } from "@/lib/member-navigation";
 import { DesignHero } from "./_components/design/DesignHero";
 import { ContinueCourseCard } from "./_components/design/ContinueCourseCard";
 import { BuildCard } from "./_components/design/BuildCard";
@@ -23,11 +23,9 @@ import type { DashboardInitialData } from "./_components/types";
 import "./_components/design/dashboard-design.css";
 
 // ---------------------------------------------------------------------------
-// MEMBER DASHBOARD — Whop/Skool reskin. The whole body lives inside
-// <DcSurface> (below the app <Navbar/>), where the design tokens (--bg,
-// --surface, --accent, --ok, --crit, …) resolve to the design palette and
-// follow the app's dark/light toggle. Geist is the default font; numbers and
-// labels use .dc-mono.
+// MEMBER DASHBOARD — compact Landing V3 application home. The MemberShell
+// supplies the shared navbar and scoped light/dark brand tokens. The local
+// dashboard root aliases those tokens for the retained compact cards.
 //
 // Layout: a full-width header (avatar, date, welcome, persona toggle) over a
 // two-column shell (.dc-maincols) — a main feed column and a 340px profile
@@ -51,13 +49,12 @@ interface DashboardClientProps {
    * update path. All persona-derived values below read from it directly.
    */
   initialData: DashboardInitialData;
-  /** Enterprise-only link to the private custom-build configurator (with key). */
+  /** Enterprise-only link to the scoped-project intake. */
   buildLink?: string | null;
 }
 
 export default function DashboardPage({ initialData, buildLink }: DashboardClientProps) {
   const locale = useLocale();
-  const { user: me, loading: userLoading } = useUser();
 
   // Active persona lives here so switching it is instant (no server refresh).
   const [persona, setPersona] = useState<UserPath>(
@@ -79,27 +76,19 @@ export default function DashboardPage({ initialData, buildLink }: DashboardClien
   // Display name for the welcome line + profile card. Prefer name, then
   // username; strip the legacy placeholder values. Rendered verbatim so any
   // emoji in the user's Discord/display name shows through.
-  const rawName = me?.user?.name ?? me?.user?.username ?? null;
+  const rawName = initialData.viewer.name ?? initialData.viewer.username;
   const resolved =
     rawName && rawName !== "Builder" && rawName !== "there"
       ? rawName
-      : (me?.user?.username ?? null);
-  const initials = (resolved ?? "QU").slice(0, 2).toUpperCase();
-  const userImage = me?.user?.image ?? me?.user?.avatarUrl ?? null;
-
-  // Only the user provider can still be loading; the dashboard data is already
-  // resolved server-side before this component renders.
-  const ready = !userLoading;
+      : initialData.viewer.username;
+  const initials = (resolved ?? "FC").slice(0, 2).toUpperCase();
+  const userImage = initialData.viewer.image;
 
   return (
-    <div data-surface="app" className="min-h-screen bg-background">
-      <Navbar />
-      <DcSurface>
+    <MemberShell>
+      <div className="dashboard-v3">
         <main id="main-content" className="dc-dashboard">
-          {!ready ? (
-            <PanelLoading label="Loading your dashboard..." />
-          ) : (
-            <>
+          <>
               <DesignHero
                 name={resolved}
                 initials={initials}
@@ -112,6 +101,7 @@ export default function DashboardPage({ initialData, buildLink }: DashboardClien
 
               <div className="dc-maincols">
                 <div className="dc-maincol">
+                  <NextActionCard locale={locale} action={initialData.nextAction} />
                   <ContinueCourseCard
                     locale={locale}
                     persona={persona}
@@ -123,6 +113,7 @@ export default function DashboardPage({ initialData, buildLink }: DashboardClien
                   <DesignToolsGrid locale={locale} tools={initialData.toolsByPersona[persona]} />
                   <DesignGuidesCard locale={locale} />
                   {activity && <MembershipCard activity={activity} />}
+                  <ServiceTicketsCard locale={locale} purchases={initialData.purchases} />
                 </div>
 
                 <aside className="dc-rail" aria-label="Your profile and rewards">
@@ -140,40 +131,80 @@ export default function DashboardPage({ initialData, buildLink }: DashboardClien
                   <GoToNav locale={locale} />
                 </aside>
               </div>
-            </>
-          )}
+          </>
         </main>
-      </DcSurface>
-    </div>
+      </div>
+    </MemberShell>
   );
 }
 
-function PanelLoading({ label }: { label: string }) {
+function NextActionCard({
+  locale,
+  action,
+}: {
+  locale: string;
+  action: DashboardInitialData["nextAction"];
+}) {
+  if (!action) return null;
   return (
-    <div
-      role="status"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        padding: "64px 0",
-        fontSize: 14,
-        color: "var(--muted)",
-      }}
-    >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 16,
-          height: 16,
-          borderRadius: 999,
-          border: "2px solid var(--border)",
-          borderTopColor: "var(--accent)",
-          animation: "dc-spin 0.7s linear infinite",
-        }}
-      />
-      {label}
-    </div>
+    <section className="dc-action" aria-labelledby="dashboard-next-action-heading">
+      <div>
+        <span className="dc-section-label">Next action</span>
+        <h2 id="dashboard-next-action-heading">{action.title}</h2>
+        <p>{action.description}</p>
+      </div>
+      <Link href={localizedPath(locale, action.href)} className="dc-nextstep-cta">
+        Continue
+      </Link>
+    </section>
+  );
+}
+
+function ServiceTicketsCard({
+  locale,
+  purchases,
+}: {
+  locale: string;
+  purchases: DashboardInitialData["purchases"];
+}) {
+  const openTickets = purchases.flatMap((purchase) =>
+    purchase.ticket && purchase.ticket.status !== "completed" && purchase.ticket.status !== "cancelled"
+      ? [{ id: purchase.ticket.id, title: purchase.title, status: purchase.ticket.status }]
+      : [],
+  );
+
+  return (
+    <section aria-labelledby="dashboard-services-heading">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "0 2px 14px" }}>
+        <span id="dashboard-services-heading" className="dc-mono" style={{ fontSize: 11, textTransform: "uppercase", color: "var(--faint)" }}>
+          Projects &amp; support
+        </span>
+        <Link href={localizedPath(locale, "/services/tickets")} style={{ fontSize: 12.5, fontWeight: 600, color: "var(--accent)" }}>
+          All tickets
+        </Link>
+      </div>
+      <div style={{ border: "1px solid var(--border)", borderRadius: 16, background: "var(--surface)", boxShadow: "var(--shadow)", padding: 18 }}>
+        {openTickets.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {openTickets.map((ticket) => (
+              <Link key={ticket.id} href={localizedPath(locale, `/services/tickets/${ticket.id}`)} className="dc-tool" style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "10px 0", color: "inherit", textDecoration: "none" }}>
+                <span style={{ minWidth: 0 }}>
+                  <strong style={{ display: "block", fontSize: 14 }}>{ticket.title}</strong>
+                  <span style={{ color: "var(--muted)", fontSize: 12.5 }}>{ticket.status.replace("_", " ")}</span>
+                </span>
+                <span style={{ color: "var(--accent)", fontSize: 13, fontWeight: 600 }}>Open</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p style={{ margin: 0, color: "var(--muted)", fontSize: 13.5, lineHeight: 1.5 }}>
+            Need a second set of hands? Browse services to start a scoped project or support request.
+          </p>
+        )}
+        <Link href={localizedPath(locale, "/services")} className="dc-nextstep-cta" style={{ marginTop: 16, height: 36, fontSize: 13 }}>
+          Browse services
+        </Link>
+      </div>
+    </section>
   );
 }

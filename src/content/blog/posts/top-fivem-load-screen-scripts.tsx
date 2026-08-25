@@ -27,7 +27,7 @@ export const TOP_FIVEM_LOAD_SCREEN_SCRIPTS_POST: BlogPost = {
   ctaType: "membership",
   relatedLinks: [
     { label: "FiveM server fix order before buying scripts", href: "/blog/fivem-server-fix-order-before-buying-scripts" },
-    { label: "Custom FiveM script builds", href: "/custom-fivem-scripts" },
+    { label: "Custom FiveM script builds", href: "/plans/enterprise" },
     { label: "FiveM Coach services", href: "/services" },
   ],
   faq: [
@@ -150,7 +150,7 @@ export const TOP_FIVEM_LOAD_SCREEN_SCRIPTS_POST: BlogPost = {
         integration and loading screen customization can be handled as part of a
         full server setup, alongside framework configuration, resource conflict
         resolution, and launch readiness, through{" "}
-        <Link href="/custom-fivem-scripts">a scoped script build</Link>. For
+        <Link href="/plans/enterprise">a scoped script build</Link>. For
         operators comfortable with HTML and CSS, the free options above are more
         than capable. For everyone else, having it done correctly the first time
         is the smarter move.

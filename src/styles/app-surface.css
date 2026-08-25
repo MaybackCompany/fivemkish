@@ -46,21 +46,57 @@
   --event-5-bg: var(--surface-2); --event-5-text: var(--text-mute); --event-5-border: var(--border);
   --event-6-bg: var(--surface-2); --event-6-text: var(--text-mute); --event-6-border: var(--border);
 
-  /* Two families only: product headings drop the Space Grotesk display face
-     and the Caveat hand face, rendering in Geist. Numbers get tabular figures
-     for clean alignment in tables/stats. */
-  --font-display: var(--font-body);
-  --font-heading: var(--font-body);
+  /* The canonical product pair is Instrument Sans for display and Geist for
+     body/UI. Numbers get tabular figures for clean alignment in tables/stats. */
+  --font-display: var(--font-roobert);
+  --font-heading: var(--font-roobert);
   --font-hand: var(--font-body);
   font-variant-numeric: tabular-nums;
 }
 
-/* Confident Geist headings replace the display face inside the app surface. */
+/* Product headings use the same calm display face as the rendered landing. */
 [data-surface="app"] :is(h1, h2, h3, h4, h5),
 [data-surface="app"] .font-display {
-  font-family: var(--font-body);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-roobert);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+/* Retained customer/member routes use the quieter V3 display hierarchy. Keep
+   the denser admin scope above unchanged; the shared MemberShell opts into this
+   narrower treatment explicitly. */
+:where(.fcm-member-scope, .member-shell) :is(h1, h2, h3, h4, h5),
+:where(.fcm-member-scope, .member-shell) .font-display {
+  font-family: var(--font-roobert);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+:where(.fcm-member-scope, .member-shell) #main-content {
+  scroll-margin-top: 6rem;
+}
+
+/* Baseline focus and disabled behavior for legacy controls that do not yet use
+   a shared primitive. Component-level rings can still override these values. */
+:where(.fcm-member-scope, .member-shell)
+  :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:where(.fcm-member-scope, .member-shell)
+  :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.fcm-member-scope, .member-shell) :is(a, button) {
+    transition-duration: 0.01ms !important;
+  }
+
+  :where(.fcm-member-scope, .member-shell) :is(a, button):hover {
+    transform: none !important;
+  }
 }
 
 /* Flatten the admin aurora glow (a hardcoded brand gradient that token

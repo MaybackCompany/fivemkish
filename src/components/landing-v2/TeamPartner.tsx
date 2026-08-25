@@ -8,7 +8,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Crown, Store, Database, Bot, type LucideIcon } from "lucide-react";
+import { Crown, Store, Database, Bot, type LucideIcon } from "@/components/icons";
 import { trackEvent } from "@/lib/analytics";
 import { QUASAR_VIDEOS, showcaseThumb as thumb } from "@/data/quasar-showcases";
 import { OPERATORS as OPERATOR_DATA, type OperatorRecord } from "@/data/operators";
@@ -28,36 +28,23 @@ const OPERATORS: Operator[] = OPERATOR_DATA.map((o) => ({ ...o, icon: OPERATOR_I
 
 /* Real Quasar Store showcases — data shared with the Done4U QuasarShowcase
    section via src/data/quasar-showcases.ts. Embeds only load on click. */
-const AUTO_MS = 4500;
-
 export function TeamPartner() {
   const t = useTranslations("teamPartner");
   const [openId, setOpenId] = useState<string | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [paused, setPaused] = useState(false);
   const stripRef = useRef<HTMLDivElement>(null);
   const active = QUASAR_VIDEOS[activeIdx] ?? QUASAR_VIDEOS[0];
 
-  // Auto-advance through the showcases (for ALL users — product decision).
-  // Pauses only while a video is playing or the gallery is hovered.
-  useEffect(() => {
-    if (playing || paused) return;
-    const t = window.setInterval(() => setActiveIdx((i) => (i + 1) % QUASAR_VIDEOS.length), AUTO_MS);
-    return () => window.clearInterval(t);
-  }, [playing, paused]);
-
-  // Center the active thumbnail by scrolling ONLY the strip's own horizontal
-  // overflow. scrollIntoView() was yanking the whole PAGE down to this section
-  // every time the carousel auto-advanced; scrolling strip.scrollLeft is
-  // contained and never moves the page.
+  // Keep the selected thumbnail visible without moving the page. The gallery is
+  // intentionally user-controlled, so this only runs after an explicit choice.
   useEffect(() => {
     const strip = stripRef.current;
     const el = strip?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`);
     if (!strip || !el) return;
     strip.scrollTo({
       left: el.offsetLeft - strip.clientWidth / 2 + el.clientWidth / 2,
-      behavior: "smooth",
+      behavior: "auto",
     });
   }, [activeIdx]);
 
@@ -127,11 +114,7 @@ export function TeamPartner() {
               </a>
             </div>
 
-            <div
-              className="qv"
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-            >
+            <div className="qv">
               <div className="qv__stage">
                 {playing ? (
                   <iframe
@@ -202,9 +185,9 @@ export function TeamPartner() {
 
         <div className="tp-cta-row reveal">
           <a
-            href="#get-plan"
+            href="#pricing"
             className="tp-cta"
-            onClick={() => trackEvent("team_partner_cta_click", { target: "get-plan" })}
+            onClick={() => trackEvent("team_partner_cta_click", { target: "pricing" })}
           >
             {t("cta")}
           </a>
@@ -326,7 +309,11 @@ export function TeamPartner() {
           .tp-ops { grid-template-columns: repeat(2, 1fr) !important; }
           .qv { flex: none; width: 100%; }
         }
-        /* Reduced-motion suppression intentionally omitted (animate for all). */
+        @media (prefers-reduced-motion: reduce) {
+          .tp-op, .tp-op__av, .tp-op__more, .tp-op__more-in,
+          .qv__ext, .qv__play, .qv__thumb, .tp-cta { transition: none; }
+          .tp-op:hover, .tp-cta:hover { transform: none; }
+        }
       `}</style>
     </section>
   );

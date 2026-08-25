@@ -1,0 +1,101 @@
+/* Public School index bridge.
+ *
+ * The lesson system intentionally keeps its scoped `.fqs` component styles,
+ * but the public acquisition entry resolves those styles through DesignMD and
+ * Landing V3 tokens. Private lessons keep their denser editorial type system.
+ */
+.school-route-public {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.school-route-public > .lv2-content {
+  position: relative;
+  z-index: 2;
+}
+
+.school-public.fqs {
+  --bg: var(--fcm-canvas);
+  --surface: var(--fcm-surface);
+  --surface-2: var(--fcm-surface-muted);
+  --fg: var(--fcm-ink);
+  --fg-2: var(--fcm-muted);
+  --muted: var(--fcm-muted);
+  --faint: var(--fcm-subtle);
+  --hairline: var(--fcm-border);
+  --hairline-soft: color-mix(in oklab, var(--fcm-border) 70%, transparent);
+  --badge-bg: var(--fcm-ink);
+  --badge-fg: var(--fcm-surface);
+  --accent: var(--fcm-accent);
+  --accent-strong: var(--fcm-accent-edge);
+  --accent-soft: color-mix(in oklab, var(--fcm-highlight) 58%, var(--fcm-surface));
+  --accent-line: color-mix(in oklab, var(--fcm-accent) 42%, var(--fcm-border));
+  --accent-ink: #0c0a09;
+  --font-head: var(--fcm-font-heading);
+  --font-body: var(--fcm-font-body);
+  --radius: var(--fcm-radius-card);
+  --radius-sm: 6px;
+
+  background: var(--fcm-canvas);
+  color: var(--fcm-ink);
+  font-family: var(--fcm-font-body);
+  font-size: 16px;
+  line-height: 1.69;
+}
+
+/* Private learning routes keep the denser School composition while resolving
+ * typography through the canonical member-shell foundation. This avoids a
+ * second route-local font system and keeps builds independent of Google font
+ * downloads. */
+.school-route-member.fqs {
+  --bg: var(--fcm-canvas);
+  --surface: var(--fcm-surface);
+  --surface-2: var(--fcm-surface-muted);
+  --fg: var(--fcm-ink);
+  --fg-2: var(--fcm-muted);
+  --muted: var(--fcm-muted);
+  --faint: var(--fcm-subtle);
+  --hairline: var(--fcm-border);
+  --hairline-soft: color-mix(in oklab, var(--fcm-border) 70%, transparent);
+  --badge-bg: var(--fcm-ink);
+  --badge-fg: var(--fcm-surface);
+  --accent: var(--fcm-accent);
+  --accent-strong: var(--fcm-accent-edge);
+  --accent-soft: color-mix(in oklab, var(--fcm-highlight) 58%, var(--fcm-surface));
+  --accent-line: color-mix(in oklab, var(--fcm-accent) 42%, var(--fcm-border));
+  --accent-ink: #0c0a09;
+  --font-head: var(--fcm-font-heading);
+  --font-body: var(--fcm-font-body);
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.school-public.fqs :is(h1, h2, h3, h4, .fqs-h) {
+  font-family: var(--fcm-font-heading);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.school-public.fqs .btn {
+  border-radius: var(--fcm-radius-control);
+  font-family: var(--fcm-font-body);
+  font-weight: 500;
+}
+
+.school-public.fqs :is(.track-card, .school-kit-card) {
+  border-color: var(--fcm-border);
+  border-radius: var(--fcm-radius-card);
+  background: var(--fcm-surface);
+  box-shadow: var(--fcm-shadow-card);
+}
+
+.school-public.fqs :is(.track-card, .school-kit-card):hover {
+  border-color: var(--fcm-border-strong);
+}
+
+@media (max-width: 760px) {
+  .school-public.fqs {
+    font-size: 16px;
+  }
+}

@@ -6,7 +6,7 @@
    --border-strong/--accent (+ tints) plus the fonts
    --font-sans (Geist) / --font-display (Space Grotesk) /
    --font-mono (Geist Mono). Every color is a var() so the admin
-   reads correctly in BOTH dark and the warm cream light theme.
+   reads correctly in both dark mode and the clean white light theme.
    Depth = surface layering + --border-strong only; no shadows/glows.
    Scope: wrap a page in .cos (admin shell + member workspace).
    ============================================================ */

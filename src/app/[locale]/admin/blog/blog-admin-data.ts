@@ -2,7 +2,8 @@
 // All numbers are computed from real article/lead rows; no invented trends.
 
 import { db } from "@/lib/db";
-import { runQaChecks, canPublish, type BlogArticleInput } from "@/lib/blog-qa";
+import type { BlogArticleInput } from "@/lib/blog-qa";
+import { blogPublicationDecision } from "@/lib/blog-admin";
 import type { AttentionItem, BlogStats, MonthPoint } from "./DashboardStrip";
 
 const STALE_DRAFT_DAYS = 14;
@@ -32,6 +33,7 @@ export interface BlogArticleRow {
   readingTime: number;
   score: number;
   qaPass: boolean;
+  publicationBlockReasons: string[];
   viewCount: number;
   updatedAt: string;
   publishedAt: string | null;
@@ -70,7 +72,8 @@ export async function getBlogAdminData(): Promise<BlogAdminData> {
   const leadsByMonth = buckets.map((b) => b.point);
 
   const rows: BlogArticleRow[] = articles.map((a) => {
-    const checks = runQaChecks(a as unknown as BlogArticleInput);
+    const decision = blogPublicationDecision(a as unknown as BlogArticleInput);
+    const { checks } = decision;
     const passed = checks.filter((c) => c.pass).length;
     return {
       id: a.id,
@@ -82,7 +85,8 @@ export async function getBlogAdminData(): Promise<BlogAdminData> {
       targetQueryTheme: a.targetQueryTheme,
       readingTime: a.readingTime,
       score: checks.length ? Math.round((passed / checks.length) * 100) : 0,
-      qaPass: canPublish(checks),
+      qaPass: decision.canPublish,
+      publicationBlockReasons: decision.publicationBlockReasons,
       viewCount: a.viewCount,
       updatedAt: a.updatedAt.toISOString(),
       publishedAt: a.publishedAt ? a.publishedAt.toISOString() : null,
@@ -97,7 +101,11 @@ export async function getBlogAdminData(): Promise<BlogAdminData> {
   for (const [i, a] of articles.entries()) {
     const title = a.title || a.slug;
     const reasons: string[] = [];
-    if (a.status === "published" && !rows[i].qaPass) reasons.push("failing hard QA checks");
+    if (a.status === "published" && !rows[i].qaPass) {
+      reasons.push(
+        rows[i].publicationBlockReasons[0] ?? "failing hard QA checks",
+      );
+    }
     if (a.status === "published" && !a.reviewerName.trim()) reasons.push("no reviewer set");
     if (a.status === "draft" && a.updatedAt.getTime() < staleCutoff) {
       reasons.push(`draft idle ${Math.floor((nowMs - a.updatedAt.getTime()) / DAY_MS)} days`);

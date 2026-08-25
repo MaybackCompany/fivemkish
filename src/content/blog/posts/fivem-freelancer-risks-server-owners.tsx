@@ -27,8 +27,8 @@ export const FIVEM_FREELANCER_RISKS_SERVER_OWNERS_POST: BlogPost = {
   ctaType: "membership",
   relatedLinks: [
     { label: "FiveM Coach or a freelancer: how to decide", href: "/blog/hire-a-fivem-freelancer-or-coach" },
-    { label: "Hire a FiveM developer: vetting checklist, prices, red flags", href: "/hire-fivem-developer" },
-    { label: "Learn FiveM: how to run and build a server", href: "/learn-fivem" },
+    { label: "Hire a FiveM developer: vetting checklist, prices, red flags", href: "/plans/enterprise" },
+    { label: "Learn FiveM: how to run and build a server", href: "/for/developers" },
   ],
   faq: [
     {
@@ -222,8 +222,8 @@ export const FIVEM_FREELANCER_RISKS_SERVER_OWNERS_POST: BlogPost = {
         tested compatibility across ESX, QBCore, Qbox, and ox, so clients
         receive a documented, launch-ready server rather than a folder of
         unlabeled scripts. Current plans and scope are outlined on{" "}
-        <Link href="/pricing">the pricing page</Link>, or you can{" "}
-        <Link href="/hire-fivem-developer">hire a FiveM developer</Link> for a
+        <Link href="/plans/membership">the pricing page</Link>, or you can{" "}
+        <Link href="/plans/enterprise">hire a FiveM developer</Link> for a
         scoped, fixed-price build.
       </p>
 

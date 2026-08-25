@@ -10,7 +10,7 @@
 
 import { useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen } from "@/components/icons";
 
 import {
   LessonEditorForm,

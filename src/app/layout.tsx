@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Caveat, Instrument_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Caveat, Instrument_Sans } from "next/font/google";
+import Script from "next/script";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { getLocale } from "next-intl/server";
@@ -16,6 +17,7 @@ import { GoogleTagManager, GoogleTagManagerNoScript } from "@/components/analyti
 import { WebVitalsReporter } from "@/components/analytics/WebVitalsReporter";
 import { OpinlyPixel } from "@/components/analytics/OpinlyPixel";
 import "./globals.css";
+import "@/styles/brand-foundation.css";
 import "@/styles/fqs-theme.css";
 import "@/styles/app-surface.css";
 import "@/styles/dc-surface.css";
@@ -29,17 +31,14 @@ const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fivemcoach.com").r
    uses 400/500/600, with 700 reserved for uppercase labels and prices.
 
    The package exposes --font-geist-sans / --font-geist-mono; tokens.css maps
-   those onto --font-sans / --font-mono / --font-display-src, which is where the
-   rest of the CSS reads them.
+   those onto --font-sans / --font-mono. Instrument Sans supplies the shared
+   display face through --font-display-src.
 
    Next generates the Arial fallback with ascent-override, descent-override and
    size-adjust, so the fallback occupies the same box while Geist loads and
    there is no layout shift.
 
-   SPACE GROTESK REMOVED with this change. It was the display face behind
-   --font-display / --font-heading, i.e. every h1, h2 and header on the site;
-   headings are Geist now, which is what the owner asked for and also drops one
-   render-blocking family. */
+   Instrument Sans and Geist are the only public/product font families. */
 
 const caveat = Caveat({
   subsets: ["latin"],
@@ -53,42 +52,12 @@ const caveat = Caveat({
   preload: false,
 });
 
-// Body font for the reversible FiveM-School-look theme test (.fqs-theme). Loaded
-// globally but only applied where the .fqs-theme class is present (member/admin).
+// Canonical display face used by the rendered landing and all shared shells.
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-fqs-body",
   weight: ["400", "500", "600"],
   display: "swap",
-  // Only rendered inside `.fqs-theme` (member/admin). Its `--font-fqs-body`
-  // variable sits on <html> for every page, so next/font preloaded it site-wide
-  // — 1 of 3 render-blocking font preloads on the homepage that nothing there
-  // uses. preload:false keeps it self-hosted + swap-loaded where the scope
-  // mounts, without competing with the hero LCP on marketing pages.
-  preload: false,
-});
-
-// Classroom (redesign) typeface pair — Plus Jakarta Sans body + JetBrains Mono
-// for code/labels. Loaded globally, applied only inside the `.cls-root` scope
-// (classroom.css) so the rest of the site keeps Geist.
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  // Only rendered inside `.cls-root` (classroom). See instrumentSans note —
-  // preload:false so it doesn't render-block on pages that never use it.
-  preload: false,
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jbmono",
-  weight: ["400", "500", "600"],
-  display: "swap",
-  // Only rendered inside `.cls-root` (classroom). See instrumentSans note —
-  // preload:false so it doesn't render-block on pages that never use it.
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -128,7 +97,7 @@ export const metadata: Metadata = {
   // render. Pages that set their own openGraph.images (per-page SEO cards) override
   // this; everything else inherits it. Resolved absolute via metadataBase.
   openGraph: {
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: "FiveM Coach" }],
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: BRAND_NAME }],
   },
   twitter: {
     card: "summary_large_image",
@@ -157,11 +126,15 @@ export default async function RootLayout({
       lang={locale}
       dir={dir}
       data-scroll-behavior="smooth"
-      className={cn("font-sans", GeistSans.variable, GeistMono.variable, caveat.variable, instrumentSans.variable, jakarta.variable, jetbrainsMono.variable)}
+      className={cn("font-sans", GeistSans.variable, GeistMono.variable, caveat.variable, instrumentSans.variable)}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <Script
+          id="fivemcoach-theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+        />
         <GoogleTagManager />
       </head>
       <body className="antialiased">

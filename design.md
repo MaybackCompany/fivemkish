@@ -1,309 +1,284 @@
-# FiveM Coach by Quasar — Landing design system
-
-This file is the contract for the public landing page. Code that touches
-`src/app/[locale]/page.tsx`, `LandingPage.tsx`, `AboutContent.tsx`, or
-any section component imported there must follow these rules. PRs that
-break them get reverted.
-
----
-
-## 1. Voice and copy rules
-
-### Banned words and phrases
-
-These never appear in user-facing copy (headlines, subheads, CTAs,
-microcopy, badge text):
-
-- **AI-tell verbs:** Unlock, Supercharge, Revolutionize, Effortless,
-  Seamless, Leverage, Game-changer, Built different
-- **Vague SaaS:** "Choose the perfect plan", "All-in-one solution",
-  "Powerful platform", "Built for modern teams", "Start your journey",
-  "Scale faster", "Seamless experience", "Take things to the next
-  level", "Everything you need to grow"
-- **Defensive framing:** "Real builders", "Join for clarity", "100%
-  honest" (the word "Real" before a noun the reader could doubt is a
-  tell — drop it and let the proof do the work)
-- **Banned CTAs:** "Get Started" / "Get started", "Learn more",
-  "Click here", "Submit", "Sign up" alone (without context)
-- **Gambling/gimmick:** "Spin", "Win", "Mystery", "Roll the dice",
-  fake countdowns, "Only 3 spots left" (unless literally true)
-
-### Required style
-
-- **Em-dashes banned in user-facing copy.** Use periods, commas, or
-  parentheses. The metadata sweep flags any `—` or `–`.
-- **Emojis banned in headlines.** Body copy can use sparingly when the
-  meaning needs it (e.g. inside a Discord mock card). Never in h1/h2.
-- **Two-sentence headlines** are usually an AI-tell. Default to one
-  declarative sentence per h1/h2.
-- **Headlines ≤ 3 lines.** No clipping. Verify at 390px, 768px, 1440px.
-- **CTA format:** verb + noun. Examples: "Choose My Build Path", "Get
-  My Roadmap", "Book a Strategy Call", "Start Builder", "Go Elite",
-  "Start Enterprise". No "Learn More" / "Click Here".
-- **Address the buyer, not the product.** Bad: "We offer courses".
-  Better: "You get a structured FiveM learning path".
-- **Show tradeoffs.** A confident page surfaces what it's NOT.
-  "Builder is self-serve only. No reviews, no implementation work."
-
----
-
-## 2. Brand identity
-
-- **Public brand name:** `FiveM Coach by Quasar` (header large +
-  `by Quasar` small).
-- **Post-login surface:** `Quasar Academy` (vault, dashboard,
-  classroom).
-- **Legacy name removed from public copy:** `Quasar University` —
-  only in one FAQ line if asked.
-- **SEO title:** `FiveM Coach by Quasar — FiveM learning, guidance,
-  audits, and implementation help.`
-- **Footer logo:** `/logos/quasar-academy-footer.png`. Header logo
-  `/logos/quasar-store-mini2.png` (the Q glyph).
-
----
-
-## 3. Color tokens
-
-OKLCH only. No default Tailwind palette (`bg-blue-500`,
-`text-purple-600`) in landing files. Defined in `app/globals.css`.
-
-**Brand palette (locked): brown · white · orange. NO blue, NO purple,
-NO cyan anywhere on the landing.** Any hue in 180–270 range (cyan,
-blue, indigo, violet, magenta) is banned. If you see one, replace it.
-
-**Primary accent (amber/orange, Academy):**
-- `oklch(0.72 0.17 68)` — accent base (CTA buttons, eyebrows)
-- `oklch(0.78 0.16 70)` — accent hover (lighter)
-- `oklch(0.42 0.11 70)` — accent text (eyebrow caps on cream bg)
-- Equivalent hex when inline style needed: `#f7a224`
-
-**Builder tier accent (warm brown):**
-- `oklch(0.62 0.12 55)` — Builder badge + pill on dark
-- `oklch(0.82 0.08 60)` — Builder column header (decision table)
-- Equivalent hex: `#8c6239` (mid brown) / `#c89866` (light brown)
-
-**Enterprise tier accent (deep orange):**
-- `oklch(0.62 0.16 50)` — Enterprise accent on dark
-- Equivalent hex: `#e16600`
-
-**Neutrals (cream + warm browns):**
-- `oklch(0.975 0.006 78)` — cream page bg
-- `oklch(0.985 0.004 78)` — soft cream card bg
-- `oklch(0.17 0.018 255)` — primary text (effectively neutral; the 255
-  hue is muted by chroma 0.018 so it reads black; safe to keep)
-- `oklch(0.43 0.018 255)` — muted text (same reasoning — near-neutral)
-- `oklch(0.18 0.05 55)` — dark warm brown (Process section bg)
-- Pure black `#000` — Pricing section bg (deliberate dark slab)
-
-**Hard ceiling:** one chromatic hue family per page. We deviate ONLY
-in Pricing where three tier accents (brown, amber, deep orange) are
-intentional for tier disambiguation — all three sit in hue 50–70
-(warm earth tones), so the palette stays unified.
-
-**If you want to test cyan as a future accent:** open a separate
-branch, swap `#f7a224` → `#3ec5d9` system-wide, verify all CTAs and
-eyebrows still read against dark and cream bgs. Do NOT mix amber and
-cyan in the same surface. Brand is one warm hue family at a time.
-
----
-
-## 4. Section bg rhythm
-
-Sections must alternate so the eye gets a break. Current order:
-
-| # | Section | bg |
-|---|---|---|
-| 1 | Hero | cream |
-| 2 | LogoSlider | cream |
-| 3 | StaticProofStrip "Built on FiveM" | cream |
-| 4 | Connector line | cream |
-| 5 | AuthorityMentor | cream |
-| 6 | TestimonialsMarquee | cream |
-| 7 | **Pricing** | **black** |
-| 8 | **ProcessSection** | **dark blue** |
-| 9 | Server X-Ray | dark warm |
-| 10 | BentoPerksSection | cream |
-| 11 | GuaranteeSection | cream |
-| 12 | FAQSection | cream |
-| 13 | Final CTA + Footer | cream → dark |
-
-Sections 7-9 form a dark block that breaks the cream run and signals
-"decision area".
-
----
-
-## 5. Typography scale
-
-`font-display` = Geist (or fallback). Used for h1/h2 and prices.
-`font-sans` = Inter (or system). Used for body.
-
-Scale (clamp-based, fluid):
-- h1: `clamp(2.5rem, 4vw + 1.5rem, 5.5rem)`
-- h2: `clamp(2rem, 2.5vw + 1.25rem, 3.75rem)`
-- h3: `clamp(1.25rem, 0.7vw + 1rem, 1.75rem)`
-- body: `clamp(0.875rem, 0.2vw + 0.825rem, 1rem)`
-- micro: `clamp(0.6875rem, 0.1vw + 0.65rem, 0.75rem)`
-
-Weight:
-- Display headlines: `font-black` (900)
-- Section headings (h2/h3): `font-semibold` (600) or `font-bold` (700)
-- Body: `font-medium` (500) default
-- Eyebrow caps: `font-black` + `uppercase` + `tracking-[0.14em]`
-
----
-
-## 6. Motion budget
-
-- **Animate transform and opacity only.** Never width, height, top,
-  left, padding, font-size.
-- **Duration ≤ 200ms** for hover/state changes. 600ms allowed for
-  rolling-digit price animations.
-- **Easing:** `cubic-bezier(0.32, 0.72, 0, 1)` (default) or
-  `cubic-bezier(0.16, 1, 0.3, 1)` (price reveal).
-- **No `transition-all`.** Always specify the property.
-- **`prefers-reduced-motion` honored** — the `SR` scroll-reveal helper
-  short-circuits when set.
-- **Icon hover motion via `MotionIcon`** wrapper
-  (`src/components/icons/hover/MotionIcon.tsx`). Modes: send, bounce,
-  pulse, spin, wiggle, scale. Pair with parent `group` class.
-
----
-
-## 7. CTA system
-
-### Primary CTA (one canonical verb-noun per surface)
-
-- **Landing primary:** `Choose My Build Path` → `#pricing`
-- **Hero secondary:** _none._ One CTA only above the fold.
-- **Pricing card CTAs:** `Start Builder` / `Go Elite` / `Start
-  Enterprise`. Intent-matched per tier, never the same word.
-- **X-Ray fallback:** `Get my Server X-Ray` → `/sample-audit`
-- **Final CTA:** `Go Elite` (steers most buyers) + `Ask a project
-  question` (lower-intent secondary).
-
-### Visual rules
-
-- Rounded-full pill, height 48px minimum (44px hit target).
-- Background = accent amber for primary, dark+white text for
-  secondary, ghost-bordered for tertiary.
-- Always has hover lift (`-translate-y-0.5`) and accent glow shadow.
-- Chevron-right icon on the trailing edge, paired with
-  `MotionIcon motion="send"`.
-- Never full-width on desktop. Mobile = full-width inside card.
-
----
-
-## 8. Tier system
-
-| Tier | Price (€/USD) | Best for | CTA | Accent |
-|---|---|---|---|---|
-| Builder | €49.99/mo · €499/yr · €999 lifetime | "For builders who want the system without consultancy." | Start Builder | Quasar blue `#2ba4d9` |
-| Elite (highlighted) | €89.99/mo · €899/yr · €649 lifetime | "For serious server owners who want direction." Badge: **Best for serious builders** | Go Elite | Amber `#f7a224` |
-| Enterprise | $549.99/mo retainer (monthly only) | "For owners who want Quasar involved in execution, not just advice." | Start Enterprise | Quasar orange `#e16600` |
-
-**Order:** desktop = Builder | Elite | Enterprise. Mobile = Elite
-first.
-
-**Pricing toggle:** Monthly / Yearly (BEST VALUE badge) / Lifetime
-(∞ glyph). Sliding white pill animates between states.
-
-**Enterprise + Lifetime:** renders "Monthly only" notice + disabled
-"Switch to Monthly" placeholder CTA. Enterprise has no lifetime offer
-because of scoped implementation hours.
-
-**Lifetime tiers:** Builder Lifetime €999, Elite Lifetime €649.
-Surfaced inside the toggle. No separate anchor row.
-
----
-
-## 9. Section purpose audit
-
-Every section earns its place. If it doesn't pass one of these tests,
-it gets removed or rewritten:
-
-1. Does it make the offer clearer?
-2. Does it increase trust?
-3. Does it reduce uncertainty?
-4. Does it make the buyer feel understood?
-5. Does it explain the value?
-6. Does it make the next action easier?
-7. Does it differentiate the brand?
-8. Does it reduce perceived risk?
-
-**Current section purpose table:**
-
-| Section | Job |
-|---|---|
-| Hero | Make offer obvious in 5 sec. One CTA. |
-| LogoSlider | Trust ramp (ecosystem logos). |
-| StaticProofStrip | Hard proof (60K / 31K / 6×). |
-| Connector | Bridge proof → mentor. |
-| AuthorityMentor | Human authority (founder + team). |
-| TestimonialsMarquee | Outcome stories. Discord mock + quotes. |
-| Pricing | Decision system, not feature dump. |
-| ProcessSection | Answer "what happens next?". |
-| Server X-Ray | Fallback for "not sure". |
-| BentoPerksSection | What ships with every plan. |
-| GuaranteeSection | Reduce purchase risk. |
-| FAQSection | Remove objections (chip-filtered). |
-| Final CTA | Restate decision + secondary lower-intent. |
-
----
-
-## 10. Buyer doubt mapping
-
-Each page section should answer one or more of these doubts:
-
-| Doubt | Section answering it |
-|---|---|
-| Is this for someone like me? | Hero subhead + Pricing best-for |
-| Is this worth the price? | Pricing outcome subline + X-Ray €49 |
-| Will this actually solve my problem? | Process section + Testimonials |
-| What happens after I click? | ProcessSection (4-step) |
-| Why should I trust this brand? | StaticProofStrip + AuthorityMentor |
-| Is there a better option? | DecisionTable + ComparisonTable |
-| Am I too early/advanced? | Builder tier copy + FAQ "What plan should I choose" |
-| What if it doesn't work? | GuaranteeSection + FAQ refunds chip |
-
-If a future change introduces a section that answers none of these,
-it's filler — kill it.
-
----
-
-## 11. Component rules
-
-- **File size:** 200-400 lines typical, 800 max.
-- **No path picker (Server Owner / Developer).** Killed because card
-  copy now does the segmenting.
-- **No "Get Started" CTA anywhere.**
-- **No Lottie inside Pricing cards** (heavy + redundant). Use Lucide
-  + accent color for tier icons.
-- **No "Project Partner Seat".** Buyers add seats inside checkout.
-- **No "Mystery Newsletter".** Footer subscription uses `Builder
-  digest` / `Subscribe`.
-- **Currency picker** lives on `/pricing` only. Never in the landing
-  header. Header retains `LocaleSwitcher`.
-
----
-
-## 12. Pre-launch checklist
-
-Before merging changes that touch the landing:
-
-- [ ] Read out loud — does the copy embarrass you?
-- [ ] Screenshot at 1440px, 768px, 390px. No horizontal overflow.
-- [ ] No em-dashes in user-facing strings: `grep "—" src/components/about/`
-- [ ] No "Get Started", "Unlock", "Mystery": `grep -rE "(Get Started|Unlock|Mystery)" src/components src/messages`
-- [ ] Pricing tier badge text matches design.md §8
-- [ ] Decision table renders + collapses correctly
-- [ ] All CTAs have hover motion (transform/opacity only)
-- [ ] Console.log of `prefers-reduced-motion: reduce` confirms motion stops
-- [ ] OG metadata updated if hero copy changed
-- [ ] FAQ chips filter correctly (Plans / Onboarding / Refunds / Help / Stack)
-
-If any check fails, fix before shipping.
-
----
-
-_Last updated: 2026-05-26._
-_Source-of-truth file. Override CLAUDE.md when conflicts._
+# FiveMCoach design system
+
+> **Canonical visual contract derived from the rendered Landing V3.** The live landing page at `/` is the visual source of truth for FiveMCoach. This document records that implementation so retained public, authentication, checkout, classroom, member, account, billing, and administrative surfaces can be migrated consistently.
+
+## Source-of-truth hierarchy
+
+When two design values disagree, use this order:
+
+1. The rendered Landing V3 at `/`, verified in light and dark mode at desktop and mobile widths.
+2. The selectors and components that produce that rendering:
+   - `src/app/[locale]/LandingPage.tsx`
+   - `src/components/landing-v3/LandingV3.tsx`
+   - `src/components/landing-v2/landing-v2.css`
+   - `src/components/landing-v3/landing-v3.css`
+   - `src/components/header.tsx`
+3. This document, which must be updated whenever an intentional landing design change is approved.
+4. Scoped marketing, authentication, checkout, member, classroom, and admin token aliases.
+
+Scoped aliases such as `--fcm-*`, framework theme variables, Tailwind variables, and route-specific CSS are translations of the landing values. They must never become a competing visual source or silently change the landing. If an alias disagrees with the rendered landing, correct the alias and this document rather than redesigning the landing.
+
+## Experience principle
+
+FiveMCoach is light-first: a clean white canvas, clear black typography, cyan actions, restrained stone borders, and generous whitespace. Dark mode is an intentional warm near-black system, not an inversion. The product should feel calm, technically credible, and specific to a FiveM build. Typography carries the hierarchy; effects remain subordinate to the user’s current task.
+
+Every surface must help a person answer:
+
+1. Where am I?
+2. What matters now?
+3. What should I do next?
+4. What happened after I acted?
+
+## Brand foundations
+
+### Core landing tokens
+
+These values are the exact color foundation rendered by Landing V3.
+
+| Token or role | Light | Dark | Usage |
+| --- | --- | --- | --- |
+| Canvas | `#ffffff` | `#0c0a09` | Page background |
+| Card/surface | `#ffffff` | `#1c1917` | Cards, panels, menus |
+| Muted surface | `#f5f5f4` | `#0c0a09` | Quiet groups and secondary regions |
+| Raised/strong surface | `#ffffff` | `#44403c` | Selected and strongly separated regions |
+| Border | `#e8e6e5` | `#37322f` | Landing hairlines and component separation |
+| Strong border | `#d6d3d1` | `#44403c` | Selected or emphasized boundaries |
+| Primary text | `#0c0a09` | `#ffffff` | Headings and primary UI |
+| Secondary text | `#78716c` | `#d6d3d1` | Body and helper copy |
+| Muted text | `#a8a29e` | `#d6d3d1` | Metadata and disabled copy |
+| Sky wash | `#c1e1f7` | contextual | Hero wash and glass highlight |
+| Action | `#3ba6f1` | `#3ba6f1` | Primary CTA, focus, active state |
+| Action edge | `#3398e1` | `#3398e1` | CTA edge and linked emphasis |
+| Action foreground | `#0c0a09` | `#0c0a09` | Text on cyan |
+
+The floating navbar has its own rendered dark separation values: background `#171412`, muted surface `#2c2724`, border `#514943`, foreground `#ffffff`, and muted foreground `#e7e2dd`. These are navbar tokens, not replacements for the dark page canvas and card borders.
+
+The hero is not represented by a single flat color token. In light mode it uses the landing’s blue cloud artwork and pale sky wash. In dark mode it uses the approved night treatment with stars/comets and a dark readability scrim. Do not approximate either mode with an unrelated flat gradient.
+
+Use semantic success, warning, and danger colors only when the state requires those meanings. Do not substitute cyan for an error or use red as decoration. Third-party brand colors may appear inside their own logos and identification chips, not as competing interface accents.
+
+### Typography
+
+The family names below describe the fonts that actually resolve on the landing, not legacy variable names.
+
+#### Headings and display
+
+- Rendered family: Instrument Sans.
+- Fallback chain: Instrument Sans fallback, Roobert, Inter Tight, Satoshi, system sans.
+- Weight: 400 for display and section headings; 500 only for compact subheadings.
+- Display line height: `1.12`.
+- Display tracking: `-1.092px` at 52px.
+- Section-heading tracking: approximately `-0.025em`.
+
+#### Body, navigation, and controls
+
+- Rendered family: Geist Sans.
+- Fallback chain: Geist Sans fallback, Inter, system sans.
+- Weights: 400, 500, and 600.
+- Landing body: 16px, line height `1.69`, tracking `0.048px`.
+- Navigation and metadata: 10–14px with sufficient contrast.
+- Long-form articles may use 16–18px and a 1.65–1.75 line height while preserving the same family.
+
+#### Landing scale
+
+| Role | Rendered rule | Weight | Line height |
+| --- | --- | --- | --- |
+| Hero display | `clamp(38px, 5vw, 52px)` | 400 | 1.12 |
+| Section heading | `clamp(32px, 4vw, 48px)` | 400 | about 1.06–1.2 |
+| Small heading | 20–32px | 400–500 | 1.2–1.25 |
+| Body | 16px | 400 | 1.69 |
+| Compact UI | 12–14px | 500–600 | 1.4–1.55 |
+| Eyebrow/caption | 10px | 500–600 | 2.3 or compact UI rhythm |
+
+At a 390px mobile viewport, the hero H1 resolves to approximately 46.8px with 52.4px line height, and section headings resolve to approximately 35.1px. Do not introduce larger legacy marketing scales or route-specific font systems.
+
+Use one H1 per page and a logical heading order. Do not set display headings in the body font or use heavy weights to compensate for weak hierarchy.
+
+## Layout
+
+- Public shell maximum: 1200px.
+- Landing V3 content wrap: 1120px within that shell.
+- Desktop horizontal shell gutter: 24px; content wrap uses 20px per side.
+- Mobile content wrap: 14px per side in V3 sections, with controls preserving 44px touch targets.
+- Standard landing section spacing: 96px desktop and 64px mobile after final scoped overrides.
+- The hero has its own rhythm: roughly 96–124px above the main content and 48px below.
+- Primary prose measure: 60–75 characters.
+- Landing section intros are intentionally centered and constrained. Dense product and operational surfaces may be left-aligned and tighter while preserving the same tokens and typography.
+- Mobile reorders or removes secondary material when needed; it does not merely shrink desktop.
+
+## Shape and elevation
+
+| Element | Radius |
+| --- | ---: |
+| Compact control | 4–8px |
+| Standard card | 10px |
+| Feature panel | 16px |
+| Large network or comparison shell | about 22px |
+| Button, tag, or nav action | 9999px |
+
+- Borders are the main structural device.
+- Standard cards use a stone hairline and restrained shadow.
+- The floating navbar and a major proof/preview panel may use stronger elevation.
+- Glass and backdrop blur are reserved for the canonical floating navbar and the hero/commitment highlight treatment. Ordinary product surfaces remain solid and legible.
+
+## Canonical public navigation
+
+The public header is `src/components/header.tsx` as rendered inside Landing V3.
+
+### Desktop
+
+- The FiveMCoach mark sits at the left of the shell.
+- Product, Solutions, Plans, and Blog sit in the centered floating navigation pill.
+- Locale, theme, Login/Account, and Get Started/Dashboard sit at the right.
+- Product, Solutions, and Plans open the existing animated descriptive dropdowns.
+- On scroll, the central pill compacts and visually absorbs the brand/action treatment without changing destinations.
+
+### Mobile
+
+- The FiveMCoach mark and a minimum 44px menu trigger remain visible.
+- Product, Solutions, and Plans become expandable groups; Blog remains a direct destination.
+- Locale, appearance, and authentication actions remain available inside the menu.
+- Opening the menu locks background scrolling; Escape closes it and focus returns to the trigger.
+
+The header must preserve current locale handling, theme switching, authentication state, live destinations, keyboard behavior, focus restoration, and dropdown motion. Public routes reuse this header rather than approximating it with a route-specific navbar.
+
+## Components
+
+### Primary action
+
+- Pill shape with a minimum 48px landing height and 44px minimum practical touch target elsewhere.
+- 16px medium label on major landing CTAs.
+- Dark ink text on a cyan gradient from `#67c3fb` through `#3ba6f1` to `#3398e1`.
+- Restrained inset highlight, cyan glow, and clear hover, focus-visible, active, disabled, and loading states.
+- Section CTA labels describe the result. The canonical anonymous navbar labels remain Login and Get Started; authenticated labels remain Account/Dashboard as implemented.
+
+### Secondary action
+
+- Transparent or quiet surface.
+- One-pixel stone border.
+- Pill geometry matching the primary action.
+- Primary text and the same complete interaction states.
+
+### Hero and commitment highlight
+
+- Use the landing’s existing glass highlight implementation rather than a generic blue badge.
+- Tight container padding: approximately `0.018em 0.13em 0.045em`.
+- Radius: approximately `0.15em`.
+- White/sky-wash glass gradient, cyan-edge text, 12px backdrop blur, and the existing one-time sweep.
+- When reused at body sizes, scale the same proportions rather than expanding the container.
+- Under reduced motion, render the completed highlight without the sweep animation.
+
+### Cards and panels
+
+- Group only content that benefits from a shared boundary.
+- Use white cards on a white canvas in light mode and warm near-black cards on the dark canvas. Reserve the subtle stone surfaces for grouped or secondary content.
+- Prefer borders and spacing over heavy shadows.
+- Do not turn every list into an identical card grid.
+
+### Forms
+
+- Persistent labels and constraints before submission.
+- Correct input type, autocomplete, and input mode.
+- Field-level error association and a summary when several fields fail.
+- Preserve safe user input after errors.
+- Loading keeps the original action label visible and prevents duplicates.
+
+### Tables and dense workspaces
+
+- Preserve scanning density and task throughput.
+- Use the shared fonts, semantic colors, focus, and states without imposing landing-page whitespace.
+- Keep filters, sorting, pagination, permissions, and destructive confirmations explicit.
+
+### Loading, empty, error, and success
+
+- Loading reserves the final layout where practical.
+- Empty states explain why the surface is empty and provide the relevant next action.
+- Errors use safe, human-readable language with recovery.
+- Success confirms what happened and what comes next.
+- Never show raw infrastructure exceptions or fake success.
+
+## Motion
+
+- Interaction motion is normally at or below 200ms.
+- Animate opacity and transform, not layout properties.
+- Use ease-out curves without bounce.
+- Landing entrance/highlight sequences may use restrained 600–700ms timing when they do not delay content.
+- All nonessential motion respects `prefers-reduced-motion`.
+- Content is visible by default; animation is an enhancement.
+- Do not use `transition-all`.
+
+## Imagery and brand marks
+
+- The light cloud hero, dark night hero, FiveM ecosystem logos, diagrams, UI previews, and technical artifacts define the visual world.
+- Prefer real UI, FiveM stack marks, server diagrams, code, configuration, and approved brand imagery over generic lifestyle photography.
+- Third-party logos retain their own colors only inside their marks or chips.
+- Decorative illustrations must not carry required meaning.
+- Reserve dimensions and optimize likely LCP assets.
+
+## Shell contracts
+
+### Public
+
+Canonical Landing V3 navbar and footer, warm-paper/dark-canvas foundation, generous section rhythm, one H1, clear evidence, and one primary next step.
+
+### Authentication and checkout
+
+Compact branded shell using the same typography and colors, persistent transaction context, clear validation, safe callbacks, visible price truth, cancellation/recovery, and no large public-footer distraction during payment.
+
+### Member and classroom
+
+Task-first navigation, clear current progress, resilient loading/error states, responsive reading/player layouts, and stable entitlement boundaries. Use the same fonts and semantic colors with denser application spacing.
+
+### Account and billing
+
+Current plan and payment state are explicit. Cancellation, upgrades, credits, seats, and destructive actions have clear consequences and recovery.
+
+### Admin
+
+Dense workflow usability is preserved. Brand migration changes visual foundations and components, not role guards, data ownership, mutations, or operational information architecture.
+
+## Content and copy
+
+- Sentence case, active voice, and concrete FiveM language.
+- No em dashes in newly written customer-facing copy.
+- No fake urgency, income claims, ranking promises, or vague transformation language.
+- Section CTAs name the outcome; canonical navbar labels remain as rendered on Landing V3.
+- Headings state the user’s decision or outcome.
+- Proof requires a traceable source.
+- Membership, VIP, and Enterprise are the only public offer names.
+
+## Accessibility and localization
+
+- Semantic landmarks and logical headings.
+- Full keyboard use and a 2px cyan focus ring with approximately 3px offset.
+- Controls expose names, roles, values, and expanded/selected/error states.
+- Body contrast targets at least 4.5:1 and large text at least 3:1.
+- Touch targets are at least 44×44px where practical.
+- Support 200% zoom, long content, and localization expansion.
+- English is the only indexable marketing locale until equivalent copy is human-reviewed.
+- Do not concatenate translated fragments or rely on fixed English lengths.
+
+## Prohibited patterns
+
+- Treating legacy global variables or a route-specific theme as more authoritative than the landing.
+- Competing accent colors outside third-party marks or semantic status states.
+- Heavy decorative gradients, purple AI aesthetics, or generic glass cards.
+- Heavy headings as the default hierarchy.
+- Hidden content that depends on an animation firing.
+- Hover-only meaning.
+- Raw hex colors in new components when a landing-derived semantic token exists.
+- Route-specific font systems.
+- Unverified testimonials, counts, awards, ratings, partnerships, or turnaround claims.
+- Public Builder or Elite offer naming.
+
+## Definition of done for a surface
+
+- Visually matches the rendered Landing V3 typography, palette, navbar/footer behavior, radii, focus, and motion language.
+- Uses landing-derived semantic tokens rather than legacy globals.
+- Works in dark and light mode.
+- Works at narrow mobile and desktop widths without horizontal overflow.
+- Has logical headings, visible focus, keyboard behavior, and reduced-motion support.
+- Covers applicable loading, empty, error, success, disabled, permission, and recovery states.
+- Contains one clear primary task and action.
+- Preserves existing permissions, payments, data, and operational behavior.
+- Passes focused tests and browser verification recorded in `STATUS.md`.

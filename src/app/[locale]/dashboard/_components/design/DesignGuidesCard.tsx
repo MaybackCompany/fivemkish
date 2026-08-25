@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { BookOpen, Briefcase, Terminal, type LucideIcon } from "lucide-react";
+import { BookOpen, Briefcase, Terminal, type LucideIcon } from "@/components/icons";
 import { SCHOOL_GUIDES } from "@/lib/guides";
 import { localizedHref } from "../helpers";
 

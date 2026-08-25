@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2, Undo2 } from "lucide-react";
+import { Trash2, Undo2 } from "@/components/icons";
 import { deleteLead } from "./actions";
 
 const UNDO_SECONDS = 6;

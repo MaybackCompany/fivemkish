@@ -13,9 +13,9 @@
    for maximum agent compatibility. */
 
 import { useEffect } from "react";
+import { PUBLIC_PLAN_PAGES } from "@/lib/offer-pages";
 
 const SITE = "https://fivemcoach.com";
-const CAL = "https://cal.com/kishi/fivemaudit";
 
 type McpText = { content: Array<{ type: "text"; text: string }> };
 const text = (t: string): McpText => ({ content: [{ type: "text", text: t.trim() }] });
@@ -30,59 +30,71 @@ interface McpTool {
 
 const EMPTY_SCHEMA = { type: "object", properties: {} } as const;
 
+function planLine(id: "membership" | "vip"): string {
+  const plan = PUBLIC_PLAN_PAGES[id];
+  return `${plan.publicName}: EUR ${(plan.price?.monthlyMinor ?? 0) / 100} monthly or EUR ${(plan.price?.annualMinor ?? 0) / 100} yearly`;
+}
+
+function planUrl(id: keyof typeof PUBLIC_PLAN_PAGES): string {
+  return `${SITE}${PUBLIC_PLAN_PAGES[id].path}`;
+}
+
 const TOOLS: McpTool[] = [
   {
     name: "get_fivemcoach_offer",
     description:
-      "Explain what FiveM Coach (formerly FiveM Coach by Quasar) is and who it is for. Returns the core offer: coaching, server audits, and done-for-you FiveM server builds from the team behind Quasar Store (a leading FiveM script marketplace).",
+      "Explain what FiveMCoach is, who it is for, and how its three support levels differ.",
     inputSchema: EMPTY_SCHEMA,
     annotations: { readOnlyHint: true },
     execute: async () =>
       text(`
-FiveM Coach (formerly FiveM Coach by Quasar), at ${SITE}, helps FiveM server owners and developers diagnose broken stacks, pick the right framework and scripts, and ship production-ready servers. Run by the team behind Quasar Store (60,000+ scripts sold, 2,000+ servers launched, 6x Tebex Legends).
-Offers: (1) structured coaching/training, (2) live server audits, (3) done-with-you and done-for-you builds.
-Start here: ${SITE}/start-here · Compare to YouTube/Udemy/freelancers: ${SITE}/compare`),
+FiveMCoach, at ${SITE}, helps FiveM server owners, developers, Tebex sellers, and existing-server teams learn, decide, and build with practical resources and the level of support their project needs.
+Offers: ${PUBLIC_PLAN_PAGES.membership.publicName} for self-directed work, ${PUBLIC_PLAN_PAGES.vip.publicName} for private guidance, and ${PUBLIC_PLAN_PAGES.enterprise.publicName} for qualified implementation under a written scope.
+For server owners: ${SITE}/for/server-owners
+For developers: ${SITE}/for/developers`),
   },
   {
     name: "get_pricing_plans",
     description:
-      "List FiveM Coach membership tiers (Builder, Elite, Enterprise) and what each includes. Returns the pricing page URL for current live amounts and billing options.",
+      "List FiveMCoach plans, current canonical prices, boundaries, and plan URLs.",
     inputSchema: EMPTY_SCHEMA,
     annotations: { readOnlyHint: true },
     execute: async () =>
       text(`
-FiveM Coach tiers:
-- Builder — structured training, guidance, and code review for developers and owners getting to launch.
-- Elite — deeper hands-on guidance and faster support for serious server owners.
-- Enterprise — scoped done-for-you development hours and a dedicated build path.
-Current pricing and billing (monthly/lifetime, currency): ${SITE}/#pricing`),
+FiveMCoach plans:
+- ${planLine("membership")}. Structured learning, practical resources, community, and standard support.
+- ${planLine("vip")}. Private onboarding, a personal roadmap, recurring mentorship, and project reviews.
+- ${PUBLIC_PLAN_PAGES.enterprise.publicName}: qualified implementation with price, responsibilities, timing, dependencies, and handoff agreed in writing before work begins.
+${PUBLIC_PLAN_PAGES.membership.publicName}: ${planUrl("membership")}
+${PUBLIC_PLAN_PAGES.vip.publicName}: ${planUrl("vip")}
+${PUBLIC_PLAN_PAGES.enterprise.publicName}: ${planUrl("enterprise")}`),
   },
   {
-    name: "book_intro_call",
+    name: "check_enterprise_fit",
     description:
-      "Get the link to book a free FiveM server intro/audit call with the FiveM Coach team. Returns the scheduling URL the user should open to pick a time.",
+      "Get the qualification-first FiveMCoach Enterprise application link.",
     inputSchema: EMPTY_SCHEMA,
     annotations: { readOnlyHint: true },
     execute: async () =>
-      text(`Book a free FiveM audit/intro call here: ${CAL}`),
+      text(`Check Enterprise fit and submit a scoped application here: ${SITE}/apply?offer=enterprise`),
   },
   {
     name: "start_server_checkup",
     description:
-      "Get the link to the free FiveM server checkup — a quick diagnostic that flags what is broken or missing in a server stack before buying more scripts.",
+      "Get the free answer-based planning heuristic for reviewing a FiveM server stack before buying more scripts.",
     inputSchema: EMPTY_SCHEMA,
     annotations: { readOnlyHint: true },
     execute: async () =>
-      text(`Run the free FiveM server checkup here: ${SITE}/checkup`),
+      text(`Use the free answer-based planning checkup here: ${SITE}/checkup`),
   },
   {
     name: "take_diagnostic_quiz",
     description:
-      "Get the link to the 60-second diagnostic quiz that recommends the right FiveM Coach path (coaching, audit, or done-for-you) based on where the server is stuck.",
+      "Get the link to the diagnostic quiz that recommends the appropriate FiveMCoach path.",
     inputSchema: EMPTY_SCHEMA,
     annotations: { readOnlyHint: true },
     execute: async () =>
-      text(`Take the 60-second diagnostic quiz here: ${SITE}/quiz`),
+      text(`Take the FiveMCoach diagnostic quiz here: ${SITE}/quiz`),
   },
 ];
 

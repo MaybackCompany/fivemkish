@@ -1,8 +1,14 @@
 // posthog-js is browser-only — do NOT import at module level (corrupts SSR bundle).
 // All posthog access is gated behind typeof window checks and lazy imports.
 
-import { opinlyTrack } from "@/lib/opinly-pixel";
+import { opinlyTrack, revokeOpinlyAnalytics } from "@/lib/opinly-pixel";
+import { hasAnalyticsConsent } from "@/lib/consent";
 import { isNorthStarPreviewPath } from "@/lib/north-star-preview/path";
+import {
+  normalizeMarketingProperties,
+  type MarketingEventName,
+  type MarketingEventProperties,
+} from "@/lib/marketing-events";
 
 type PostHogInstance = typeof import("posthog-js").default;
 type PostHogCaptureResult = import("posthog-js").CaptureResult;
@@ -20,6 +26,7 @@ function dropNorthStarPreviewEvent(
   capture: PostHogCaptureResult | null,
 ): PostHogCaptureResult | null {
   if (!capture) return null;
+  if (!hasAnalyticsConsent()) return null;
 
   const eventUrl = capture.properties.$current_url;
   if (typeof eventUrl === "string" && isNorthStarPreviewPath(eventUrl)) {
@@ -46,9 +53,14 @@ async function getPostHog(): Promise<PostHogInstance | null> {
 }
 
 export async function initAnalytics(): Promise<void> {
-  if (initialized) return;
   if (typeof window === "undefined") return;
+  if (!hasAnalyticsConsent()) return;
   if (isNorthStarPreviewPath(window.location.pathname)) return;
+
+  if (initialized) {
+    _posthog?.opt_in_capturing?.();
+    return;
+  }
 
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return;
@@ -63,6 +75,7 @@ export async function initAnalytics(): Promise<void> {
 
   const ph = await getPostHog();
   if (!ph) return;
+  if (!hasAnalyticsConsent()) return;
 
   ph.init(key, {
     api_host: explicitHost ?? "/ingest",
@@ -101,6 +114,7 @@ const OPINLY_STANDARD_EVENTS: Readonly<Record<string, string>> = {
 
 export function trackEvent(event: string, properties?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
+  if (!hasAnalyticsConsent()) return;
   if (isNorthStarPreviewPath(window.location.pathname)) return;
 
   // PostHog and Opinly are independent sinks: PostHog only records once the
@@ -118,6 +132,45 @@ export function trackEvent(event: string, properties?: Record<string, unknown>):
   if (standard) opinlyTrack(standard, properties);
 }
 
+export function trackMarketingEvent<E extends MarketingEventName>(
+  event: E,
+  properties: MarketingEventProperties<E>,
+): void {
+  trackEvent(event, normalizeMarketingProperties(event, properties));
+}
+
 export function getPostHogSync(): PostHogInstance | null {
+  if (!hasAnalyticsConsent()) return null;
+  if (typeof window === "undefined") return null;
+  if (isNorthStarPreviewPath(window.location.pathname)) return null;
   return _posthog;
+}
+
+/** Stop every client-side analytics sink after an explicit revocation. */
+export function revokeAnalytics(): void {
+  if (typeof window === "undefined") return;
+  const googleRuntime = window as typeof window & {
+    dataLayer?: unknown[];
+    google_tag_manager?: unknown;
+  };
+  const mustReload = Boolean(
+    _posthog ||
+      window.opinly ||
+      window.gtag ||
+      googleRuntime.google_tag_manager ||
+      googleRuntime.dataLayer?.length,
+  );
+  revokeOpinlyAnalytics();
+  _posthog?.opt_out_capturing?.();
+  _posthog?.reset?.();
+  window.gtag?.("consent", "update", {
+    analytics_storage: "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  // Opinly and GTM patch global browser APIs and expose no complete teardown.
+  // A reload is the only way to stop their already-executed autocapture code;
+  // the persisted rejected choice keeps every loader off on the next document.
+  if (mustReload) window.location.reload();
 }

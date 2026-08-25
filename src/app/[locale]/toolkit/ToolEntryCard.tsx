@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Download, ExternalLink } from "lucide-react";
+import { ArrowUpRight, Download, ExternalLink } from "@/components/icons";
 import type { PublicTool } from "@/lib/tools-config";
 import { localizedPath } from "@/lib/member-navigation";
 import { ToolIcon } from "@/components/tools/ToolIcon";
@@ -97,7 +97,7 @@ export function ToolEntryCard({ tool, locale }: ToolEntryCardProps) {
               : "border-border bg-muted text-muted-foreground group-hover:text-foreground"
           }`}
         >
-          <ToolIcon iconKey={tool.iconKey} name={tool.name} url={tool.url} onDark={!tool.featured} />
+          <ToolIcon iconKey={tool.iconKey} name={tool.name} url={tool.url} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

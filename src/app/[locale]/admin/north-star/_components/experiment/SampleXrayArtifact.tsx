@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, CheckCircle2, FileSearch, ListChecks } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileSearch, ListChecks } from "@/components/icons";
 
 import type { ServerOwnerExperiment } from "@/lib/north-star-preview/server-owner-experiment";
 import { ExperimentBadge } from "./ExperimentPrimitives";

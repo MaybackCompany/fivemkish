@@ -343,7 +343,7 @@ ensure [core]`}</code>
         Getting ESX to boot is the easy half. The harder half is making dozens of
         third-party scripts, jobs, and inventory systems coexist without silent
         conflicts, and that is where most first-time builds actually stall.{" "}
-        <Link href="/custom-fivem-scripts">Scoped ESX builds and compatibility work</Link>{" "}
+        <Link href="/plans/enterprise">Scoped ESX builds and compatibility work</Link>{" "}
         exist for exactly that gap, when a base install works but the stack on
         top of it does not.
       </p>

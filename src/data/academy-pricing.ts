@@ -89,7 +89,7 @@ export const pricingRoutes = {
   proCheckout: "/checkout?tier=pro&billing=yearly&path=server_owner",
   eliteCheckout: "/checkout?tier=elite&billing=yearly&path=server_owner",
   enterpriseCheckout: "/checkout?tier=enterprise&billing=monthly&path=server_owner",
-  enterpriseQuestion: "/contact?topic=enterprise",
+  enterpriseQuestion: "/apply?offer=enterprise",
   lifetimeOptions: "#lifetime-options",
   addOns: "/addons",
 } as const;

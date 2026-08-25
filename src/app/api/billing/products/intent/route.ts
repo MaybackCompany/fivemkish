@@ -5,10 +5,11 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
 import { getStripeInstance, getOrCreateCustomer, getCustomerPinnedCurrency } from "@/lib/stripe";
 import { verifyLeadUpsell } from "@/lib/lead-upsell";
-import { ensureGuestUser, sendGuestSetPassword, backfillUserEmail } from "@/lib/guest-checkout";
+import { ensureGuestUser, backfillUserEmail } from "@/lib/guest-checkout";
 import { linkReferralOnSignup } from "@/lib/referral";
 import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
 import { checkProductPurchasable } from "@/lib/product-fulfillment";
+import { entitlementsFor } from "@/lib/access-control";
 import { localizedAddonMinor } from "@/lib/pricing-matrix";
 import { opinlyAnonIdMetadata } from "@/lib/opinly-purchase";
 import { XRAY_SLUG, slotCopy } from "@/lib/xray-slots";
@@ -16,6 +17,8 @@ import { xraySlotStatus, recordXrayOverflow } from "@/lib/xray-slots-db";
 import { decodeFirstTouch, FIRST_TOUCH_COOKIE } from "@/lib/attribution";
 import { LOCALE_META } from "@/i18n/config";
 import { normalizeLocale } from "@/lib/seo-meta";
+import { ANALYTICS_CONSENT_COOKIE } from "@/lib/consent";
+import { publicProductPresentation } from "@/lib/public-product-catalog";
 
 // ---------------------------------------------------------------------------
 // POST /api/billing/products/intent
@@ -31,9 +34,12 @@ export async function POST(request: NextRequest) {
     stage = "session";
     const session = await getSession();
     let userId = session?.user?.id;
+    let isGuestCheckout = false;
 
     stage = "parse_body";
     const body = await request.json();
+    const analyticsConsentAccepted =
+      request.cookies.get(ANALYTICS_CONSENT_COOKIE)?.value === "accepted";
     const { productId, leadUpsellToken, email: guestEmailRaw, locale: bodyLocale, anonId } = body as {
       productId?: string;
       leadUpsellToken?: string;
@@ -50,40 +56,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Guest checkout: no session → resolve a (passwordless) user from the email
-    // so fulfillment runs identically to a logged-in buyer. Refuses an email
-    // already tied to a real account.
-    if (!userId) {
-      stage = "guest_resolve";
-      const emailRaw = typeof guestEmailRaw === "string" ? guestEmailRaw.trim() : "";
-      const rl = await checkAuthRateLimit("signup", authRateLimitKey(request, emailRaw));
-      if (!rl.allowed) {
-        return NextResponse.json(
-          { error: "Too many attempts. Please wait a moment and try again." },
-          { status: 429 },
-        );
-      }
-      const guest = await ensureGuestUser(emailRaw);
-      if (!guest.ok) {
-        return NextResponse.json(
-          guest.reason === "account_exists"
-            ? { error: "An account with this email already exists. Please sign in to continue.", detail: "account_exists" }
-            : { error: "Enter a valid email to continue to payment.", detail: "invalid_email" },
-          { status: guest.reason === "account_exists" ? 409 : 400 },
-        );
-      }
-      userId = guest.userId;
-      if (guest.created) {
-        // Referral attribution for guest buyers (see billing/intent — same P0).
-        await linkReferralOnSignup(guest.userId);
-        await sendGuestSetPassword(
-          emailRaw,
-          typeof bodyLocale === "string" ? bodyLocale : "en",
-          request.nextUrl.origin,
-        );
-      }
-    }
-
     stage = "product_lookup";
     const product =
       (await db.product.findUnique({ where: { id: productId } })) ??
@@ -92,6 +64,14 @@ export async function POST(request: NextRequest) {
     if (!product) {
       return NextResponse.json(
         { error: "Product not found or inactive" },
+        { status: 404 },
+      );
+    }
+
+    const presentedProduct = publicProductPresentation(product);
+    if (!presentedProduct) {
+      return NextResponse.json(
+        { error: "Product not found or inactive", detail: "public_product_not_approved" },
         { status: 404 },
       );
     }
@@ -124,7 +104,9 @@ export async function POST(request: NextRequest) {
         await recordXrayOverflow({
           email: session?.user?.email ?? null,
           firstTouchSource:
-            decodeFirstTouch(request.cookies.get(FIRST_TOUCH_COOKIE)?.value)?.source ?? null,
+            analyticsConsentAccepted
+              ? decodeFirstTouch(request.cookies.get(FIRST_TOUCH_COOKIE)?.value)?.source ?? null
+              : null,
         });
         const locale = normalizeLocale(typeof bodyLocale === "string" ? bodyLocale : "en");
         const tSlots = await getTranslations({ locale, namespace: "xraySlots" });
@@ -151,6 +133,49 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Resolve a guest shell only after the requested product has passed every
+    // public-sale and fulfillment check. Invalid product probes must not create
+    // accounts or send transactional mail.
+    if (!userId) {
+      stage = "guest_resolve";
+      const emailRaw = typeof guestEmailRaw === "string" ? guestEmailRaw.trim() : "";
+      const rl = await checkAuthRateLimit("signup", authRateLimitKey(request));
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: "Too many attempts. Please wait a moment and try again." },
+          { status: 429 },
+        );
+      }
+      const guest = await ensureGuestUser(emailRaw);
+      if (!guest.ok) {
+        return NextResponse.json(
+          guest.reason === "account_exists"
+            ? { error: "An account with this email already exists. Please sign in to continue.", detail: "account_exists" }
+            : { error: "Enter a valid email to continue to payment.", detail: "invalid_email" },
+          { status: guest.reason === "account_exists" ? 409 : 400 },
+        );
+      }
+      userId = guest.userId;
+      isGuestCheckout = true;
+      if (guest.created && analyticsConsentAccepted) {
+        await linkReferralOnSignup(guest.userId);
+      }
+    }
+
+    const billingRate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, `user:${userId}`),
+    );
+    if (!billingRate.allowed) {
+      return NextResponse.json(
+        { error: "Too many billing attempts. Please wait before trying again." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(billingRate.retryAfter ?? 60) },
+        },
+      );
+    }
+
     let appliedUpsell: {
       upsellCents: number;
       sourceProductId: string;
@@ -175,14 +200,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (product.membershipRequired && !appliedUpsell) {
-      const activeSub = await db.subscription.findFirst({
-        where: {
-          userId,
-          status: { in: ["active", "trialing"] },
-        },
-        select: { id: true },
-      });
-      if (!activeSub) {
+      const entitlements = await entitlementsFor(session);
+      if (!entitlements.isMember) {
         return NextResponse.json(
           {
             error:
@@ -197,7 +216,7 @@ export async function POST(request: NextRequest) {
       where: {
         userId,
         productId: product.id,
-        status: "completed",
+        status: { in: ["completed", "pending"] },
       },
     });
     if (existingPurchase) {
@@ -249,7 +268,7 @@ export async function POST(request: NextRequest) {
     stage = "resolve_amount";
     let amount: number;
     let currency: string;
-    const productName = product.title;
+    const productName = presentedProduct.title;
 
     // Stripe pins a customer to ONE currency after their first charge; a PI in a
     // different currency is rejected ("cannot combine currencies"), which used
@@ -309,7 +328,9 @@ export async function POST(request: NextRequest) {
       userId,
       productId: product.id,
       source: "checkout_elements",
-      ...opinlyAnonIdMetadata(anonId),
+      locale: normalizeLocale(typeof bodyLocale === "string" ? bodyLocale : "en"),
+      ...(isGuestCheckout ? { guestCheckout: "1" } : {}),
+      ...opinlyAnonIdMetadata(anonId, analyticsConsentAccepted),
       ...(appliedUpsell
         ? {
             leadUpsell: "1",
@@ -340,8 +361,8 @@ export async function POST(request: NextRequest) {
       currency,
       productId: product.id,
       productSlug: product.slug,
-      productTitle: product.title,
-      productDescription: product.description ?? null,
+      productTitle: presentedProduct.title,
+      productDescription: presentedProduct.description ?? null,
     });
   } catch (error) {
     console.error(`POST /api/billing/products/intent error at stage=${stage}:`, error);

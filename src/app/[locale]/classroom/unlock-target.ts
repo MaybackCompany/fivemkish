@@ -6,7 +6,7 @@
 // hop). Kept in its own pure module so the server component doesn't import from
 // a "use client" file.
 export function unlockTarget(level: number): { label: string; href: string } {
-  if (level >= 4) return { label: "Enterprise", href: "/checkout?tier=enterprise" };
-  if (level === 3) return { label: "Elite", href: "/checkout?tier=elite&billing=yearly" };
-  return { label: "Builder", href: "/checkout?tier=pro&billing=yearly" };
+  if (level >= 4) return { label: "Enterprise", href: "/apply?offer=enterprise" };
+  if (level === 3) return { label: "VIP", href: "/checkout?tier=elite&billing=yearly" };
+  return { label: "Membership", href: "/checkout?tier=pro&billing=yearly" };
 }

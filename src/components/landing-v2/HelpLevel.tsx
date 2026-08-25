@@ -1,360 +1,986 @@
 "use client";
-/* ===== Choose your help level, early segmentation =====
-   Three buyer-statement cards: learn, audit (recommended), build.
-   Visitors self-select before methodology or pricing. Each card opens
-   with a signature visual (course shelf / scan ring / build tasks) so
-   the paths read at a glance, BuildStack-style, not as three text boxes. */
-import { useEffect, useRef } from "react";
+
 import Image from "next/image";
+import { CalendarDays, Ticket } from "@/components/icons";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
+import {
+  FiveMCoachProductShell,
+  PreviewHeader,
+  PreviewPanel,
+  PreviewProgress,
+  PreviewRow,
+  PreviewStatus,
+} from "@/components/landing-v2/product-preview";
 import { Icon, type IconKey } from "./icons";
 import { SectionIntro } from "./SectionIntro";
 
-interface HelpPath {
-  key: string;
-  inside: IconKey[];
-  href: string;
+type PlanKey = "diy" | "withus" | "foryou";
+type ProductPreviewKey = "monthly" | "annual" | "vip";
+
+interface CommitmentPlan {
+  key: PlanKey;
+  previewKey: ProductPreviewKey;
+  inside: readonly IconKey[];
   recommended?: boolean;
   premium?: boolean;
-  secondary?: { href: string };
 }
 
-// Mirrors the three priced tiers (Builder / Elite / Enterprise) so the owner
-// meets ONE taxonomy, and every primary CTA points at the single quiz spine
-// (#get-plan). The free server audit is demoted to a secondary link on the
-// recommended card. (Rebuilt from the old "Learn the Stack / Courses" cards,
-// which broke the locked no-course lexicon.) Copy lives in the "helpLevel"
-// i18n namespace, keyed off `paths.<key>`.
-const PATHS: HelpPath[] = [
-  {
-    key: "diy",
-    inside: ["Book", "Map", "Users"],
-    href: "#get-plan",
-  },
+const PLANS: readonly CommitmentPlan[] = [
+  { key: "diy", previewKey: "monthly", inside: ["Book", "Wrench", "Users"] },
   {
     key: "withus",
-    inside: ["Headset", "Map", "Users"],
-    href: "#get-plan",
+    previewKey: "annual",
+    inside: ["Map", "Book", "Users"],
     recommended: true,
-    secondary: { href: "/checkup" },
   },
   {
     key: "foryou",
-    inside: ["Layers", "Code", "Bolt"],
-    href: "#get-plan",
+    previewKey: "vip",
+    inside: ["Headset", "Map", "Wrench"],
     premium: true,
   },
 ];
 
-/* Signature visual per path. Pure CSS + the shared icon set; the build card
-   gets the working astronaut from section 04 so "we build it" is literal. */
-function PathVisual({ pathKey }: { pathKey: string }) {
+function nextTabIndex(key: KeyboardEvent<HTMLButtonElement>["key"], index: number) {
+  if (key === "ArrowRight") return (index + 1) % PLANS.length;
+  if (key === "ArrowLeft") return (index - 1 + PLANS.length) % PLANS.length;
+  if (key === "Home") return 0;
+  if (key === "End") return PLANS.length - 1;
+  return null;
+}
+
+function CommitmentVisual({ planKey }: { planKey: PlanKey }) {
   const t = useTranslations("helpLevel");
-  if (pathKey === "diy") {
-    const learnRows = ["Lua basics", "server.cfg", "First launch"];
-    const learnLabels = [t("visuals.diy.row1"), "server.cfg", t("visuals.diy.row3")];
+
+  if (planKey === "diy") {
+    const tiles = [
+      {
+        icon: Icon.Wrench,
+        title: t("productPreview.monthly.toolsTitle"),
+        meta: t("productPreview.monthly.toolsMeta"),
+      },
+      {
+        icon: Icon.Book,
+        title: t("productPreview.monthly.guidesTitle"),
+        meta: t("productPreview.monthly.guidesMeta"),
+      },
+      {
+        icon: Icon.Users,
+        title: t("productPreview.monthly.communityTitle"),
+        meta: t("productPreview.monthly.communityMeta"),
+      },
+      {
+        icon: Icon.Headset,
+        title: t("productPreview.monthly.supportTitle"),
+        meta: t("productPreview.monthly.supportMeta"),
+      },
+    ];
+
     return (
-      <div className="hl-vis" aria-hidden="true">
-        <span className="hl-vis__grid" />
-        <span className="hl-vis__halo" />
-        <div className="hl-learn">
-          {learnRows.map((row, i) => (
-            <div key={row} className="hl-learn__row hl-anim" style={{ animationDelay: `${i * 140}ms` }}>
-              <span className="hl-learn__tick"><Icon.Check /></span>
-              <span className="hl-learn__bar" style={{ width: `${78 - i * 16}%` }} />
-              <span className="hl-learn__label">{learnLabels[i]}</span>
+      <div className="hl-visual hl-visual--monthly" aria-hidden="true">
+        <FiveMCoachProductShell className="hl-product">
+          <PreviewHeader brand={t("productPreview.brandName")}>
+            <span className="hl-product__context">
+              <span>{t("productPreview.monthly.surfaceTitle")}</span>
+              <PreviewStatus tone="neutral">{t("paths.diy.tier")}</PreviewStatus>
+            </span>
+          </PreviewHeader>
+
+          <div className="hl-product__body hl-product__body--monthly">
+            <PreviewPanel className="hl-product__continue">
+              <div className="hl-product__continue-head">
+                <span className="hl-product__feature-icon"><Icon.Book /></span>
+                <span className="hl-product__feature-copy">
+                  <small>{t("productPreview.monthly.continueLabel")}</small>
+                  <strong>{t("productPreview.monthly.courseTitle")}</strong>
+                </span>
+                <PreviewStatus tone="accent">
+                  {t("productPreview.monthly.resumeLabel")}
+                </PreviewStatus>
+              </div>
+              <PreviewProgress
+                value={64}
+                label={t("productPreview.monthly.progressLabel")}
+              />
+            </PreviewPanel>
+
+            <div className="hl-product__tile-grid">
+              {tiles.map(({ icon: TileIcon, title, meta }) => (
+                <PreviewPanel className="hl-product__tile" key={title}>
+                  <span className="hl-product__tile-icon"><TileIcon /></span>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{meta}</small>
+                  </span>
+                </PreviewPanel>
+              ))}
             </div>
-          ))}
-        </div>
-        <span className="hl-vis__glyph"><Icon.Book /></span>
-      </div>
-    );
-  }
-  if (pathKey === "withus") {
-    return (
-      <div className="hl-vis hl-vis--audit" aria-hidden="true">
-        <span className="hl-vis__grid" />
-        <span className="hl-vis__halo" />
-        <span className="hl-scan__ring" />
-        <span className="hl-scan__ring hl-scan__ring--2" />
-        <span className="hl-vis__glyph hl-vis__glyph--accent"><Icon.Crosshair /></span>
-        <span className="hl-scan__flag hl-scan__flag--a hl-anim" style={{ animationDelay: "120ms" }}>{t("visuals.withus.flagA")}</span>
-        <span className="hl-scan__flag hl-scan__flag--b hl-anim" style={{ animationDelay: "320ms" }}>{t("visuals.withus.flagB")}</span>
-      </div>
-    );
-  }
-  const buildTasks = [t("visuals.foryou.task1"), t("visuals.foryou.task2"), t("visuals.foryou.task3")];
-  return (
-    <div className="hl-vis hl-vis--build" aria-hidden="true">
-      <span className="hl-vis__grid" />
-      <span className="hl-vis__halo" />
-      <div className="hl-build__kishi">
-        <Image src="/landing-v2-assets/kishi.png" alt="" width={118} height={153} />
-      </div>
-      <div className="hl-build__tasks">
-        {buildTasks.map((label, i) => (
-          <div key={label} className="hl-build__task hl-anim" style={{ animationDelay: `${i * 160}ms` }}>
-            <span className="hl-build__tick"><Icon.Check /></span>
-            {label}
           </div>
-        ))}
+        </FiveMCoachProductShell>
       </div>
+    );
+  }
+
+  if (planKey === "withus") {
+    const steps = [
+      {
+        title: t("productPreview.annual.step1"),
+        status: t("productPreview.annual.completeLabel"),
+        tone: "success" as const,
+        icon: <Icon.Check />,
+      },
+      {
+        title: t("productPreview.annual.step2"),
+        status: t("productPreview.annual.nextLabel"),
+        tone: "accent" as const,
+        icon: <Icon.Map />,
+      },
+      {
+        title: t("productPreview.annual.step3"),
+        status: t("productPreview.annual.plannedLabel"),
+        tone: "neutral" as const,
+        icon: <Icon.Layers />,
+      },
+    ];
+
+    return (
+      <div className="hl-visual hl-visual--annual" aria-hidden="true">
+        <FiveMCoachProductShell className="hl-product">
+          <PreviewHeader brand={t("productPreview.brandName")}>
+            <span className="hl-product__context">
+              <span>{t("productPreview.annual.surfaceTitle")}</span>
+              <PreviewStatus tone="accent">{t("paths.withus.tier")}</PreviewStatus>
+            </span>
+          </PreviewHeader>
+
+          <div className="hl-product__body hl-product__body--annual">
+            <PreviewPanel className="hl-product__roadmap">
+              <div className="hl-product__roadmap-head">
+                <span className="hl-product__feature-icon"><Icon.Map /></span>
+                <strong>{t("productPreview.annual.roadmapLabel")}</strong>
+              </div>
+              <PreviewProgress
+                value={42}
+                label={t("productPreview.annual.progressLabel")}
+              />
+              <div className="hl-product__rows">
+                {steps.map((step) => (
+                  <PreviewRow
+                    key={step.title}
+                    icon={step.icon}
+                    title={step.title}
+                    trailing={
+                      <PreviewStatus tone={step.tone}>{step.status}</PreviewStatus>
+                    }
+                  />
+                ))}
+              </div>
+            </PreviewPanel>
+
+            <div className="hl-product__annual-support">
+              <PreviewPanel>
+                <PreviewRow icon={<Icon.Book />}>
+                  <span className="hl-product__row-title">
+                    {t("productPreview.annual.continueTitle")}
+                  </span>
+                  <span className="hl-product__row-meta">
+                    {t("productPreview.annual.continueMeta")}
+                  </span>
+                </PreviewRow>
+              </PreviewPanel>
+              <PreviewPanel>
+                <PreviewRow icon={<CalendarDays />}>
+                  <span className="hl-product__row-title">
+                    {t("productPreview.annual.calendarTitle")}
+                  </span>
+                  <span className="hl-product__row-meta">
+                    {t("productPreview.annual.calendarMeta")}
+                  </span>
+                </PreviewRow>
+              </PreviewPanel>
+            </div>
+          </div>
+        </FiveMCoachProductShell>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hl-visual hl-visual--vip" aria-hidden="true">
+      <FiveMCoachProductShell className="hl-product">
+        <PreviewHeader brand={t("productPreview.brandName")}>
+          <span className="hl-product__context">
+            <span>{t("productPreview.vip.surfaceTitle")}</span>
+            <PreviewStatus tone="accent">{t("paths.foryou.tier")}</PreviewStatus>
+          </span>
+        </PreviewHeader>
+
+        <div className="hl-product__body hl-product__body--vip">
+          <PreviewPanel className="hl-product__operator">
+            <Image
+              src="/landing-v2-assets/operators/kishi.webp"
+              alt=""
+              width={64}
+              height={64}
+            />
+            <span>
+              <strong>{t("productPreview.vip.operatorName")}</strong>
+              <small>{t("productPreview.vip.operatorRole")}</small>
+            </span>
+            <PreviewStatus tone="accent">{t("badgePremium")}</PreviewStatus>
+          </PreviewPanel>
+
+          <PreviewPanel>
+            <small className="hl-product__panel-label">
+              {t("productPreview.vip.ticketLabel")}
+            </small>
+            <PreviewRow
+              icon={<Ticket />}
+              trailing={
+                <PreviewStatus tone="success">
+                  {t("productPreview.vip.ticketStatus")}
+                </PreviewStatus>
+              }
+            >
+              <span className="hl-product__row-title">
+                {t("productPreview.vip.ticketTitle")}
+              </span>
+              <span className="hl-product__row-meta">
+                {t("productPreview.vip.ticketMeta")}
+              </span>
+            </PreviewRow>
+          </PreviewPanel>
+
+          <PreviewPanel>
+            <small className="hl-product__panel-label">
+              {t("productPreview.vip.bookingLabel")}
+            </small>
+            <PreviewRow icon={<CalendarDays />}>
+              <span className="hl-product__row-title">
+                {t("productPreview.vip.bookingTitle")}
+              </span>
+              <span className="hl-product__row-meta">
+                {t("productPreview.vip.bookingMeta")}
+              </span>
+            </PreviewRow>
+          </PreviewPanel>
+
+          <PreviewPanel className="hl-product__boundary">
+            <span className="hl-product__boundary-icon"><Icon.Wrench /></span>
+            <span>
+              <strong>{t("productPreview.vip.boundaryTitle")}</strong>
+              <small>{t("productPreview.vip.boundaryBody")}</small>
+            </span>
+          </PreviewPanel>
+        </div>
+      </FiveMCoachProductShell>
     </div>
   );
 }
 
 export function HelpLevel() {
   const t = useTranslations("helpLevel");
-  const sectionRef = useRef<HTMLElement | null>(null);
+  const [activePlan, setActivePlan] = useState<PlanKey>("withus");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const plan = PLANS.find((item) => item.key === activePlan) ?? PLANS[1];
 
-  // Gate scan-ring and float animations while section is off-screen.
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      sectionRef.current?.classList.add("in-view");
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          el.classList.toggle("in-view", e.isIntersecting);
-        });
-      },
-      { rootMargin: "120px 0px 120px 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  function selectPlan(nextPlan: PlanKey, source = "tab") {
+    if (nextPlan === activePlan) return;
+    setActivePlan(nextPlan);
+    trackEvent("help_level_selected", { plan: nextPlan, source });
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const nextIndex = nextTabIndex(event.key, index);
+    if (nextIndex === null) return;
+    event.preventDefault();
+    selectPlan(PLANS[nextIndex].key, "keyboard");
+    tabRefs.current[nextIndex]?.focus();
+  }
 
   return (
-    <section id="paths" ref={sectionRef} style={{ contentVisibility: "auto", containIntrinsicSize: "0 640px" }}>
+    <section
+      id="paths"
+      className="hl"
+      aria-labelledby="commitment-title"
+      style={{ contentVisibility: "auto", containIntrinsicSize: "0 780px" }}
+    >
       <div className="wrap">
         <SectionIntro
-          eyebrow={t("eyebrow")}
-          title={t("headline")}
-          description={t("sub")}
+          id="commitment-title"
+          eyebrow={t("productPreview.eyebrow")}
+          title={t("productPreview.headline")}
+          description={t("productPreview.sub")}
         />
 
-        <div className="hl-grid">
-          {PATHS.map((p, i) => (
-            <article
-              key={p.key}
-              className={"hl-card reveal" + (p.recommended ? " hl-card--rec" : "") + (p.premium ? " hl-card--prem" : "")}
-              style={{ "--reveal-delay": `${i * 90}ms` } as React.CSSProperties}
+        <div
+          className="hl-tabs"
+          role="tablist"
+          aria-label={t("productPreview.headline")}
+        >
+          {PLANS.map((item, index) => {
+            const selected = item.key === activePlan;
+            return (
+              <button
+                key={item.key}
+                ref={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                id={`commitment-tab-${item.key}`}
+                className="hl-tab"
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls="commitment-panel"
+                tabIndex={selected ? 0 : -1}
+                onClick={() => selectPlan(item.key)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                <span>{t(`paths.${item.key}.tier`)}</span>
+                {item.recommended && <small>{t("badgeRecommended")}</small>}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          id="commitment-panel"
+          className="hl-stage reveal"
+          role="tabpanel"
+          aria-labelledby={`commitment-tab-${activePlan}`}
+        >
+          <article className="hl-copy" key={`copy-${activePlan}`}>
+            <div className="hl-copy__meta">
+              <span>{t(`paths.${activePlan}.tier`)}</span>
+              {plan.recommended && <strong>{t("badgeRecommended")}</strong>}
+              {plan.premium && <strong>{t("badgePremium")}</strong>}
+            </div>
+
+            <h3>{t(`productPreview.${plan.previewKey}.title`)}</h3>
+            <p className="hl-copy__promise">
+              {t(`productPreview.${plan.previewKey}.promise`)}
+            </p>
+            <p className="hl-copy__fit">
+              {t(`productPreview.${plan.previewKey}.statement`)}
+            </p>
+
+            <a
+              className="hl-cta"
+              href="#pricing"
+              onClick={() => trackEvent("help_level_cta_click", { path: activePlan })}
             >
-              {p.recommended && <span className="hl-badge">{t("badgeRecommended")}</span>}
-              {p.premium && <span className="hl-badge hl-badge--prem">{t("badgePremium")}</span>}
+              {t("cta")}
+            </a>
 
-              <PathVisual pathKey={p.key} />
+            <ul className="hl-benefits">
+              {plan.inside.map((icon, index) => {
+                const BenefitIcon = Icon[icon];
+                return (
+                  <li key={icon}>
+                    <span>
+                      {t(`productPreview.${plan.previewKey}.benefit${index + 1}`)}
+                    </span>
+                    <BenefitIcon />
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
 
-              <span className="hl-tier">{t(`paths.${p.key}.tier`)}</span>
-              <h3 className="hl-title">{t(`paths.${p.key}.title`)}</h3>
-              <p className="hl-statement">{`"${t(`paths.${p.key}.statement`)}"`}</p>
-              <p className="hl-promise">{t(`paths.${p.key}.promise`)}</p>
-
-              <ul className="hl-inside">
-                {p.inside.map((icon, idx) => {
-                  const G = Icon[icon];
-                  return (
-                    <li key={icon}>
-                      <span className="hl-inside__ic"><G /></span>
-                      {t(`paths.${p.key}.inside${idx + 1}`)}
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {p.href.startsWith("#") ? (
-                <a
-                  href={p.href}
-                  className={"hl-cta" + (p.recommended ? " hl-cta--solid" : "") + (p.premium ? " hl-cta--dark" : "")}
-                  onClick={() => trackEvent("help_level_cta_click", { path: p.key })}
-                >
-                  {t("cta")}
-                </a>
-              ) : (
-                <Link
-                  href={p.href}
-                  prefetch
-                  className={"hl-cta" + (p.recommended ? " hl-cta--solid" : "") + (p.premium ? " hl-cta--dark" : "")}
-                  onClick={() => trackEvent("help_level_cta_click", { path: p.key })}
-                >
-                  {t("cta")}
-                </Link>
-              )}
-
-              {/* i18n Link locale-prefixes by itself — localizedPath() here
-                  double-prefixed to /en/en/checkup (broken on prod). */}
-              {p.secondary && (
-                <Link
-                  href={p.secondary.href}
-                  prefetch
-                  className="hl-secondary"
-                  style={{ display: "block", marginTop: 8, fontSize: 12.5, textAlign: "center", color: "var(--text-mute)", textDecoration: "underline", textUnderlineOffset: 2 }}
-                >
-                  {t(`paths.${p.key}.secondary`)}
-                </Link>
-              )}
-            </article>
-          ))}
+          <CommitmentVisual key={`visual-${activePlan}`} planKey={activePlan} />
         </div>
       </div>
 
       <style>{`
-        .hl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 34px; }
-        .hl-card {
-          position: relative; display: flex; flex-direction: column; gap: 10px;
-          border: 1px solid var(--border); border-radius: var(--r-lg);
-          background: color-mix(in oklab, var(--surface) 82%, transparent);
-          padding: 16px 22px 22px;
-          transition: transform var(--dur-ui) cubic-bezier(.2,.7,.2,1), border-color var(--dur-ui) ease;
+        .hl {
+          scroll-margin-top: 104px;
         }
-        .hl-card:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--accent) 30%, var(--border)); }
-        /* recommended card wins the visual fight: forward + accent ring + lift */
-        .hl-card--rec {
-          border-color: var(--accent-line);
-          background: color-mix(in oklab, var(--accent-ghost) 40%, var(--surface));
-          transform: translateY(-8px);
-          box-shadow:
-            0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent),
-            0 18px 40px -22px color-mix(in oklab, var(--accent) 45%, transparent);
-          z-index: 1;
-        }
-        .hl-card--rec:hover { transform: translateY(-11px); }
-        .hl-card--prem { border-style: dashed; }
-        .hl-badge {
-          position: absolute; top: -11px; left: 20px; z-index: 2; padding: 3px 10px; border-radius: var(--r-pill);
-          background: var(--accent); color: var(--accent-ink);
-          font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; text-transform: uppercase;
-        }
-        .hl-badge--prem { background: var(--surface-3); color: var(--text-mute); border: 1px solid var(--border-strong); }
 
-        /* ---- signature visual zone ---- */
-        .hl-vis {
-          position: relative; height: 116px; margin: 4px -8px 6px;
-          border-radius: var(--r-md); overflow: hidden;
-          border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-          background: color-mix(in oklab, var(--bg) 60%, var(--surface));
-          display: grid; place-items: center;
+        .hl-tabs {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          width: min(100%, 820px);
+          margin: 40px auto 0;
+          border-bottom: 1px solid var(--border);
         }
-        .hl-vis__grid {
-          position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
-          background-image:
-            linear-gradient(var(--grid-line) 1px, transparent 1px),
-            linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-          background-size: 22px 22px;
-          mask-image: radial-gradient(70% 80% at 50% 50%, #000 30%, transparent 90%);
-          -webkit-mask-image: radial-gradient(70% 80% at 50% 50%, #000 30%, transparent 90%);
-        }
-        .hl-vis__halo {
-          position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
-          background: radial-gradient(55% 70% at 50% 50%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 72%);
-        }
-        .hl-vis__glyph {
-          position: relative; z-index: 1;
-          display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md);
-          background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-mute);
-        }
-        .hl-vis__glyph--accent { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
-        .hl-vis__glyph svg { width: 19px; height: 19px; }
 
-        /* learn: course rows completing */
-        .hl-learn { position: absolute; inset: 14px 14px 14px 14px; z-index: 1; display: flex; flex-direction: column; gap: 9px; justify-content: center; }
-        .hl-learn__row { display: flex; align-items: center; gap: 8px; }
-        .hl-learn__tick {
-          display: grid; place-items: center; width: 16px; height: 16px; border-radius: var(--r-pill);
-          background: color-mix(in oklab, var(--success, var(--accent)) 22%, transparent);
-          color: var(--success, var(--accent)); flex: none;
+        .hl-tab {
+          position: relative;
+          display: grid;
+          min-height: 68px;
+          place-items: center;
+          align-content: center;
+          gap: 4px;
+          padding: 10px 16px;
+          color: var(--text-mute);
+          font-size: 14px;
+          font-weight: 650;
+          text-align: center;
+          transition: color 160ms ease;
         }
-        .hl-learn__tick svg { width: 10px; height: 10px; }
-        .hl-learn__bar { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); }
-        .hl-learn__label { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); white-space: nowrap; }
-        .hl-vis .hl-vis__glyph { position: absolute; right: 12px; bottom: 10px; width: 30px; height: 30px; border-radius: var(--r-sm); }
-        .hl-vis .hl-vis__glyph svg { width: 15px; height: 15px; }
-        .hl-vis--audit .hl-vis__glyph { position: relative; right: auto; bottom: auto; width: 44px; height: 44px; }
-        .hl-vis--audit .hl-vis__glyph svg { width: 21px; height: 21px; }
 
-        /* audit: scan rings + finding flags */
-        .hl-scan__ring {
-          position: absolute; width: 64px; height: 64px; border-radius: var(--r-pill);
-          border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
-          animation: hl-scan 2.6s ease-out infinite;
-          animation-play-state: paused;
+        .hl-tab::after {
+          content: "";
+          position: absolute;
+          right: 12px;
+          bottom: -1px;
+          left: 12px;
+          height: 3px;
+          border-radius: var(--r-pill) var(--r-pill) 0 0;
+          background: var(--accent);
+          opacity: 0;
+          transform: scaleX(0.55);
+          transition:
+            opacity 160ms ease,
+            transform 160ms ease;
         }
-        .hl-scan__ring--2 { animation-delay: 1.3s; }
-        /* motion-for-everyone: was gated on no-preference, now unconditional */
-        #paths.in-view .hl-scan__ring { animation-play-state: running; }
-        @keyframes hl-scan {
-          from { transform: scale(0.6); opacity: 0.9; }
-          to   { transform: scale(2.1); opacity: 0; }
-        }
-        .hl-scan__flag {
-          position: absolute; z-index: 1; padding: 3px 8px; border-radius: var(--r-pill);
-          font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0;
-          background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-mute);
-        }
-        .hl-scan__flag--a { top: 16px; left: 14px; }
-        .hl-scan__flag--b { bottom: 14px; right: 14px; }
 
-        /* build: mini astronaut + completed tasks */
-        .hl-vis--build { grid-template-columns: auto 1fr; place-items: stretch; }
-        .hl-build__kishi { position: absolute; left: 6px; bottom: -6px; width: 86px; z-index: 1; }
-        .hl-build__kishi img { width: 100%; height: auto; animation: hl-float 4s ease-in-out infinite; animation-play-state: paused; }
-        /* motion-for-everyone: was gated on no-preference, now unconditional */
-        #paths.in-view .hl-build__kishi img { animation-play-state: running; }
-        @keyframes hl-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-        .hl-build__tasks { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 1; display: flex; flex-direction: column; gap: 7px; }
-        .hl-build__task {
-          display: flex; align-items: center; gap: 7px; padding: 4px 9px; border-radius: var(--r-sm);
-          background: color-mix(in oklab, var(--surface-2) 85%, transparent);
+        .hl-tab:hover {
+          color: var(--text);
+        }
+
+        .hl-tab[aria-selected="true"] {
+          color: var(--text);
+        }
+
+        .hl-tab[aria-selected="true"]::after {
+          opacity: 1;
+          transform: scaleX(1);
+        }
+
+        .hl-tab small {
+          max-width: 24ch;
+          color: var(--accent);
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 700;
+          line-height: 1.2;
+          text-wrap: balance;
+        }
+
+        .hl-tab:focus-visible,
+        .hl-cta:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 3px;
+        }
+
+        .hl-stage {
+          display: grid;
+          grid-template-columns: minmax(310px, 0.78fr) minmax(0, 1.22fr);
+          gap: 18px;
+          max-width: 1180px;
+          min-height: 520px;
+          margin: 24px auto 0;
+        }
+
+        .hl-copy,
+        .hl-visual {
+          overflow: hidden;
           border: 1px solid var(--border);
-          font-family: var(--font-mono); font-size: 9.5px; color: var(--text-mute); white-space: nowrap;
+          border-radius: clamp(18px, 2vw, 26px);
         }
-        .hl-build__tick { display: grid; place-items: center; width: 13px; height: 13px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); flex: none; }
-        .hl-build__tick svg { width: 8px; height: 8px; }
 
-        /* entrance for visual fragments. Runs on its own timeline (forwards
-           fill) so no reveal-state dependency can ever leave a row invisible;
-           the card-level reveal still staggers the composition. */
-        .hl-anim { opacity: 0; transform: translateY(6px); animation: hl-in 360ms cubic-bezier(.2,.7,.2,1) forwards; }
-        @keyframes hl-in { to { opacity: 1; transform: none; } }
-
-        .hl-tier { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 2px 0 -2px; }
-        .hl-title { margin: 4px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 19px; color: var(--text); }
-        .hl-statement { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text); font-style: italic; }
-        .hl-promise { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-mute); }
-        .hl-inside { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; flex: 1; }
-        .hl-inside li { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text-mute); }
-        .hl-inside__ic {
-          display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; flex: none;
-          background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent);
+        .hl-copy {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          padding: clamp(30px, 4vw, 52px);
+          background: color-mix(in oklab, var(--surface-2) 72%, var(--surface));
+          animation: hl-panel-in 180ms ease-out both;
         }
-        .hl-inside__ic svg { width: 12px; height: 12px; }
+
+        .hl-copy__meta {
+          display: flex;
+          min-height: 28px;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .hl-copy__meta > span {
+          color: var(--accent);
+          font-family: var(--font-mono);
+          font-size: 11px;
+          font-weight: 750;
+          letter-spacing: 0.07em;
+          text-transform: uppercase;
+        }
+
+        .hl-copy__meta > strong {
+          padding: 5px 9px;
+          border: 1px solid var(--accent-line);
+          border-radius: var(--r-pill);
+          background: var(--accent-ghost);
+          color: var(--accent);
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 700;
+        }
+
+        .hl-copy h3 {
+          max-width: 15ch;
+          margin: 22px 0 0;
+          color: var(--text);
+          font-family: var(--font-display);
+          font-size: clamp(28px, 3.2vw, 42px);
+          line-height: 1.08;
+          letter-spacing: -0.034em;
+          text-wrap: balance;
+        }
+
+        .hl-copy__promise {
+          max-width: 54ch;
+          margin: 18px 0 0;
+          color: var(--text-mute);
+          font-size: 15px;
+          line-height: 1.65;
+        }
+
+        .hl-copy__fit {
+          max-width: 48ch;
+          margin: 18px 0 0;
+          padding-inline-start: 13px;
+          border-inline-start: 2px solid var(--accent);
+          color: var(--text);
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 1.55;
+        }
+
         .hl-cta {
-          display: inline-flex; align-items: center; justify-content: center; gap: 7px; margin-top: 8px;
-          padding: 10px 16px; border-radius: var(--r-pill); text-decoration: none;
-          border: 1px solid var(--border-strong); color: var(--text);
-          font-family: var(--font-display); font-weight: 700; font-size: 13.5px;
-          transition: transform var(--dur-tap) ease, border-color var(--dur-tap) ease, background-color var(--dur-tap) ease;
+          display: inline-flex;
+          min-height: 44px;
+          align-items: center;
+          margin-top: 22px;
+          border-bottom: 1px solid currentColor;
+          color: var(--accent-hover);
+          font-size: 14px;
+          font-weight: 750;
+          text-decoration: none;
+          transition: opacity 160ms ease, transform 160ms ease;
         }
-        .hl-cta:hover { transform: translateY(-1px); border-color: var(--accent-line); }
-        .hl-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        /* primary (audit) CTA: solid accent, no arrow (Directive 4: CTAs never carry arrows) */
-        .hl-cta--solid { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
-        .hl-cta--solid:hover { background: var(--accent-hover); }
-        /* premium (build) CTA: solid dark, third visual tier */
-        .hl-cta--dark {
-          background: var(--surface-3); border-color: var(--border-strong); color: var(--text);
+
+        .hl-cta:hover {
+          opacity: 0.82;
+          transform: translateY(-1px);
         }
-        .hl-cta--dark:hover { background: var(--surface-2); border-color: var(--accent-line); }
+
+        .hl-benefits {
+          width: 100%;
+          margin: auto 0 0;
+          padding: 30px 0 0;
+          list-style: none;
+        }
+
+        .hl-benefits li {
+          display: flex;
+          min-height: 52px;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          border-top: 1px solid var(--border);
+          color: var(--text);
+          font-size: 13px;
+          font-weight: 650;
+          line-height: 1.4;
+        }
+
+        .hl-benefits li:last-child {
+          border-bottom: 1px solid var(--border);
+        }
+
+        .hl-benefits svg {
+          width: 17px;
+          height: 17px;
+          flex: none;
+          color: var(--accent);
+        }
+
+        .hl-visual {
+          position: relative;
+          display: grid;
+          min-width: 0;
+          min-height: 520px;
+          place-items: center;
+          padding: clamp(22px, 4vw, 44px);
+          background: color-mix(in oklab, var(--surface-2) 88%, var(--surface));
+          animation: hl-panel-in 180ms ease-out both;
+        }
+
+        .hl-product {
+          width: min(100%, 620px);
+          overflow: hidden;
+          border: 1px solid color-mix(in oklab, var(--accent-ink) 15%, transparent);
+          border-radius: 18px;
+          box-shadow: 0 16px 32px -24px color-mix(in oklab, var(--text) 62%, transparent);
+        }
+
+        .hl-product__context {
+          display: flex;
+          min-width: 0;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 8px;
+        }
+
+        .hl-product__context > span:first-child {
+          color: color-mix(in oklab, var(--accent-ink) 68%, transparent);
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 700;
+          line-height: 1.2;
+          text-align: end;
+          text-transform: uppercase;
+        }
+
+        .hl-product__body {
+          display: grid;
+          min-height: 388px;
+          padding: 18px 0 0;
+        }
+
+        .hl-product__body--monthly {
+          align-content: center;
+          gap: 14px;
+        }
+
+        .hl-product__continue {
+          padding: 16px;
+        }
+
+        .hl-product__continue-head {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+
+        .hl-product__feature-icon,
+        .hl-product__tile-icon,
+        .hl-product__boundary-icon {
+          display: grid;
+          place-items: center;
+          border-radius: 10px;
+          background: var(--accent-ghost);
+          color: var(--accent-hover);
+        }
+
+        .hl-product__feature-icon {
+          width: 36px;
+          height: 36px;
+        }
+
+        .hl-product__feature-icon svg {
+          width: 17px;
+          height: 17px;
+        }
+
+        .hl-product__feature-copy,
+        .hl-product__tile > span:last-child,
+        .hl-product__operator > span:nth-child(2),
+        .hl-product__boundary > span:last-child {
+          display: grid;
+          min-width: 0;
+          gap: 3px;
+        }
+
+        .hl-product__feature-copy small,
+        .hl-product__operator small,
+        .hl-product__boundary small {
+          color: color-mix(in oklab, var(--accent-ink) 58%, transparent);
+          font-size: 10.5px;
+          line-height: 1.35;
+        }
+
+        .hl-product__feature-copy small {
+          font-family: var(--font-mono);
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+
+        .hl-product__feature-copy strong {
+          font-size: 13px;
+          line-height: 1.3;
+          text-wrap: balance;
+        }
+
+        .hl-product__tile-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .hl-product__tile {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr);
+          align-items: center;
+          gap: 10px;
+          min-height: 76px;
+          padding: 12px;
+        }
+
+        .hl-product__tile-icon {
+          width: 32px;
+          height: 32px;
+        }
+
+        .hl-product__tile-icon svg {
+          width: 15px;
+          height: 15px;
+        }
+
+        .hl-product__tile strong {
+          font-size: 12px;
+          line-height: 1.25;
+        }
+
+        .hl-product__tile small {
+          color: color-mix(in oklab, var(--accent-ink) 56%, transparent);
+          font-size: 10.5px;
+          line-height: 1.35;
+        }
+
+        .hl-product__body--annual {
+          grid-template-columns: minmax(0, 1.35fr) minmax(170px, 0.65fr);
+          align-items: center;
+          gap: 12px;
+        }
+
+        .hl-product__roadmap {
+          padding: 15px;
+        }
+
+        .hl-product__roadmap-head {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 13px;
+        }
+
+        .hl-product__roadmap-head strong {
+          font-size: 13px;
+          line-height: 1.3;
+        }
+
+        .hl-product__rows {
+          margin-top: 10px;
+          overflow: hidden;
+          border: 1px solid color-mix(in oklab, var(--accent-ink) 10%, transparent);
+          border-radius: 12px;
+        }
+
+        .hl-product__row-title,
+        .hl-product__row-meta {
+          overflow-wrap: anywhere;
+        }
+
+        .hl-product__row-title {
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.3;
+        }
+
+        .hl-product__row-meta {
+          color: color-mix(in oklab, var(--accent-ink) 56%, transparent);
+          font-family: var(--font-mono);
+          font-size: 10px;
+          line-height: 1.35;
+        }
+
+        .hl-product__annual-support {
+          display: grid;
+          gap: 10px;
+        }
+
+        .hl-product__body--vip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-content: center;
+          gap: 10px;
+        }
+
+        .hl-product__operator,
+        .hl-product__boundary {
+          grid-column: 1 / -1;
+        }
+
+        .hl-product__operator {
+          display: grid;
+          grid-template-columns: 58px minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 12px;
+          padding: 12px;
+        }
+
+        .hl-product__operator img {
+          width: 58px;
+          height: 58px;
+          border: 1px solid color-mix(in oklab, var(--accent-ink) 16%, transparent);
+          border-radius: 14px;
+          object-fit: cover;
+        }
+
+        .hl-product__operator strong,
+        .hl-product__boundary strong {
+          font-size: 12px;
+          line-height: 1.3;
+        }
+
+        .hl-product__panel-label {
+          display: block;
+          padding: 10px 10px 0;
+          color: color-mix(in oklab, var(--accent-ink) 58%, transparent);
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+
+        .hl-product__boundary {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr);
+          align-items: center;
+          gap: 11px;
+          padding: 13px;
+          border-color: var(--accent-line);
+          background: var(--accent-ghost);
+        }
+
+        .hl-product__boundary-icon {
+          width: 36px;
+          height: 36px;
+          background: var(--accent-ghost);
+          color: var(--accent-hover);
+        }
+
+        .hl-product__boundary-icon svg {
+          width: 17px;
+          height: 17px;
+        }
+
+        @keyframes hl-panel-in {
+          from { opacity: 0.72; transform: translateY(5px); }
+          to { opacity: 1; transform: none; }
+        }
+
         @media (max-width: 960px) {
-          .hl-grid { grid-template-columns: 1fr; }
-          .hl-card--rec { order: -1; transform: none; }
-          .hl-card--rec:hover { transform: translateY(-3px); }
+          .hl-stage {
+            grid-template-columns: 1fr;
+          }
+
+          .hl-copy {
+            min-height: 460px;
+          }
+
+          .hl-visual {
+            min-height: 520px;
+          }
         }
-        /* motion-for-everyone: reduced-motion suppression removed */
+
+        @media (max-width: 560px) {
+          .hl-tabs {
+            margin-top: 28px;
+          }
+
+          .hl-tab {
+            min-height: 72px;
+            padding-inline: 6px;
+            font-size: 12.5px;
+          }
+
+          .hl-tab small {
+            max-width: 16ch;
+            font-size: 10px;
+          }
+
+          .hl-stage {
+            margin-top: 18px;
+          }
+
+          .hl-copy {
+            min-height: 0;
+            padding: 26px 22px;
+          }
+
+          .hl-copy h3 {
+            font-size: 30px;
+          }
+
+          .hl-benefits {
+            margin-top: 24px;
+          }
+
+          .hl-visual {
+            min-height: 0;
+            padding: 14px;
+          }
+
+          .hl-product__context {
+            gap: 5px;
+          }
+
+          .hl-product__context > span:first-child {
+            font-size: 10px;
+          }
+
+          .hl-product__body {
+            min-height: 0;
+            padding-top: 14px;
+          }
+
+          .hl-product__tile {
+            grid-template-columns: 28px minmax(0, 1fr);
+            min-height: 84px;
+            gap: 7px;
+            padding: 8px;
+          }
+
+          .hl-product__tile-icon {
+            width: 28px;
+            height: 28px;
+          }
+
+          .hl-product__body--annual,
+          .hl-product__body--vip {
+            grid-template-columns: 1fr;
+          }
+
+          .hl-product__annual-support {
+            grid-template-columns: 1fr;
+          }
+
+          .hl-product__operator,
+          .hl-product__boundary {
+            grid-column: auto;
+          }
+
+          .hl-product__operator {
+            grid-template-columns: 52px minmax(0, 1fr);
+          }
+
+          .hl-product__operator img {
+            width: 52px;
+            height: 52px;
+          }
+
+          .hl-product__operator > span:last-child {
+            grid-column: 2;
+            justify-self: start;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .hl-tab,
+          .hl-tab::after,
+          .hl-copy,
+          .hl-visual,
+          .hl-cta {
+            animation: none;
+            transition: none;
+          }
+        }
       `}</style>
     </section>
   );

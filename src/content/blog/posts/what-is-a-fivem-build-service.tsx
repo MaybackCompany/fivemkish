@@ -27,7 +27,7 @@ export const WHAT_IS_A_FIVEM_BUILD_SERVICE_POST: BlogPost = {
   ctaType: "fit-check",
   relatedLinks: [
     { label: "Fastest way to build a professional FiveM server", href: "/blog/fastest-way-to-build-a-professional-fivem-server-2026" },
-    { label: "Hire a FiveM developer: vetting checklist and red flags", href: "/hire-fivem-developer" },
+    { label: "Hire a FiveM developer: vetting checklist and red flags", href: "/plans/enterprise" },
     { label: "FiveM Coach services storefront", href: "/services" },
   ],
   faq: [
@@ -195,7 +195,7 @@ export const WHAT_IS_A_FIVEM_BUILD_SERVICE_POST: BlogPost = {
         structure, communication that happens exclusively through Discord DMs,
         and vague timelines with no delivery dates attached. For a practical
         vetting framework, see our{" "}
-        <Link href="/hire-fivem-developer">
+        <Link href="/plans/enterprise">
           guide to hiring a FiveM developer and the red flags to watch for
         </Link>
         .
@@ -212,7 +212,7 @@ export const WHAT_IS_A_FIVEM_BUILD_SERVICE_POST: BlogPost = {
         one-time project covering artifact setup, gamebuild enforcement,
         framework configuration, branding, and launch support. See current{" "}
         <Link href="/services">services</Link> and{" "}
-        <Link href="/pricing">plans</Link> for what is included.
+        <Link href="/plans/membership">plans</Link> for what is included.
       </p>
 
       <h2>Which path is right for your situation</h2>
@@ -222,7 +222,7 @@ export const WHAT_IS_A_FIVEM_BUILD_SERVICE_POST: BlogPost = {
         artifact management, and server configuration. It also fits a
         low-stakes passion project where months of learning are acceptable.
         For a structured, tutorial-style walkthrough, see{" "}
-        <Link href="/learn-fivem">Learn FiveM: how to run and build a server</Link>.
+        <Link href="/for/developers">Learn FiveM: how to run and build a server</Link>.
       </p>
       <p>
         A professional build service is the stronger call if you are

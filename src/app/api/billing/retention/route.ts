@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/permissions";
-import { getStripeInstance, syncSubscriptionStatus } from "@/lib/stripe";
+import {
+  getStripeInstance,
+  revokeSubscriptionAccess,
+  syncSubscriptionStatus,
+} from "@/lib/stripe";
+import { reconcileUserRoles } from "@/lib/discord-roles";
+import { checkAuthRateLimit, authRateLimitKey } from "@/lib/auth-rate-limit";
+import {
+  assertCanonicalPublicRecurringPrice,
+  CanonicalPublicPriceError,
+} from "@/lib/canonical-subscription-price";
 
 // POST /api/billing/retention — apply retention offer (discount/pause/downgrade)
 export async function POST(request: NextRequest) {
@@ -9,6 +19,16 @@ export async function POST(request: NextRequest) {
     const session = await getSession();
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const rate = await checkAuthRateLimit(
+      "billing_write",
+      authRateLimitKey(request, `user:${session.user.id}`),
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many billing attempts. Please wait before trying again." },
+        { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+      );
     }
 
     const body = await request.json();
@@ -133,14 +153,21 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        const newTier = await db.subscriptionTier.findUnique({
-          where: { id: downgradeTierId },
+        const newTier = await db.subscriptionTier.findFirst({
+          where: { id: downgradeTierId, isActive: true, visible: true },
         });
 
-        if (!newTier || !newTier.isActive) {
+        if (!newTier) {
           return NextResponse.json(
-            { error: "Target tier not found or inactive" },
+            { error: "Target tier is not an available public tier" },
             { status: 404 },
+          );
+        }
+
+        if (newTier.permissionLevel >= subscription.tier.permissionLevel) {
+          return NextResponse.json(
+            { error: "Target tier must be lower than the current tier" },
+            { status: 400 },
           );
         }
 
@@ -159,6 +186,13 @@ export async function POST(request: NextRequest) {
         const stripeSub = await stripe.subscriptions.retrieve(
           subscription.stripeSubscriptionId,
         );
+
+        await assertCanonicalPublicRecurringPrice(stripe, {
+          priceId: newPriceId,
+          tierSlug: newTier.slug,
+          cadence: subscription.interval,
+          subscriptionCurrency: stripeSub.currency,
+        });
 
         await stripe.subscriptions.update(subscription.stripeSubscriptionId, {
           items: [
@@ -181,6 +215,8 @@ export async function POST(request: NextRequest) {
         });
 
         await syncSubscriptionStatus(subscription.stripeSubscriptionId);
+        await revokeSubscriptionAccess(session.user.id);
+        await reconcileUserRoles(session.user.id).catch(() => {});
 
         return NextResponse.json({ message: "Subscription downgraded successfully" });
       }
@@ -193,6 +229,12 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     console.error("POST /api/billing/retention error:", error);
+    if (error instanceof CanonicalPublicPriceError) {
+      return NextResponse.json(
+        { error: "This plan is temporarily unavailable.", detail: "price_configuration_mismatch" },
+        { status: 503 },
+      );
+    }
     return NextResponse.json(
       { error: "Failed to apply retention offer" },
       { status: 500 },

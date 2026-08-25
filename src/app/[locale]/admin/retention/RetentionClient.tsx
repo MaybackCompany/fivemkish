@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { HeartPulse } from "lucide-react";
+import { HeartPulse } from "@/components/icons";
 import { useToast } from "@/components/ui/Toast";
 import { PageHeader } from "../_ui/ui";
 import { AreaChart, Bars, Donut } from "../_ui/charts";

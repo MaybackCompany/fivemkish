@@ -7,9 +7,9 @@
 // it after /build 301s into the catalog.
 
 import type { BuildPackageView } from "@/app/[locale]/services/BuildPackagesBuy";
+import { localePathPrefix } from "@/i18n/config";
 import { HOUR_PACKAGES, type HourPackage } from "@/lib/enterprise-hours";
-import { ENTERPRISE_STACKS, stackTotalEur } from "@/lib/offer-stack";
-import { operatorsForService } from "@/lib/service-operators";
+import { DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo-meta";
 
 // 2026-07-20 storefront redesign (docs/plans/SERVICES-STOREFRONT-COPY-DECK.md):
 // display names, for-lines, outcome lines and CTA labels come from the
@@ -21,18 +21,25 @@ const DISPLAY_NAME: Record<string, string> = {
   custom: "Custom Server Build",
 };
 
-// For-lines (copy deck): self-selection, villain stays out of headlines.
+// Public copy is deliberately limited to deliverables that can be confirmed in
+// the written scope. Legacy timelines, value anchors and popularity labels are
+// not evidence-backed public claims.
 const BEST_FOR: Record<string, string> = {
-  base: "For owners who want a working server without weeks of fighting broken resources.",
-  branded: "For owners about to open their doors to real players.",
-  custom: "For owners whose city needs systems nobody else has.",
+  base: "For owners who want the team to configure an agreed server foundation.",
+  branded: "For owners who also need an agreed brand and community setup.",
+  custom: "For owners who need scoped custom systems and source-code ownership.",
 };
 
-// Outcome lines (copy deck, dream-outcome format: result + timeframe).
 const OUTCOME_LINE: Record<string, string> = {
-  base: "A complete, tested server base in 10 to 14 days, ready for your first players.",
-  branded: "A working server plus the identity players remember: brand, loading screen, and a launch-ready Discord.",
-  custom: "Your priority features built for your server, with source code you own.",
+  base: "An agreed server foundation configured and checked against the written scope.",
+  branded: "The agreed server foundation plus brand, loading-screen, and Discord deliverables.",
+  custom: "Custom systems built to the agreed scope, with the delivered source code included.",
+};
+
+const OUTCOME_LABEL: Record<string, string> = {
+  base: "Server foundation",
+  branded: "Brand and community",
+  custom: "Custom systems",
 };
 
 const CTA_LABEL: Record<string, string> = {
@@ -52,10 +59,9 @@ const WHATS_INCLUDED: Record<string, string[]> = {
     "Your scripts, maps, vehicles, clothing and weapons installed",
     "Framework, database, permissions and jobs configured",
     "Files organized and the server tested end to end",
-    "Kickoff call and a written build plan within 48 hours",
+    "Kickoff call and a written build plan",
     "Private project ticket with the team",
     SCOPE_LINE,
-    "30 days of support after delivery",
   ],
   branded: [
     "Everything in Launch-Ready Server",
@@ -63,7 +69,6 @@ const WHATS_INCLUDED: Record<string, string[]> = {
     "Discord built out with channels, roles and automation",
     "Launch plan and team guidance for opening day",
     SCOPE_LINE,
-    "30 days of support after delivery",
   ],
   custom: [
     "Everything in Branded Server Launch",
@@ -72,49 +77,46 @@ const WHATS_INCLUDED: Record<string, string[]> = {
     "Project roadmap with milestone reviews",
     "Direct line to the development team",
     SCOPE_LINE,
-    "30 days of support after delivery",
   ],
 };
 
-// Split each tagline into its result sentence + delivery estimate. Every
-// HourPackage.tagline is exactly two sentences ("<result>. <delivery>.").
-function splitTagline(tagline: string): { result: string; delivery: string } {
-  const parts = tagline.split(". ");
-  if (parts.length < 2) return { result: tagline, delivery: "" };
-  const delivery = parts[parts.length - 1].replace(/\.$/, "");
-  const result = `${parts.slice(0, -1).join(". ")}.`;
-  return { result, delivery };
-}
-
-// Honest package value anchor (D5 un-deferred, DECISIONS 2026-07-20): the SAME
-// owner-ratified stack valuations /pricing already shows (offer-stack.ts
-// stackTotalEur), never a hardcoded number. Rendered only when it exceeds the
-// package price — an anchor at or below the price would be noise, not proof.
-function anchorEurFor(slug: string, eurMinor: number): number | undefined {
-  const stack = ENTERPRISE_STACKS[slug as keyof typeof ENTERPRISE_STACKS];
-  if (!stack) return undefined;
-  const totalEur = stackTotalEur(stack);
-  return totalEur > eurMinor / 100 ? totalEur : undefined;
-}
-
 function toPackageView(p: HourPackage): BuildPackageView {
-  const { result, delivery } = splitTagline(p.tagline);
   return {
     slug: p.slug,
     hours: p.hours,
     name: DISPLAY_NAME[p.slug] ?? p.name,
-    outcomeLabel: p.outcome,
+    outcomeLabel: OUTCOME_LABEL[p.slug] ?? "Scoped implementation",
     bestFor: BEST_FOR[p.slug] ?? p.tagline,
-    result: OUTCOME_LINE[p.slug] ?? result,
-    delivery,
+    result: OUTCOME_LINE[p.slug] ?? "Deliverables are agreed in writing before work starts.",
+    delivery: "Timeline confirmed in the written scope",
     ctaLabel: CTA_LABEL[p.slug] ?? `Get ${DISPLAY_NAME[p.slug] ?? p.name}`,
     whatsIncluded: WHATS_INCLUDED[p.slug] ?? p.includes,
     minors: { EUR: p.eurMinor, USD: p.usdMinor, GBP: p.gbpMinor, AED: p.aedMinor },
-    anchorEur: anchorEurFor(p.slug, p.eurMinor),
-    operators: operatorsForService(p.slug),
-    featured: p.slug === "branded",
+    operators: [],
   };
 }
 
 /** The 3 Done-for-you outcome packages, in ladder order (Base → Branded → Custom). */
 export const BUILD_PACKAGES: BuildPackageView[] = HOUR_PACKAGES.map(toPackageView);
+
+/** Reviewed public copy for a package selected by its legacy internal key. */
+export function publicBuildPackage(hours: number): BuildPackageView | undefined {
+  return BUILD_PACKAGES.find((pkg) => pkg.hours === hours);
+}
+
+export function buildPackagesJsonLd(locale: string) {
+  return BUILD_PACKAGES.map((pkg) => ({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${pkg.name}: done-for-you FiveM server build`,
+    description: pkg.result,
+    image: DEFAULT_OG_IMAGE,
+    offers: {
+      "@type": "Offer",
+      price: (pkg.minors.EUR / 100).toFixed(2),
+      priceCurrency: "EUR",
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}${localePathPrefix(locale)}/services#packages`,
+    },
+  }));
+}

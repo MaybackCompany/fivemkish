@@ -26,7 +26,7 @@ export const WHY_BUILD_A_FIVEM_SERVER_NOW_VS_GTA_6_POST: BlogPost = {
     "Yes, building now can beat waiting, because the PC-only GTA 6 to FiveM path is likely 18 to 30 months out, the current GTA RP scene is still active, and community equity, framework decisions, and Tebex monetization history take months to build regardless of when you start.",
   ctaType: "membership",
   relatedLinks: [
-    { label: "Learn FiveM: how to run and build a server", href: "/learn-fivem" },
+    { label: "Learn FiveM: how to run and build a server", href: "/for/developers" },
     { label: "FiveM Coach services and build options", href: "/services" },
     { label: "7-day FiveM server launch playbook", href: "/blog/7-day-fivem-server-launch-playbook" },
   ],
@@ -327,7 +327,7 @@ export const WHY_BUILD_A_FIVEM_SERVER_NOW_VS_GTA_6_POST: BlogPost = {
       <p>
         If speed to launch is what is holding you back, that is a solvable
         problem. Start with{" "}
-        <Link href="/learn-fivem">
+        <Link href="/for/developers">
           the FiveM server owner learning hub
         </Link>{" "}
         to get a sense of what a realistic roadmap from idea to live players

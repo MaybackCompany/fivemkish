@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { ArrowUpRight, Minus, Plus, Sparkles, UserPlus, X } from "lucide-react";
+import { ArrowUpRight, Minus, Plus, Sparkles, UserPlus, X } from "@/components/icons";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 // Seat upsell: shown when an invite hits 403 insufficient_seats, or when the
 // owner clicks "Add seats". Purchases extra seats onto the active subscription
@@ -63,7 +64,7 @@ const INTERVAL_LABEL: Record<string, string> = {
 
 type TierKey = "pro" | "elite" | "enterprise";
 
-/** Resolve the member's tier from its display name ("Builder"/"Pro"/etc). */
+/** Resolve the member's tier from its public or legacy display name. */
 function normalizeTier(name: string | null): TierKey | null {
   const n = (name ?? "").toLowerCase();
   if (n.includes("enterprise")) return "enterprise";
@@ -74,7 +75,7 @@ function normalizeTier(name: string | null): TierKey | null {
 
 /** The plan one step up the ladder (null for the top tier). */
 const NEXT_TIER: Partial<Record<TierKey, { slug: string; name: string }>> = {
-  pro: { slug: "elite", name: "Elite" },
+  pro: { slug: "elite", name: "VIP" },
   elite: { slug: "enterprise", name: "Enterprise" },
 };
 
@@ -114,6 +115,9 @@ export function SeatUpsellModal({ info, onClose, onPurchased }: SeatUpsellModalP
   const per = info.interval ? (INTERVAL_LABEL[info.interval] ?? "") : "";
   const total =
     info.seatPriceMinor != null ? formatSeatPrice(info.seatPriceMinor * add, info.currency) : null;
+  const tierLabel = info.tierName
+    ? publicOfferLabelForLegacyPlanLabel(info.tierName)
+    : null;
 
   // Per-seat billing on a higher tier adds up fast, so Elite members are offered
   // the next plan up as a better-value alternative to buying seats à la carte.
@@ -232,12 +236,12 @@ export function SeatUpsellModal({ info, onClose, onPurchased }: SeatUpsellModalP
               Billed to your existing subscription with an immediate prorated charge.
             </p>
           </>
-        ) : info.tierName ? (
+        ) : tierLabel ? (
           // Active plan with no self-serve seat pricing (e.g. Enterprise):
           // route to contact-sales instead of a broken, price-less purchase.
           <>
             <p className="mt-4 text-sm text-muted-foreground">
-              You&apos;re on {info.tierName}, our top plan. Add seats individually or scale
+              You&apos;re on {tierLabel}, our top plan. Add seats individually or scale
               your team - tell us your size and we&apos;ll set up volume seat pricing with you.
             </p>
             {error && (
@@ -246,7 +250,7 @@ export function SeatUpsellModal({ info, onClose, onPurchased }: SeatUpsellModalP
               </p>
             )}
             <Link
-              href="/contact?topic=team-seats"
+              href="/apply?offer=teams"
               className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--r-ctl)] bg-accent text-sm font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Talk to us about team seats
@@ -280,7 +284,7 @@ export function SeatUpsellModal({ info, onClose, onPurchased }: SeatUpsellModalP
                   Growing the team? Upgrade instead.
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Per-seat billing on {info.tierName ?? "your plan"} adds up. Moving to {next.name}
+                  Per-seat billing on {tierLabel ?? "your plan"} adds up. Moving to {next.name}
                   {" "}can be better value than buying seats one by one.
                 </p>
                 <Link

@@ -21,7 +21,7 @@
 
 import sanitizeHtmlLib from "sanitize-html";
 import { db } from "@/lib/db";
-import { TOPIC_CLUSTERS, type TopicCluster } from "@/app/[locale]/(marketing)/blog/blog-clusters";
+import { TOPIC_CLUSTERS, type TopicCluster } from "@/lib/content-launch-policy";
 
 // Body sanitizer for imported article HTML. The shared @/lib/sanitize (DOMPurify)
 // intentionally drops table tags, which would GLUE table cell text into the body
@@ -63,7 +63,7 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // author is exactly "Kishi" — so imported (human-reviewed) posts carry the same
 // knowledge-graph author + E-E-A-T as hand-written ones, not a nameless "team".
 const AUTHOR_NAME = "Kishi";
-const AUTHOR_ROLE = "Founder, FiveM Coach by Quasar";
+const AUTHOR_ROLE = "Founder, FiveMCoach";
 const DEFAULT_CTA = "server-plan"; // a valid key in BLOG_CTAS (blog-qa.ts)
 const DEFAULT_REVIEWER = "Quasar Team";
 const DEFAULT_REVIEWER_ROLE = "Reviewed by the Quasar team";

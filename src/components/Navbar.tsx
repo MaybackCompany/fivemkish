@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
 import { useLocale } from "next-intl";
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "@/components/icons";
 import { NotificationDropdown } from "@/components/NotificationDropdown";
 import { SearchDropdown } from "@/components/SearchDropdown";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -15,6 +14,7 @@ import { useUser } from "@/providers/UserProvider";
 import { localizedPath } from "@/lib/member-navigation";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { localePathPrefix } from "@/i18n/config";
+import { FiveMCoachLogo } from "@/components/brand/FiveMCoachLogo";
 
 // The full member tab bar (6 tabs, no overflow menu). Learning surfaces sit
 // adjacent and value-first: "School" is the FiveM School written curriculum
@@ -28,7 +28,7 @@ const PRIMARY_TABS = [
   { label: "Videos", href: "/classroom" },
   { label: "Tools", href: "/toolkit" },
   { label: "Calendar", href: "/calendar" },
-  { label: "Store", href: "/services" },
+  { label: "Services", href: "/services" },
 ] as const;
 
 function stripLocale(pathname: string): string {
@@ -54,7 +54,7 @@ function bestMatchHref(activePath: string): string | null {
   return best;
 }
 
-interface NavbarProps {
+export interface NavbarProps {
   /** Height class for the in-flow spacer that reserves room under the fixed
    *  pill. Defaults to h-[78px]; the full-height classroom shell tucks tighter
    *  (h-[58px]) so the non-scrolling app view doesn't show a dead top band. */
@@ -90,7 +90,8 @@ export function Navbar({
   // without the navbar handler closing the drawer it lives in.
   const [drawerSearchOpen, setDrawerSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const selectedPath = user?.selectedPath ?? null;
 
   // Opening the anchored search panel closes the mobile drawer so the two
@@ -140,9 +141,10 @@ export function Navbar({
 
   // Lock body scroll while the mobile drawer is open
   useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    const previousOverflow = document.body.style.overflow;
+    if (mobileMenuOpen) document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
     };
   }, [mobileMenuOpen]);
 
@@ -151,7 +153,7 @@ export function Navbar({
     if (!mobileMenuOpen) return;
     function handleOutsideClick(e: MouseEvent) {
       const target = e.target as Node;
-      if (menuRef.current && !menuRef.current.contains(target)) {
+      if (shellRef.current && !shellRef.current.contains(target)) {
         setMobileMenuOpen(false);
       }
     }
@@ -162,11 +164,14 @@ export function Navbar({
   // Close mobile drawer on Escape
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setMobileMenuOpen(false);
+      if (e.key === "Escape" && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [mobileMenuOpen]);
 
   // Global Cmd/Ctrl+K toggles the anchored search panel from anywhere in the
   // app shell. The SearchDropdown focuses its input when it opens.
@@ -221,33 +226,24 @@ export function Navbar({
 
   return (
     <>
-      <div className={wrapperClass}>
+      <div ref={shellRef} className={wrapperClass}>
         <nav aria-label="Member navigation" className={navClass} style={navStyle}>
           {/* Logo + wordmark */}
           <Link
             href={localizedPath(locale, "/dashboard")}
             className="group flex shrink-0 items-center gap-2 pr-3 border-r border-border"
           >
-            {/* Blue brand logo on a fixed dark tile — the mark has white cutouts
-                that vanish on the cream light-mode bar, so the tile guarantees
-                contrast in both themes. Tile color is tokenized (--logo-tile)
-                so the cream theme warms it slightly while keeping it dark. */}
-            <span className="inline-flex items-center justify-center rounded-lg bg-[var(--logo-tile)] px-2 py-1">
-              <Image
-                src="/logos/logoazul.webp"
-                alt="FiveM Coach logo"
-                width={708}
-                height={452}
-                className="h-6 w-auto transition-transform duration-200 group-hover:scale-105"
-                priority
-              />
-            </span>
+            <FiveMCoachLogo
+              className="h-8 transition-transform duration-200 group-hover:scale-105"
+              priority
+              variant="mark"
+            />
             <span className="hidden items-baseline gap-1.5 leading-none xl:flex">
               <span className="font-sans text-[15px] font-bold tracking-[-0.01em] text-foreground">
-                FiveM Coach
+                FiveMCoach
               </span>
               <span className="text-[12px] font-medium text-muted-foreground">
-                by Quasar
+                Member
               </span>
             </span>
           </Link>
@@ -323,11 +319,13 @@ export function Navbar({
 
             {/* Mobile hamburger */}
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-[color,background-color] duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
+              aria-controls="member-mobile-navigation"
             >
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -337,7 +335,7 @@ export function Navbar({
         {/* Mobile drawer — anchored under the floating bar */}
         {mobileMenuOpen && (
           <div
-            ref={menuRef}
+            id="member-mobile-navigation"
             className="brand-shell mt-2 rounded-2xl border border-border p-4 backdrop-blur-xl md:hidden"
             style={{
               background: "color-mix(in oklab, var(--background) 97%, transparent)",

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatMinorUnits } from "@/lib/pricing-matrix";
+import { publicOfferLabelForLegacyPlanLabel } from "@/lib/offer-pages";
 
 // Lifetime -> lifetime upgrade with credit (commerce Phase 1). Renders nothing
 // unless the server says the member is eligible (e.g. Builder lifetime owner).
@@ -68,10 +69,10 @@ export function LifetimeUpgradeCard() {
 
   return (
     <div className="mt-4 rounded-xl border border-accent/30 bg-accent/5 p-5">
-      <h3 className="text-sm font-bold text-foreground">Upgrade to Elite Lifetime</h3>
+      <h3 className="text-sm font-bold text-foreground">Upgrade to VIP Lifetime</h3>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
         You paid <span className="font-semibold text-foreground">{credit}</span> for{" "}
-        {preview.fromTierName} lifetime. That full amount is credited: Elite lifetime is {list},
+        {publicOfferLabelForLegacyPlanLabel(preview.fromTierName ?? "Membership")} lifetime. That full amount is credited: VIP lifetime is {list},
         so you pay <span className="font-semibold text-foreground">{pay}</span>.
       </p>
       <p className="mt-1 text-xs text-muted-foreground">

@@ -2,13 +2,14 @@
 
 // Blog OS — lead-magnet capture (Conversion). Client form posting a REAL lead to
 // /api/leads (source "lead_magnet"). Reuses .blk-magnet from blog-os.css. The
-// formType picks the button label + lead source label, an optional phone field,
-// an optional consent checkbox, and (when utm) hidden UTM params lifted from the
-// current URL are forwarded in meta. Success swaps the form for the design's
-// confirmation (.mg-done).
+// formType picks the button label + lead source label and an optional phone
+// field. The requested asset is transactional; marketing is a separate,
+// optional opt-in. When enabled, UTM params from the current URL are forwarded
+// in meta. Success swaps the form for the design's confirmation (.mg-done).
 import { useState } from "react";
 import { Icon } from "@/components/blog-blocks/Icon";
 import type { LeadMagnetBlock as LeadMagnetBlockT, LeadFormType } from "@/lib/blog-blocks/types";
+import { hasAnalyticsConsent } from "@/lib/consent";
 
 type FormState = "idle" | "busy" | "done" | "error";
 
@@ -23,6 +24,7 @@ const FORM_COPY: Record<LeadFormType, { button: string; badge: string }> = {
 
 function readUtm(): Record<string, string> {
   if (typeof window === "undefined") return {};
+  if (!hasAnalyticsConsent()) return {};
   const params = new URLSearchParams(window.location.search);
   const out: Record<string, string> = {};
   for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"]) {
@@ -32,10 +34,17 @@ function readUtm(): Record<string, string> {
   return out;
 }
 
-export default function LeadMagnetBlock({ block }: { block: LeadMagnetBlockT }) {
+export default function LeadMagnetBlock({
+  block,
+  articleSlug,
+}: {
+  block: LeadMagnetBlockT;
+  articleSlug?: string;
+}) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<FormState>("idle");
 
   const formType: LeadFormType = block.formType ?? "dl";
@@ -58,6 +67,8 @@ export default function LeadMagnetBlock({ block }: { block: LeadMagnetBlockT }) 
           ...(block.phone && phone.trim() ? { phone } : {}),
           source: "lead_magnet",
           leadMagnet: magnet,
+          marketingConsent: consent,
+          ...(articleSlug ? { articleSlug } : {}),
           meta: { formType, ...utm },
         }),
       });
@@ -115,19 +126,22 @@ export default function LeadMagnetBlock({ block }: { block: LeadMagnetBlockT }) 
               autoComplete="tel"
             />
           ) : null}
-          <button type="submit" className="mg-btn" disabled={state === "busy"}>
+          <button
+            type="submit"
+            className="mg-btn"
+            disabled={state === "busy"}
+          >
             {state === "busy" ? "…" : button}
           </button>
-          {block.consent ? (
-            <label className="consent">
-              <input
-                type="checkbox"
-                defaultChecked
-                aria-label="Agree to receive emails"
-              />
-              <span>I agree to receive this and occasional coaching emails. Unsubscribe anytime.</span>
-            </label>
-          ) : null}
+          <label className="consent">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(event) => setConsent(event.target.checked)}
+              aria-label="Receive occasional coaching emails"
+            />
+            <span>Also send occasional FiveMCoach guidance. Optional; unsubscribe anytime.</span>
+          </label>
           {state === "error" ? (
             <>
               <p className="consent" role="alert" style={{ opacity: 1 }}>

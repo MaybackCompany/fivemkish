@@ -20,7 +20,7 @@ function inviteEmailHtml(acceptUrl: string): string {
 <body style="margin:0;padding:24px;background:#f9fafb;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
   <h2 style="margin:0 0 16px;font-size:20px;font-weight:700;">You're invited to the FiveM Coach admin team</h2>
   <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">
-    An admin has invited you to join the FiveM Coach by Quasar admin team. Sign in with this email address,
+    An admin has invited you to join the FiveMCoach admin team. Sign in with this email address,
     then open the link below to accept and unlock admin access.
   </p>
   <p style="margin:0 0 16px;">

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { localizedPath } from "@/lib/member-navigation";
-import { pageAlternates } from "@/lib/seo-meta";
+import { pageAlternates, publicPageRobots } from "@/lib/seo-meta";
+import { LegalDocumentShell } from "@/components/legal/LegalDocumentShell";
 
 export async function generateMetadata({
   params,
@@ -14,21 +15,19 @@ export async function generateMetadata({
     description:
       "Terms of Service for FiveM Coach, the FiveM coaching, audit, and done-for-you build service operated by KGA TECH FZ LLC.",
     alternates: pageAlternates(locale, "/terms"),
+    robots: publicPageRobots(locale, "/terms"),
   };
 }
 
 export default async function TermsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <>
-      <main id="main-content" className="lv2-dense max-w-3xl mx-auto px-5 py-16">
-        <h1 className="text-3xl font-semibold font-display leading-[1.15] mb-2">
-          Terms of Service
-        </h1>
-        <p className="text-xs text-muted-foreground mb-10">
-          Last updated: April 2026
-        </p>
-
+    <LegalDocumentShell
+      locale={locale}
+      title="Terms of Service"
+      updated="August 2026"
+      summary="The rules that govern FiveMCoach membership, purchases, account use, and access to our learning and support services."
+    >
         <div className="space-y-10">
           {/* 1. Service Description */}
           <section>
@@ -36,7 +35,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
               1. Service Description
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              FiveM Coach by Quasar (<Link href={localizedPath(locale, "/")} className="underline underline-offset-2 hover:text-foreground transition-colors">fivemcoach.com</Link>) is a
+              FiveMCoach (<Link href={localizedPath(locale, "/")} className="underline underline-offset-2 hover:text-foreground transition-colors">fivemcoach.com</Link>) is a
               digital education platform operated by KGA TECH FZ LLC, a company
               registered in the United Arab Emirates. The platform provides
               subscription-based access to online courses, community features,
@@ -51,7 +50,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
               2. Acceptance of Terms
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              By accessing or using FiveM Coach by Quasar, you agree to be bound by
+              By accessing or using FiveMCoach, you agree to be bound by
               these Terms of Service and all applicable laws and regulations. If
               you do not agree with any of these terms, you must not use the
               service. We reserve the right to update these terms at any time.
@@ -66,12 +65,13 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
               3. Subscription Terms
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-              FiveM Coach by Quasar offers subscription plans with the following
-              billing periods: monthly, quarterly, yearly, and lifetime.
+              FiveMCoach publicly offers Membership and VIP on monthly or
+              yearly billing. Enterprise work begins only after a separate
+              written scope is agreed.
             </p>
             <ul className="list-disc list-inside text-sm text-muted-foreground leading-relaxed space-y-1.5 ml-1">
               <li>
-                Recurring subscriptions (monthly, quarterly, yearly)
+                Current recurring subscriptions (monthly or yearly)
                 automatically renew at the end of each billing period unless
                 cancelled before the renewal date.
               </li>
@@ -80,8 +80,9 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
                 start of each billing period via the payment method on file.
               </li>
               <li>
-                Lifetime subscriptions are a one-time payment granting
-                indefinite access to the platform for as long as it operates.
+                Historical quarterly or lifetime purchases remain governed by
+                the entitlement and billing terms recorded when they were sold;
+                they are not current public offers.
               </li>
               <li>
                 Prices are subject to change with at least 30 days&apos; notice.
@@ -95,17 +96,17 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
             </ul>
           </section>
 
-          {/* 4. Refunds & Results Commitment */}
+          {/* 4. Refunds and delivery boundaries */}
           <section>
             <h2 className="text-xl font-semibold font-display mb-3">
-              4. Refunds &amp; Results Commitment
+              4. Refunds &amp; Delivery Boundaries
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-              All purchases are final. Rather than cash refunds, we stand behind
-              your outcome: if you complete the required work and follow the
-              program as directed and still have not reached your agreed result,
-              we continue coaching and supporting you at no additional cost until
-              you do. That commitment is our remedy in place of a refund.
+              Refund eligibility is governed by the Refund Policy and any
+              mandatory consumer-protection law that applies. FiveMCoach
+              commits to the access, support, and scoped deliverables stated at
+              purchase; it does not guarantee a player, revenue, ranking,
+              launch, or other project result.
             </p>
             <ul className="list-disc list-inside text-sm text-muted-foreground leading-relaxed space-y-1.5 ml-1">
               <li>
@@ -178,7 +179,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
               6. Intellectual Property
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-              All content on FiveM Coach by Quasar, including but not limited to
+              All content on FiveMCoach, including but not limited to
               courses, videos, text, code examples, downloadable resources,
               graphics, logos, and trademarks, is the exclusive property of KGA
               TECH FZ LLC and is protected by applicable intellectual property
@@ -228,7 +229,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
             </p>
             <ul className="list-disc list-inside text-sm text-muted-foreground leading-relaxed space-y-1.5 ml-1">
               <li>
-                FiveM Coach by Quasar and KGA TECH FZ LLC are provided &ldquo;as
+                FiveMCoach and KGA TECH FZ LLC are provided &ldquo;as
                 is&rdquo; and &ldquo;as available&rdquo; without warranties of
                 any kind, whether express or implied.
               </li>
@@ -264,10 +265,10 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
               of Service, both parties agree to first attempt resolution through
               good-faith negotiation by contacting{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               . If a resolution cannot be reached within 30 days, either party
               may pursue binding arbitration in accordance with the rules of the
@@ -295,7 +296,7 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
               11. Termination
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              We may suspend or terminate your access to FiveM Coach by Quasar at any
+              We may suspend or terminate your access to FiveMCoach at any
               time, with or without cause, and with or without notice. Upon
               termination, your right to use the platform ceases immediately.
               Provisions that by their nature should survive termination
@@ -312,10 +313,10 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
             <p className="text-sm text-muted-foreground leading-relaxed">
               If you have questions about these Terms of Service, contact us at{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               .
             </p>
@@ -326,7 +327,6 @@ export default async function TermsPage({ params }: { params: Promise<{ locale: 
             </p>
           </section>
         </div>
-      </main>
-    </>
+    </LegalDocumentShell>
   );
 }

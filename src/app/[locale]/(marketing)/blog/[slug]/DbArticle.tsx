@@ -4,7 +4,7 @@ import { renderMarkdown, extractH2s } from "@/lib/markdown";
 import { BLOG_CTAS } from "@/lib/blog-qa";
 import { siteUrl } from "@/lib/blog-public";
 import { publisherRef } from "@/lib/brand";
-import { ogCover } from "@/lib/blog-og";
+import { blogEditorialImage } from "@/lib/blog-images";
 import { NewsletterForm } from "../NewsletterForm";
 import { CodeCopy, ReadProgress, ShareRow, TocRail } from "./ArticleChrome";
 import ArticleStickyBar from "./ArticleStickyBar";
@@ -19,9 +19,10 @@ import {
   parseSteps,
 } from "./ConversionBlocks";
 import { BlockRenderer } from "@/components/blog-blocks/BlockRenderer";
-import { parseBlocks, type FaqBlock } from "@/lib/blog-blocks/types";
-import { buildFaqPage } from "@/lib/jsonld";
+import { parseBlocks } from "@/lib/blog-blocks/types";
+import { serializeJsonLd } from "@/lib/jsonld";
 import { localePathPrefix } from "@/i18n/config";
+import { LibreArticleShell } from "@/components/blog/LibreArticleShell";
 
 // Admin-authored article renderer in the Blog OS design language: centered
 // hero (kicker badge + display title + dek + byline), TOC rail with scroll-spy
@@ -42,6 +43,8 @@ interface FaqItem {
   a: string;
 }
 
+const NO_APPROVED_DYNAMIC_SLUGS: ReadonlySet<string> = new Set();
+
 function parseJson<T>(raw: string, fallback: T): T {
   try {
     const v = JSON.parse(raw);
@@ -61,36 +64,31 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function fmtDate(d: Date): string {
-  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-}
-
 export function DbArticle({
   article,
   locale,
   related,
   prev = null,
   next = null,
+  approvedDynamicSlugs = NO_APPROVED_DYNAMIC_SLUGS,
 }: {
   article: BlogArticle;
   locale: string;
   related: RelatedItem[];
   prev?: PrevNextRef | null;
   next?: PrevNextRef | null;
+  approvedDynamicSlugs?: ReadonlySet<string>;
 }) {
   const base = siteUrl();
   const url = `${base}${localePathPrefix(locale)}/blog/${article.slug}`;
   // Real cover when an admin set one, else the branded topic card. Every DB post
   // gets a cover this way (they ship without heroImage), used for the on-page
   // hero and the BlogPosting schema image.
-  const cover =
-    article.heroImage ||
-    ogCover({
-      title: article.metaTitle || article.title,
-      category: article.category || article.cluster,
-      author: article.authorName || "FiveM Coach",
-      readingTime: article.readingTime,
-    });
+  const cover = blogEditorialImage({
+    image: article.heroImage,
+    slug: article.slug,
+    category: article.category || article.cluster,
+  });
   const faq = parseJson<FaqItem[]>(article.faqJson, []).filter((f) => f?.q && f?.a);
   const sources = parseJson<{ label: string; url: string }[]>(article.sourcesJson, []).filter(
     (s) => s?.label && s?.url,
@@ -126,25 +124,15 @@ export function DbArticle({
   const blocks = parseBlocks(article.blocksJson);
   const useBlocks = blocks.length > 0;
 
-  // FAQ that is ACTUALLY on the page: block-model articles render FaqBlock
-  // items from blocksJson; markdown articles render faqJson. The FAQPage
-  // schema below must mirror this, not always faqJson.
-  const visibleFaq = useBlocks
-    ? blocks
-        .filter((b): b is FaqBlock => b.type === "faq")
-        .flatMap((b) => b.items)
-        .filter((f) => f?.q && f?.a)
-    : faq;
-
-  const bodyHtml = renderMarkdown(article.bodyMd);
+  const bodyHtml = renderMarkdown(article.bodyMd, "en", approvedDynamicSlugs);
   const blockHeadings = blocks
     .filter((b) => b.type === "h2" || b.type === "h3")
     .map((b) => ({ id: b.id, text: (b as { text: string }).text }));
   const headings = useBlocks ? blockHeadings : extractH2s(bodyHtml);
-  const checklistHtml = renderMarkdown(article.checklistMd);
-  const tableHtml = renderMarkdown(article.tableMd);
-  const mistakesHtml = renderMarkdown(article.commonMistakesMd);
-  const opinionHtml = renderMarkdown(article.quasarOpinionMd);
+  const checklistHtml = renderMarkdown(article.checklistMd, "en", approvedDynamicSlugs);
+  const tableHtml = renderMarkdown(article.tableMd, "en", approvedDynamicSlugs);
+  const mistakesHtml = renderMarkdown(article.commonMistakesMd, "en", approvedDynamicSlugs);
+  const opinionHtml = renderMarkdown(article.quasarOpinionMd, "en", approvedDynamicSlugs);
 
   const jsonLd = [
     {
@@ -164,9 +152,8 @@ export function DbArticle({
       dateModified: article.updatedAt.toISOString(),
       image: cover,
       mainEntityOfPage: url,
-      // Answer-engine target: point voice/AI assistants at the dek + quick-answer
-      // (mirrors the static blog + /learn paths, which the DB path was missing).
-      speakable: { "@type": "SpeakableSpecification", cssSelector: [".dek", ".blk-quickanswer"] },
+      // Answer-engine target: the rendered article summary is always visible.
+      speakable: { "@type": "SpeakableSpecification", cssSelector: [".dek"] },
     },
     {
       "@context": "https://schema.org",
@@ -177,75 +164,37 @@ export function DbArticle({
         { "@type": "ListItem", position: 3, name: article.title, item: url },
       ],
     },
-    // FAQPage from the FAQ the page actually renders (when present) — FAQ rich
-    // results + a strong answer-engine / AI-citation target.
-    ...(visibleFaq.length > 0 ? [buildFaqPage(visibleFaq)] : []),
   ];
 
   return (
-    <div className="blog-os min-h-screen">
+    <div className="blog-os libre-article-page min-h-screen">
       {jsonLd.map((schema, i) => (
-        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
       ))}
       <ReadProgress />
       <StatTicker />
 
-      <main id="main-content" className="pb-24">
-        {/* centered article header (design: Blog OS, aurora wash) */}
-        <header className="art-hero aurora">
-          <div style={{ marginBottom: 20 }}>
-            <Link href={`${localePathPrefix(locale)}/blog`} className="bos-btn sm">
-              All guides
-            </Link>
-          </div>
-          <div className="kicker">
-            {article.category && <span className="bos-badge">{article.category}</span>}
-            <span>
-              {article.pillarPath ? "Cluster guide" : "Guide"} · {article.readingTime} min read
-            </span>
-          </div>
-          <h1>{article.title}</h1>
-          {article.excerpt && <p className="dek">{article.excerpt}</p>}
-          <div className="byline">
-            <span className="author-chip">
-              <span className="av" aria-hidden>
-                {initials(article.authorName || "FC")}
-              </span>
-              <Link href={`${localePathPrefix(locale)}/about`} className="nm hover:underline">
-                {article.authorName}
-              </Link>
-            </span>
-            {article.publishedAt && (
-              <>
-                <span>·</span>
-                <time dateTime={article.publishedAt.toISOString()}>Published {fmtDate(article.publishedAt)}</time>
-              </>
-            )}
-            <span>·</span>
-            <span>Updated {fmtDate(article.updatedAt)}</span>
-            {article.reviewerName && <span className="rev-badge">Reviewed by {article.reviewerName}</span>}
-          </div>
-        </header>
-
-        {/* wide cover breakout (design: Blog OS). Always rendered: real image
-            when set, else the branded topic card. Keyword-rich alt for SEO. */}
-        <div className="art-cover">
-          {/* eslint-disable-next-line @next/next/no-img-element -- remote/admin/generated URLs, explicit dims */}
-          <img
-            src={cover}
-            alt={article.metaTitle || article.title}
-            width={1200}
-            height={525}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-
-        {/* body grid: toc | article | spacer */}
-        <div className="art-grid">
-          <TocRail headings={headings} shareUrl={url} shareTitle={article.title} />
-
-          <article>
+      <LibreArticleShell
+        locale={locale}
+        title={article.title}
+        description={article.excerpt}
+        category={article.category || article.cluster || "Guide"}
+        readingTime={article.readingTime}
+        publishedAt={article.publishedAt?.toISOString()}
+        updatedAt={article.updatedAt.toISOString()}
+        authors={[
+          {
+            name: article.authorName || "FiveM Coach",
+            ...(article.authorName === "Kishi"
+              ? { href: `${localePathPrefix(locale)}/authors/kishi` }
+              : {}),
+          },
+        ]}
+        reviewedBy={article.reviewerName}
+        cover={cover}
+        coverAlt={article.metaTitle || article.title}
+        rail={<TocRail headings={headings} shareUrl={url} shareTitle={article.title} />}
+      >
             {!useBlocks && article.quickAnswer && (
               <div className="blk-quickanswer">
                 <div className="ttl">Quick answer</div>
@@ -274,6 +223,7 @@ export function DbArticle({
                   articleSlug={article.slug}
                   articleTitle={article.title}
                   articleUrl={url}
+                  approvedDynamicSlugs={approvedDynamicSlugs}
                 />
               </div>
             ) : (
@@ -305,7 +255,7 @@ export function DbArticle({
 
                 {opinionHtml && (
                   <div className="blk-opinion">
-                    <div className="ttl">The Quasar take</div>
+                    <div className="ttl">FiveMCoach perspective</div>
                     <div className="article-body" style={{ fontSize: 17 }} dangerouslySetInnerHTML={{ __html: opinionHtml }} />
                   </div>
                 )}
@@ -383,7 +333,7 @@ export function DbArticle({
                   {article.authorName} {article.authorRole && <span>· {article.authorRole}</span>}
                 </div>
                 <div className="bio">
-                  Part of the FiveM Coach by Quasar team. We help server owners launch, fix, grow, and
+                  Part of the FiveMCoach team. We help server owners launch, fix, grow, and
                   monetize stable RP cities.
                 </div>
               </div>
@@ -391,10 +341,10 @@ export function DbArticle({
 
             {/* newsletter (articleSlug attributes the lead to this guide) */}
             <div className="newsletter-band beam" style={{ marginTop: 44, padding: "32px 24px" }}>
-              <span className="bos-badge">The Server Owner&apos;s Brief</span>
-              <h2 style={{ fontSize: 23 }}>Get the next guide first.</h2>
+              <span className="bos-badge">The FiveM Builder Brief</span>
+              <h2 style={{ fontSize: 23 }}>Get one useful FiveM decision next.</h2>
               <p className="pitch">
-                One fix-order guide and one practical server tactic. No fluff, no spam.
+                One practical problem, one clearer decision, and one actionable next step. No filler.
               </p>
               <NewsletterForm articleSlug={article.slug} />
             </div>
@@ -414,11 +364,7 @@ export function DbArticle({
                 </div>
               </section>
             )}
-          </article>
-
-          <div className="art-spacer" />
-        </div>
-      </main>
+      </LibreArticleShell>
 
       {sticky && (
         <ArticleStickyBar

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { GraduationCap, PlayCircle, Store, MessageSquare, Wrench } from "lucide-react";
+import { GraduationCap, PlayCircle, MessageSquare, Wrench } from "@/components/icons";
 import { localizedPath } from "@/lib/member-navigation";
 
 // The whop continue-course card footer: one "EXPLORE" row of calm shortcuts into
@@ -10,7 +10,7 @@ import { localizedPath } from "@/lib/member-navigation";
 
 interface ExploreStripProps {
   locale: string;
-  /** Enterprise-only build configurator link (with key); falls back to the public build page. */
+  /** Enterprise-only project intake; falls back to the public services catalog. */
   buildLink?: string | null;
 }
 
@@ -24,10 +24,10 @@ export function ExploreStrip({ locale, buildLink }: ExploreStripProps) {
   const items: ExploreItem[] = [
     { label: "School", href: localizedPath(locale, "/school"), icon: GraduationCap },
     { label: "Videos", href: localizedPath(locale, "/classroom"), icon: PlayCircle },
-    { label: "Store", href: localizedPath(locale, "/services"), icon: Store },
+    { label: "Services", href: localizedPath(locale, "/services"), icon: Wrench },
     { label: "1:1 coaching", href: localizedPath(locale, "/services"), icon: MessageSquare },
   ];
-  const dfyHref = buildLink || localizedPath(locale, "/services#packages");
+  const dfyHref = buildLink || localizedPath(locale, "/services");
 
   return (
     <div className="dc-explore">

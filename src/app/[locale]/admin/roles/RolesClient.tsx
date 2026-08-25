@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Shield } from "lucide-react";
+import { Shield } from "@/components/icons";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageHeader, FootCount } from "../_ui/ui";
@@ -107,12 +107,12 @@ export default function RoleMappingPage() {
   }
 
   // Labels = the lowest membership tier whose permissionLevel meets the
-  // requirement (Builder=2, Elite=3, Enterprise=5 per prisma/seed.ts).
+  // requirement (stored levels stay unchanged; public names are Membership/VIP).
   const levelLabels: Record<number, string> = {
     0: "Free",
-    1: "Builder",
-    2: "Builder",
-    3: "Elite",
+    1: "Membership",
+    2: "Membership",
+    3: "VIP",
     4: "Enterprise",
     5: "Enterprise",
   };

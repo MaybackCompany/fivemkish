@@ -24,6 +24,22 @@
 
 const SCHEMA_CONTEXT = "https://schema.org" as const;
 
+/**
+ * Serialize structured data for an inline `<script type="application/ld+json">`.
+ *
+ * JSON is not HTML-safe by default: a CMS or upstream API value containing
+ * `</script>` can terminate the script element before React/browser parsing.
+ * Escaping `<` keeps the JSON value identical after parsing while preventing
+ * an injected closing tag. The line-separator escapes also keep the payload
+ * safe for tooling that still parses JSON-LD as JavaScript source.
+ */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 /** A schema.org node reference by @id, e.g. `{ "@id": ".../#organization" }`. */
 export interface NodeRef {
   "@id": string;
@@ -320,7 +336,7 @@ export interface ContactPointInput {
 
 /**
  * Full Organization entity as emitted by SiteSchema (the richest form:
- * legalName, ImageObject logo, knowsAbout, parent/brand, contactPoint, sameAs).
+ * legalName, ImageObject logo, knowsAbout, contactPoint, and sameAs).
  * This is the ONE `#organization` node definition: LandingPage re-emits
  * SiteSchema's built node verbatim (H6, 2026-07-12 — the old
  * `buildOrganizationLite` variant conflicted under the same @id and was
@@ -339,8 +355,8 @@ export interface OrganizationInput {
   slogan: string;
   knowsAbout: readonly string[];
   areaServed: string;
-  parentOrganizationId: string;
-  brandId: string;
+  parentOrganizationId?: string;
+  brandId?: string;
   contactPoint: ContactPointInput;
   /** Optional @id of the founder Person node (e.g. `#kishi`). */
   founderId?: string;
@@ -373,8 +389,10 @@ export function buildOrganization(input: OrganizationInput) {
     slogan: input.slogan,
     knowsAbout: [...input.knowsAbout],
     areaServed: input.areaServed,
-    parentOrganization: { "@id": input.parentOrganizationId },
-    brand: { "@id": input.brandId },
+    ...(input.parentOrganizationId
+      ? { parentOrganization: { "@id": input.parentOrganizationId } }
+      : {}),
+    ...(input.brandId ? { brand: { "@id": input.brandId } } : {}),
     contactPoint: {
       "@type": "ContactPoint" as const,
       contactType: input.contactPoint.contactType,
@@ -569,6 +587,7 @@ export interface WebPageHomeInput {
   primaryImageOfPage: string;
   inLanguage: string;
   speakableSelectors: readonly string[];
+  dateModified?: string;
 }
 
 /** LandingPage WebPage (home) with primaryImageOfPage + speakable. */
@@ -583,6 +602,7 @@ export function buildWebPageHome(input: WebPageHomeInput) {
     about: { "@id": input.aboutId },
     primaryImageOfPage: input.primaryImageOfPage,
     inLanguage: input.inLanguage,
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
     speakable: speakable(input.speakableSelectors),
   };
 }
@@ -632,6 +652,33 @@ export function buildService(input: ServiceInput) {
     provider: { "@id": input.providerId },
     areaServed: input.areaServed,
     description: input.description,
+  };
+}
+
+export interface WebApplicationInput {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  applicationCategory: string;
+  operatingSystem: string;
+  providerId: string;
+  audienceType: string;
+}
+
+/** Truthful software-entity description for the current member platform. */
+export function buildWebApplication(input: WebApplicationInput) {
+  return {
+    "@context": SCHEMA_CONTEXT,
+    "@type": "WebApplication" as const,
+    "@id": input.id,
+    name: input.name,
+    url: input.url,
+    description: input.description,
+    applicationCategory: input.applicationCategory,
+    operatingSystem: input.operatingSystem,
+    provider: { "@id": input.providerId },
+    audience: { "@type": "Audience" as const, audienceType: input.audienceType },
   };
 }
 

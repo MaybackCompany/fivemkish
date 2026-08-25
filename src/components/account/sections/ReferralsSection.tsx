@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, Users2 } from "lucide-react";
+import { ArrowRight, Check, Copy, Users2 } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatTotalEarned, type ReferralData } from "@/lib/affiliates";

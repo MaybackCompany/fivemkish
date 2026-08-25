@@ -26,7 +26,7 @@ export const HIRE_A_FIVEM_FREELANCER_OR_COACH_POST: BlogPost = {
     "A vetted freelancer works for small, tightly scoped tasks if you have the technical capacity to manage the relationship yourself. For a full first server build, a structured coaching or done-for-you service is the safer route because it adds accountability, tested compatibility, and post-launch support that most freelancer agreements never include.",
   ctaType: "membership",
   relatedLinks: [
-    { label: "Hire a FiveM developer: what to look for", href: "/hire-fivem-developer" },
+    { label: "Hire a FiveM developer: what to look for", href: "/plans/enterprise" },
     { label: "FiveM Coach services and build options", href: "/services" },
     { label: "FiveM developer scams: how to spot them", href: "/blog/fivem-developer-scams-how-to-spot" },
   ],
@@ -133,7 +133,7 @@ export const HIRE_A_FIVEM_FREELANCER_OR_COACH_POST: BlogPost = {
         handles the technical heavy lifting. You do not need to write Lua to
         understand your own server, but you also do not walk away from a
         black-box handoff with no idea how anything works. See{" "}
-        <Link href="/hire-fivem-developer">
+        <Link href="/plans/enterprise">
           what to look for when you hire a FiveM developer
         </Link>{" "}
         for a full breakdown of this hybrid model.
@@ -194,7 +194,7 @@ export const HIRE_A_FIVEM_FREELANCER_OR_COACH_POST: BlogPost = {
         compatibility testing across your full script stack, and post-launch
         support instead of a one-time handoff. Current packages and pricing
         are listed on{" "}
-        <Link href="/pricing">the FiveM Coach pricing page</Link>.
+        <Link href="/plans/membership">the FiveM Coach pricing page</Link>.
       </KeyFact>
 
       <h2>Accountability is where freelancers most often fail operators</h2>

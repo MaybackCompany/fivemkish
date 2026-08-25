@@ -17,6 +17,7 @@ function opinlyApi() {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("Opinly north-star preview boundary", () => {
@@ -24,6 +25,7 @@ describe("Opinly north-star preview boundary", () => {
     const api = opinlyApi();
     vi.stubGlobal("window", {
       location: { pathname: "/fr/admin/north-star/pricing" },
+      localStorage: { getItem: () => "accepted" },
       opinly: api,
     });
 
@@ -39,6 +41,7 @@ describe("Opinly north-star preview boundary", () => {
     const api = opinlyApi();
     vi.stubGlobal("window", {
       location: { pathname: "/pricing" },
+      localStorage: { getItem: () => "accepted" },
       opinly: api,
     });
 
@@ -55,5 +58,45 @@ describe("Opinly north-star preview boundary", () => {
       userId: "owner-1",
     });
     expect(opinlyAnonId()).toBe("anon-preview-test");
+  });
+
+  it("drops pre-consent work instead of queueing it for later acceptance", () => {
+    vi.useFakeTimers();
+    let choice: string | null = null;
+    const browser: {
+      location: { pathname: string };
+      localStorage: { getItem: () => string | null };
+      opinly?: ReturnType<typeof opinlyApi>;
+    } = {
+      location: { pathname: "/pricing" },
+      localStorage: { getItem: () => choice },
+    };
+    vi.stubGlobal("window", browser);
+
+    opinlyTrack("begin_checkout", { source: "before-consent" });
+    choice = "accepted";
+    browser.opinly = opinlyApi();
+    vi.runAllTimers();
+
+    expect(browser.opinly.track).not.toHaveBeenCalled();
+  });
+
+  it("drops tracking, identity, and anon ids after consent is revoked", () => {
+    let choice: string | null = "accepted";
+    const api = opinlyApi();
+    vi.stubGlobal("window", {
+      location: { pathname: "/pricing" },
+      localStorage: { getItem: () => choice },
+      opinly: api,
+    });
+
+    opinlyTrack("begin_checkout", { source: "accepted" });
+    choice = "rejected";
+    opinlyTrack("add_payment_info", { source: "revoked" });
+    opinlyIdentify({ email: "owner@example.com", userId: "owner-1" });
+
+    expect(api.track).toHaveBeenCalledTimes(1);
+    expect(api.identify).not.toHaveBeenCalled();
+    expect(opinlyAnonId()).toBeNull();
   });
 });

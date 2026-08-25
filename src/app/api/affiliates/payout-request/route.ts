@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { getAffiliateSummary } from "@/lib/referral";
@@ -9,6 +9,7 @@ import {
   formatEarnings,
   payoutEligibleBucket,
 } from "@/lib/affiliates";
+import { authRateLimitKey, checkAuthRateLimit } from "@/lib/auth-rate-limit";
 
 const PAYOUT_NOTIFY_EMAIL =
   process.env.AFFILIATE_PAYOUT_NOTIFY_EMAIL ?? "hello@quasaruniversity.com";
@@ -16,10 +17,20 @@ const PAYOUT_NOTIFY_EMAIL =
 // POST /api/affiliates/payout-request — affiliate asks for their pending
 // balance to be paid out. Threshold is enforced server-side (USD-denominated).
 // Payouts are reviewed and sent manually each month; this alerts the owner.
-export async function POST() {
+export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const rate = await checkAuthRateLimit(
+    "billing_write",
+    authRateLimitKey(request, `user:${session.user.id}`),
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: rate.unavailable ? "Request protection is temporarily unavailable." : "Too many requests. Please try again later." },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
+    );
   }
   const userId = session.user.id;
 

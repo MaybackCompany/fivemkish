@@ -35,7 +35,9 @@ import {
   buildWebPageHome,
   buildWebPage,
   buildService,
+  buildWebApplication,
   speakable,
+  serializeJsonLd,
 } from "@/lib/jsonld";
 
 const SITE_URL = "https://fivemcoach.com";
@@ -46,8 +48,24 @@ function assertBytes(actual: unknown, expected: unknown) {
 }
 
 describe("jsonld builders — byte-equivalence to pre-refactor inline literals", () => {
+  it("serializes CMS and upstream values without allowing a script breakout", () => {
+    const value = {
+      name: '</script><script>globalThis.compromised = true</script>',
+      description: `line\u2028separator\u2029`,
+    };
+
+    const serialized = serializeJsonLd(value);
+
+    expect(serialized).not.toContain("<");
+    expect(serialized).not.toContain("</script>");
+    expect(serialized).toContain("\\u003c/script>");
+    expect(serialized).toContain("\\u2028");
+    expect(serialized).toContain("\\u2029");
+    expect(JSON.parse(serialized)).toEqual(value);
+  });
+
   // ── FAQPage (the unified path) ────────────────────────────────────────────
-  it("buildFaqPage matches the inline FAQPage shape (faqJsonLd + PageFaq + compare/*)", () => {
+  it("buildFaqPage matches the shared inline FAQPage shape", () => {
     const items = [
       { q: "When is a Udemy course the better choice?", a: "When you want a broad, self-paced curriculum you own forever." },
       { q: "Second question?", a: "Second answer." },
@@ -81,28 +99,28 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
   });
 
   // ── BreadcrumbList ────────────────────────────────────────────────────────
-  it("buildBreadcrumb matches the inline BreadcrumbList (learn/[slug])", () => {
-    const url = `${SITE_URL}/en/learn/how-to-build-a-fivem-server`;
+  it("buildBreadcrumb matches the inline BreadcrumbList for an article", () => {
+    const url = `${SITE_URL}/en/blog/how-to-make-a-fivem-server-2026`;
     const expected = {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/en` },
-        { "@type": "ListItem", position: 2, name: "Learn", item: `${SITE_URL}/en/learn` },
+        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/en/blog` },
         { "@type": "ListItem", position: 3, name: "How to build a FiveM server", item: url },
       ],
     };
     assertBytes(
       buildBreadcrumb([
         { name: "Home", item: `${SITE_URL}/en` },
-        { name: "Learn", item: `${SITE_URL}/en/learn` },
+        { name: "Blog", item: `${SITE_URL}/en/blog` },
         { name: "How to build a FiveM server", item: url },
       ]),
       expected,
     );
   });
 
-  it("buildBreadcrumb reproduces breadcrumbJsonLd's locale-resolved trail (compare/discord)", () => {
+  it("buildBreadcrumb reproduces a locale-resolved plan trail", () => {
     // breadcrumbJsonLd(locale, trail) resolves each path to localeUrl(locale, path)
     // then delegates here. For locale "en" and path "" => `${SITE_URL}/en`.
     const expected = {
@@ -110,33 +128,33 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/en` },
-        { "@type": "ListItem", position: 2, name: "Compare", item: `${SITE_URL}/en/compare` },
-        { "@type": "ListItem", position: 3, name: "Discord", item: `${SITE_URL}/en/compare/discord` },
+        { "@type": "ListItem", position: 2, name: "Plans", item: `${SITE_URL}/en/#pricing` },
+        { "@type": "ListItem", position: 3, name: "Membership", item: `${SITE_URL}/en/plans/membership` },
       ],
     };
     assertBytes(
       buildBreadcrumb([
         { name: "Home", item: `${SITE_URL}/en` },
-        { name: "Compare", item: `${SITE_URL}/en/compare` },
-        { name: "Discord", item: `${SITE_URL}/en/compare/discord` },
+        { name: "Plans", item: `${SITE_URL}/en/#pricing` },
+        { name: "Membership", item: `${SITE_URL}/en/plans/membership` },
       ]),
       expected,
     );
   });
 
-  it("buildBreadcrumb matches the compatibility-hub 2-crumb absolute trail", () => {
+  it("buildBreadcrumb matches the blog-hub 2-crumb absolute trail", () => {
     const expected = {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: "Compatibility", item: `${SITE_URL}/compatibility` },
+        { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
       ],
     };
     assertBytes(
       buildBreadcrumb([
         { name: "Home", item: SITE_URL },
-        { name: "Compatibility", item: `${SITE_URL}/compatibility` },
+        { name: "Blog", item: `${SITE_URL}/blog` },
       ]),
       expected,
     );
@@ -148,9 +166,9 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     assertBytes(speakable([".hero-h1", ".hero-sub"]), expected);
   });
 
-  // ── Article (learn/[slug]) ────────────────────────────────────────────────
-  it("buildArticle matches the learn/[slug] inline Article", () => {
-    const url = `${SITE_URL}/en/learn/some-pillar`;
+  // ── Article (blog/[slug]) ─────────────────────────────────────────────────
+  it("buildArticle matches the blog/[slug] inline Article", () => {
+    const url = `${SITE_URL}/en/blog/how-to-make-a-fivem-server-2026`;
     const author = { "@type": "Person", "@id": `${SITE_URL}/#kishi`, name: "Kishi", url: `${SITE_URL}/en/authors/kishi` };
     const publisher = { "@type": "Organization", name: "FiveM Coach by Quasar", url: SITE_URL };
     const expected = {
@@ -180,9 +198,9 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     );
   });
 
-  // ── Article (compatibility/[pair]) ────────────────────────────────────────
-  it("buildCompareArticle matches the compatibility/[pair] inline Article", () => {
-    const url = `${SITE_URL}/en/compatibility/esx-vs-qbcore`;
+  // ── Comparison article ────────────────────────────────────────────────────
+  it("buildCompareArticle matches a canonical framework-fit article", () => {
+    const url = `${SITE_URL}/en/blog/qbcore-vs-qbox-vs-esx-framework-fit`;
     const expected = {
       "@context": "https://schema.org",
       "@type": "Article",
@@ -223,9 +241,9 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     );
   });
 
-  // ── TechArticle (compatibility/framework/[framework]) ─────────────────────
-  it("buildTechArticle matches the compatibility/framework inline TechArticle", () => {
-    const url = `${SITE_URL}/en/compatibility/framework/esx`;
+  // ── TechArticle (blog/[slug]) ─────────────────────────────────────────────
+  it("buildTechArticle matches a canonical technical article", () => {
+    const url = `${SITE_URL}/en/blog/how-to-install-esx-legacy-server`;
     const expected = {
       "@context": "https://schema.org",
       "@type": "TechArticle",
@@ -301,9 +319,9 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     );
   });
 
-  // ── HowTo (learn/[slug] — url steps) ──────────────────────────────────────
-  it("buildHowToWithUrl matches the learn/[slug] inline HowTo", () => {
-    const url = `${SITE_URL}/en/learn/some-pillar`;
+  // ── HowTo (blog/[slug] — url steps) ───────────────────────────────────────
+  it("buildHowToWithUrl matches a blog article inline HowTo", () => {
+    const url = `${SITE_URL}/en/blog/how-to-make-a-fivem-server-2026`;
     const sections = [
       { title: "Pick a framework", anchor: "pick-a-framework" },
       { title: "Set up txAdmin", anchor: "set-up-txadmin" },
@@ -532,7 +550,7 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
       "@type": "Course",
       name: "FiveM Coach by Quasar, Builder",
       description: "Self-serve build paths.",
-      url: `${SITE_URL}/en/pricing`,
+      url: `${SITE_URL}/en/plans/membership`,
       provider: { "@id": `${SITE_URL}/#organization` },
       offers: {
         "@type": "AggregateOffer",
@@ -546,7 +564,7 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     const builtCourse = buildCourse({
       name: "FiveM Coach by Quasar, Builder",
       description: "Self-serve build paths.",
-      url: `${SITE_URL}/en/pricing`,
+      url: `${SITE_URL}/en/plans/membership`,
       providerId: `${SITE_URL}/#organization`,
       offers: { lowPrice: "49.00", highPrice: "290.00", priceCurrency: "EUR", offerCount: 3 },
     });
@@ -560,8 +578,8 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
     assertBytes(buildItemListOfItems([builtCourse]), expectedList);
   });
 
-  // ── Named ItemList (compatibility hub) ────────────────────────────────────
-  it("buildNamedItemList matches the compatibility-hub inline ItemList", () => {
+  // ── Named ItemList (blog hub) ─────────────────────────────────────────────
+  it("buildNamedItemList matches a canonical blog-hub ItemList", () => {
     const expected = {
       "@context": "https://schema.org",
       "@type": "ItemList",
@@ -569,8 +587,8 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
       description: "Hub linking to per-framework deep dives.",
       numberOfItems: 2,
       itemListElement: [
-        { "@type": "ListItem", position: 1, url: `${SITE_URL}/compatibility/framework/esx`, name: "ESX Framework" },
-        { "@type": "ListItem", position: 2, url: `${SITE_URL}/compatibility/esx-vs-qbcore`, name: "ESX vs QBCORE" },
+        { "@type": "ListItem", position: 1, url: `${SITE_URL}/blog/how-to-install-esx-legacy-server`, name: "Install ESX Legacy" },
+        { "@type": "ListItem", position: 2, url: `${SITE_URL}/blog/qbcore-vs-qbox-vs-esx-framework-fit`, name: "Framework fit" },
       ],
     };
     assertBytes(
@@ -579,8 +597,8 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
         description: "Hub linking to per-framework deep dives.",
         numberOfItems: 2,
         elements: [
-          { url: `${SITE_URL}/compatibility/framework/esx`, name: "ESX Framework" },
-          { url: `${SITE_URL}/compatibility/esx-vs-qbcore`, name: "ESX vs QBCORE" },
+          { url: `${SITE_URL}/blog/how-to-install-esx-legacy-server`, name: "Install ESX Legacy" },
+          { url: `${SITE_URL}/blog/qbcore-vs-qbox-vs-esx-framework-fit`, name: "Framework fit" },
         ],
       }),
       expected,
@@ -664,5 +682,34 @@ describe("jsonld builders — byte-equivalence to pre-refactor inline literals",
       }),
       expected,
     );
+  });
+
+  it("buildWebApplication describes the current member platform without invented offers", () => {
+    expect(
+      buildWebApplication({
+        id: `${SITE_URL}/#member-platform`,
+        name: "FiveM Coach member platform",
+        url: `${SITE_URL}/`,
+        description: "Structured learning, resources, community, and support.",
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Web browser",
+        providerId: `${SITE_URL}/#organization`,
+        audienceType: "FiveM server owners and developers",
+      }),
+    ).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#member-platform`,
+      name: "FiveM Coach member platform",
+      url: `${SITE_URL}/`,
+      description: "Structured learning, resources, community, and support.",
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web browser",
+      provider: { "@id": `${SITE_URL}/#organization` },
+      audience: {
+        "@type": "Audience",
+        audienceType: "FiveM server owners and developers",
+      },
+    });
   });
 });

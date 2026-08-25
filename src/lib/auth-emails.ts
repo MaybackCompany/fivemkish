@@ -1,5 +1,12 @@
 import { sendEmail } from "@/lib/email";
 import { localePathPrefix } from "@/i18n/config";
+import {
+  BRAND_COLOR,
+  INK,
+  INK_SOFT,
+  brandHeaderHtml,
+  emailHead,
+} from "@/lib/email/theme";
 
 /**
  * Canonical public origin. Last-resort fallback so production can never emit a
@@ -63,18 +70,19 @@ function baseUrl(origin?: string): string {
 function authEmailHtml(title: string, body: string, cta: string, href: string) {
   return `<!DOCTYPE html>
 <html lang="en">
-<body style="margin:0;background:#f7f5f0;font-family:Arial,sans-serif;color:#1f1a14;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
+<head>${emailHead()}</head>
+<body class="email-page" style="margin:0;background:#ffffff;font-family:Inter,Arial,sans-serif;color:${INK};">
+  <table class="email-shell" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
     <tr><td align="center">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #e4dfd5;border-radius:16px;overflow:hidden;">
-        <tr><td style="padding:28px 28px 0;font-weight:800;font-size:18px;">FiveM Coach by Quasar</td></tr>
-        <tr><td style="padding:24px 28px 8px;">
-          <h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;">${title}</h1>
-          <p style="margin:0;color:#746d63;font-size:15px;line-height:1.6;">${body}</p>
+      <table class="email-card" role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #e8e6e5;border-radius:10px;overflow:hidden;">
+        <tr><td style="padding:28px 28px 0;">${brandHeaderHtml(baseUrl())}</td></tr>
+        <tr><td class="email-content" style="padding:24px 28px 8px;">
+          <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;color:${INK};">${title}</h1>
+          <p style="margin:0;color:${INK_SOFT};font-size:15px;line-height:1.6;">${body}</p>
           <p style="margin:28px 0;">
-            <a href="${href}" style="display:inline-block;background:#151310;color:#fff;padding:13px 18px;border-radius:12px;text-decoration:none;font-weight:700;">${cta}</a>
+            <a href="${href}" style="display:inline-block;background:${BRAND_COLOR};color:#0c0a09;padding:13px 18px;border-radius:9999px;text-decoration:none;font-weight:600;">${cta}</a>
           </p>
-          <p style="margin:0 0 20px;color:#9a9286;font-size:12px;line-height:1.5;">If the button does not work, open this link: ${href}</p>
+          <p class="email-muted" style="margin:0 0 20px;color:#78716c;font-size:12px;line-height:1.5;word-break:break-all;">If the button does not work, open this link:<br /><a href="${href}" style="color:#3398e1;">${href}</a></p>
         </td></tr>
       </table>
     </td></tr>
@@ -86,15 +94,16 @@ function authEmailHtml(title: string, body: string, cta: string, href: string) {
 function authCodeEmailHtml(title: string, body: string, code: string) {
   return `<!DOCTYPE html>
 <html lang="en">
-<body style="margin:0;background:#f7f5f0;font-family:Arial,sans-serif;color:#1f1a14;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
+<head>${emailHead()}</head>
+<body class="email-page" style="margin:0;background:#ffffff;font-family:Inter,Arial,sans-serif;color:${INK};">
+  <table class="email-shell" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
     <tr><td align="center">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #e4dfd5;border-radius:16px;overflow:hidden;">
-        <tr><td style="padding:28px 28px 0;font-weight:800;font-size:18px;">FiveM Coach by Quasar</td></tr>
-        <tr><td style="padding:24px 28px 8px;">
-          <h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;">${title}</h1>
-          <p style="margin:0 0 20px;color:#746d63;font-size:15px;line-height:1.6;">${body}</p>
-          <p style="margin:0 0 8px;font-size:34px;font-weight:800;letter-spacing:10px;color:#151310;">${code}</p>
+      <table class="email-card" role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #e8e6e5;border-radius:10px;overflow:hidden;">
+        <tr><td style="padding:28px 28px 0;">${brandHeaderHtml(baseUrl())}</td></tr>
+        <tr><td class="email-content" style="padding:24px 28px 8px;">
+          <h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;color:${INK};">${title}</h1>
+          <p style="margin:0 0 20px;color:${INK_SOFT};font-size:15px;line-height:1.6;">${body}</p>
+          <p style="margin:0 0 8px;font-size:34px;font-weight:600;letter-spacing:10px;color:${INK};">${code}</p>
           <p style="margin:0 0 20px;color:#9a9286;font-size:12px;line-height:1.5;">This code expires in 10 minutes. If you did not request it, ignore this email.</p>
         </td></tr>
       </table>
@@ -110,10 +119,10 @@ export async function sendVerificationCodeEmail(
 ) {
   return sendEmail(
     email,
-    `${code} is your FiveM Coach verification code`,
+    `${code} is your FiveMCoach verification code`,
     authCodeEmailHtml(
       "Verify your account",
-      "Enter this 6-digit code on the sign-up screen to activate your FiveM Coach by Quasar account.",
+      "Enter this 6-digit code on the sign-up screen to activate your FiveMCoach account.",
       code,
     ),
   );
@@ -128,7 +137,7 @@ export async function sendPasswordResetEmail(
   const url = `${baseUrl(origin)}${localePathPrefix(locale)}/reset-password?token=${encodeURIComponent(token)}`;
   return sendEmail(
     email,
-    "Reset your FiveM Coach by Quasar password",
+    "Reset your FiveMCoach password",
     authEmailHtml(
       "Reset your password",
       "Use this link to set a new password. It expires in 30 minutes.",

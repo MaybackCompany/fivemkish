@@ -1,7 +1,7 @@
 // Seed the member Resource Library (/library) as an INDEX over:
 //  - 59 Quasar University lessons (external links, canonical content stays there)
 //  - QU hub pages: cheatsheets, copy-paste templates, expansion deep-dives, server ops
-//  - the 9 in-app quick-win guides (/resources/<slug>)
+//  - the 9 in-app quick-win guides (/school/resources/<slug>)
 // No content is copied — every row is kind:"link". Idempotent (upsert by slug).
 // Run: npx tsx --env-file=.env scripts/seed-resource-library.ts
 
@@ -151,15 +151,15 @@ const ENTRIES: Entry[] = [
   { slug: "qu-starter-kit", title: "7-day browser starter kit", description: "Learn the core in your browser — no install needed.", url: `${QU}/starter-kit`, category: "start-here" },
 
   /* ── In-app quick-win guides ────────────────────────────── */
-  { slug: "guide-server-launch-checklist", title: "Server Launch Checklist", description: "The 2–4h pre-launch sweep.", url: "/resources/server-launch-checklist", category: "operations-and-launch" },
-  { slug: "guide-framework-setup-guide", title: "Framework Setup Guide", description: "ESX, QBCore, and QBox compared + install.", url: "/resources/framework-setup-guide", category: "frameworks-and-stack" },
-  { slug: "guide-essential-scripts-pack", title: "Essential Scripts Pack", description: "15 scripts every server needs.", url: "/resources/essential-scripts-pack", category: "frameworks-and-stack" },
-  { slug: "guide-lua-starter-template", title: "Lua Starter Template", description: "A clean resource skeleton to start from.", url: "/resources/lua-starter-template", category: "lua-and-resource-basics" },
-  { slug: "guide-first-script-walkthrough", title: "First Script Walkthrough", description: "Build a /tp waypoint command end to end.", url: "/resources/first-script-walkthrough", category: "lua-and-resource-basics" },
-  { slug: "guide-dev-environment-setup", title: "Dev Environment Setup", description: "Editor, extensions, local test server.", url: "/resources/dev-environment-setup", category: "lua-and-resource-basics" },
-  { slug: "guide-tebex-store-setup", title: "Tebex Store Setup Guide", description: "Store, listings, payments — compliant from day one.", url: "/resources/tebex-store-setup", category: "monetization" },
-  { slug: "guide-script-pricing-guide", title: "Script Pricing Guide", description: "Price against the market, not your hopes.", url: "/resources/script-pricing-guide", category: "monetization" },
-  { slug: "guide-first-sale-blueprint", title: "First Sale Blueprint", description: "10 steps to your first Tebex sale within 72 hours.", url: "/resources/first-sale-blueprint", category: "monetization" },
+  { slug: "guide-server-launch-checklist", title: "Server Launch Checklist", description: "The 2–4h pre-launch sweep.", url: "/school/resources/server-launch-checklist", category: "operations-and-launch" },
+  { slug: "guide-framework-setup-guide", title: "Framework Setup Guide", description: "ESX, QBCore, and QBox compared + install.", url: "/school/resources/framework-setup-guide", category: "frameworks-and-stack" },
+  { slug: "guide-essential-scripts-pack", title: "Essential Scripts Pack", description: "15 scripts every server needs.", url: "/school/resources/essential-scripts-pack", category: "frameworks-and-stack" },
+  { slug: "guide-lua-starter-template", title: "Lua Starter Template", description: "A clean resource skeleton to start from.", url: "/school/resources/lua-starter-template", category: "lua-and-resource-basics" },
+  { slug: "guide-first-script-walkthrough", title: "First Script Walkthrough", description: "Build a /tp waypoint command end to end.", url: "/school/resources/first-script-walkthrough", category: "lua-and-resource-basics" },
+  { slug: "guide-dev-environment-setup", title: "Dev Environment Setup", description: "Editor, extensions, local test server.", url: "/school/resources/dev-environment-setup", category: "lua-and-resource-basics" },
+  { slug: "guide-tebex-store-setup", title: "Tebex Store Setup Guide", description: "Store, listings, payments — compliant from day one.", url: "/school/resources/tebex-store-setup", category: "monetization" },
+  { slug: "guide-script-pricing-guide", title: "Script Pricing Guide", description: "Price against the market, not your hopes.", url: "/school/resources/script-pricing-guide", category: "monetization" },
+  { slug: "guide-first-sale-blueprint", title: "First Sale Blueprint", description: "10 steps to your first Tebex sale within 72 hours.", url: "/school/resources/first-sale-blueprint", category: "monetization" },
 ];
 
 async function main() {

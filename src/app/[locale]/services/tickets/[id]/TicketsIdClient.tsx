@@ -11,7 +11,7 @@ import {
   Loader2,
   MessageSquare,
   Ticket,
-} from "lucide-react";
+} from "@/components/icons";
 import { Navbar } from "@/components/Navbar";
 import { localizedPath } from "@/lib/member-navigation";
 import { LoadingState } from "@/components/ui/LoadingState";

@@ -57,7 +57,7 @@ export function TurnstileWidget({ onToken, resetKey }: Props) {
         if (!t) return;
         widgetId.current = t.render(ref.current, {
           sitekey: TURNSTILE_SITE_KEY,
-          theme: "dark",
+          theme: "auto",
           callback: (token: string) => onToken(token),
           "expired-callback": () => onToken(""),
           "error-callback": () => onToken(""),

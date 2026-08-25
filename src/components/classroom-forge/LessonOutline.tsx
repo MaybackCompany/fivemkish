@@ -12,8 +12,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, CircleHelp, Code2, FileText, Globe, Play } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, CircleHelp, Code2, FileText, Globe, Play } from "@/components/icons";
+import type { LucideIcon } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -233,7 +233,7 @@ export function LessonOutline({
 
       <div className="lg:hidden">
         <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
-          <SheetContent side="left" data-theme="dark" className="dark flex w-[min(92vw,360px)] flex-col overflow-hidden p-0">
+          <SheetContent side="left" className="flex w-[min(92vw,360px)] flex-col overflow-hidden p-0">
             <SheetTitle className="sr-only">Course outline</SheetTitle>
             <div className="shrink-0 border-b border-border px-4 py-4 pr-12">
               <OutlineHeader courseTitle={courseTitle} />

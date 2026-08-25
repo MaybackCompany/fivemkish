@@ -1,74 +1,12 @@
 import crypto from "node:crypto";
-
-// ---------------------------------------------------------------------------
-// Lead upsell mapping: each lead product's pathTag -> target core service
-// ---------------------------------------------------------------------------
-
-export interface LeadUpsellTarget {
-  targetSlug: string;
-  originalCents: number;
-  upsellCents: number;
-}
-
-export const LEAD_UPSELL_MAP: Record<string, LeadUpsellTarget> = {
-  server_owner: {
-    targetSlug: "debug-triage-pack",
-    originalCents: 3900,
-    upsellCents: 3100,
-  },
-  developer: {
-    targetSlug: "script-review",
-    originalCents: 9900,
-    upsellCents: 7900,
-  },
-};
-
-// Legacy "entrepreneur" pathTag silently normalizes to "developer".
-// Why: Tebex monetization is now a module inside Script Creator (developer),
-// not a standalone path. Pre-existing lead products with pathTag="entrepreneur"
-// continue to upsell — they target the same Script Creator core service.
-function normalizeLeadPathTag(pathTag: string): string {
-  return pathTag === "entrepreneur" ? "developer" : pathTag;
-}
-
-export function getUpsellForPath(
-  pathTag: string | null | undefined,
-): LeadUpsellTarget | null {
-  if (!pathTag) return null;
-  return LEAD_UPSELL_MAP[normalizeLeadPathTag(pathTag)] ?? null;
-}
-
-export function getUpsellMapEntry(
-  pathTag: string | null | undefined,
-): LeadUpsellTarget | null {
-  return getUpsellForPath(pathTag);
-}
-
-export function getUpsellCopy(
-  pathTag: string | null | undefined,
-): LeadUpsellCopy | null {
-  if (!pathTag) return null;
-  return LEAD_UPSELL_COPY[normalizeLeadPathTag(pathTag)] ?? null;
-}
-
-// Constant-ish copy per path — MEDVi clinical trust voice.
-export interface LeadUpsellCopy {
-  headline: string;
-  subhead: string;
-}
-
-export const LEAD_UPSELL_COPY: Record<string, LeadUpsellCopy> = {
-  server_owner: {
-    headline: "Your blueprint is done. Now stabilize the server.",
-    subhead:
-      "Owners who pair the blueprint with a triage pack ship faster. 20% off expires in 24 hours.",
-  },
-  developer: {
-    headline: "The guide is yours. Let us review your script.",
-    subhead:
-      "A Quasar engineer audits performance, security, and Tebex fit. 20% off expires in 24 hours.",
-  },
-};
+export {
+  getUpsellCopy,
+  getUpsellForPath,
+  getUpsellMapEntry,
+  LEAD_UPSELL_COPY,
+  LEAD_UPSELL_MAP,
+} from "@/lib/lead-upsell-shared";
+export type { LeadUpsellCopy, LeadUpsellTarget } from "@/lib/lead-upsell-shared";
 
 // ---------------------------------------------------------------------------
 // HMAC signed token
@@ -142,13 +80,15 @@ export function verifyLeadUpsell(token: string): LeadUpsellPayload | null {
       typeof parsed.userId !== "string" ||
       typeof parsed.sourceProductId !== "string" ||
       typeof parsed.targetProductId !== "string" ||
-      typeof parsed.discountCents !== "number" ||
-      typeof parsed.upsellCents !== "number" ||
-      typeof parsed.expiresAt !== "number"
+      !Number.isSafeInteger(parsed.discountCents) ||
+      parsed.discountCents < 0 ||
+      !Number.isSafeInteger(parsed.upsellCents) ||
+      parsed.upsellCents < 50 ||
+      !Number.isSafeInteger(parsed.expiresAt)
     ) {
       return null;
     }
-    if (parsed.expiresAt < Date.now()) return null;
+    if (parsed.expiresAt <= Date.now()) return null;
     return parsed;
   } catch {
     return null;

@@ -1,8 +1,6 @@
 /**
  * Central owner-notification helper. ONE entry point, notifyOwner(event), fans
- * every meaningful signup event to the owner:
- *   - HIGH intent -> Astra bot DM  (POST {ASTRA_DM_API_URL}/api/admin/dm/{id}/send)
- *   - LOW  intent -> quiet leads channel (DISCORD_LEAD_WEBHOOK_URL)
+ * every meaningful signup event to the configured private owner surfaces.
  *
  * A failed HIGH-intent DM (bot offline, owner DMs closed -> 403) falls back to the
  * SAME leads-channel webhook, tagged "[DM FAILED]", so a high-intent alert is never
@@ -19,6 +17,8 @@
  */
 
 export type OwnerAlertIntent = "high" | "low";
+export type OwnerAlertDelivery = "auto" | "channel" | "dm" | "both";
+export type OwnerAlertDeliveryState = "delivered" | "failed" | "skipped";
 
 /** High-level event family. `source` carries the specific sub-type for labeling/intent. */
 export type OwnerAlertKind = "cal_booking" | "purchase" | "lead";
@@ -41,6 +41,20 @@ export interface OwnerAlertEvent {
   url?: string | null;
   /** Force intent, bypassing source classification (callers that know best). */
   intent?: OwnerAlertIntent;
+  /** Explicit transport policy. `auto` preserves intent-based routing. */
+  delivery?: OwnerAlertDelivery;
+}
+
+export interface OwnerAlertDeliveryResult {
+  requested: OwnerAlertDelivery;
+  dm: OwnerAlertDeliveryState;
+  channel: OwnerAlertDeliveryState;
+  delivered: boolean;
+}
+
+export interface OwnerAlertTransports {
+  dm: (embed: Record<string, unknown>) => Promise<boolean>;
+  channel: (embed: Record<string, unknown>) => Promise<boolean>;
 }
 
 // --- Intent classification -------------------------------------------------
@@ -72,6 +86,7 @@ const LOW_INTENT_LEAD_SOURCES = new Set<string>([
   "cohort_waitlist",
   "mystery",
   "server_cost",
+  "enterprise_unqualified",
 ]);
 
 function resolveIntent(ev: OwnerAlertEvent): OwnerAlertIntent {
@@ -161,13 +176,12 @@ async function sendAstraDM(embed: Record<string, unknown>): Promise<boolean> {
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      console.warn(`[owner-alert] Astra DM failed ${res.status}: ${text.slice(0, 200)}`);
+      console.warn(`[owner-alert] Astra DM failed with status ${res.status}`);
       return false;
     }
     return true;
-  } catch (err) {
-    console.warn("[owner-alert] Astra DM error:", err instanceof Error ? err.message : err);
+  } catch {
+    console.warn("[owner-alert] Astra DM request failed");
     return false;
   }
 }
@@ -189,40 +203,107 @@ async function postLeadsWebhook(embed: Record<string, unknown>): Promise<boolean
       signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      console.warn(`[owner-alert] leads webhook failed ${res.status}: ${text.slice(0, 200)}`);
+      console.warn(`[owner-alert] leads webhook failed with status ${res.status}`);
       return false;
     }
     return true;
-  } catch (err) {
-    console.warn("[owner-alert] leads webhook error:", err instanceof Error ? err.message : err);
+  } catch {
+    console.warn("[owner-alert] leads webhook request failed");
     return false;
   }
 }
 
 // --- Public API ------------------------------------------------------------
 
-/**
- * Notify the owner of a signup event. HIGH intent -> Astra DM (falls back to the
- * leads webhook on failure). LOW intent -> leads webhook. Never throws.
- */
-export async function notifyOwner(ev: OwnerAlertEvent): Promise<void> {
+const DEFAULT_TRANSPORTS: OwnerAlertTransports = {
+  dm: sendAstraDM,
+  channel: postLeadsWebhook,
+};
+
+const DELIVERY_MODES = new Set<OwnerAlertDelivery>([
+  "auto",
+  "channel",
+  "dm",
+  "both",
+]);
+
+function requestedDelivery(ev: OwnerAlertEvent): OwnerAlertDelivery {
+  return ev.delivery && DELIVERY_MODES.has(ev.delivery) ? ev.delivery : "auto";
+}
+
+async function deliver(
+  transport: (embed: Record<string, unknown>) => Promise<boolean>,
+  embed: Record<string, unknown>,
+): Promise<OwnerAlertDeliveryState> {
   try {
-    if (!ev?.title) return;
+    return (await transport(embed)) ? "delivered" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+function deliveryResult(
+  requested: OwnerAlertDelivery,
+  dm: OwnerAlertDeliveryState,
+  channel: OwnerAlertDeliveryState,
+): OwnerAlertDeliveryResult {
+  return {
+    requested,
+    dm,
+    channel,
+    delivered: dm === "delivered" || channel === "delivered",
+  };
+}
+
+/**
+ * Notify the owner of a signup event. `auto` keeps the existing intent policy:
+ * HIGH intent uses DM with channel fallback; LOW intent uses the leads channel.
+ * Explicit modes are exact, and `both` attempts both transports independently.
+ * Never throws and never exposes transport credentials in its result.
+ */
+export async function notifyOwner(
+  ev: OwnerAlertEvent,
+  transports: OwnerAlertTransports = DEFAULT_TRANSPORTS,
+): Promise<OwnerAlertDeliveryResult> {
+  const requested = requestedDelivery(ev);
+  try {
+    if (!ev?.title) return deliveryResult(requested, "skipped", "skipped");
+
+    if (requested === "channel") {
+      const channel = await deliver(transports.channel, buildEmbed(ev, false));
+      return deliveryResult(requested, "skipped", channel);
+    }
+
+    if (requested === "dm") {
+      const dm = await deliver(transports.dm, buildEmbed(ev, false));
+      return deliveryResult(requested, dm, "skipped");
+    }
+
+    if (requested === "both") {
+      const [dm, channel] = await Promise.all([
+        deliver(transports.dm, buildEmbed(ev, false)),
+        deliver(transports.channel, buildEmbed(ev, false)),
+      ]);
+      return deliveryResult(requested, dm, channel);
+    }
+
     const intent = resolveIntent(ev);
 
     if (intent === "low") {
-      await postLeadsWebhook(buildEmbed(ev, false));
-      return;
+      const channel = await deliver(transports.channel, buildEmbed(ev, false));
+      return deliveryResult(requested, "skipped", channel);
     }
 
     // HIGH: DM the owner; on any failure, mirror to the leads channel so it is not lost.
-    const delivered = await sendAstraDM(buildEmbed(ev, false));
-    if (!delivered) {
-      await postLeadsWebhook(buildEmbed(ev, true));
+    const dm = await deliver(transports.dm, buildEmbed(ev, false));
+    if (dm === "delivered") {
+      return deliveryResult(requested, dm, "skipped");
     }
-  } catch (err) {
+    const channel = await deliver(transports.channel, buildEmbed(ev, true));
+    return deliveryResult(requested, dm, channel);
+  } catch {
     // Absolute backstop — notifyOwner must never surface into the caller.
-    console.warn("[owner-alert] notifyOwner swallowed:", err instanceof Error ? err.message : err);
+    console.warn("[owner-alert] notification failed safely");
+    return deliveryResult(requested, "failed", "failed");
   }
 }

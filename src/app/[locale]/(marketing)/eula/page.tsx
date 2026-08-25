@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { pageAlternates } from "@/lib/seo-meta";
+import { pageAlternates, publicPageRobots } from "@/lib/seo-meta";
 import { localePathPrefix } from "@/i18n/config";
+import { LegalDocumentShell } from "@/components/legal/LegalDocumentShell";
 
 export async function generateMetadata({
   params,
@@ -14,6 +15,7 @@ export async function generateMetadata({
     description:
       "End User License Agreement for FiveM Coach by KGA TECH FZ LLC, governing your license to use the platform, courses, code, and templates.",
     alternates: pageAlternates(locale, "/eula"),
+    robots: publicPageRobots(locale, "/eula"),
   };
 }
 
@@ -24,15 +26,12 @@ export default async function EulaPage({
 }) {
   const { locale } = await params;
   return (
-    <>
-      <main id="main-content" className="lv2-dense max-w-3xl mx-auto px-5 py-16">
-        <h1 className="text-3xl font-semibold font-display leading-[1.15] mb-2">
-          End User License Agreement
-        </h1>
-        <p className="text-xs text-muted-foreground mb-10">
-          Last updated: June 2026
-        </p>
-
+    <LegalDocumentShell
+      locale={locale}
+      title="End User License Agreement"
+      updated="June 2026"
+      summary="The license that governs how you may access and use FiveMCoach courses, code, templates, tools, and other licensed materials."
+    >
         <div className="space-y-10">
           {/* 1. Agreement */}
           <section>
@@ -43,7 +42,7 @@ export default async function EulaPage({
               This End User License Agreement (&ldquo;EULA&rdquo;) is a legal
               agreement between you and KGA TECH FZ LLC, a company registered in
               the United Arab Emirates (&ldquo;we&rdquo;, &ldquo;us&rdquo;),
-              governing your access to and use of FiveM Coach by Quasar
+              governing your access to and use of FiveMCoach
               (fivemcoach.com), including all courses, videos, written material,
               source code, scripts, templates, configurations, downloadable
               resources, tools, and community features (collectively, the
@@ -227,10 +226,10 @@ export default async function EulaPage({
             <p className="text-sm text-muted-foreground leading-relaxed">
               Questions about this EULA? Contact{" "}
               <a
-                href="mailto:hello@quasaruniversity.com"
+                href="mailto:contact@fivemcoach.com"
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
               >
-                hello@quasaruniversity.com
+                contact@fivemcoach.com
               </a>
               .
             </p>
@@ -241,7 +240,6 @@ export default async function EulaPage({
             </p>
           </section>
         </div>
-      </main>
-    </>
+    </LegalDocumentShell>
   );
 }
